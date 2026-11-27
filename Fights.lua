@@ -323,6 +323,31 @@ end
 -- ---------- 5.10: never lose a raid ----------
 -- After a crash or a forced restart OctoPlannerExport.lua is not written, so the running log was forgotten.
 -- The imports folder has a note of it (octo_run.txt, written with every part): carry on with the same log.
+-- ---------- 5.11.3: the saved file can be older than the log ----------
+-- OctoPlannerExport.lua is only written on /reload, log out or a normal quit. When the game closes without
+-- saving, the next login reads an older copy: a log you stopped still says it is running, and a running log
+-- counts fewer parts than the imports folder has, so the next part overwrote octo_<t0>_001.txt and the ones after it.
+-- Count the part files that are really there, and believe octo_run.txt about whether the log was stopped.
+local function partsOnDisk(l)
+  if not ImportFile or not l or not l.t0 then return end
+  local n = l.parts or 0
+  while true do
+    local ok, text = pcall(ImportFile, string.format("octo_%d_%03d.txt", math.floor(l.t0), n + 1))
+    if not ok or type(text) ~= "string" or text == "" then break end
+    n = n + 1
+  end
+  if n > (l.parts or 0) then
+    l.files = {}
+    for i = 1, n do table.insert(l.files, string.format("octo_%d_%03d.txt", math.floor(l.t0), i)) end
+    -- the lines still in the old copy were written into those parts already
+    l.parts, l.ev, l.full, l.fullParts = n, {}, nil, nil
+  end
+end
+local function runStopped()
+  if not ImportFile then return false end
+  local ok, text = pcall(ImportFile, "octo_run.txt")
+  return ok and type(text) == "string" and string.find(text, "^stopped") ~= nil
+end
 local function resumeAfterCrash(c)
   local R = OPE_RunRead and OPE_RunRead()
   if not R or not R.t0 or time() - R.t0 > 8 * 3600 then return end
@@ -373,6 +398,14 @@ ev:SetScript("OnEvent", function()
       local c = charDB()
       if c and c.logs then
         for _, l in ipairs(c.logs) do if l.live then LOG = l end end
+        if LOG then partsOnDisk(LOG) end
+        if LOG and runStopped() then
+          -- you stopped it, but the game closed before saving that: it stays stopped
+          LOG.live = nil
+          LOG.ended = LOG.ended or math.floor((LOG.t0 or time()) + (LOG.lastT or 0))
+          say("\"" .. (LOG.label or "log") .. "\" was stopped before the game closed, so it stays stopped.")
+          LOG = nil
+        end
         if LOG then shout("\"" .. (LOG.label or "log") .. "\" is still recording (since " .. since(LOG.date) .. ", " .. table.getn(LOG.fights) .. " fights). /ope log stop stops it.") end
       end
       if not LOG and c then resumeAfterCrash(c) end
