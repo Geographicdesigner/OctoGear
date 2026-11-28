@@ -5,7 +5,10 @@
 --   * each player is checked again once a minute
 --   * everyone is checked again right after a fight ends, and when someone in the group targets a boss
 --     before the pull, so gear swaps for a boss are caught before it starts
---   * a line is written only when a player's gear is new or changed: "E" name|slot=item:enchant,...
+--   * a line is written only when a player's gear is new or changed:
+--     "E" name|slot=item:enchant,...|slot=enchant text;...|slot=stone or oil;...
+--   * enchants are saved as the game words them ("Agility +25"), and stones and oils on the weapons
+--     ("Sharpened (+2 Crit)") as they show on the weapon, for you and for the players checked
 -- The game only lets you inspect players within a short distance; players further away are checked as soon as
 -- they come close. Your own gear is read straight from your character.
 -- /ope gear shows who was checked in this log; /ope gear off / on turns it off or on.
@@ -40,20 +43,62 @@ local function units()
   return u
 end
 
--- "1=19019:1900,2=18814:0,..." and how many items it holds
+-- tooltip reading: an enchant (e.g. "Agility +25") or a stone or oil (e.g. "Sharpened (+2 Crit) (30 min)") is a line the
+-- worn item's tooltip has and the plain item doesn't. Stones and oils are the lines with a time left; the time is cut off
+-- so a stone that is still on doesn't count as a change every minute.
+local tip = CreateFrame("GameTooltip", "OPEGearScanTip", nil, "GameTooltipTemplate")
+local function tipLines(fill)
+  tip:SetOwner(WorldFrame, "ANCHOR_NONE")
+  tip:ClearLines()
+  local ok = pcall(fill, tip)
+  local out = {}
+  if not ok then return out end
+  for i = 2, tip:NumLines() do
+    local fs = getglobal("OPEGearScanTipTextLeft" .. i)
+    local t = fs and fs:GetText()
+    if t and t ~= "" then out[t] = (out[t] or 0) + 1; table.insert(out, t) end
+  end
+  return out
+end
+local function clean(t) t = string.gsub(t, "[|;=,]", " "); return t end
+local function extras(unit, slot, id)
+  local worn = tipLines(function(t) t:SetInventoryItem(unit, slot) end)
+  local plain = tipLines(function(t) t:SetHyperlink("item:" .. id .. ":0:0:0") end)
+  local ench, temp
+  for _, line in ipairs(worn) do
+    if not plain[line] and not string.find(line, "^Durability") and not string.find(line, "^Soulbound")
+      and not string.find(line, "^Cooldown") and not string.find(line, "%(%d+/%d+%)") and not string.find(line, "^%s") then
+      local _, _, left = string.find(line, "^(.-)%s*%(%d+ [mshd][a-z]*%)$")
+      if left then temp = temp or clean(left)
+      elseif not ench then ench = clean(line) end
+    end
+  end
+  return ench, temp
+end
+
+-- "1=19019:1900,2=18814:0,...", then "|" enchant texts "16=Agility +25;9=Strength +7", then "|" stones and oils
+-- "16=Sharpened (+2 Crit)", and how many items it holds
 local function readGear(unit)
-  local out, n = {}, 0
+  local out, en, tm, n = {}, {}, {}, 0
   for _, s in ipairs(SLOTS) do
     local link = GetInventoryItemLink(unit, s)
     if link then
       local _, _, id, ench = string.find(link, "item:(%d+):(%d*)")
-      if id then table.insert(out, s .. "=" .. id .. ":" .. (ench ~= "" and ench or "0")); n = n + 1 end
+      if id then
+        table.insert(out, s .. "=" .. id .. ":" .. (ench ~= "" and ench or "0")); n = n + 1
+        if (ench ~= "" and ench ~= "0") or s == 16 or s == 17 or s == 18 then
+          local e, t = extras(unit, s, id)
+          if e and ench ~= "" and ench ~= "0" then table.insert(en, s .. "=" .. e) end
+          if t then table.insert(tm, s .. "=" .. t) end
+        end
+      end
     end
   end
-  return table.concat(out, ","), n
+  return table.concat(out, ",") .. "|" .. table.concat(en, ";") .. "|" .. table.concat(tm, ";"), n
 end
 
-local function count(str) local n = 0; for _ in string.gfind(str or "", "=") do n = n + 1 end return n end
+-- items in a saved line (only the part before the first "|")
+local function count(str) local n = 0; local _, _, items = string.find(str or "", "^([^|]*)"); for _ in string.gfind(items or "", "=") do n = n + 1 end return n end
 
 -- write it only when it is new or changed for this log
 local function save(name, str, n)

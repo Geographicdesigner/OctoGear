@@ -66,6 +66,8 @@ Fight log (raids and dungeons)
   close to you, one every 2 seconds, and saves their worn gear in the log. Each player is checked
   once a minute, again right after every fight, and again when someone targets a boss before the
   pull. A line is written only when someone's gear changed. Nothing is inspected during a fight.
+  5.12.1: it also saves each enchant as the game words it (like Agility +25) and any stone or oil on
+  the weapons (like Elemental Sharpening Stone), for you and for the players it checks.
   /ope gear           who in your group was checked in this log, and who wasn't close yet.
                       /ope gear off | on
 
