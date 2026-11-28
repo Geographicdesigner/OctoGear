@@ -62,6 +62,12 @@ Fight log (raids and dungeons)
   (octo_run.txt in the imports folder remembers it).
   In a raid with no log running, one starts by itself (named after the raid, like bwl) and says
   so in chat. After you stop one yourself, it doesn't start again in that raid for 6 hours.
+  Gear check (5.12): while a log is on, and only out of combat, the add-on inspects the players
+  close to you, one every 2 seconds, and saves their worn gear in the log. Each player is checked
+  once a minute, again right after every fight, and again when someone targets a boss before the
+  pull. A line is written only when someone's gear changed. Nothing is inspected during a fight.
+  /ope gear           who in your group was checked in this log, and who wasn't close yet.
+                      /ope gear off | on
 
 Check your game mods
   /ope dll            lists SuperWoW, UnitXP Service Pack 3, Nampower and SuperMacro with their versions,
