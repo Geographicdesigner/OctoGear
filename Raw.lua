@@ -189,17 +189,17 @@ OPE_RawPut = put
 local lastGroup = ""
 local function groupNow()
   local out = {}
-  local function add(u, sub)
+  local function add(u, sub, rank)
     if not UnitExists(u) then return end
     local _, cls = UnitClass(u)
-    table.insert(out, (UnitName(u) or "?") .. ":" .. (cls or "?") .. ":" .. (UnitLevel(u) or 0) .. ":" .. (sub or 0))
+    table.insert(out, (UnitName(u) or "?") .. ":" .. (cls or "?") .. ":" .. (UnitLevel(u) or 0) .. ":" .. (sub or 0) .. ":" .. (rank or 0))
   end
   local n = GetNumRaidMembers and GetNumRaidMembers() or 0
   if n > 0 then
-    for i = 1, n do local name, _, sub = GetRaidRosterInfo(i); if name then add("raid" .. i, sub) end end
+    for i = 1, n do local name, rank, sub = GetRaidRosterInfo(i); if name then add("raid" .. i, sub, rank) end end
   else
-    add("player", 1)
-    for i = 1, GetNumPartyMembers() do add("party" .. i, 1) end
+    add("player", 1, (IsPartyLeader and IsPartyLeader()) and 2 or 0)
+    for i = 1, GetNumPartyMembers() do add("party" .. i, 1, (GetPartyLeaderIndex and GetPartyLeaderIndex() == i) and 2 or 0) end
   end
   table.sort(out)
   return table.concat(out, ",")

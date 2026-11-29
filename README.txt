@@ -71,6 +71,10 @@ Fight log (raids and dungeons)
   /ope gear           who in your group was checked in this log, and who wasn't close yet.
                       /ope gear off | on
 
+  While a log is on (5.13): raid groups with leader and assists, raid marks, and in fights
+  the server's threat table of your target (once a second). With Nampower, gear is checked
+  again as soon as it changes (out of combat only). /ope dll shows if threat answers arrive.
+
 Check your game mods
   /ope dll            lists SuperWoW, UnitXP Service Pack 3, Nampower and SuperMacro with their versions,
                       with OK or MISSING next to each. The macros need all four (SuperMacro must be the

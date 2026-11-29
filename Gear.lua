@@ -194,6 +194,9 @@ f:SetScript("OnUpdate", function()
   end
 end)
 
+-- Nampower tells when someone's gear changed: check them again at the next out-of-combat moment
+function OPE_GearDue(name) if name then due[name] = 0 end end
+
 function OPE_Gear(arg)
   local db = OctoPlannerExportDB
   if type(db) ~= "table" then return end
