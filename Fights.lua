@@ -379,6 +379,37 @@ local function autoStart()
   if LOG then say("Started by itself because you are in " .. zone .. ". /ope log stop stops it.") end
 end
 
+-- a log recorded in a raid stops by itself 5 minutes after you leave: out of the raid instance or out of the raid group
+-- (not while dead or a ghost, so a corpse run never stops it; coming back within 5 minutes cancels it)
+local AUTO_STOP = 300
+local leftAt
+local function inRaidInstance()
+  if not IsInInstance then return RAIDS[GetRealZoneText and GetRealZoneText() or ""] ~= nil end
+  local inI, kind = IsInInstance()
+  return inI and kind == "raid"
+end
+local stopper = CreateFrame("Frame")
+local nextCheck = 0
+stopper:SetScript("OnUpdate", function()
+  local now = GetTime()
+  if now < nextCheck then return end
+  nextCheck = now + 5
+  if not LOG then leftAt = nil return end
+  if inRaidInstance() and not LOG.raidLog then LOG.raidLog = 1 end
+  if not LOG.raidLog then return end
+  local away = not inRaidInstance() or (GetNumRaidMembers() or 0) == 0
+  if not away or UnitIsDeadOrGhost("player") then leftAt = nil return end
+  if not leftAt then leftAt = now return end
+  if now - leftAt >= AUTO_STOP then
+    leftAt = nil
+    local label = LOG.label or "log"
+    OPE_Log("stop")
+    -- stopped by itself: going back into a raid later starts a new log as usual
+    if OctoPlannerExportDB then OctoPlannerExportDB.autoOff = nil end
+    say("\"" .. label .. "\" stopped by itself 5 minutes after you left the raid. Quit the game normally (menu) and send the file.")
+  end
+end)
+
 -- ---------- events ----------
 local ev = CreateFrame("Frame")
 for _, e in ipairs({ "CHAT_MSG_COMBAT_SELF_HITS", "CHAT_MSG_COMBAT_SELF_MISSES", "CHAT_MSG_SPELL_SELF_DAMAGE",

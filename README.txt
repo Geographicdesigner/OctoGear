@@ -62,6 +62,9 @@ Fight log (raids and dungeons)
   (octo_run.txt in the imports folder remembers it).
   In a raid with no log running, one starts by itself (named after the raid, like bwl) and says
   so in chat. After you stop one yourself, it doesn't start again in that raid for 6 hours.
+  5.13.1: a log recorded in a raid also stops by itself 5 minutes after you leave the raid instance
+  or the raid group (not while dead or a ghost; coming back within 5 minutes cancels it). Then quit
+  the game normally through the menu and upload OctoPlannerExport.lua: no command needed.
   Gear check (5.12): while a log is on, and only out of combat, the add-on inspects the players
   close to you, one every 2 seconds, and saves their worn gear in the log. Each player is checked
   once a minute, again right after every fight, and again when someone targets a boss before the
