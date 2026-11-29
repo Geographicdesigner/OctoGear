@@ -105,7 +105,7 @@ function OPE_GearTmog()
       local _, _, id = string.find(link, "item:(%d+)")
       local nm = tipName(u, s)
       local r = tonumber(id) >= TMOG and realId(nm) or nil
-      say(s .. ": " .. id .. " · " .. (nm or "?") .. (tonumber(id) >= TMOG and (" -> " .. (r and r or "not found")) or ""))
+      say(s .. ": " .. id .. " · " .. (nm or "?") .. (tonumber(id) >= TMOG and (r and (" -> item " .. r) or " (transmog; its number is found once /ope scan has saved this item)") or ""))
     end
   end
 end

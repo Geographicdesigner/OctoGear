@@ -186,7 +186,7 @@ local acc, waiting = 0, {}   -- waiting[id] = time we asked
 local function total() return table.getn(OPE_ITEM_IDS or {}) end
 
 -- 5.13.2: items other players wore in your logs (the gear check) that the scan hasn't saved yet are asked about first,
--- so the planner gets their tooltip and icon too
+-- so the planner gets their tooltip and icon too. 5.13.3: transmog numbers (over 1,000,000) too: their tooltip names the real item
 local function seenIds(db)
   local list, have = {}, {}
   for _, id in ipairs(OPE_ITEM_IDS or {}) do have[id] = true end
@@ -196,7 +196,7 @@ local function seenIds(db)
         local _, _, items = string.find(str, "^([^|]*)")
         for id in string.gfind(items or "", "=(%d+):") do
           id = tonumber(id)
-          if id and id < 1000000 and not have[id] and not (db.items[id] and db.items[id].i) then have[id] = true; table.insert(list, id) end
+          if id and not have[id] and not (db.items[id] and db.items[id].i) then have[id] = true; table.insert(list, id) end
         end
       end
     end
