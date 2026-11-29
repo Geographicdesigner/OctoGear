@@ -63,6 +63,7 @@ Fight log (raids and dungeons)
   In a raid with no log running, one starts by itself (named after the raid, like bwl) and says
   so in chat. After you stop one yourself, it doesn't start again in that raid for 6 hours.
   5.13.1: a log recorded in a raid also stops by itself 5 minutes after you leave the raid instance
+  5.13.2: other players' transmogged items are saved as the real item (name kept from the tooltip); /ope tmog shows it for your target; /ope scan first scans items seen on other players in your logs
   or the raid group (not while dead or a ghost; coming back within 5 minutes cancels it). Then quit
   the game normally through the menu and upload OctoPlannerExport.lua: no command needed.
   Gear check (5.12): while a log is on, and only out of combat, the add-on inspects the players

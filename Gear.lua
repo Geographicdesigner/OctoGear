@@ -6,7 +6,7 @@
 --   * everyone is checked again right after a fight ends, and when someone in the group targets a boss
 --     before the pull, so gear swaps for a boss are caught before it starts
 --   * a line is written only when a player's gear is new or changed:
---     "E" name|slot=item:enchant,...|slot=enchant text;...|slot=stone or oil;...
+--     "E" name|slot=item:enchant,...|slot=enchant text;...|slot=stone or oil;...[|slot=transmog number~real item name;...]
 --   * enchants are saved as the game words them ("Agility +25"), and stones and oils on the weapons
 --     ("Sharpened (+2 Crit)") as they show on the weapon, for you and for the players checked
 -- The game only lets you inspect players within a short distance; players further away are checked as soon as
@@ -60,7 +60,55 @@ local function tipLines(fill)
   end
   return out
 end
-local function clean(t) t = string.gsub(t, "[|;=,]", " "); return t end
+local function clean(t) t = string.gsub(t, "[|;=,~]", " "); return t end
+
+-- 5.13.2: another player's transmogged slot comes back from the game as an item number over 1,000,000 that is not the
+-- real item. The worn item's tooltip still starts with the real item's name, so the name is kept with the line
+-- ("1=1010734~Crown of Ten Storms" in the fourth part) and, when the real item's number can be found (an item the
+-- scan has saved, or one the game already knows by that name), it is written instead of the transmog number.
+local TMOG = 1000000
+local function tipName(unit, slot)
+  tip:SetOwner(WorldFrame, "ANCHOR_NONE")
+  tip:ClearLines()
+  if not pcall(function() tip:SetInventoryItem(unit, slot) end) then return nil end
+  local fs = getglobal("OPEGearScanTipTextLeft1")
+  local t = fs and fs:GetText()
+  if t and t ~= "" then return t end
+end
+local byName, byNameAt -- name -> item number, from the items the scan has saved (rebuilt every 5 minutes at most)
+local function realId(name)
+  if not name then return nil end
+  if not byName or GetTime() - (byNameAt or 0) > 300 then
+    byNameAt = GetTime()
+    byName = {}
+    local db = OctoPlannerExportDB
+    if type(db) == "table" and type(db.items) == "table" then
+      for id, e in pairs(db.items) do
+        local _, _, first = string.find(type(e) == "table" and e.t or "", "^([^\n]+)")
+        if first and tonumber(id) and tonumber(id) < TMOG then byName[first] = tonumber(id) end
+      end
+    end
+  end
+  if byName[name] then return byName[name] end
+  local ok, _, link = pcall(GetItemInfo, name)
+  if ok and type(link) == "string" then
+    local _, _, id = string.find(link, "item:(%d+)")
+    if id and tonumber(id) < TMOG then return tonumber(id) end
+  end
+end
+function OPE_GearTmog()
+  local u = UnitExists("target") and "target" or "player"
+  say("Transmog check on " .. (UnitName(u) or "?") .. " (inspect them first if it is another player):")
+  for _, s in ipairs(SLOTS) do
+    local link = GetInventoryItemLink(u, s)
+    if link then
+      local _, _, id = string.find(link, "item:(%d+)")
+      local nm = tipName(u, s)
+      local r = tonumber(id) >= TMOG and realId(nm) or nil
+      say(s .. ": " .. id .. " · " .. (nm or "?") .. (tonumber(id) >= TMOG and (" -> " .. (r and r or "not found")) or ""))
+    end
+  end
+end
 local function extras(unit, slot, id)
   local worn = tipLines(function(t) t:SetInventoryItem(unit, slot) end)
   local plain = tipLines(function(t) t:SetHyperlink("item:" .. id .. ":0:0:0") end)
@@ -79,11 +127,17 @@ end
 -- "1=19019:1900,2=18814:0,...", then "|" enchant texts "16=Agility +25;9=Strength +7", then "|" stones and oils
 -- "16=Sharpened (+2 Crit)", and how many items it holds
 local function readGear(unit)
-  local out, en, tm, n = {}, {}, {}, 0
+  local out, en, tm, tx, n = {}, {}, {}, {}, 0
   for _, s in ipairs(SLOTS) do
     local link = GetInventoryItemLink(unit, s)
     if link then
       local _, _, id, ench = string.find(link, "item:(%d+):(%d*)")
+      if id and tonumber(id) >= TMOG then
+        local nm = tipName(unit, s)
+        if nm then table.insert(tx, s .. "=" .. id .. "~" .. clean(nm)) end
+        local r = realId(nm)
+        if r then id = tostring(r) end
+      end
       if id then
         table.insert(out, s .. "=" .. id .. ":" .. (ench ~= "" and ench or "0")); n = n + 1
         if (ench ~= "" and ench ~= "0") or s == 16 or s == 17 or s == 18 then
@@ -94,7 +148,9 @@ local function readGear(unit)
       end
     end
   end
-  return table.concat(out, ",") .. "|" .. table.concat(en, ";") .. "|" .. table.concat(tm, ";"), n
+  local str = table.concat(out, ",") .. "|" .. table.concat(en, ";") .. "|" .. table.concat(tm, ";")
+  if table.getn(tx) > 0 then str = str .. "|" .. table.concat(tx, ";") end
+  return str, n
 end
 
 -- items in a saved line (only the part before the first "|")

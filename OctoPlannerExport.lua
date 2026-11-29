@@ -185,6 +185,25 @@ local acc, waiting = 0, {}   -- waiting[id] = time we asked
 
 local function total() return table.getn(OPE_ITEM_IDS or {}) end
 
+-- 5.13.2: items other players wore in your logs (the gear check) that the scan hasn't saved yet are asked about first,
+-- so the planner gets their tooltip and icon too
+local function seenIds(db)
+  local list, have = {}, {}
+  for _, id in ipairs(OPE_ITEM_IDS or {}) do have[id] = true end
+  for _, c in pairs(db.chars or {}) do
+    for _, L in pairs(type(c) == "table" and c.logs or {}) do
+      for _, str in pairs(type(L) == "table" and L.gear or {}) do
+        local _, _, items = string.find(str, "^([^|]*)")
+        for id in string.gfind(items or "", "=(%d+):") do
+          id = tonumber(id)
+          if id and id < 1000000 and not have[id] and not (db.items[id] and db.items[id].i) then have[id] = true; table.insert(list, id) end
+        end
+      end
+    end
+  end
+  return list
+end
+
 local function finishScan()
   local db = initDB()
   db.scan.running = false
@@ -216,7 +235,16 @@ local function step()
       return
     end
   end
-  -- then ask about the next item
+  -- then the items seen on other players, then the next item of the list
+  if s.extra and table.getn(s.extra) > 0 then
+    local id = table.remove(s.extra, 1)
+    if not ((db.items[id] and db.items[id].i) or s.failed[id]) then
+      local text = readTooltip(id)
+      if text then local _, _, quality = GetItemInfo(id); db.items[id] = { t = text, q = quality, i = iconOf(id) }
+      else waiting[id] = GetTime() end
+    end
+    return
+  end
   if s.pos >= total() then
     local left = 0
     for _ in pairs(waiting) do left = left + 1 end
@@ -251,7 +279,9 @@ local function startScan(restart)
   local db = initDB()
   if restart then db.items = {}; db.scan = { pos = 0, tries = {}, failed = {}, rate = db.scan.rate or DEFAULT_RATE } end
   db.scan.running = true
+  db.scan.extra = seenIds(db)
   waiting = {}
+  if table.getn(db.scan.extra) > 0 then say(table.getn(db.scan.extra) .. " items seen on other players in your logs are scanned first.") end
   scanner:Show()
   local mins = math.ceil((total() - db.scan.pos) / (db.scan.rate or DEFAULT_RATE) / 60)
   say(string.format("Scanning from item %d of %d, about %d min. Stay in a quiet place; /ope stop pauses it. Progress is kept if you log out.", db.scan.pos, total(), mins))
@@ -340,7 +370,7 @@ SlashCmdList["OCTOPLANNEREXPORT"] = function(msg)
       -- second pass: keep everything already saved, only fill in items without an icon
       local missing = 0
       for _, id in ipairs(OPE_ITEM_IDS) do local e = db.items[id]; if e and not e.i then missing = missing + 1 end end
-      if missing == 0 then say("All items are saved with icons. Use /ope rescan to start over.") return end
+      if missing == 0 and table.getn(seenIds(db)) == 0 then say("All items are saved with icons. Use /ope rescan to start over.") return end
       db.scan.pos = 0; db.scan.tries = {}
       say(missing .. " saved items still need an icon; going through the list again (items that are done are skipped instantly).")
     end
@@ -359,6 +389,8 @@ SlashCmdList["OCTOPLANNEREXPORT"] = function(msg)
     OPE_Chat(arg)
   elseif cmd == "gear" then
     OPE_Gear(arg)
+  elseif cmd == "tmog" then
+    if OPE_GearTmog then OPE_GearTmog() end
   elseif cmd == "dll" or cmd == "check" or cmd == "version" then
     OPE_ClientSay()
     if OPE_RaidInfo then say(OPE_RaidInfo()) end
