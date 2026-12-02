@@ -396,6 +396,8 @@ SlashCmdList["OCTOPLANNEREXPORT"] = function(msg)
     if OPE_RaidInfo then say(OPE_RaidInfo()) end
   elseif cmd == "dummy" then
     OPE_Dummy(arg)
+  elseif cmd == "status" then
+    if OPE_Status then OPE_Status() end
   elseif cmd == "talents" or cmd == "save" then
     saveAllNow()
     local c = charEntry() or {}
@@ -415,6 +417,7 @@ SlashCmdList["OCTOPLANNEREXPORT"] = function(msg)
     say("/ope gear  who in your group had their gear checked in this log (out of combat, players close to you); off / on")
     say("While a log is on it also records raid groups (with leader and assists), raid marks and, in fights, the server's threat table of your target.")
     say("/ope cc  show in chat which ability uses each Clearcasting (on/off)")
+    say("/ope status  the last upload to the OctoGuide site (done, failed or still pending)")
     say("/ope dll  check SuperWoW, UnitXP, Nampower and SuperMacro and their versions")
     say("When done, log out and upload SavedVariables/OctoPlannerExport.lua to the planner.")
   end
