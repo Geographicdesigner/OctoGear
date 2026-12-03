@@ -53,7 +53,15 @@ local function saveTalents()
   e.name = name; e.realm = realm; e.class = classToken; e.race = UnitRace("player"); e.time = time()
   local lvl = UnitLevel("player"); if lvl and lvl > 0 then e.level = lvl end
   e.tabs = c.tabs; e.talents = c.talents
-  OPE_SaveIdentity(e)
+  OPE_SaveIdentity(e); OPE_SaveZone(e)
+end
+-- 5.14.1: where the character was when its data was saved, so the site never takes gear saved in a
+-- battleground (zone = the zone name, ztype = "pvp" in a battleground, "raid"/"party" in a dungeon, "none" outside)
+function OPE_SaveZone(e)
+  e.zone = GetRealZoneText and GetRealZoneText() or nil
+  if e.zone == "" then e.zone = nil end
+  e.ztype = nil
+  if IsInInstance then local inI, kind = IsInInstance(); e.ztype = inI and kind or "none" end
 end
 -- gender, faction and guild for the planner's profile page (the guild can take a moment after login)
 function OPE_SaveIdentity(e)
@@ -103,7 +111,7 @@ local function saveEquipped()
       out[sk] = { link = link, icon = GetInventoryItemTexture("player", slot), t = gearTooltip(function(t) t:SetInventoryItem("player", slot) end) }
     end
   end
-  if n > 0 then c.equipped = out; c.time = time() end
+  if n > 0 then c.equipped = out; c.time = time(); OPE_SaveZone(c) end
 end
 local function saveBags(bags, field)
   local c = charEntry(); if not c then return end
