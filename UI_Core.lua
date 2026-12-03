@@ -362,6 +362,7 @@ end
 local TAG = {
   bags = { fill = "bags", text = "bg" }, bank = { fill = "bank", text = "bg" }, ok = { fill = "eq", text = "bg" },
   update = { fill = "next", text = "bg" }, bis = { line = "next", text = "next", dashed = true }, missing = { line = "pvp", text = "pvp" },
+  muted = { line = "muted", text = "muted" },
 }
 function U.Tag(parent)
   local t = CreateFrame("Frame", nil, parent)

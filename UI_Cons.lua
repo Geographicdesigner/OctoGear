@@ -51,21 +51,38 @@ function U.ConsList()
 end
 
 local function nameOf(link) local _, _, n = string.find(link or "", "%[(.-)%]"); return n end
--- Bagshui's saved bank for this character, or nil (read only)
+-- Bagshui's saved bank for this character, or nil (read only; never written).
+-- 6.1 (addendum 7 §3, checked on Bagshui 1.0.5): read only when Bagshui is loaded, BagshuiData.dataVersion is 1, and
+-- BagshuiData.characters["Name - Realm"].bank.inventory[bag][slot] holds items with a numeric id and count in the bank
+-- bags (-1 and 5-10). Anything else (another data version, an item without them, an error) gives nil, so the counts
+-- use OctoGear's own bank save instead, quietly.
+local BANKBAGS = { -1, 5, 6, 7, 8, 9, 10 }
 function U.BagshuiBank()
   if not (IsAddOnLoaded and IsAddOnLoaded("Bagshui")) or type(BagshuiData) ~= "table" then return nil end
-  local key = (UnitName("player") or "") .. " - " .. (GetRealmName() or "")
-  local ch = type(BagshuiData.characters) == "table" and BagshuiData.characters[key]
-  local inv = type(ch) == "table" and type(ch.bank) == "table" and ch.bank.inventory
-  if type(inv) ~= "table" then return nil end
-  local out = {}
-  for _, bag in pairs(inv) do
-    if type(bag) == "table" then
-      for _, e in pairs(bag) do
-        if type(e) == "table" and e.name and e.name ~= "" and (e.count or 0) > 0 then out[e.name] = (out[e.name] or 0) + e.count end
+  local out
+  local ok = pcall(function()
+    if BagshuiData.dataVersion ~= 1 then return end
+    local key = (UnitName("player") or "") .. " - " .. (GetRealmName() or "")
+    local ch = type(BagshuiData.characters) == "table" and BagshuiData.characters[key]
+    local inv = type(ch) == "table" and type(ch.bank) == "table" and ch.bank.inventory
+    if type(inv) ~= "table" then return end
+    local o, n = {}, 0
+    for _, b in ipairs(BANKBAGS) do
+      local bag = inv[b]
+      if bag ~= nil and type(bag) ~= "table" then return end
+      for _, e in pairs(bag or {}) do
+        if type(e) ~= "table" then return end
+        if e.emptySlot ~= 1 and (e.itemLink or e.name or e.id) then
+          -- every item must have the fields this was checked with; one that doesn't means another layout
+          if type(e.id) ~= "number" or type(e.count) ~= "number" then return end
+          local nm = nameOf(e.itemLink) or (type(e.name) == "string" and e.name ~= "" and e.name) or nil
+          if nm and e.id > 0 and e.count > 0 then o[nm] = (o[nm] or 0) + e.count; n = n + 1 end
+        end
       end
     end
-  end
+    if n > 0 then out = o end
+  end)
+  if not ok then return nil end
   return out
 end
 -- name -> count in bags (live) and bank; also the icons seen, by name

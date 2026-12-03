@@ -331,9 +331,10 @@ end
 local MYGUID = nil
 local preCasts = {}   -- casts in the 3 seconds before combat starts (Feral Charge, a pull) count for that fight
 local function myCast(spellId)
-  if not SpellInfo then return end
-  local name = SpellInfo(spellId)
-  if not name or name == "" then return end
+  if type(SpellInfo) ~= "function" then return end
+  -- 6.1 (addendum 7 §3): a game-mod call is checked and runs through pcall; a wrong answer is skipped quietly
+  local ok, name = pcall(SpellInfo, spellId)
+  if not ok or type(name) ~= "string" or name == "" then return end
   if not F then
     table.insert(preCasts, { n = name, at = GetTime() })
     if table.getn(preCasts) > 5 then table.remove(preCasts, 1) end

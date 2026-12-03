@@ -403,7 +403,10 @@ ev:SetScript("OnEvent", function()
   if event == "UNIT_CASTEVENT" then
     if arg3 == "MAINHAND" or arg3 == "OFFHAND" then return end
     local sn, rank = "", ""
-    if SpellInfo then sn, rank = SpellInfo(arg4) end
+    if type(SpellInfo) == "function" then
+      local ok, a, b = pcall(SpellInfo, arg4)
+      if ok then sn = type(a) == "string" and a or nil; rank = type(b) == "string" and b or nil end
+    end
     put("S", arg3 .. "|" .. nameOf(arg1) .. "|" .. nameOf(arg2) .. "|" .. (sn or arg4 or "") .. "|" .. (rank or "") .. "|" .. (arg4 or "") .. "|" .. (arg5 or 0))
   elseif event == "UNIT_ENERGY" or event == "UNIT_RAGE" or event == "UNIT_MANA" or event == "UNIT_DISPLAYPOWER" then
     if arg1 == "player" then power() end
@@ -461,7 +464,7 @@ local function samplePos()
         if a and (a > 0 or b > 0) then x, y = math.floor(a * 1000 + 0.5), math.floor(b * 1000 + 0.5) end
       else
         local ok, a, b = pcall(UnitPosition, u)
-        if ok and a then
+        if ok and type(a) == "number" and type(b) == "number" then
           table.insert(posNow, { u, a, b })
           if swapXY then a, b = b, a end
           x, y = math.floor(a * 10 + 0.5) / 10, math.floor(b * 10 + 0.5) / 10
@@ -487,9 +490,9 @@ local bossLast, bossFull = {}, 0
 -- SuperWoW only gives positions of friendly units, so a boss is found from how far raid members are from it
 -- (UnitXP distanceBetween), like a GPS: least squares over up to 8 members. Rough by a yard or two.
 local function bossPos(t)
-  local ok, a, b = pcall(UnitPosition, t)
-  if ok and a then return a, b end
-  if not UnitXP then return nil end
+  local ok, a, b = UnitPosition and pcall(UnitPosition, t)
+  if ok and type(a) == "number" and type(b) == "number" then return a, b end
+  if type(UnitXP) ~= "function" then return nil end
   local P = {}
   for _, m in ipairs(posNow) do
     local okd, d = pcall(UnitXP, "distanceBetween", m[1], t)

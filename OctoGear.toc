@@ -27,6 +27,7 @@ UI_GearModel.lua
 UI_Window.lua
 UI_Gear.lua
 UI_Links.lua
+UI_Sources.lua
 UI_Fights.lua
 UI_Players.lua
 UI_TimelineData.lua

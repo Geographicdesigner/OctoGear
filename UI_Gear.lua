@@ -252,6 +252,8 @@ local function build(page)
   local t3 = cardTitle(c3, "Upgrades"); t3:SetPoint("LEFT", c3, "TOPLEFT", 0, -12)
   P.src = U.Button(c3, "more", "All sources ▾", function() U.GearSourceMenu(this) end)
   P.src:SetPoint("TOPRIGHT", 0, 0)
+  -- 6.1 (addendum 7 §2): list items the game hasn't shown yet get no score and stay out of Swap now; their count here
+  P.upScan = note(c3); P.upScan:SetPoint("LEFT", t3, "RIGHT", 10, 0)
   P.upRows = {}
   for i = 1, 7 do
     local r = itemRow(c3, C3, 50, true); r:SetPoint("TOPLEFT", 0, -(24 + 10 + (i - 1) * 50)); P.upRows[i] = r
@@ -469,6 +471,7 @@ function U.RefreshGear()
   local ups = {}
   for _, r in ipairs(m and m.ups or {}) do if srcMatch(r) then table.insert(ups, r) end end
   P.src:SetLabel(srcName .. " ▾")
+  if m and (m.unscanned or 0) > 0 then P.upScan:SetText("Not scanned yet: " .. m.unscanned); P.upScan:Show() else P.upScan:Hide() end
   if m and table.getn(ups) == 0 and srcPick ~= "all" then P.upEmpty:SetText("No upgrades from " .. srcName .. " for your spec."); P.upEmpty:Show()
   else P.upEmpty:Hide() end
   local uoff, umore = page(ups, upOff, 7); upOff = uoff

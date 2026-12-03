@@ -212,6 +212,19 @@ local function iconOf(id)
   return nil
 end
 
+-- 6.1 (addendum 7): one item read live from the game, for the Gear tab's lists. Only when the game already has the item
+-- (GetItemInfo answers, so nothing is asked of the server); the tooltip is saved into the scan like a scanned item.
+function OG_ReadItem(id)
+  id = tonumber(id)
+  if not id or not GetItemInfo(id) then return nil end
+  local text = readTooltip(id)
+  if not text or text == "" then return nil end
+  local db = initDB()
+  local _, _, quality = GetItemInfo(id)
+  db.items[id] = { t = text, q = quality, i = iconOf(id) }
+  return db.items[id]
+end
+
 local scanner = CreateFrame("Frame")
 local acc, waiting = 0, {}   -- waiting[id] = time we asked
 

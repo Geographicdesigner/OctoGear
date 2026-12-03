@@ -4,6 +4,9 @@
 -- Guide weights only (no fun builds), sources = the site's default open content, PvP rank 12, no sets left out.
 -- JS details kept on purpose: stable sorts, insertion-ordered maps, Math.round, first-wins on ties.
 -- Heavy: the optimizer runs only out of combat (the Gear tab calls it; see UI_Gear.lua).
+-- 6.1 (addendum 7): the site data has no item facts. Each list row gets its name and stats from the game (the item scan,
+-- the game's cache, or the tooltip of your own copy); a row the game hasn't shown yet is "Not scanned yet": it is left out
+-- of every score, plan and Swap now (X.unscanned lists them). The guide's own values (Feral, Bear) and the weights stay.
 
 local U = OG_UI
 local S = {}
@@ -278,10 +281,16 @@ local function newCtx(mode, D, CHAR, TAL)
     end
   end
   X.equipped = filter(CHAR.items, function(it) return has(it.where, "equipped") end)
+  -- 6.1: your own items by id (their saved tooltips are game text too), set pieces by id, rows not scanned yet
+  X.CHARBYID = {}; for _, it in ipairs(CHAR.items) do X.CHARBYID[it.id] = it end
+  X.SETBYID = {}
+  for _, st in ipairs(D.sets) do for _, it in ipairs(st.items) do if it.id and not X.SETBYID[it.id] then X.SETBYID[it.id] = st end end end
+  X.unscanned, X.unscannedN = {}, 0
   return X
 end
 
-local function setIdOf(X, name)
+local function setIdOf(X, name, id)
+  if id and X.SETBYID and X.SETBYID[id] then return X.SETBYID[id].id end
   local n = NRM(name)
   local sn = X.CHARSET[n]
   if sn and X.SETBYNAME[sn] then return X.SETBYNAME[sn].id end
@@ -335,6 +344,41 @@ local function wornInt(X)
   return n
 end
 
+-- 6.1: an item's name, quality and tooltip from the game (nil = not scanned yet)
+local function factsOf(X, id)
+  local f = U.ItemFacts and U.ItemFacts(id)
+  if f then return f.name, f.tt, f.q end
+  local o = id and X.CHARBYID and X.CHARBYID[id]
+  if o and o.tooltip and o.tooltip ~= "" then return o.name, o.tooltip, nil end
+  return nil
+end
+S.factsOf = factsOf
+-- the stats an item always gives: its tooltip without "Use:" and "Chance on hit:" lines (the site's own item stats leave
+-- those out; on-use and proc values come from the site's estimates instead)
+local function wornStats(tt)
+  local keep = {}
+  for _, l in ipairs(lines(tt or "")) do
+    local s = trim(l)
+    if not (string.find(s, "^Use:") or string.find(s, "^Chance on hit:")) then table.insert(keep, l) end
+  end
+  return parseTooltip(table.concat(keep, "\n")).stats
+end
+S.wornStats = wornStats
+-- a site row with the game's name and stats (rows with a name already are 6.0 data and stay as they are)
+local function hydrate(X, x)
+  if x.name then return x end
+  local nm, tt, q = factsOf(X, x.id)
+  if not nm then
+    if x.id and not X.unscanned[x.id] then X.unscanned[x.id] = true; X.unscannedN = X.unscannedN + 1 end
+    return nil
+  end
+  local y = copy(x)
+  y.name, y.q = nm, q
+  -- an item the site scores from its tooltip text keeps no stats (as the site does)
+  if not x.ttText then y.full = wornStats(tt); y.st = {} end
+  return y
+end
+
 -- applyFaction + applyWeights (Restoration and Balance values follow your hit and the on-use averages)
 local HORDE = { "orc", "undead", "scourge", "tauren", "troll", "goblin" }
 local function factionOf(race) race = string.lower(race or ""); if race == "" then return "H" end
@@ -360,8 +404,8 @@ local function prepSheet(X)
     end
     local items, removed = {}, {}
     local recalc = X.mode == "resto" or X.mode == "bal"
-    for i, x in ipairs(sl.items) do items[i] = prep(x, recalc) end
-    for i, x in ipairs(sl.removed) do removed[i] = prep(x, false) end
+    for _, x in ipairs(sl.items) do local h = hydrate(X, x); if h then table.insert(items, prep(h, recalc)) end end
+    for _, x in ipairs(sl.removed) do local h = hydrate(X, x); if h then table.insert(removed, prep(h, false)) end end
     table.insert(slots, { slot = sl.slot, cap = sl.cap, items = items, removed = removed })
   end
   return slots
@@ -474,7 +518,7 @@ local function rec(X, x, slotName)
   if x.proc then local k = {}; for _, s in ipairs({ "Hit", "Crit", "SpellHit", "SpellCrit" }) do if st[s] then k[s] = st[s] end end; st = k end
   local id = x.ownedId or x.id
   return { key = (id or "") .. "|" .. x.name, name = x.name, value = r2(x.value or 0), stats = st, hit = X.HK and (st[X.HK] or 0) or 0,
-    owned = x.owned, cat = x.cat, id = id, setId = setIdOf(X, x.name), twoH = slotName == "2H Weapon", proc = x.proc }
+    owned = x.owned, cat = x.cat, id = id, setId = setIdOf(X, x.name, x.id), twoH = slotName == "2H Weapon", proc = x.proc }
 end
 local function tooltipValue(X, st) local v = 0; for k, q in pairs(st) do v = v + (X.W[wkey(X, k)] or 0) * q end; return r2(v) end
 
@@ -499,7 +543,7 @@ function S.buildPools(X, R)
   P.Weapon = concat(list("2H Weapon"), list("1H Weapon"))
   P["Off-hand"] = list("Off-hand")
   for _, it in ipairs(X.CHAR.items) do
-    local sid = setIdOf(X, it.name)
+    local sid = setIdOf(X, it.name, it.id)
     if sid and not (X.PVPHIDE[it.id] and not has(it.where, "equipped")) then
       local sl = itemSlot(it)
       if sl and P[sl] and sl ~= "Off-hand" and not some(P[sl], function(r) return r.id == it.id end) then
@@ -532,7 +576,7 @@ function S.currentPlan(X, P)
         if not r then
           local st = parseTooltip(it.tooltip).stats
           r = { key = it.id .. "|" .. it.name, name = it.name, value = tooltipValue(X, st), stats = st, hit = X.HK and (st[X.HK] or 0) or 0,
-                owned = it.where, id = it.id, setId = setIdOf(X, it.name), twoH = itemSlot(it) == "2H Weapon" }
+                owned = it.where, id = it.id, setId = setIdOf(X, it.name, it.id), twoH = itemSlot(it) == "2H Weapon" }
         end
         plan[s] = r
       end
@@ -634,9 +678,15 @@ local function oset(m, k, v) if m.val[k] == nil then table.insert(m.keys, k) end
 local function setPieceRecs(X, st)
   local o = {}
   for _, it in ipairs(st.items) do
-    if not X.PVPHIDE[it.id] then
-      local stt = copy(it.stats)
-      table.insert(o, { key = "set|" .. it.id, name = it.name, slot = it.slot, value = tooltipValue(X, stt), stats = stt,
+    -- 6.1: name and stats from the game; a piece not scanned yet is left out
+    local nm, stt = it.name, it.stats and copy(it.stats) or {}
+    if not nm then
+      local tt
+      nm, tt = factsOf(X, it.id)
+      if nm then stt = wornStats(tt) end
+    end
+    if nm and not X.PVPHIDE[it.id] then
+      table.insert(o, { key = "set|" .. it.id, name = nm, slot = it.slot, value = tooltipValue(X, stt), stats = stt,
         hit = X.HK and (stt[X.HK] or 0) or 0, owned = nil, cat = st.cat, id = it.id, setId = st.id, twoH = false })
     end
   end

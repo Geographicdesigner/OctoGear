@@ -7,14 +7,16 @@ local U = OG_UI
 local M = U.GearModel
 
 -- ---------- Atlas-CFM ----------
-function U.AtlasOK() return AtlasCFMFrame ~= nil and type(AtlasCFM) == "table" and type(AtlasCFM.SearchLib) == "table" and AtlasCFM.SearchLib.Search ~= nil end
+-- 6.1: U.AtlasOK (Atlas-CFM checked before use) is in UI_Sources.lua; every call here runs through pcall
 function U.OpenAtlas(it)
-  if not it or not it.name or not U.AtlasOK() then return end
-  AtlasCFMFrame:Show()
-  if AtlasCFM.Quest and AtlasCFM.Quest.UI and AtlasCFM.Quest.UI.InsideAtlasFrame then AtlasCFM.Quest.UI.InsideAtlasFrame:Hide() end
-  if AtlasCFMLootItemsFrame then AtlasCFMLootItemsFrame:Show() end
-  if AtlasCFMLootSearchBox and AtlasCFMLootSearchBox.SetText then AtlasCFMLootSearchBox:SetText(it.name) end
-  AtlasCFM.SearchLib.Search(it.name)
+  if not it or not it.name or not (U.AtlasOK and U.AtlasOK()) then return end
+  pcall(function()
+    AtlasCFMFrame:Show()
+    if AtlasCFM.Quest and AtlasCFM.Quest.UI and AtlasCFM.Quest.UI.InsideAtlasFrame then AtlasCFM.Quest.UI.InsideAtlasFrame:Hide() end
+    if AtlasCFMLootItemsFrame then AtlasCFMLootItemsFrame:Show() end
+    if AtlasCFMLootSearchBox and AtlasCFMLootSearchBox.SetText then AtlasCFMLootSearchBox:SetText(it.name) end
+    AtlasCFM.SearchLib.Search(it.name)
+  end)
 end
 
 -- ---------- raid resets ----------

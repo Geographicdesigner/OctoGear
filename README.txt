@@ -16,6 +16,12 @@ Install
 Talents and gear
   Nothing to do. Log in on each character once, open your bank once, then log out.
 
+Item facts (6.1)
+  Item names, stats, icons and quality come from the game: your item scan, or the game's own item cache.
+  An item the game hasn't shown yet says "Not scanned yet" and gets no score until it is scanned.
+  Drop sources come from Atlas-CFM when its item list is ready, else AtlasLoot, else a small list in the add-on.
+  The bank count reads Bagshui's save when its format is the known one, else OctoGear's own bank save.
+
 Item scan (once per patch)
   /og scan        start, or continue where it stopped
   /og stop        pause

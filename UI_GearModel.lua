@@ -166,7 +166,10 @@ function M.Upgrades(X, P, cur, plan, idx)
           if st then for _, t in ipairs(st.n) do if n >= t and n - 1 < t then slot = slot .. " · breaks " .. n .. "/" .. st.size; break end end end
         end
         local x = idx[o.id]
-        local row = { s = s, item = o, eff = best.eff, slot = slot, src = x and (x.short or x.source) or nil, source = x and x.source or nil, cat = x and x.cat or nil }
+        -- 6.1 (addendum 7 §3): where it drops, from Atlas-CFM, else AtlasLoot, else the shipped list (UI_Sources.lua)
+        local src, place, how = nil, nil, nil
+        if U.SourceOf then src, place, how = U.SourceOf(o.id) end
+        local row = { s = s, item = o, eff = best.eff, slot = slot, src = src, source = place, srcHow = how, cat = x and x.cat or nil }
         if seen[o.key] then for i, r in ipairs(rows) do if r.item.key == o.key then table.remove(rows, i); break end end end
         seen[o.key] = row
         table.insert(rows, row)
@@ -399,6 +402,8 @@ function M.Loot(X, R, cur, groups, c, D)
   else
     -- not for this spec: shown all the same; Other specs says who it's for
     o.gain, o.vs, o.rank, o.rankL = nil, nil, "—", ""
+    -- 6.1 (addendum 7 §2): the game hasn't shown this item yet: no score, and the card says so
+    if tip == "" then o.tag, o.tagKind = "Not scanned yet", "muted" end
   end
   -- the other specs of the class
   local better, notFor = {}, {}
@@ -442,6 +447,8 @@ function M.Build(mode, c, D)
   m.ench = M.Enchants(X, groups)
   m.loot = M.Loot(X, R, cur, groups, c, D)
   m.pct = (m.allScore and m.allScore > 0) and math.floor(m.curScore / m.allScore * 100 + 0.5) or nil
+  -- 6.1: list items the game hasn't shown yet (no score, not in any plan)
+  m.unscanned = X.unscannedN or 0
   return m
 end
 

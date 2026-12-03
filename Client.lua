@@ -88,7 +88,7 @@ f:SetScript("OnUpdate", function()
   if SetMapToCurrentZone then SetMapToCurrentZone() end
   local mx, my = GetPlayerMapPosition("player")
   local ok, a, b = pcall(UnitPosition, "player")
-  if not ok or not a or not mx or (mx == 0 and my == 0) then lastA = nil return end
+  if not ok or type(a) ~= "number" or type(b) ~= "number" or not mx or (mx == 0 and my == 0) then lastA = nil return end
   if lastA then
     local da, db2, dmx = a - lastA, b - lastB, mx - lastMX
     if math.abs(da) + math.abs(db2) > 0.5 and dmx ~= 0 then
