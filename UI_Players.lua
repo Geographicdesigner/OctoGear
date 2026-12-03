@@ -1,0 +1,366 @@
+-- OctoGear 6.0.1: All players (addendum 3 §6). In the Fights tab's right column, in place of the picked fight, with Back.
+-- Load reads the log's full record in small steps, only out of combat (it pauses in combat), and adds up every
+-- player in the group for each fight: damage, healing, damage taken, deaths, and damage by ability.
+-- Fights counted: the pull you clicked, or with none clicked, the pulls the chips (All / Bosses / Trash / wipes) show.
+-- One list for everyone, sorted by the picked chip (Damage · Taken · Healing). Top 12, "N more" shows 12 more.
+-- Your row is highlighted, and pinned as row 13 when you're outside the rows shown. Click a player: their damage by ability.
+-- Nothing is saved: the numbers live until /reload. Nothing else from the site's Players tab (no gear, no casts).
+
+local U = OG_UI
+local ROW_H = 28
+local PER = 12
+local STEP = 1000       -- lines read per frame
+-- columns: name 150 · Damage 70 · DPS 48 · Healing 70 · HPS 48 · Taken 70 · Deaths 40, 10 px apart (556 px)
+local COLS = { { "name", 150 }, { "d", 70, "DAMAGE" }, { "dps", 48, "DPS" }, { "h", 70, "HEALING" }, { "hps", 48, "HPS" },
+  { "t", 70, "TAKEN" }, { "x", 40, "DEATHS" } }
+local SORTCOL = { d = "d", t = "t", h = "h" }
+
+local P = {}
+local V = { sort = "d", page = 0, who = nil }   -- view state
+local LD = nil                                    -- the running or finished load
+U.PlayersParts = P
+
+-- ---------- reading the log ----------
+-- the record's text pieces: the joined parts (log.full), else the file itself, then the lines not yet written
+local function sources(L)
+  local out = {}
+  if L.full then
+    for _, s in ipairs(L.full) do table.insert(out, s) end
+  elseif L.file and ReadCustomFile then
+    local ok, s = pcall(ReadCustomFile, L.file)
+    if ok and type(s) == "string" then table.insert(out, s) end
+  elseif L.files and ImportFile then
+    for _, n in ipairs(L.files) do local ok, s = pcall(ImportFile, n); if ok and type(s) == "string" then table.insert(out, s) end end
+  end
+  if L.ev and table.getn(L.ev) > 0 then table.insert(out, L.ev) end
+  return out
+end
+
+local function newStats() return { d = 0, h = 0, t = 0, x = 0, ab = {} } end
+local function add(fs, name, key, amt, spell)
+  local o = fs[name]
+  if not o then o = newStats(); fs[name] = o end
+  o[key] = o[key] + amt
+  if spell then o.ab[spell] = (o.ab[spell] or 0) + amt end
+end
+
+-- one combat line inside fight fs. mem = group members (name -> class), me = your name
+local function line(fs, x, mem, me)
+  local _, _, a, b, c, d
+  -- damage done (the same patterns as the site's Fights timeline)
+  _, _, a, c = string.find(x, "^Your (.-) hits .- for (%d+)")
+  if not a then _, _, a, c = string.find(x, "^Your (.-) crits .- for (%d+)") end
+  if a then add(fs, me, "d", tonumber(c), a)
+  else
+    _, _, b, a, c = string.find(x, "^(%S+)'s (.-) hits .- for (%d+)")
+    if not b then _, _, b, a, c = string.find(x, "^(%S+)'s (.-) crits .- for (%d+)") end
+    if b and mem[b] then add(fs, b, "d", tonumber(c), a)
+    elseif not b then
+      _, _, c = string.find(x, "^You hit .- for (%d+)")
+      if not c then _, _, c = string.find(x, "^You crit .- for (%d+)") end
+      if c then add(fs, me, "d", tonumber(c), "Auto attack")
+      else
+        _, _, b, c = string.find(x, "^(%S+) hits .- for (%d+)")
+        if not b then _, _, b, c = string.find(x, "^(%S+) crits .- for (%d+)") end
+        if b and mem[b] then add(fs, b, "d", tonumber(c), "Auto attack")
+        else
+          _, _, c, a = string.find(x, "^.- suffers (%d+) .- from your (.-)%.")
+          if a then add(fs, me, "d", tonumber(c), a)
+          else
+            _, _, c, b, a = string.find(x, "^.- suffers (%d+) .- from (%S+)'s (.-)%.")
+            if b and mem[b] then add(fs, b, "d", tonumber(c), a) end
+          end
+        end
+      end
+    end
+  end
+  -- healing done (direct heals and heals over time)
+  _, _, a, c = string.find(x, "^Your (.-) heals .- for (%d+)")
+  if not a then _, _, a, c = string.find(x, "^Your (.-) critically heals .- for (%d+)") end
+  if a then add(fs, me, "h", tonumber(c))
+  else
+    _, _, b, c = string.find(x, "^(%S+)'s .- heals .- for (%d+)")
+    if not b then _, _, b, c = string.find(x, "^(%S+)'s .- critically heals .- for (%d+)") end
+    if b and mem[b] then add(fs, b, "h", tonumber(c))
+    else
+      _, _, c = string.find(x, "^.- gains? (%d+) health from your ")
+      if c then add(fs, me, "h", tonumber(c))
+      else
+        _, _, c, b = string.find(x, "^.- gains? (%d+) health from (%S+)'s ")
+        if b and mem[b] then add(fs, b, "h", tonumber(c)) end
+      end
+    end
+  end
+  -- damage taken
+  _, _, c = string.find(x, " hits you for (%d+)")
+  if not c then _, _, c = string.find(x, " crits you for (%d+)") end
+  if not c then _, _, c = string.find(x, "^You suffer (%d+) ") end
+  if c then add(fs, me, "t", tonumber(c)) return end
+  _, _, b, c = string.find(x, " hits (%S+) for (%d+)")
+  if not b then _, _, b, c = string.find(x, " crits (%S+) for (%d+)") end
+  if not b then _, _, b, c = string.find(x, "^(%S+) suffers (%d+) ") end
+  if b and mem[b] then add(fs, b, "t", tonumber(c)) return end
+  -- deaths
+  if x == "You die." then add(fs, me, "x", 1) return end
+  _, _, b = string.find(x, "^(%S+) dies%.$")
+  if b and mem[b] then add(fs, b, "x", 1) end
+end
+
+-- start reading log L; done() is called when it's finished
+function U.PlayersLoad(L)
+  if not L then return end
+  local me = UnitName("player") or "?"
+  local fights = L.fights or {}
+  local t0 = L.t0
+  local ranges = {}
+  for i, f in ipairs(fights) do
+    local a = (f.at or 0) - (t0 or 0)
+    ranges[i] = { a = a - 0.5, b = a + (f.dur or 0) + 1 }
+  end
+  local _, cls = UnitClass("player")
+  LD = { L = L, nf = table.getn(fights), src = sources(L), si = 1, pos = 1, fi = 1, ranges = ranges,
+    mem = { [me] = cls or "?" }, me = me, stats = {}, lines = 0, done = false, noRecord = not t0 }
+  for i = 1, table.getn(fights) do LD.stats[i] = {} end
+  if LD.noRecord or table.getn(LD.src) == 0 then LD.done = true; LD.empty = true end
+  U.RefreshPlayers()
+end
+function U.PlayersStop() LD = nil; U.RefreshPlayers() end
+function U.PlayersLoading() return LD and not LD.done end
+function U.PlayersReady(L) return LD and LD.done and LD.L == L and LD.nf == table.getn(L.fights or {}) end
+
+-- one step: up to STEP lines, never in combat
+local function step()
+  local n = 0
+  while n < STEP do
+    local s = LD.src[LD.si]
+    if not s then LD.done = true; return end
+    local text
+    if type(s) == "table" then
+      text = s[LD.pos]
+      if not text then LD.si = LD.si + 1; LD.pos = 1 else LD.pos = LD.pos + 1 end
+    else
+      local e = string.find(s, "\n", LD.pos, true)
+      if LD.pos > string.len(s) then LD.si = LD.si + 1; LD.pos = 1
+      else
+        text = string.sub(s, LD.pos, (e or 0) - 1)
+        LD.pos = e and e + 1 or string.len(s) + 1
+      end
+    end
+    if text then
+      n = n + 1
+      local _, _, t, code, x = string.find(text, "^([%d%.]+)\t(%w+)\t([^\r]*)")
+      if code == "G" then
+        for name, c in string.gfind(x, "([^:,]+):(%u+):") do LD.mem[name] = c end
+      elseif t and string.find(code, "^%d+$") then
+        t = tonumber(t)
+        local r = LD.ranges
+        while r[LD.fi] and t > r[LD.fi].b do LD.fi = LD.fi + 1 end
+        local cur = r[LD.fi]
+        if cur and t >= cur.a then line(LD.stats[LD.fi], x, LD.mem, LD.me) end
+      end
+    end
+  end
+  LD.lines = LD.lines + n
+end
+local runner = CreateFrame("Frame")
+runner:SetScript("OnUpdate", function()
+  if not LD or LD.done then return end
+  if U.InCombat() then return end
+  step()
+  if LD.done then
+    if not LD.empty and U.FightsShowPlayers then U.FightsShowPlayers(true) end
+    U.RefreshFights()
+  end
+end)
+
+-- ---------- the numbers for the fights counted ----------
+local function rows()
+  local L, list = U.FightsCounted()
+  if not LD or not LD.done or LD.L ~= L or not list then return {}, 0 end
+  local idx = {}
+  for i, f in ipairs(L.fights or {}) do idx[f] = i end
+  local tot, dur = {}, 0
+  for _, f in ipairs(list) do
+    local i = idx[f]
+    dur = dur + (f.dur or 0)
+    for name, o in pairs(i and LD.stats[i] or {}) do
+      local t = tot[name]
+      if not t then t = { name = name, d = 0, h = 0, t = 0, x = 0, ab = {} }; tot[name] = t end
+      t.d = t.d + o.d; t.h = t.h + o.h; t.t = t.t + o.t; t.x = t.x + o.x
+      for s, v in pairs(o.ab) do t.ab[s] = (t.ab[s] or 0) + v end
+    end
+  end
+  local out = {}
+  for _, t in pairs(tot) do
+    if t.d > 0 or t.h > 0 or t.t > 0 or t.x > 0 then
+      t.dps = dur > 0 and t.d / dur or 0
+      t.hps = dur > 0 and t.h / dur or 0
+      t.cls = LD.mem[t.name]
+      table.insert(out, t)
+    end
+  end
+  local k = SORTCOL[V.sort] or "d"
+  table.sort(out, function(a, b) if a[k] ~= b[k] then return a[k] > b[k] end return a.name < b.name end)
+  return out, dur
+end
+U.PlayersRows = rows
+
+-- ---------- build ----------
+function U.PlayersBuild(parent, RW)
+  local f = CreateFrame("Frame", nil, parent)
+  f:SetAllPoints(parent)
+  f:Hide()
+  P.frame = f
+  -- top row: title, 10 px, the chips, Back on the right
+  P.title = U.Text(f, "sc", 17, U.C.fg); P.title:SetText("All players"); P.title:SetPoint("TOPLEFT", 0, -4)
+  P.chips = {}
+  local prev
+  for _, c in ipairs({ { "Damage", "d" }, { "Taken", "t" }, { "Healing", "h" } }) do
+    local k = c[2]
+    local ch = U.Chip(f, c[1], function() V.sort = k; V.page = 0; U.RefreshPlayers() end)
+    if prev then ch:SetPoint("LEFT", prev, "RIGHT", 6, 0) else ch:SetPoint("LEFT", P.title, "RIGHT", 10, 0) end
+    prev = ch
+    P.chips[k] = ch
+  end
+  P.back = U.Button(f, "small", "Back", function()
+    if V.who then V.who = nil else U.FightsShowPlayers(false) end
+    U.RefreshFights()
+  end)
+  P.back:SetPoint("TOPRIGHT", 0, -2)
+  -- column labels
+  local y = 28 + 12
+  P.heads = {}
+  local x = 0
+  for i, c in ipairs(COLS) do
+    if i > 1 then
+      local h = U.Text(f, "sansB", 12, U.C.muted)
+      h:SetText(c[3]); h:SetJustifyH("RIGHT"); h:SetWidth(c[2])
+      h:SetPoint("TOPLEFT", x, -y)
+      P.heads[c[1]] = h
+    end
+    c.x = x
+    x = x + c[2] + 10
+  end
+  P.nameHead = U.Text(f, "sansB", 12, U.C.muted); P.nameHead:SetText("NAME"); P.nameHead:SetPoint("TOPLEFT", 8, -y)
+  y = y + U.LH.lbl + 6
+  P.rowsTop = y
+  P.rows = {}
+  for i = 1, PER + 1 do
+    local r = CreateFrame("Button", nil, f)
+    r:SetWidth(RW); r:SetHeight(ROW_H)
+    r:SetPoint("TOPLEFT", 0, -(y + (i - 1) * ROW_H))
+    r.me = U.Rect(r, "BACKGROUND", U.C.picked); r.me:SetPoint("TOPLEFT", 0, 0); r.me:SetPoint("BOTTOMRIGHT", 0, 1); r.me:Hide()
+    U.HLine(r, ROW_H - 1, U.C.rowline)
+    U.RowReact(r)
+    r.cells = {}
+    for j, c in ipairs(COLS) do
+      local fs
+      if j == 1 then
+        fs = U.Text(r, "sansM", 13.5, U.C.fg); fs:SetWidth(c[2] - 8); fs:SetJustifyH("LEFT")
+        U.Moves(r, fs, "LEFT", r, "LEFT", 8, 0)
+      else
+        fs = U.Text(r, "mono", 12.5, U.C.muted); fs:SetWidth(c[2]); fs:SetJustifyH("RIGHT")
+        U.Moves(r, fs, "LEFT", r, "LEFT", c.x, 0)
+      end
+      r.cells[c[1]] = fs
+    end
+    U.OnClick(r, function() V.who = this.who; U.RefreshPlayers() end)
+    P.rows[i] = r
+  end
+  P.more = U.Button(f, "more", "", function() V.page = V.page + 1; U.RefreshPlayers() end)
+  P.empty = U.Text(f, "sans", 13.5, U.C.muted); P.empty:SetPoint("TOPLEFT", 0, -P.rowsTop); P.empty:SetWidth(RW); P.empty:SetJustifyH("LEFT")
+  -- one player's damage by ability
+  P.abHead = U.Text(f, "sansB", 12, U.C.muted); P.abHead:SetText("DAMAGE BY ABILITY"); P.abHead:SetPoint("TOPLEFT", 0, -(28 + 12))
+  P.abHead2 = U.Text(f, "sansB", 12, U.C.muted); P.abHead2:SetText("DAMAGE · SHARE"); P.abHead2:SetPoint("TOPRIGHT", 0, -(28 + 12)); P.abHead2:SetJustifyH("RIGHT")
+  P.ab = {}
+  for i = 1, PER do
+    local r = CreateFrame("Frame", nil, f); r:SetWidth(RW); r:SetHeight(ROW_H)
+    r:SetPoint("TOPLEFT", 0, -(P.rowsTop + (i - 1) * ROW_H))
+    U.HLine(r, ROW_H - 1, U.C.rowline)
+    r.icon = U.Icon(r, 22); r.icon:SetPoint("LEFT", 0, 0)
+    r.name = U.Text(r, "sans", 13.5, U.C.fg); r.name:SetPoint("LEFT", 32, 0); r.name:SetWidth(RW - 22 - 80 - 52 - 30); r.name:SetJustifyH("LEFT")
+    r.dmg = U.Text(r, "mono", 12.5, U.C.fg); r.dmg:SetPoint("RIGHT", -(52 + 10), 0); r.dmg:SetJustifyH("RIGHT")
+    r.share = U.Text(r, "mono", 12.5, U.C.muted); r.share:SetPoint("RIGHT", 0, 0); r.share:SetJustifyH("RIGHT")
+    P.ab[i] = r
+  end
+end
+
+local function fill(r, t)
+  r.who = t.name
+  local nm = r.cells.name
+  nm:SetText(t.name)
+  nm:SetTextColor(U.hex(U.CLASS[t.cls or ""] or U.C.fg))
+  local k = SORTCOL[V.sort]
+  for _, c in ipairs(COLS) do
+    local key = c[1]
+    if key ~= "name" then
+      local fs = r.cells[key]
+      local v = t[key] or 0
+      fs:SetText(key == "x" and tostring(v) or U.Comma(v))
+      fs:SetTextColor(U.hex(key == k and U.C.fg or U.C.muted))
+    end
+  end
+  if t.name == (LD and LD.me) then r.me:Show() else r.me:Hide() end
+  r:Show()
+end
+
+function U.RefreshPlayers()
+  if not P.frame or not P.frame:IsShown() then return end
+  for k, ch in pairs(P.chips) do ch:SetPicked(V.sort == k) end
+  local list = rows()
+  -- one player's damage by ability
+  local who
+  if V.who then for _, t in ipairs(list) do if t.name == V.who then who = t end end end
+  if not who then V.who = nil end
+  local showList = not who
+  for _, ch in pairs(P.chips) do if showList then ch:Show() else ch:Hide() end end
+  P.nameHead:Hide(); for _, h in pairs(P.heads) do h:Hide() end
+  P.abHead:Hide(); P.abHead2:Hide()
+  for _, r in ipairs(P.rows) do r:Hide() end
+  for _, r in ipairs(P.ab) do r:Hide() end
+  P.more:Hide(); P.empty:SetText("")
+  if who then
+    P.title:SetText(who.name)
+    P.title:SetTextColor(U.hex(U.CLASS[who.cls or ""] or U.C.fg))
+    P.abHead:Show(); P.abHead2:Show()
+    local ab = {}
+    for n, d in pairs(who.ab) do if d > 0 then table.insert(ab, { n = n, d = d }) end end
+    table.sort(ab, function(a, b) return a.d > b.d end)
+    for i, r in ipairs(P.ab) do
+      local a = ab[i]
+      if a then
+        r.name:SetText(a.n)
+        U.Num(r.dmg, U.Comma(a.d))
+        U.Num(r.share, who.d > 0 and string.format("%.1f%%", a.d * 100 / who.d) or "")
+        r.icon:SetIcon(U.SpellIcon(a.n))
+        r:Show()
+      end
+    end
+    if table.getn(ab) == 0 then P.empty:SetText("No damage in these fights.") end
+    return
+  end
+  P.title:SetText("All players"); P.title:SetTextColor(U.hex(U.C.fg))
+  P.nameHead:Show(); for _, h in pairs(P.heads) do h:Show() end
+  for key, h in pairs(P.heads) do h:SetTextColor(U.hex(key == SORTCOL[V.sort] and U.C.fg or U.C.muted)) end
+  local n = table.getn(list)
+  if n == 0 then P.empty:SetText(LD and LD.done and "No players in these fights." or "Not loaded yet.") return end
+  local pages = math.ceil(n / PER)
+  if V.page >= pages then V.page = 0 end
+  local first = V.page * PER
+  local mine, shown = false, 0
+  for i = 1, PER do
+    local t = list[first + i]
+    if t then fill(P.rows[i], t); shown = i; if t.name == LD.me then mine = true end end
+  end
+  -- you, pinned as row 13 when you're not in the rows shown
+  if not mine then
+    for _, t in ipairs(list) do if t.name == LD.me then fill(P.rows[PER + 1], t); shown = PER + 1 end end
+  end
+  if n > PER then
+    local rest = n - first - PER
+    if rest <= 0 then rest = first end      -- last page: back to the top
+    P.more:SetLabel(rest .. " more")
+    P.more:ClearAllPoints(); P.more:SetPoint("TOPLEFT", 0, -(P.rowsTop + shown * ROW_H + 10))
+    P.more:Show()
+  end
+end

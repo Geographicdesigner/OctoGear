@@ -362,6 +362,9 @@ local function runStopped()
   local text = OG_RunText and OG_RunText()
   return type(text) == "string" and string.find(text, "^stopped") ~= nil
 end
+local RAIDS = { ["Molten Core"] = "mc", ["Onyxia's Lair"] = "ony", ["Blackwing Lair"] = "bwl", ["Zul'Gurub"] = "zg",
+  ["Ruins of Ahn'Qiraj"] = "aq20", ["Ahn'Qiraj"] = "aq40", ["Temple of Ahn'Qiraj"] = "aq40", ["Naxxramas"] = "naxx",
+  ["Emerald Sanctum"] = "es", ["Karazhan"] = "kara10", ["Tower of Karazhan"] = "kara40", ["Lower Karazhan Halls"] = "kara10" }
 local function resumeAfterCrash(c)
   local R = OG_RunRead and OG_RunRead()
   if not R or not R.t0 or time() - R.t0 > 8 * 3600 then return end
@@ -373,57 +376,98 @@ local function resumeAfterCrash(c)
     parts = R.parts, file = R.file, files = table.getn(files) > 0 and files or nil, ev = {}, resumed = 1 }
   -- a part written after the note (the note is written right after each part, so this is rare)
   if R.file then partsOnDisk(LOG) end
+  -- 6.0.1: a log that started by itself in an instance is named after it; it pauses and resumes again
+  if R.zone and R.zone ~= "" and R.label == (RAIDS[R.zone] or R.zone) then LOG.kind = "inst"; LOG.inst = R.zone end
   table.insert(c.logs, LOG)
   while table.getn(c.logs) > MAX_LOGS do table.remove(c.logs, 1) end
   if OG_ClientInfo then LOG.client = OG_ClientInfo() end
   if LoggingCombat and not LoggingCombat() then LoggingCombat(1); LOG.cl = 1 end
   quiet("\"" .. (LOG.label or "log") .. "\" carries on after the game closed (since " .. since(LOG.date) .. "). /og log stop stops it.")
 end
--- in a raid with no log running, start one by itself (not again in a raid where you stopped it yourself)
-local RAIDS = { ["Molten Core"] = "mc", ["Onyxia's Lair"] = "ony", ["Blackwing Lair"] = "bwl", ["Zul'Gurub"] = "zg",
-  ["Ruins of Ahn'Qiraj"] = "aq20", ["Ahn'Qiraj"] = "aq40", ["Temple of Ahn'Qiraj"] = "aq40", ["Naxxramas"] = "naxx",
-  ["Emerald Sanctum"] = "es", ["Karazhan"] = "kara10", ["Tower of Karazhan"] = "kara40", ["Lower Karazhan Halls"] = "kara10" }
-local function autoStart()
-  if LOG then return end
+-- ---------- 6.0.1 (addendum 3): recording starts, pauses and stops by itself ----------
+-- Raids and dungeons: entering one starts a log named after it. Leaving pauses it; coming back to the same
+-- instance resumes the same log. A paused log ends when another recording starts, or with /og log stop.
+-- World bosses (open world): attacking one starts a log named after its zone; it stops 2 minutes after the boss
+-- dies (so the loot is in it), or 2 minutes after you leave combat on a wipe. Only these lines go to chat.
+local WB_WAIT = 120
+local AUTO   -- the kind and place of a log being started by itself
+local function instNow()
   local zone = GetRealZoneText and GetRealZoneText() or ""
-  local raid = RAIDS[zone]
-  if not raid and IsInInstance then local inI, kind = IsInInstance(); if inI and kind == "raid" then raid = "raid" end end
-  if not raid then return end
-  local db = OctoGearDB
-  if db and db.autoOff and db.autoOff.zone == zone and time() - (db.autoOff.t or 0) < 6 * 3600 then return end
-  OG_Log(raid)
-  if LOG then quiet("Started by itself because you are in " .. zone .. ". /og log stop stops it.") end
-end
-
--- a log recorded in a raid stops by itself 5 minutes after you leave: out of the raid instance or out of the raid group
--- (not while dead or a ghost, so a corpse run never stops it; coming back within 5 minutes cancels it)
-local AUTO_STOP = 300
-local leftAt
-local function inRaidInstance()
-  if not IsInInstance then return RAIDS[GetRealZoneText and GetRealZoneText() or ""] ~= nil end
-  local inI, kind = IsInInstance()
-  return inI and kind == "raid"
-end
-local stopper = CreateFrame("Frame")
-local nextCheck = 0
-stopper:SetScript("OnUpdate", function()
-  local now = GetTime()
-  if now < nextCheck then return end
-  nextCheck = now + 5
-  if not LOG then leftAt = nil return end
-  if inRaidInstance() and not LOG.raidLog then LOG.raidLog = 1 end
-  if not LOG.raidLog then return end
-  local away = not inRaidInstance() or (GetNumRaidMembers() or 0) == 0
-  if not away or UnitIsDeadOrGhost("player") then leftAt = nil return end
-  if not leftAt then leftAt = now return end
-  if now - leftAt >= AUTO_STOP then
-    leftAt = nil
-    local label = LOG.label or "log"
-    OG_Log("stop")
-    -- stopped by itself: going back into a raid later starts a new log as usual
-    if OctoGearDB then OctoGearDB.autoOff = nil end
-    quiet("\"" .. label .. "\" stopped by itself 5 minutes after you left the raid. Quit the game normally (menu) and send the file.")
+  if IsInInstance then
+    local inI, kind = IsInInstance()
+    if inI and (kind == "raid" or kind == "party") and zone ~= "" then return zone end
+    return nil
   end
+  return RAIDS[zone] and zone or nil
+end
+local wbSet
+local function isWorldBoss(name)
+  if not wbSet then
+    wbSet = {}
+    for _, n in ipairs(OG_DATA and OG_DATA.WBOSS or {}) do wbSet[n] = true end
+  end
+  return name and wbSet[name] or false
+end
+OG_IsWorldBoss = isWorldBoss
+local function startAuto(kind, place, boss)
+  AUTO = { kind = kind, inst = place, wb = boss }
+  OG_Log(RAIDS[place] or place)
+  AUTO = nil
+  if LOG then say("Recording " .. place .. ".") end
+end
+local function endAuto() if LOG then OG_Log("\001end") end end
+local function pause()
+  if not LOG or LOG.paused then return end
+  endFight()
+  LOG.paused = time()
+  if OG_LogFlush and not UnitAffectingCombat("player") then OG_LogFlush(true) end
+  if OG_RunNote then OG_RunNote(LOG) end
+  say("Left " .. (LOG.inst or "the instance") .. ": recording paused.")
+end
+local function resume()
+  LOG.paused = nil
+  if OG_RunNote then OG_RunNote(LOG) end
+  say("Back in " .. (LOG.inst or "the instance") .. ": recording resumed.")
+end
+local function zoneCheck()
+  local inst = instNow()
+  -- a raid log from 6.0 (started by itself, no kind yet) pauses and resumes like a new one
+  if LOG and not LOG.kind and LOG.raidLog then LOG.kind = "inst"; LOG.inst = (LOG.zone ~= "" and LOG.zone) or inst end
+  if LOG and LOG.kind == "inst" then
+    if inst == LOG.inst then if LOG.paused then resume() end return end
+    if not inst then pause() return end
+  end
+  if not inst then return end
+  -- in an instance: a log for it starts, ending a paused log or a world boss log (never one you started yourself)
+  if LOG and not (LOG.paused or LOG.kind == "wb" or LOG.kind == "inst") then return end
+  local db = OctoGearDB
+  if db and db.autoOff and db.autoOff.zone == inst and time() - (db.autoOff.t or 0) < 6 * 3600 then return end
+  endAuto()
+  startAuto("inst", inst)
+end
+-- world bosses: checked once a second
+local wbTick = CreateFrame("Frame")
+local wbNext = 0
+wbTick:SetScript("OnUpdate", function()
+  local t = GetTime()
+  if t < wbNext then return end
+  wbNext = t + 1
+  if LOG and LOG.kind == "wb" then
+    if LOG.wbDead then
+      if time() - LOG.wbDead >= WB_WAIT then endAuto() end
+    elseif UnitAffectingCombat("player") then LOG.outAt = nil
+    else
+      LOG.outAt = LOG.outAt or time()
+      if time() - LOG.outAt >= WB_WAIT then endAuto() end
+    end
+    return
+  end
+  if not UnitAffectingCombat("player") or instNow() then return end
+  if LOG and not LOG.paused then return end
+  local boss = UnitName("target")
+  if not isWorldBoss(boss) or (UnitCanAttack and not UnitCanAttack("player", "target")) then return end
+  endAuto()
+  startAuto("wb", GetRealZoneText and GetRealZoneText() or "", boss)
 end)
 
 -- ---------- events ----------
@@ -432,7 +476,8 @@ for _, e in ipairs({ "CHAT_MSG_COMBAT_SELF_HITS", "CHAT_MSG_COMBAT_SELF_MISSES",
   "CHAT_MSG_SPELL_PERIODIC_CREATURE_DAMAGE", "CHAT_MSG_COMBAT_CREATURE_VS_SELF_HITS", "CHAT_MSG_COMBAT_CREATURE_VS_SELF_MISSES",
   "CHAT_MSG_SPELL_CREATURE_VS_SELF_DAMAGE", "CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE", "CHAT_MSG_SPELL_PERIODIC_SELF_BUFFS",
   "CHAT_MSG_SPELL_SELF_BUFF", "CHAT_MSG_SPELL_AURA_GONE_SELF", "CHAT_MSG_COMBAT_FRIENDLY_DEATH",
-  "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED", "PLAYER_ENTERING_WORLD", "PLAYER_LOGOUT", "ZONE_CHANGED_NEW_AREA" }) do
+  "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED", "PLAYER_ENTERING_WORLD", "PLAYER_LOGOUT", "ZONE_CHANGED_NEW_AREA",
+  "CHAT_MSG_COMBAT_HOSTILE_DEATH" }) do
   ev:RegisterEvent(e)
 end
 pcall(function() ev:RegisterEvent("PLAYER_CAMPING") end)
@@ -457,11 +502,19 @@ ev:SetScript("OnEvent", function()
       end
       if not LOG and c then resumeAfterCrash(c) end
     end
-    autoStart()
+    zoneCheck()
     return
   end
-  if event == "ZONE_CHANGED_NEW_AREA" then autoStart() return end
+  if event == "ZONE_CHANGED_NEW_AREA" then zoneCheck() return end
   if not LOG then return end
+  -- a world boss died: its log stops 2 minutes later, so the loot lines are in it
+  if event == "CHAT_MSG_COMBAT_HOSTILE_DEATH" then
+    local _, _, who = string.find(arg1 or "", "^(.+) dies%.$")
+    if LOG.kind == "wb" and who and (who == LOG.wb or isWorldBoss(who)) then LOG.wbDead = time() end
+    return
+  end
+  -- paused (you left the instance): nothing is recorded until you're back
+  if LOG.paused then return end
   if event == "PLAYER_CAMPING" or event == "PLAYER_QUITING" then
     quiet("\"" .. (LOG.label or "log") .. "\" stays on and carries on when you log back in.")
     return
@@ -488,6 +541,9 @@ function OG_Log(arg)
     say("All saved fight logs for this character were deleted.")
     return
   end
+  -- stopped by itself (another recording starts, a world boss log's 2 minutes are up): not a "you stopped it here"
+  local internal = arg == "\001end"
+  if internal then arg = "end" end
   -- stop, end, off, done and finish all stop the log (never start one with that name)
   local lw = string.lower(arg or "")
   local stop = lw == "stop" or lw == "end" or lw == "off" or lw == "done" or lw == "finish"
@@ -508,7 +564,7 @@ function OG_Log(arg)
     LOG.ended = time()
     if OG_AfterStart then OG_AfterStart(LOG) end
     if OG_RunNote then OG_RunNote(nil) end
-    if stop and OctoGearDB then OctoGearDB.autoOff = { zone = GetRealZoneText and GetRealZoneText() or "", t = time() } end
+    if stop and not internal and OctoGearDB then OctoGearDB.autoOff = { zone = GetRealZoneText and GetRealZoneText() or "", t = time() } end
     local fights, old = table.getn(LOG.fights), (LOG.label or "log")
     -- a log with no fight and almost nothing in it (started by mistake) isn't kept
     if fights == 0 and table.getn(LOG.ev or {}) < 200 and not LOG.parts then
@@ -523,7 +579,8 @@ function OG_Log(arg)
     if not name then return end
   end
   c.logs = c.logs or {}
-  LOG = { label = name, date = time(), zone = GetRealZoneText and GetRealZoneText() or "", live = 1, fights = {} }
+  LOG = { label = name, date = time(), zone = GetRealZoneText and GetRealZoneText() or "", live = 1, fights = {},
+    kind = AUTO and AUTO.kind, inst = AUTO and AUTO.inst, wb = AUTO and AUTO.wb }
   if OctoGearDB then OctoGearDB.autoOff = nil end
   table.insert(c.logs, LOG)
   while table.getn(c.logs) > MAX_LOGS do table.remove(c.logs, 1) end
@@ -534,7 +591,8 @@ function OG_Log(arg)
   if OG_ClientInfo then LOG.client = OG_ClientInfo(); c.client = LOG.client end
   quiet("\"" .. (LOG.label or "log") .. "\" is recording until /og log stop. A /reload or logging out keeps it going.")
   quiet("Addon " .. (GetAddOnMetadata and GetAddOnMetadata("OctoGear", "Version") or "?") .. ((OG_CustomOK and OG_CustomOK()) and ", writing to the CustomData folder" or ExportFile and ", writing parts to the imports folder" or ", saving in the addon file (no Nampower or SuperWoW file writing found)") .. ".")
-  if OG_ClientSay then OG_ClientSay() end
+  -- a log that starts by itself says only "Recording …" (addendum 3 §3); the mods check is for /og log
+  if OG_ClientSay and not AUTO then OG_ClientSay() end
 end
 
 -- ---------- 5.11.1: loot, rolls and trades for 10 minutes after a log stops ----------

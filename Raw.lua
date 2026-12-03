@@ -296,6 +296,8 @@ end)
 
 local function put(code, text)
   if not attach() or full then return end
+  -- 6.0.1: paused (you left the instance): nothing is recorded until you're back
+  if LOG.paused then return end
   if table.getn(LOG.ev) >= CHUNK * 2 or (table.getn(LOG.ev) >= CHUNK and not UnitAffectingCombat("player")) then flush() end
   local ev = LOG.ev
   if table.getn(ev) >= MAX_EV then

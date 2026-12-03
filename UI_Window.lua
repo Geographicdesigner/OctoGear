@@ -41,9 +41,11 @@ dataDate:SetPoint("LEFT", title, "RIGHT", 12, 0)
 local close = CreateFrame("Button", nil, tb)
 close:SetWidth(24); close:SetHeight(24)
 close:SetPoint("RIGHT", -11, 0)
-U.Box(close, { r = 6, fill = U.C.bg, line = U.C.line })
-local x = U.Text(close, "sans", 14, U.C.muted); x:SetPoint("CENTER", 0, 1); x:SetText("×")
-close:SetScript("OnClick", function() win:Hide() end)
+close.box = U.Box(close, { r = 6, fill = U.C.bg, line = U.C.line })
+close.fs = U.Text(close, "sans", 14, U.C.muted); close.fs:SetText("×")
+U.Moves(close, close.fs, "CENTER", close, "CENTER", 0, 1)
+U.React(close, U.LOOK.close)
+U.OnClick(close, function() win:Hide() end)
 
 -- ---------- header (80) ----------
 local hd = CreateFrame("Frame", nil, win)
@@ -60,15 +62,24 @@ local specBtn = U.Button(hd, "button", "—", function() U.SpecMenu(this) end, t
 specBtn:SetPoint("LEFT", nameFs, "RIGHT", 10, 0)
 local who = U.Text(hd, "sans", 12.5, U.C.muted)
 who:SetPoint("TOPLEFT", nameFs, "BOTTOMLEFT", 0, -7)
--- four number boxes, 150 px each, 8 px apart, right edge
+-- four number boxes, 150 px each, 8 px apart, right edge; plain labels and a hover (addendum 2 §6)
 U.kpi = {}
-local KPI = { { "Set score", "fg" }, { "Of best", "fg" }, { "Swaps", "eq" }, { "Upgrades", "fg" } }
+U.KPI = {
+  { "Gear score", "fg", "Everything you wear plus set bonuses, without hit past the cap." },
+  { "% of your best", "fg", "Your gear score out of the best possible score for your spec." },
+  { "Better gear you own", "eq", "Items in your bags or bank that beat what you wear." },
+  { "Gear to get", "fg", "Items you don't own yet that beat what you wear." },
+}
 for i = 4, 1, -1 do
   local b = U.NumBox(hd, 150, 56, "monoM", 18, 12, 7)
   b:SetPoint("RIGHT", -(21 + (4 - i) * 158), 0)
-  b.lbl:SetText(KPI[i][1])
-  b.num:SetTextColor(U.hex(U.C[KPI[i][2]]))
-  b.num:SetText("—")
+  b.lbl:SetText(U.KPI[i][1])
+  b.num:SetTextColor(U.hex(U.C[U.KPI[i][2]]))
+  U.Num(b.num, "—")
+  b.tip, b.tipLine = U.KPI[i][1], U.KPI[i][3]
+  b:EnableMouse(true)
+  b:SetScript("OnEnter", function() U.TipShow(this) end)
+  b:SetScript("OnLeave", function() GameTooltip:Hide() end)
   U.kpi[i] = b
 end
 
@@ -140,11 +151,25 @@ end
 local menu
 function U.Menu(anchor, items, pick)
   if not menu then
+    -- a click anywhere outside the list closes it (an invisible cover over the screen, just under the list)
+    local cover = CreateFrame("Button", "OctoGear_MenuCover", UIParent)
+    cover:SetAllPoints(UIParent)
+    cover:SetFrameStrata("DIALOG")
+    cover:SetFrameLevel(win:GetFrameLevel() + 29)
+    cover:EnableMouse(true)
+    cover:Hide()
+    cover:SetScript("OnClick", function() menu:Hide() end)
     menu = CreateFrame("Frame", "OctoGear_Menu", win)
     menu:SetFrameLevel(win:GetFrameLevel() + 30)
     menu:EnableMouse(true)
+    menu.cover = cover
     U.Box(menu, { r = 6, fill = U.C.panel, line = U.C.line })
     menu.rows = {}
+    -- Esc (or any key) closes it; the key is never kept from the game for longer than that
+    menu:EnableKeyboard(true)
+    menu:SetScript("OnKeyDown", function() menu:Hide() end)
+    menu:SetScript("OnShow", function() cover:Show() end)
+    menu:SetScript("OnHide", function() cover:Hide() end)
   end
   for _, r in ipairs(menu.rows) do r:Hide() end
   local w = anchor:GetWidth()
@@ -153,16 +178,16 @@ function U.Menu(anchor, items, pick)
     if not r then
       r = CreateFrame("Button", nil, menu)
       r:SetHeight(28)
-      r.hl = U.Rect(r, "BACKGROUND", U.C.picked); r.hl:SetAllPoints(r); r.hl:Hide()
-      r.fs = U.Text(r, "sans", 14, U.C.fg); r.fs:SetPoint("LEFT", 12, 0)
-      r:SetScript("OnEnter", function() this.hl:Show() end)
-      r:SetScript("OnLeave", function() this.hl:Hide() end)
+      r.fs = U.Text(r, "sans", 14, U.C.fg)
+      U.RowReact(r)
+      U.Moves(r, r.fs, "LEFT", r, "LEFT", 12, 0)
       menu.rows[i] = r
     end
     r:ClearAllPoints()
     r:SetPoint("TOPLEFT", 1, -(1 + (i - 1) * 28)); r:SetPoint("TOPRIGHT", -1, -(1 + (i - 1) * 28))
     r.fs:SetText(it[1])
     local val = it[2]
+    -- a pick closes the list at once
     r:SetScript("OnClick", function() menu:Hide(); pick(val) end)
     r:Show()
     w = math.max(w, math.ceil(r.fs:GetStringWidth()) + 24)

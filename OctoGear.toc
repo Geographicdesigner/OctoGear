@@ -1,8 +1,8 @@
 ## Interface: 11200
 ## Title: OctoGear
-## Notes: Saves your talents, gear, bank and Octo's own item tooltips and icons for the Octo Druid Gear Planner. Type /og for help.
+## Notes: Your gear coach for Octo WoW: your gear score, what to swap now, what to get next, and your fights. Records your raids. Type /og to open.
 ## Author: Octo Druid Gear Planner
-## Version: 6.0
+## Version: 6.0.1
 ## SavedVariables: OctoGearDB, OctoGearChatDB
 
 ItemList.lua
@@ -25,6 +25,9 @@ UI_Window.lua
 UI_Gear.lua
 UI_Links.lua
 UI_Fights.lua
+UI_Players.lua
 UI_Settings.lua
+UI_About.lua
 UI_Strip.lua
+UI_Minimap.lua
 UI_Update.lua

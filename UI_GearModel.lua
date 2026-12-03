@@ -4,7 +4,8 @@
 --               plan with that slot put back to what you wear (off-hand counted with the weapon), biggest first.
 --   Upgrades  = per slot, the best item you don't own, in the "best possible" set, as the site's per-slot picks count it:
 --               the set with that item minus the same set with what you wear in that slot. Only gains above 0.
---   New loot  = the newest looted item that has a value for this spec.
+--   New loot  = the newest gear item you looted (your newest raid or world boss log, or since 6.0 the loot list),
+--               shown for every spec (6.0.1, addendum 2 §7).
 -- Heavy: runs out of combat only, spread over frames by UI_Gear.lua (S.onStep pause points).
 
 local U = OG_UI
@@ -176,22 +177,50 @@ function M.Upgrades(X, P, cur, plan, idx)
   return rows
 end
 
--- ---------- enchants: "Best on N of 12 slots" and what's missing ----------
+-- ---------- enchants: "Best on N of M slots" and what's missing ----------
+-- 6.0.1 (addendum 2 §9): the enchant that's on each slot is scored with the same weights; a slot counts as best when
+-- the best enchant doesn't score higher than it. Only the weapon group you wield counts (a 2H weapon never gets the
+-- 1H enchant advice). An enchant that isn't in the list is scored from its own text. A lower one is never suggested.
+local function weaponKind(X)
+  for _, it in ipairs(X.equipped or {}) do
+    for _, sk in ipairs(it.slotKeys or {}) do
+      if sk == "MainHandSlot" then return (S.itemSlot(it) == "2H Weapon") and "2H Weapon" or "1H Weapon" end
+    end
+  end
+  return nil
+end
+local function enchValue(X, lines)
+  local v = 0
+  for k, q in pairs(S.enchStats(lines) or {}) do if type(q) == "number" then v = v + (X.W[k] or 0) * q end end
+  return r2(v)
+end
+M.EnchValue = enchValue
 function M.Enchants(X, groups)
-  local n, missing, worst = 0, {}, nil
+  local wk = weaponKind(X)
+  local n, total, missing, worst = 0, 0, {}, nil
   for _, g in ipairs(groups) do
-    if g.haveBis then n = n + 1
-    else
-      local w = enchSlotWord(g.slot)
-      if not has(missing, w) then table.insert(missing, w) end
-      local bis, haveV = nil, 0
+    local weapon = g.slot == "2H Weapon" or g.slot == "1H Weapon"
+    if not (weapon and wk and g.slot ~= wk) then
+      total = total + 1
+      local bis, haveV = nil, nil
       for _, r in ipairs(g.rows) do
-        if r.bis then bis = r end
-        if r.have and r.value and r.value > haveV then haveV = r.value end
+        if r.bis and (not bis or (r.value or 0) > (bis.value or 0)) then bis = r end
+        if r.have and r.value and (not haveV or r.value > haveV) then haveV = r.value end
       end
-      if bis and bis.value then
-        local gap = bis.value - haveV
-        if not worst or gap > worst.gap then worst = { gap = gap, slot = w, row = bis } end
+      if not haveV then
+        for _, cu in ipairs(g.current or {}) do local v = enchValue(X, cu.lines); if v > 0 and (not haveV or v > haveV) then haveV = v end end
+      end
+      g.haveV = haveV
+      local best = g.haveBis or (bis and bis.value and haveV and haveV >= bis.value)
+      g.best = best and true or false
+      if best then n = n + 1
+      else
+        local w = enchSlotWord(g.slot)
+        if not has(missing, w) then table.insert(missing, w) end
+        if bis and bis.value then
+          local gap = bis.value - (haveV or 0)
+          if gap > 0 and (not worst or gap > worst.gap) then worst = { gap = gap, slot = w, row = bis } end
+        end
       end
     end
   end
@@ -201,12 +230,12 @@ function M.Enchants(X, groups)
     local nm = worst.row.name or ""
     local _, _, after = string.find(nm, " %- (.+)$"); nm = after or nm
     -- "Healing Power +55": the number only when the enchant gives one stat
-    local only, n = nil, 0
-    for k, v in pairs(worst.row.stats or {}) do if type(v) == "number" then only = v; n = n + 1 end end
-    if n == 1 and not string.find(nm, "%d") then nm = nm .. " +" .. M.Num(only, 2) end
+    local only, k = nil, 0
+    for _, v in pairs(worst.row.stats or {}) do if type(v) == "number" then only = v; k = k + 1 end end
+    if k == 1 and not string.find(nm, "%d") then nm = nm .. " +" .. M.Num(only, 2) end
     line2 = "Missing most: " .. worst.slot .. ", " .. nm
   end
-  return { n = n, total = table.getn(groups), line1 = "Best on " .. n .. " of " .. table.getn(groups) .. " slots", line2 = line2 }
+  return { n = n, total = total, line1 = "Best on " .. n .. " of " .. total .. " slots", line2 = line2 }
 end
 
 -- the best enchant's line for a list slot: "Truesilver Belt Buckle · +8 Healing" (+ " ✓" when it's already on)
@@ -244,50 +273,122 @@ local function wornIn(R, slot)
     end
   end
 end
-function M.Loot(X, R, cur, groups, c, D)
-  local list = c and c.loot
-  if not list then return nil end
-  local L, sl, x
-  for _, l in ipairs(list) do
-    sl, x = findIn(R, tostring(l.id))
-    if x and x.value and x.value > 0 then L = l; break end
+-- the game's slot word for an item that isn't in this spec's lists
+local LOCWORD = { INVTYPE_HEAD = "Head", INVTYPE_NECK = "Neck", INVTYPE_SHOULDER = "Shoulders", INVTYPE_CLOAK = "Back",
+  INVTYPE_CHEST = "Chest", INVTYPE_ROBE = "Chest", INVTYPE_WRIST = "Wrist", INVTYPE_HAND = "Hands", INVTYPE_WAIST = "Waist",
+  INVTYPE_LEGS = "Legs", INVTYPE_FEET = "Feet", INVTYPE_FINGER = "Finger", INVTYPE_TRINKET = "Trinket",
+  INVTYPE_2HWEAPON = "Two-Hand", INVTYPE_WEAPON = "One-Hand", INVTYPE_WEAPONMAINHAND = "Main Hand",
+  INVTYPE_WEAPONOFFHAND = "Off Hand", INVTYPE_SHIELD = "Off Hand", INVTYPE_HOLDABLE = "Held In Off-hand",
+  INVTYPE_RELIC = "Relic", INVTYPE_RANGED = "Ranged", INVTYPE_THROWN = "Thrown", INVTYPE_RANGEDRIGHT = "Ranged" }
+-- gear = something you wear: the game's slot, else the saved tooltip's slot line
+local SLOTLINE = { Head = 1, Neck = 1, Shoulder = 1, Back = 1, Chest = 1, Wrist = 1, Hands = 1, Waist = 1, Legs = 1, Feet = 1,
+  Finger = 1, Trinket = 1, ["Two-Hand"] = 1, ["One-Hand"] = 1, ["Main Hand"] = 1, ["Off Hand"] = 1, ["Held In Off-hand"] = 1, Relic = 1 }
+local function isGear(id)
+  local i = M.Info(id)
+  if i.loc and i.loc ~= "" then return LOCWORD[i.loc] ~= nil end
+  for l in string.gfind(tipOf(id) or "", "[^\n]+") do
+    local _, _, w = string.find(l, "^([%a%- ]-)%s*\t"); w = w or l
+    if SLOTLINE[w] then return true end
   end
+  return false
+end
+M.IsGear = isGear
+local function nameOf(id)
+  local i = M.Info(id)
+  if i.name then return i.name end
+  local x = itemDB(id); local t = x and x.t
+  if t then local nl = string.find(t, "\n", 1, true); return nl and string.sub(t, 1, nl - 1) or t end
+  return "Item " .. id
+end
+
+-- the newest gear item looted in a log ("You receive loot" lines, the 10 minutes after included): { id, t, z }
+local logCache = {}
+function M.LogLoot(L)
+  if not L then return nil end
+  local key = (L.t0 or 0) .. ":" .. (L.fullParts or 0) .. ":" .. table.getn(L.ev or {}) .. ":" .. table.getn(L.after or {})
+  if logCache[L] and logCache[L].key == key then return logCache[L].v end
+  local code = OG_ChanCode and OG_ChanCode("CHAT_MSG_LOOT") or 57
+  local pat = "([%d%.]+)\t" .. code .. "\tYou receive loot: [^\n]-item:(%d+)"
+  local best
+  local function scan(text)
+    local i = 1
+    while true do
+      local a, b, ts, id = string.find(text, pat, i)
+      if not a then break end
+      i = b + 1
+      local t = (L.t0 or 0) + (tonumber(ts) or 0)
+      if (not best or t >= best.t) and isGear(id) then best = { id = tonumber(id), t = t } end
+    end
+  end
+  if L.full and not L.trimmed then for _, ch in ipairs(L.full) do scan(ch); S.step() end
+  else for _, e in ipairs(L.ev or {}) do scan(e) end end
+  for _, e in ipairs(L.after or {}) do scan(e) end
+  if best then best.z = U.LogName and U.LogName(L) or L.zone end
+  logCache[L] = { key = key, v = best }
+  return best
+end
+
+-- the newest of: your newest listed log's loot, and the loot list kept since 6.0
+function M.NewestLoot(c)
+  if not c then return nil end
+  local pick
+  local logs = U.FightLogs and U.FightLogs() or {}
+  if logs[1] then pick = M.LogLoot(logs[1]) end
+  for _, l in ipairs(c.loot or {}) do
+    if isGear(l.id) then
+      if not pick or (l.t or 0) > pick.t then pick = { id = l.id, t = l.t or 0, z = l.z } end
+      break
+    end
+  end
+  return pick
+end
+
+function M.Loot(X, R, cur, groups, c, D)
+  local L = M.NewestLoot(c)
   if not L then return nil end
   local id = tostring(L.id)
+  local sl, x = findIn(R, id)
+  if x and not (x.value and x.value > 0) then x = nil end
   local info = M.Info(id)
-  local o = { id = id, name = x.name, q = info.q, tex = info.tex, link = "item:" .. id .. ":0:0:0" }
+  local o = { id = id, name = (x and x.name) or nameOf(id), q = info.q, tex = info.tex, link = "item:" .. id .. ":0:0:0" }
   o.when = (L.z and L.z ~= "" and (L.z .. " · ") or "") .. U.DayTime(L.t)
   -- the line under the name: slot · type · main stats
   local tip = tipOf(id) or ""
   for _, it in ipairs(X.CHAR.items) do if it.id == id and string.len(it.tooltip or "") > string.len(tip) then tip = it.tooltip end end
-  local parts = { GAMEWORD[sl.slot] or sl.slot }
+  local parts = { (sl and (GAMEWORD[sl.slot] or sl.slot)) or LOCWORD[info.loc or ""] or "" }
+  if parts[1] == "" then parts = {} end
   if info.sub and info.sub ~= "" and info.sub ~= "Miscellaneous" and info.sub ~= parts[1] then table.insert(parts, info.sub) end
   local st = S.parseTooltip(tip).stats
   for _, k in ipairs({ "Strength", "Agility", "Stamina", "Intellect", "Spirit" }) do if st[k] then table.insert(parts, "+" .. st[k] .. " " .. k) end end
   o.line = table.concat(parts, " · ")
   for l in string.gfind(tip, "[^\n]+") do if string.find(l, "^Equip:") then o.equip = l; break end end
-  -- tag
-  local top = sl.items[1]
-  if top and (top.ownedId or top.id) == id then o.tag, o.tagKind = "BIS", "bis"
-  elseif x.owned then o.tag, o.tagKind = whereWord(x.owned) end
-  -- gain over what you wear in that slot (rings and trinkets: the weaker one)
-  local worn = wornIn(R, sl.slot)
-  if worn and (worn.ownedId or worn.id) ~= id then o.gain = r2(x.value - worn.value); o.vs = "vs " .. worn.name
-  elseif worn then o.gain = nil; o.vs = nil
-  else o.gain = r2(x.value) end
-  -- rank among your own items of that slot
-  local rank = 1
-  for _, y in ipairs(sl.items) do if y ~= x and y.owned and y.value and y.value > x.value then rank = rank + 1 end end
-  o.rank = "#" .. rank; o.rankL = "of your " .. (PLURAL[sl.slot] or "items")
-  -- a better one already in your bank
-  if o.tag ~= "BIS" then
-    local best
-    for _, y in ipairs(sl.items) do
-      if y ~= x and y.owned and not has(y.owned, "equipped") and has(y.owned, "bank") and y.value and y.value > x.value and (not best or y.value > best.value) then best = y end
+  if x then
+    -- tag
+    local top = sl.items[1]
+    if top and (top.ownedId or top.id) == id then o.tag, o.tagKind = "BIS", "bis"
+    elseif x.owned then o.tag, o.tagKind = whereWord(x.owned) end
+    -- gain over what you wear in that slot (rings and trinkets: the weaker one)
+    local worn = wornIn(R, sl.slot)
+    if worn and (worn.ownedId or worn.id) ~= id then o.gain = r2(x.value - worn.value); o.vs = "vs " .. worn.name
+    elseif worn then o.gain = nil; o.vs = nil
+    else o.gain = r2(x.value) end
+    -- rank among your own items of that slot
+    local rank = 1
+    for _, y in ipairs(sl.items) do if y ~= x and y.owned and y.value and y.value > x.value then rank = rank + 1 end end
+    o.rank = "#" .. rank; o.rankL = "of your " .. (PLURAL[sl.slot] or "items")
+    -- a better one already in your bank
+    if o.tag ~= "BIS" then
+      local best
+      for _, y in ipairs(sl.items) do
+        if y ~= x and y.owned and not has(y.owned, "equipped") and has(y.owned, "bank") and y.value and y.value > x.value and (not best or y.value > best.value) then best = y end
+      end
+      if best then o.verdict = "Better in bank: " .. best.name .. " (" .. M.Gain(r2(best.value - (worn and worn.value or 0)), 2) .. ")" end
     end
-    if best then o.verdict = "Better in bank: " .. best.name .. " (" .. M.Gain(r2(best.value - (worn and worn.value or 0)), 2) .. ")" end
+    o.ench = enchLine(X, groups, sl.slot, x.owned and has(x.owned, "equipped"))
+  else
+    -- not for this spec: shown all the same; Other specs says who it's for
+    o.gain, o.vs, o.rank, o.rankL = nil, nil, "—", ""
   end
-  o.ench = enchLine(X, groups, sl.slot, x.owned and has(x.owned, "equipped"))
   -- the other specs of the class
   local better, notFor = {}, {}
   for _, sp in ipairs(M.SPECS) do

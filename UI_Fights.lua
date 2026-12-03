@@ -9,24 +9,50 @@ local LEFT_W = 520
 local ROW_H = 36
 
 local P = {}
-local S = { log = nil, kind = "boss", wipes = false, sel = nil, page = 0 }
+-- picked = a pull you clicked (All players then counts only it; else the pulls the chips show)
+local S = { log = nil, kind = "boss", wipes = false, sel = nil, picked = false, page = 0, players = false }
 
 -- ---------- data ----------
+-- 6.0.1 (addendum 2 §5): a log is named after the instance its fights were in (ZG -> Zul'Gurub); a world boss log
+-- after the boss's zone. Hidden: test and dummy logs, logs with no pulls, and outdoor logs with only trash.
+local RAIDZONE = { ["Molten Core"] = 1, ["Onyxia's Lair"] = 1, ["Blackwing Lair"] = 1, ["Zul'Gurub"] = 1,
+  ["Ruins of Ahn'Qiraj"] = 1, ["Ahn'Qiraj"] = 1, ["Temple of Ahn'Qiraj"] = 1, ["Naxxramas"] = 1, ["Emerald Sanctum"] = 1,
+  ["Karazhan"] = 1, ["Tower of Karazhan"] = 1, ["Lower Karazhan Halls"] = 1 }
+function U.LogName(L)
+  if not L then return "" end
+  if L.inst and L.inst ~= "" then return L.inst end
+  local first
+  for _, f in ipairs(L.fights or {}) do
+    if f.zone and f.zone ~= "" then
+      if f.boss then return f.zone end
+      first = first or f.zone
+    end
+  end
+  return first or ((L.zone and L.zone ~= "") and L.zone) or L.label or "Log"
+end
+local function shown(L)
+  if not L.fights or table.getn(L.fights) == 0 then return false end
+  if string.find(string.lower((L.label or "") .. " " .. (L.inst or "")), "test") or string.find(string.lower(L.label or ""), "dummy") then return false end
+  if L.inst or L.kind then return true end
+  for _, f in ipairs(L.fights) do
+    if f.boss or RAIDZONE[f.zone or ""] then return true end
+  end
+  return RAIDZONE[L.zone or ""] and true or false
+end
 local function logs()
   local c = U.Char()
   local out = {}
   if not c or not c.logs then return out end
   for i = table.getn(c.logs), 1, -1 do
     local L = c.logs[i]
-    if L.fights and table.getn(L.fights) > 0 then table.insert(out, L) end
+    if shown(L) then table.insert(out, L) end
   end
   return out
 end
 U.FightLogs = logs
 
 local function logLabel(L)
-  local where = (L.zone and L.zone ~= "") and L.zone or (L.label or "Log")
-  return where .. " · " .. U.DayTime(L.date or L.t0 or time())
+  return U.LogName(L) .. " · " .. U.DayTime(L.date or L.t0 or time())
 end
 
 -- marks wipes on a copy of the list: { f = fight, wipe = bool }
@@ -64,9 +90,47 @@ local function summary(L)
 end
 U.FightSummary = summary
 
--- ability icons: OctoGearDB.spells is keyed by spell id ({ n = name, i = icon file }); map names once
-local iconOf
+-- ability icons (addendum 2 §8): your spellbook first, the main-hand weapon for auto attack, the item's icon for an
+-- item effect (equipped or in your bags), then the spells the add-on saw cast (OctoGearDB.spells); else the empty square
+local iconOf, bookOf, itemOf
+local function spellbook()
+  bookOf = {}
+  if not GetSpellName or not GetSpellTexture then return end
+  local i = 1
+  while true do
+    local n = GetSpellName(i, BOOKTYPE_SPELL or "spell")
+    if not n then break end
+    bookOf[n] = GetSpellTexture(i, BOOKTYPE_SPELL or "spell")
+    i = i + 1
+  end
+end
+local function items()
+  itemOf = {}
+  local function addLink(link, tex)
+    local _, _, n = string.find(link or "", "%[(.-)%]")
+    if n and tex then itemOf[n] = tex end
+  end
+  for slot = 1, 19 do
+    if GetInventoryItemLink then addLink(GetInventoryItemLink("player", slot), GetInventoryItemTexture("player", slot)) end
+  end
+  for bag = 0, 4 do
+    for slot = 1, (GetContainerNumSlots and GetContainerNumSlots(bag) or 0) do
+      local tex = GetContainerItemInfo(bag, slot)
+      addLink(GetContainerItemLink(bag, slot), tex)
+    end
+  end
+end
+function U.SpellIconReset() bookOf, itemOf = nil, nil end
 function U.SpellIcon(name)
+  if not name then return nil end
+  if name == "Auto attack" and GetInventoryItemTexture then
+    local t = GetInventoryItemTexture("player", 16)
+    if t then return t end
+  end
+  if not bookOf then spellbook() end
+  if bookOf[name] then return bookOf[name] end
+  if not itemOf then items() end
+  if itemOf[name] then return itemOf[name] end
   if not iconOf then
     iconOf = {}
     local sp = type(OctoGearDB) == "table" and OctoGearDB.spells or {}
@@ -115,13 +179,17 @@ local function build(page)
   local right = CreateFrame("Frame", nil, page); right:SetPoint("TOPLEFT", LEFT_W + 24, 0); right:SetPoint("BOTTOMRIGHT", 0, 0)
   P.left, P.right = left, right
   local RW = U.BODY_W - LEFT_W - 24   -- 574
+  -- 6.0.1: the picked fight sits in its own frame; All players takes its place (addendum 3 §6)
+  U.PlayersBuild(right, RW)
+  right = CreateFrame("Frame", nil, P.right); right:SetAllPoints(P.right)
+  P.view = right
 
   -- log drop-down + note
   P.logBtn = U.Button(left, "button", "", function()
     if U.InCombat() then return end
     local items = {}
     for _, L in ipairs(logs()) do table.insert(items, { logLabel(L), L }) end
-    U.Menu(this, items, function(L) S.log = L; S.sel = nil; S.page = 0; U.RefreshFights() end)
+    U.Menu(this, items, function(L) S.log = L; S.sel = nil; S.picked = false; S.page = 0; U.RefreshFights() end)
   end, true)
   P.logBtn:SetPoint("TOPLEFT", 0, 0)
   P.logNote = U.Text(left, "sans", 12.5, U.C.muted)
@@ -133,12 +201,12 @@ local function build(page)
   local prev
   for _, c in ipairs(chips) do
     local k = c[2]
-    local ch = U.Chip(left, c[1], function() S.kind = k; S.sel = nil; S.page = 0; U.RefreshFights() end)
+    local ch = U.Chip(left, c[1], function() S.kind = k; S.sel = nil; S.picked = false; S.page = 0; U.RefreshFights() end)
     if prev then ch:SetPoint("LEFT", prev, "RIGHT", 6, 0) else ch:SetPoint("TOPLEFT", 0, -(30 + 10)) end
     prev = ch
     P.chips[k] = ch
   end
-  P.wipeChip = U.Chip(left, "Include wipes", function() S.wipes = not S.wipes; S.sel = nil; S.page = 0; U.RefreshFights() end)
+  P.wipeChip = U.Chip(left, "Include wipes", function() S.wipes = not S.wipes; S.sel = nil; S.picked = false; S.page = 0; U.RefreshFights() end)
   P.wipeChip:SetPoint("LEFT", prev, "RIGHT", 6, 0)
 
   -- pull rows (as many as fit)
@@ -152,16 +220,20 @@ local function build(page)
     r:SetPoint("TOPLEFT", 0, -(P.rowsTop + (i - 1) * ROW_H))
     r.sel = U.Rect(r, "BACKGROUND", U.C.picked); r.sel:SetPoint("TOPLEFT", 0, 0); r.sel:SetPoint("BOTTOMRIGHT", 0, 1); r.sel:Hide()
     U.HLine(r, ROW_H - 1, U.C.rowline)
-    r.name = U.Text(r, "sansM", 14, U.C.boss); r.name:SetPoint("LEFT", 8, 0); r.name:SetWidth(190); r.name:SetHeight(18)
-    r.time = U.Text(r, "mono", 12.5, U.C.muted); r.time:SetPoint("LEFT", 8 + 190 + 12, 0)
+    U.RowReact(r)
+    r.name = U.Text(r, "sansM", 14, U.C.boss); r.name:SetWidth(190); r.name:SetJustifyH("LEFT")
+    U.Moves(r, r.name, "LEFT", r, "LEFT", 8, 0)
+    r.time = U.Text(r, "mono", 12.5, U.C.muted)
+    U.Moves(r, r.time, "LEFT", r, "LEFT", 8 + 190 + 12, 0)
     r.track = CreateFrame("Frame", nil, r); r.track:SetWidth(barW); r.track:SetHeight(6)
     r.track:SetPoint("LEFT", 8 + 190 + 12 + 44 + 12, 0)
     U.Box(r.track, { r = 3, fill = U.C.rowline })
     r.bar = CreateFrame("Frame", nil, r.track); r.bar:SetPoint("TOPLEFT", 0, 0); r.bar:SetHeight(6); r.bar:SetWidth(barW)
     r.barBox = U.Box(r.bar, { r = 3, fill = U.classHex() })
     r.barW = barW
-    r.dps = U.Text(r, "mono", 13, U.C.fg); r.dps:SetPoint("RIGHT", -8, 0); r.dps:SetJustifyH("RIGHT")
-    r:SetScript("OnClick", function() S.sel = this.fight; U.RefreshFights() end)
+    r.dps = U.Text(r, "mono", 13, U.C.fg); r.dps:SetJustifyH("RIGHT")
+    U.Moves(r, r.dps, "RIGHT", r, "RIGHT", -8, 0)
+    U.OnClick(r, function() S.sel = this.fight; S.picked = true; U.RefreshFights() end)
     P.rows[i] = r
   end
   P.more = U.Button(left, "more", "", function() S.page = S.page + 1; U.RefreshFights() end)
@@ -208,9 +280,14 @@ local function build(page)
   U.HLine(ap, 0, U.C.line)
   local apT = U.Text(ap, "sc", 17, U.C.fg); apT:SetText("All players"); apT:SetPoint("LEFT", 0, -5)
   P.apNote = U.Text(ap, "sans", 12.5, U.C.muted); P.apNote:SetPoint("LEFT", apT, "RIGHT", 12, 0)
-  P.apBtn = U.Button(ap, "small", "Load", function() if U.AllPlayersToggle then U.AllPlayersToggle() end U.RefreshFights() end)
+  -- Load reads the log (out of combat); Stop while it reads; Show once it's read
+  P.apBtn = U.Button(ap, "small", "Load", function()
+    if U.PlayersLoading() then U.PlayersStop()
+    elseif U.PlayersReady(S.log) then U.FightsShowPlayers(true)
+    else U.PlayersLoad(S.log) end
+    U.RefreshFights()
+  end)
   P.apBtn:SetPoint("RIGHT", 0, -5)
-  P.apBtn:Hide()   -- shown once the All players view is built (see the 6.0 report)
 
   -- Dummy tests, at the bottom
   local dm = CreateFrame("Frame", nil, right); dm:SetPoint("BOTTOMLEFT", 0, 0); dm:SetWidth(RW); dm:SetHeight(1 + 10 + 24)
@@ -263,11 +340,11 @@ function U.RefreshFights()
         r.fight = f
         r.name:SetText(f.name or "Fight")
         r.name:SetTextColor(U.hex(f.boss and U.C.boss or U.C.fg))
-        r.time:SetText(U.Clock(f.dur))
+        U.Num(r.time, U.Clock(f.dur))
         local d = dps(f)
         r.bar:SetWidth(math.max(1, maxD > 0 and r.barW * d / maxD or 1))
         r.barBox:SetFill(U.classHex())
-        r.dps:SetText(U.Comma(d))
+        U.Num(r.dps, U.Comma(d))
         if S.sel == f then r.sel:Show() else r.sel:Hide() end
         r:Show()
         shown = i
@@ -286,11 +363,11 @@ function U.RefreshFights()
     if f then
       P.title:SetText(f.name or "Fight")
       P.title:SetTextColor(U.hex(f.boss and U.C.boss or U.C.fg))
-      P.boxes[1].num:SetText(U.Comma(dps(f)))
-      P.boxes[2].num:SetText(U.Clock(f.dur))
-      P.boxes[3].num:SetText(U.Comma(f.taken or 0))
-      P.boxes[4].num:SetText(tostring(table.getn(f.deaths or {})))
-      P.boxes[5].num:SetText(tostring(table.getn(f.cons or {})))
+      U.Num(P.boxes[1].num, U.Comma(dps(f)))
+      U.Num(P.boxes[2].num, U.Clock(f.dur))
+      U.Num(P.boxes[3].num, U.Comma(f.taken or 0))
+      U.Num(P.boxes[4].num, tostring(table.getn(f.deaths or {})))
+      U.Num(P.boxes[5].num, tostring(table.getn(f.cons or {})))
       local ab = {}
       for name, a in pairs(f.ab or {}) do if (a.d or 0) > 0 then table.insert(ab, { n = name, d = a.d }) end end
       table.sort(ab, function(a, b) return a.d > b.d end)
@@ -299,14 +376,29 @@ function U.RefreshFights()
         local a = (i <= P.abRows) and ab[i] or nil
         if a then
           r.name:SetText(a.n)
-          r.dmg:SetText(U.Comma(a.d))
-          r.share:SetText(total > 0 and string.format("%.1f%%", a.d * 100 / total) or "")
+          U.Num(r.dmg, U.Comma(a.d))
+          U.Num(r.share, total > 0 and string.format("%.1f%%", a.d * 100 / total) or "")
           r.icon:SetIcon(U.SpellIcon(a.n))
           r:Show()
         else r:Hide() end
       end
       P.tip:SetText(U.FightTip(list, f))
     end
+  end
+
+  -- All players: the button and note, and which view the right column shows
+  if U.PlayersLoading() then
+    P.apBtn:SetLabel("Stop"); P.apNote:SetText("Loading… pauses in combat")
+  elseif L and U.PlayersReady(L) then
+    P.apBtn:SetLabel("Show"); P.apNote:SetText(table.getn(U.PlayersRows()) .. " players")
+  else
+    P.apBtn:SetLabel("Load"); P.apNote:SetText(L and "Reads the log out of combat" or "")
+  end
+  if L then P.apBtn:SetOff(false) else P.apBtn:SetOff(true, "No log") end
+  if S.players and L and U.PlayersReady(L) then
+    P.view:Hide(); U.PlayersParts.frame:Show(); U.RefreshPlayers()
+  else
+    S.players = false; U.PlayersParts.frame:Hide(); P.view:Show()
   end
 
   -- dummy runs
@@ -319,4 +411,15 @@ function U.RefreshFights()
   P.dmBtn:SetLabel(OG_DummyRecording and OG_DummyRecording() and "Stop" or "Start")
 end
 
-U.AddTab("fights", "Fights", build, function() U.RefreshFights() end)
+-- for All players: the log and the pulls it counts (the clicked pull, else the pulls the chips show)
+function U.FightsCounted()
+  local L = S.log
+  if not L then return nil end
+  if S.picked and S.sel then return L, { S.sel } end
+  local out = {}
+  for _, p in ipairs(filtered(L)) do table.insert(out, p.f) end
+  return L, out
+end
+function U.FightsShowPlayers(on) S.players = on and true or false end
+
+U.AddTab("fights", "Fights", build, function() U.SpellIconReset(); U.RefreshFights() end)

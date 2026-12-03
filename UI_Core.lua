@@ -49,7 +49,14 @@ function U.Text(parent, font, size, color, layer)
   fs:SetJustifyH("LEFT")
   if fs.SetJustifyV then fs:SetJustifyV("MIDDLE") end
   fs:SetShadowOffset(0, 0)
+  -- 6.0.1 (addendum 2 §4): at least font size + 4 px tall and centred, so no letter is cut at the top or bottom
+  fs:SetHeight(math.ceil(size) + 4)
   return fs
+end
+-- a number: the text, and a width that always fits it (addendum 4 §4: the last digit was cut off)
+function U.Num(fs, text)
+  fs:SetText(text or "")
+  fs:SetWidth(math.ceil(fs:GetStringWidth() or 0) + 4)
 end
 function U.SetFont(fs, font, size)
   local path = U.FONT[font] or U.FONT.sans
@@ -164,6 +171,114 @@ function U.HLine(f, y, color, x1, x2)
 end
 function U.Rect(f, layer, color, alpha) return tex(f, layer or "ARTWORK", color, alpha) end
 
+-- ---------- hover and press (addendum 4 §3) ----------
+-- Every clickable part has three looks: normal, hover (mouse over it) and pressed (button held; the label and icon
+-- move 1 px down). A part that can't be used right now is drawn at 40% with no hover or press; its hover says why.
+-- look(b, state) paints the part; b.moves = { {region, point, rel, relPoint, x, y}, ... } are what moves on press.
+function U.Moves(b, region, point, rel, relPoint, x, y)
+  b.moves = b.moves or {}
+  table.insert(b.moves, { region, point, rel, relPoint, x or 0, y or 0 })
+  region:ClearAllPoints(); region:SetPoint(point, rel, relPoint, x or 0, y or 0)
+end
+local function tipShow(b)
+  local title, line = b.tip, b.tipLine
+  if b.off then title, line = b.offWhy, nil end
+  if not title then return end
+  GameTooltip:SetOwner(b, "ANCHOR_RIGHT")
+  GameTooltip:SetText(title, 1, 1, 1)
+  if line then GameTooltip:AddLine(line, 0.59, 0.63, 0.71, 1) end
+  GameTooltip:Show()
+end
+U.TipShow = tipShow
+function U.React(b, look)
+  b.look = look
+  function b:Paint()
+    local st = "normal"
+    if not self.off then st = (self.down and "pressed") or (self.over and "hover") or "normal" end
+    self.state = st
+    self.look(self, st)
+    for _, m in ipairs(self.moves or {}) do
+      local down = st == "pressed" and not (self.isTab and self.picked)
+      m[1]:ClearAllPoints(); m[1]:SetPoint(m[2], m[3], m[4], m[5], m[6] - (down and 1 or 0))
+    end
+    self:SetAlpha(self.off and 0.4 or 1)
+  end
+  -- SetOff(true, "Not in combat"): faded, no hover, no press, no click
+  function b:SetOff(off, why)
+    self.off = off and true or nil
+    self.offWhy = why
+    if self.off then self.down = nil end
+    self:Paint()
+  end
+  b:SetScript("OnEnter", function()
+    this.over = true; this:Paint(); tipShow(this)
+    if this.onEnter and not this.off then this.onEnter() end
+  end)
+  b:SetScript("OnLeave", function()
+    this.over, this.down = nil, nil; this:Paint(); GameTooltip:Hide()
+    if this.onLeave then this.onLeave() end
+  end)
+  b:SetScript("OnMouseDown", function() if not this.off then this.down = true; this:Paint() end end)
+  b:SetScript("OnMouseUp", function() this.down = nil; this:Paint() end)
+  b:Paint()
+end
+-- the click, skipped while the part is off
+function U.OnClick(b, fn)
+  if fn then b:SetScript("OnClick", function() if this.off then return end fn() end) end
+end
+-- the looks from addendum 4's table
+local LOOK = {}
+U.LOOK = LOOK
+LOOK.primary = function(b, st)
+  local c = (st == "hover" and "c597f3") or (st == "pressed" and "9d62d6") or U.C.epic
+  b.box:SetFill(c); b.box:SetLine(c)
+end
+LOOK.button = function(b, st)
+  b.box:SetFill(st == "pressed" and U.C.picked or U.C.panel)
+  b.box:SetLine((st ~= "normal" or b.lit) and U.C.epic or U.C.line)
+end
+LOOK.small = function(b, st)
+  b.box:SetFill((st == "hover" and U.C.picked) or (st == "pressed" and "3a2a55") or U.C.panel)
+  b.box:SetLine(U.C.epic)
+end
+LOOK.more = function(b, st)
+  b.box:SetFill(st == "pressed" and U.C.picked or U.C.panel)
+  b.box:SetLine(st == "normal" and U.C.line or U.C.epic)
+  b.fs:SetTextColor(hex(st == "normal" and U.C[b.kind.text] or U.C.fg))
+end
+LOOK.smallgrey = LOOK.more
+LOOK.chip = function(b, st)
+  if b.picked then
+    b.box:SetFill(U.C.picked); b.box:SetLine(U.C.epic); b.fs:SetTextColor(hex(U.C.fg))
+  else
+    b.box:SetFill(st == "pressed" and U.C.picked or U.C.panel)
+    b.box:SetLine(st == "normal" and U.C.line or U.C.epic)
+    b.fs:SetTextColor(hex(st == "normal" and U.C.muted or U.C.fg))
+  end
+end
+LOOK.tab = function(b, st)
+  if b.picked then
+    b.box:Show(true); b.box:SetFill(U.C.epic); b.fs:SetTextColor(hex(U.C.white))
+  elseif st == "normal" then
+    b.box:Show(false); b.fs:SetTextColor(hex(U.C.muted))
+  else
+    b.box:Show(true); b.box:SetFill(st == "hover" and U.C.panel or U.C.picked); b.fs:SetTextColor(hex(U.C.fg))
+  end
+end
+LOOK.close = function(b, st)
+  b.box:SetFill(st == "pressed" and U.C.picked or U.C.bg)
+  b.box:SetLine(st == "normal" and U.C.line or U.C.epic)
+  b.fs:SetTextColor(hex(st == "normal" and U.C.muted or U.C.fg))
+end
+-- a clickable row (pulls, players, menu rows): b.hl is its hover fill
+LOOK.row = function(b, st)
+  if st == "normal" then b.hl:Hide() else b.hl:SetVertexColor(hex(st == "hover" and U.C.rowline or U.C.picked)); b.hl:Show() end
+end
+function U.RowReact(r)
+  r.hl = U.Rect(r, "BACKGROUND", U.C.rowline); r.hl:SetPoint("TOPLEFT", 0, 0); r.hl:SetPoint("BOTTOMRIGHT", 0, 1); r.hl:Hide()
+  U.React(r, LOOK.row)
+end
+
 -- ---------- shared parts (design export §7) ----------
 local function frame(parent, w, h)
   local b = CreateFrame("Button", nil, parent)
@@ -185,8 +300,10 @@ function U.Button(parent, kind, label, onClick, arrow)
   local b = frame(parent, nil, k.h)
   b.box = U.Box(b, { r = 6, fill = U.C[k.fill], line = U.C[k.line] })
   b.fs = U.Text(b, k.font, k.size, U.C[k.text])
-  b.fs:SetPoint("LEFT", k.pad, 0)
+  -- the label sits 1 px in from the border on the left, so the box always holds its 1 px border (addendum 4 §4)
+  U.Moves(b, b.fs, "LEFT", b, "LEFT", k.pad + 1, 0)
   b.kind = k
+  b.kindName = kind
   if arrow then
     b.arrow = b:CreateTexture(nil, "OVERLAY")
     if b.arrow:SetTexture(DIR .. "tex\\arrow.tga") then
@@ -195,7 +312,8 @@ function U.Button(parent, kind, label, onClick, arrow)
   end
   function b:SetLabel(text)
     self.fs:SetText(text)
-    local w = math.ceil(self.fs:GetStringWidth()) + 2 * self.kind.pad
+    -- label + padding on both sides + the 1 px border on both sides
+    local w = math.ceil(self.fs:GetStringWidth()) + 2 * self.kind.pad + 2
     if self.arrow then
       self.arrow:ClearAllPoints(); self.arrow:SetPoint("LEFT", self.fs, "RIGHT", 5, -1)
       w = w + 13
@@ -203,7 +321,8 @@ function U.Button(parent, kind, label, onClick, arrow)
     self:SetWidth(w)
   end
   b:SetLabel(label or "")
-  if onClick then b:SetScript("OnClick", onClick) end
+  U.React(b, LOOK[kind] or LOOK.button)
+  U.OnClick(b, onClick)
   return b
 end
 
@@ -212,17 +331,12 @@ function U.Chip(parent, label, onClick)
   local b = frame(parent, nil, 28)
   b.box = U.Box(b, { r = 14, fill = U.C.panel, line = U.C.line })
   b.fs = U.Text(b, "sansM", 12.5, U.C.muted)
-  b.fs:SetPoint("CENTER", 0, 0)
+  U.Moves(b, b.fs, "CENTER", b, "CENTER", 0, 0)
   b.fs:SetText(label)
-  b:SetWidth(math.ceil(b.fs:GetStringWidth()) + 20)
-  function b:SetPicked(on)
-    self.picked = on
-    self.box:SetFill(on and U.C.picked or U.C.panel)
-    self.box:SetLine(on and U.C.epic or U.C.line)
-    self.fs:SetTextColor(hex(on and U.C.fg or U.C.muted))
-  end
-  b:SetPicked(false)
-  if onClick then b:SetScript("OnClick", onClick) end
+  b:SetWidth(math.ceil(b.fs:GetStringWidth()) + 22)
+  function b:SetPicked(on) self.picked = on; self:Paint() end
+  U.React(b, LOOK.chip)
+  U.OnClick(b, onClick)
   return b
 end
 
@@ -255,15 +369,14 @@ function U.Tab(parent, label, onClick)
   local b = frame(parent, nil, 34)
   b.box = U.Box(b, { r = 8, top = true, fill = U.C.epic })
   b.fs = U.Text(b, "sc", 17, U.C.muted)
-  b.fs:SetPoint("CENTER", 0, 0)
+  U.Moves(b, b.fs, "CENTER", b, "CENTER", 0, 0)
   b.fs:SetText(label)
   b:SetWidth(math.ceil(b.fs:GetStringWidth()) + 32)
-  function b:SetPicked(on)
-    self.box:Show(on)
-    self.fs:SetTextColor(hex(on and U.C.white or U.C.muted))
-  end
-  b:SetPicked(false)
-  if onClick then b:SetScript("OnClick", onClick) end
+  b.isTab = true
+  function b:SetPicked(on) self.picked = on; self:Paint() end
+  -- a picked tab doesn't react to hover or press (addendum 4 §3)
+  U.React(b, function(self, st) if self.picked then st = "normal" end LOOK.tab(self, st) end)
+  U.OnClick(b, onClick)
   return b
 end
 

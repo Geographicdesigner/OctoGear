@@ -116,11 +116,11 @@ function U.HeaderNumbers()
   local m = model[U.Spec()]
   local k = U.kpi
   if not k or not k[1] then return end
-  if not m then for i = 1, 4 do k[i].num:SetText("—") end return end
-  k[1].num:SetText(M.Num(m.curScore, 1))
-  k[2].num:SetText(m.pct and (m.pct .. "%") or "—")
-  k[3].num:SetText(table.getn(m.swaps))
-  k[4].num:SetText(table.getn(m.ups))
+  if not m then for i = 1, 4 do U.Num(k[i].num, "—") end return end
+  U.Num(k[1].num, M.Num(m.curScore, 1))
+  U.Num(k[2].num, m.pct and (m.pct .. "%") or "—")
+  U.Num(k[3].num, tostring(table.getn(m.swaps)))
+  U.Num(k[4].num, tostring(table.getn(m.ups)))
 end
 
 -- ---------- small builders ----------
@@ -161,7 +161,7 @@ local function fillRow(r, it, slotText, gain, reset)
   r.name:SetText(it.name)
   r.name:SetTextColor(U.hex(info.q and U.QUALITY[info.q] or U.C.fg))
   r.sub:SetText(slotText .. (reset and ("|cffe0a066 · reset " .. reset .. "|r") or ""))
-  r.gain:SetText(gain)
+  U.Num(r.gain, gain)
   if r.atlas then if U.AtlasOK and U.AtlasOK() then r.atlas:Show() else r.atlas:Hide() end end
   r:Show()
 end
@@ -175,6 +175,7 @@ local function build(page)
 
   -- New loot
   P.lootTitle = cardTitle(c1, "New loot"); P.lootTitle:SetPoint("TOPLEFT", 0, 0)
+  P.lootNone = note(c1); P.lootNone:SetText("No loot yet"); P.lootNone:SetPoint("TOPLEFT", 0, -(U.LH.ct + 10))
   P.lootWhen = note(c1); P.lootWhen:SetJustifyH("RIGHT"); P.lootWhen:SetPoint("TOPRIGHT", 0, -3)
   local L = CreateFrame("Frame", nil, c1); L:SetWidth(C1); L:SetHeight(U.BODY_H - U.LH.ct - 10)
   L:SetPoint("TOPLEFT", 0, -(U.LH.ct + 10))
@@ -214,10 +215,11 @@ local function build(page)
   P.enchLbl = label(c2, "Enchants")
   P.ench1 = U.Text(c2, "sans", 13.5, U.C.fg); line1(P.ench1, C2, 17)
   P.ench2 = note(c2); line1(P.ench2, C2, U.LH.nt)
-  P.rack = U.Button(c2, "primary", "Save to ItemRack", function() if U.SaveItemRack then U.SaveItemRack(model[U.Spec()]) end end)
-  P.rack:SetPoint("BOTTOMLEFT", 0, 0)
-  P.equip = U.Button(c2, "button", "Equip", function() U.GearEquip() end)
+  -- Equip is the main button (addendum 4 §1-2); faded in combat with "Not in combat" on hover
+  P.equip = U.Button(c2, "primary", "Equip", function() U.GearEquip() end)
+  P.equip:SetPoint("BOTTOMLEFT", 0, 0)
   P.equipNote = note(c2, 12)
+  P.equipNote:SetPoint("LEFT", P.equip, "RIGHT", 8, 0)
 
   -- Upgrades
   local t3 = cardTitle(c3, "Upgrades"); t3:SetPoint("TOPLEFT", 0, 0)
@@ -248,7 +250,8 @@ U.GearSwapNote = swapNote
 local function drawLoot(m)
   local L = P.loot
   local o = m and m.loot
-  if not o then L:Hide(); P.lootWhen:SetText("") return end
+  if not o then L:Hide(); P.lootWhen:SetText(""); if m then P.lootNone:Show() else P.lootNone:Hide() end return end
+  P.lootNone:Hide()
   L:Show()
   P.lootWhen:SetText(o.when)
   L.link = o.link
@@ -270,9 +273,9 @@ local function drawLoot(m)
   local y = math.max(36, 19 + 3 + 17 + (o.equip and (3 + eh) or 0)) + 10
   L.gainBox:ClearAllPoints(); L.gainBox:SetPoint("TOPLEFT", 0, -y)
   L.rankBox:ClearAllPoints(); L.rankBox:SetPoint("TOPLEFT", L.gainBox, "TOPRIGHT", 8, 0)
-  L.gainBox.num:SetText(o.gain and M.Gain(o.gain, 2) or "—"); L.gainBox.lbl:SetText(o.vs or "")
+  U.Num(L.gainBox.num, o.gain and M.Gain(o.gain, 2) or "—"); L.gainBox.lbl:SetText(o.vs or "")
   L.gainBox.num:SetTextColor(U.hex((o.gain and o.gain > 0) and U.C.eq or U.C.muted))
-  L.rankBox.num:SetText(o.rank); L.rankBox.lbl:SetText(o.rankL)
+  U.Num(L.rankBox.num, o.rank); L.rankBox.lbl:SetText(o.rankL)
   y = y + 52 + 10
   if o.verdict then L.verdict:ClearAllPoints(); L.verdict:SetPoint("TOPLEFT", 0, -y); L.verdict:SetText(o.verdict); L.verdict:Show(); y = y + 17 + 10
   else L.verdict:Hide() end
@@ -297,10 +300,10 @@ function U.RefreshGear()
   drawLoot(m)
   -- Swap now
   if m then
-    P.from:SetText(M.Num(m.curScore, 1) .. " → " .. M.Num(m.ownScore, 1))
+    U.Num(P.from, M.Num(m.curScore, 1) .. " → " .. M.Num(m.ownScore, 1))
     local g = math.floor((m.ownScore - m.curScore) * 10 + 0.5) / 10
-    P.gain:SetText(g ~= 0 and M.Gain(g, 1) or "")
-  else P.from:SetText("—"); P.gain:SetText("") end
+    U.Num(P.gain, g ~= 0 and M.Gain(g, 1) or "")
+  else U.Num(P.from, "—"); U.Num(P.gain, "") end
   local swaps = m and m.swaps or {}
   local off, moreN = page(swaps, swapOff, 6); swapOff = off
   for i = 1, 6 do
@@ -316,13 +319,9 @@ function U.RefreshGear()
   P.ench1:ClearAllPoints(); P.ench1:SetPoint("TOPLEFT", 0, -(y + U.LH.lbl + 3))
   P.ench2:ClearAllPoints(); P.ench2:SetPoint("TOPLEFT", 0, -(y + U.LH.lbl + 3 + 17 + 3))
   P.ench1:SetText(m and m.ench.line1 or ""); P.ench2:SetText(m and m.ench.line2 or "")
-  -- buttons at the bottom
-  if m and table.getn(swaps) > 0 then
-    if U.ItemRackOK and U.ItemRackOK() then P.rack:Show(); P.equip:ClearAllPoints(); P.equip:SetPoint("LEFT", P.rack, "RIGHT", 8, 0)
-    else P.rack:Hide(); P.equip:ClearAllPoints(); P.equip:SetPoint("BOTTOMLEFT", 0, 0) end
-    P.equip:Show()
-  else P.rack:Hide(); P.equip:Hide() end
-  P.equipNote:ClearAllPoints(); P.equipNote:SetPoint("LEFT", P.equip, "RIGHT", 8, 0)
+  -- the bottom: Equip, 8 px, the note
+  if m and table.getn(swaps) > 0 then P.equip:Show() else P.equip:Hide() end
+  P.equip:SetOff(U.InCombat(), "Not in combat")
   P.equipNote:SetText(P.equip:IsShown() and swapNote(m) or "")
   -- Upgrades
   local ups = m and m.ups or {}
@@ -401,7 +400,14 @@ end
 local ev = CreateFrame("Frame")
 ev:RegisterEvent("BANKFRAME_OPENED")
 ev:RegisterEvent("BANKFRAME_CLOSED")
+ev:RegisterEvent("PLAYER_REGEN_DISABLED")
+ev:RegisterEvent("PLAYER_REGEN_ENABLED")
 ev:SetScript("OnEvent", function()
+  -- Equip fades in combat and comes back after
+  if event == "PLAYER_REGEN_DISABLED" or event == "PLAYER_REGEN_ENABLED" then
+    if P.equip then P.equip:SetOff(event == "PLAYER_REGEN_DISABLED", "Not in combat") end
+    return
+  end
   if event == "BANKFRAME_OPENED" then U.atBank = true else U.atBank = false end
   if P.equipNote and P.equip and P.equip:IsShown() then P.equipNote:SetText(swapNote(model[U.Spec()])) end
 end)

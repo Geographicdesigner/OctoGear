@@ -1,5 +1,8 @@
 -- OctoGear 6.0: the status strip OctoGear_Strip under the minimap (design export §5).
 -- 168 px wide, rows only for what has something to say: log state, last upload, a newer OctoGear, a running scan.
+-- 6.0.1 (addendum 2 §3, addendum 3 §4): hidden when nothing is happening (no "No log" row). Anchored 6 px under the
+-- lowest frame below the minimap (pfUI's zone panel, pfUI-locplus' zone box, the game's zone button), and moves
+-- again when those show or hide. REC row with the start time, Paused row with the pause time.
 -- Click opens the window; Shift + drag moves it (Settings › Move unlocks a plain drag). Position saved per character.
 -- It reads the upload status file at most every 30 s and never in combat; the rest is cheap state.
 
@@ -95,18 +98,19 @@ function U.StripLines()
   local out = {}
   local L = OG_CurrentLog and OG_CurrentLog()
   if L then
-    local where = L.zone and L.zone ~= "" and L.zone or nil
-    local what = L.label and where and (L.label .. " · " .. where) or L.label or where or ""
-    table.insert(out, { dot = U.C.pvp, bold = "REC", left = what, right = "/og log stop" })
-    if L.date then table.insert(out, { left = "Since " .. date("%H:%M", L.date), leftColor = U.C.muted }) end
-  else
-    table.insert(out, { dot = U.C.gone, left = "No log", leftColor = U.C.muted, right = "/og log" })
+    local name = (U.LogName and U.LogName(L)) or L.inst or L.label or L.zone or ""
+    if L.paused then
+      table.insert(out, { dot = U.C.check, left = "Paused · " .. name, right = date("%H:%M", L.paused) })
+    else
+      table.insert(out, { dot = U.C.pvp, bold = "REC", left = name, right = L.date and date("%H:%M", L.date) or "" })
+    end
   end
   local st = readStatus()
   s.failed = false
   if st then
     local hm = date("%H:%M", st.t)
-    if st.state == "ok" then table.insert(out, { dot = U.C.eq, left = "Upload done", right = hm })
+    -- "Upload done" shows for 10 minutes
+    if st.state == "ok" then if time() - st.t < 600 then table.insert(out, { dot = U.C.eq, left = "Upload done", right = hm }) end
     elseif st.state == "pending" then table.insert(out, { dot = U.C.check, left = "Upload pending" })
     elseif st.state == "failed" then table.insert(out, { dot = U.C.pvp, bold = "Upload failed", leftColor = U.C.pvp, right = hm }); s.failed = true end
   end
@@ -125,15 +129,33 @@ function U.RefreshStrip()
   lines = U.StripLines()
   s.box:SetLine(s.failed and U.C.pvp or U.C.line)
   draw()
+  if table.getn(lines) == 0 then s:Hide() else s:Show() end
 end
 
 -- ---------- place, click, move ----------
+-- the lowest visible frame under the minimap: pfUI's zone panel (and the micro-button panel under it when it's on),
+-- pfUI-locplus' zone box when it was moved under the minimap, the game's zone-name button; else the minimap itself
+local CANDIDATES = { "pfPanelMinimap", "pfPanelMicroButton", "CentralZoneFrame", "MinimapZoneTextButton" }
+local function bottomOf(f) local b = f and f:GetBottom(); return b and b * f:GetEffectiveScale() end
 local function anchorTo()
-  -- under the minimap's zone-name box when it sits below the minimap (Geo's screen), else under the minimap
-  local z, m = MinimapZoneTextButton, Minimap
-  if z and m and z:IsVisible() and z:GetBottom() and m:GetBottom() and z:GetBottom() * z:GetEffectiveScale() < m:GetBottom() * m:GetEffectiveScale() then return z end
-  return m or UIParent
+  local m = pfMinimap or Minimap
+  local mb = bottomOf(m)
+  if not mb then return m or UIParent end
+  local best, bestB = m, mb
+  local ml, mr = m:GetLeft(), m:GetRight()
+  for _, n in ipairs(CANDIDATES) do
+    local f = getglobal(n)
+    local b = f and f:IsVisible() and bottomOf(f)
+    local l, r = f and f:GetLeft(), f and f:GetRight()
+    -- only frames below the minimap and overlapping it sideways (a zone box left at the top of the screen doesn't count)
+    if b and l and r and ml and mr and b < bestB and f:GetTop() and f:GetTop() * f:GetEffectiveScale() <= mb + 2
+      and r * f:GetEffectiveScale() > ml * m:GetEffectiveScale() and l * f:GetEffectiveScale() < mr * m:GetEffectiveScale() then
+      best, bestB = f, b
+    end
+  end
+  return best
 end
+U.StripAnchor = anchorTo
 function U.PlaceStrip()
   s:ClearAllPoints()
   local c = U.Char()
@@ -141,8 +163,9 @@ function U.PlaceStrip()
     s:SetPoint("TOPLEFT", UIParent, "TOPLEFT", c.ui.sx, c.ui.sy)
   else
     local a = anchorTo()
+    s.anchor = a
     s:SetPoint("TOP", a, "BOTTOM", 0, -6)
-    if a ~= Minimap and Minimap then
+    if a ~= Minimap and Minimap and Minimap:GetLeft() and a:GetBottom() then
       s:ClearAllPoints()
       -- keep it centred on the minimap, 6 px under the zone box
       local ratio = a:GetEffectiveScale() / s:GetEffectiveScale()
@@ -171,10 +194,22 @@ s:SetScript("OnDragStop", function()
 end)
 s:SetScript("OnClick", function() if not this.moving then U.Toggle() end end)
 
--- ---------- refresh every 5 s ----------
-local acc = 0
-s:SetScript("OnUpdate", function()
-  acc = acc + (arg1 or 0)
+-- ---------- refresh every 5 s, re-anchor every 1 s ----------
+-- its own frame: the strip is hidden when there is nothing to say, and a hidden frame gets no OnUpdate
+local tick = CreateFrame("Frame")
+local acc, acc1, lastBottom = 0, 0, nil
+tick:SetScript("OnUpdate", function()
+  local e = arg1 or 0
+  acc = acc + e; acc1 = acc1 + e
+  if acc1 >= 1 then
+    acc1 = 0
+    local c = U.Char()
+    if not (c and c.ui and c.ui.sx) and not s.moving then
+      local a = anchorTo()
+      local b = a and a.GetBottom and a:GetBottom()
+      if a ~= s.anchor or b ~= lastBottom then lastBottom = b; U.PlaceStrip() end
+    end
+  end
   if acc < 5 then return end
   acc = 0
   U.RefreshStrip()

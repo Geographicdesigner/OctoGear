@@ -95,7 +95,7 @@ local function build(page)
   local sb = CreateFrame("Frame", nil, c2); sb:SetWidth(COLW)
   P.move = U.Button(sb, "button", "Move", function()
     U.stripUnlocked = not U.stripUnlocked
-    P.move.box:SetLine(U.stripUnlocked and U.C.epic or U.C.line)
+    P.move.lit = U.stripUnlocked; P.move:Paint()
   end)
   P.move:SetPoint("LEFT", 0, 0)
   local save = U.Button(sb, "button", "Save gear", function() if U.InCombat() then return end if OG_SaveAll then OG_SaveAll() end end)
