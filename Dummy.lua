@@ -7,7 +7,6 @@ local function say(msg) DEFAULT_CHAT_FRAME:AddMessage(PREFIX .. msg) end
 local MAX_RUNS = 30
 
 local rec = nil   -- the run being recorded
-local function watching() return OctoGearDB and OctoGearDB.ccWatch end
 
 local function ab(name)
   local a = rec.ab[name]
@@ -32,12 +31,9 @@ local CASTS = { ["Claw"] = 1, ["Shred"] = 1, ["Rake"] = 1, ["Rip"] = 1, ["Feroci
   ["Tiger's Fury"] = 1, ["Faerie Fire (Feral)"] = 1, ["Maul"] = 1, ["Swipe"] = 1, ["Savage Bite"] = 1 }
 -- which ability used up each Clearcasting: the cast that lands within half a second of "Clearcasting fades"
 local lastCast, fadeAt = nil, nil
+-- 6.1: CC watch (/og cc and its chat lines) is gone; the Fights Timeline shows it on each Clearcasting proc
 local function useCC(name)
   if rec then rec.ccUse[name] = (rec.ccUse[name] or 0) + 1 end
-  if watching() then
-    if name == "ran out" then say("Clearcasting ran out without being used.")
-    else say("Clearcasting used by |cffffd100" .. name .. "|r") end
-  end
 end
 -- attack power: read live for direct hits; bleeds keep the attack power they were cast with
 local snap = {}
@@ -172,7 +168,7 @@ local function miss(name)
 end
 
 local function onMsg(msg)
-  if (not rec and not watching()) or not msg then return end
+  if not rec or not msg then return end
   local _, _, spell, amt, who
   -- immune
   _, _, spell, who = string.find(msg, "^Your (.-) failed%. (.-) is immune%.")
@@ -224,7 +220,7 @@ f:RegisterEvent("UNIT_ENERGY")
 f:SetScript("OnEvent", function()
   if event == "UNIT_ENERGY" then if rec and arg1 == "player" then onEnergy() end return end
   if event == "UNIT_AURA" then
-    if (not rec and not watching()) or arg1 ~= "player" then return end
+    if not rec or arg1 ~= "player" then return end
     local now = hasCC()
     if now then auraSeen = true end
     if ccOn and not now then faded() end
@@ -271,13 +267,6 @@ end
 local lf = CreateFrame("Frame")
 lf:RegisterEvent("PLAYER_LOGOUT")
 lf:SetScript("OnEvent", function() if rec then stop() end end)
-
-function OG_CCWatch()
-  if type(OctoGearDB) ~= "table" then return end
-  OctoGearDB.ccWatch = not OctoGearDB.ccWatch
-  lastCast, fadeAt, ccOn = nil, nil, false
-  say(OctoGearDB.ccWatch and "Clearcasting watch on: chat shows which ability uses each Clearcasting. /og cc again turns it off." or "Clearcasting watch off.")
-end
 
 function OG_Dummy(arg)
   if type(OctoGearDB) ~= "table" or not OctoGearDB.chars then say("Not ready yet, try again in a moment.") return end

@@ -115,8 +115,7 @@ local function saveEquipped()
   end
   if n > 0 then c.equipped = out; c.time = time(); OG_SaveZone(c) end
 end
-local function saveBags(bags, field)
-  local c = charEntry(); if not c then return end
+local function scanBags(bags)
   local out, slots = {}, 0
   for _, bag in ipairs(bags) do
     local size = GetContainerNumSlots(bag) or 0
@@ -131,7 +130,30 @@ local function saveBags(bags, field)
       end
     end
   end
+  return out, slots
+end
+local function saveBags(bags, field)
+  local c = charEntry(); if not c then return end
+  local out, slots = scanBags(bags)
   if slots > 0 then c[field] = out end  -- 0 slots means the game isn't ready (loading or logging out): keep what we had
+end
+-- 6.1 (addendum 6 section 5): the bank is read while it's open and kept in memory; when the bank closes, the
+-- saved copy is written only if something changed (same items, counts and bags = nothing written)
+local bankNow
+local function sameBank(a, b)
+  if not a or not b or table.getn(a) ~= table.getn(b) then return false end
+  for i = 1, table.getn(a) do
+    local x, y = a[i], b[i]
+    if x.link ~= y.link or x.count ~= y.count or x.bag ~= y.bag then return false end
+  end
+  return true
+end
+function OG_BankClosed()
+  local c = charEntry()
+  local changed = false
+  if c and bankNow and not sameBank(bankNow, c.bank) then c.bank = bankNow; changed = true end
+  bankNow = nil
+  return changed
 end
 local function saveSkills()
   local c = charEntry(); if not c then return end
@@ -357,8 +379,11 @@ ev:SetScript("OnEvent", function()
   if event == "BAG_UPDATE" then later("bags") end
   if event == "SKILL_LINES_CHANGED" then later("skills") end
   if event == "BANKFRAME_OPENED" then atBank = true end
-  if event == "BANKFRAME_CLOSED" then atBank = false end
-  if (event == "BANKFRAME_OPENED" or event == "PLAYERBANKSLOTS_CHANGED") and atBank then saveBags({ -1, 5, 6, 7, 8, 9, 10 }, "bank") end
+  if event == "BANKFRAME_CLOSED" then atBank = false; OG_BankClosed() end
+  if (event == "BANKFRAME_OPENED" or event == "PLAYERBANKSLOTS_CHANGED") and atBank then
+    local out, slots = scanBags({ -1, 5, 6, 7, 8, 9, 10 })
+    if slots > 0 then bankNow = out end
+  end
   if event == "PLAYER_ENTERING_WORLD" and not greeted then
     greeted = true
     say((GetAddOnMetadata and GetAddOnMetadata("OctoGear", "Version") or "?") .. " · type /og to open")
@@ -382,8 +407,6 @@ SlashCmdList["OCTOGEAR"] = function(msg)
     local n = tonumber(arg)
     if n and n >= 1 and n <= 10 then db.scan.rate = n; say("Speed set to " .. n .. " items per second.")
     else say("Use /og speed 1 to 10 (default " .. DEFAULT_RATE .. "). Lower is safer if you get disconnected.") end
-  elseif cmd == "cc" then
-    OG_CCWatch()
   elseif cmd == "log" then
     OG_Log(arg)
   elseif cmd == "chat" then

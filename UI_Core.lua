@@ -120,7 +120,7 @@ function U.Box(f, o)
     local qs = o.top and { "TL", "TR" } or { "TL", "TR", "BL", "BR" }
     for _, q in ipairs(qs) do
       if o.fill then local t = corner(f, "BACKGROUND", "fill" .. r .. ".tga", r, q, o.fill, o.fillA); if not t then round = false else cf[q] = t end end
-      if o.line then local t = corner(f, "BORDER", (o.dashed and "ringdash" or "ring") .. r .. ".tga", r, q, o.line, o.lineA); if not t then round = false else cl[q] = t end end
+      if o.line then local t = corner(f, "OVERLAY", (o.dashed and "ringdash" or "ring") .. r .. ".tga", r, q, o.line, o.lineA); if not t then round = false else cl[q] = t end end
     end
     if not round then
       U.texFailed = true
@@ -151,11 +151,11 @@ function U.Box(f, o)
     local function edge(p1, x1, y1, p2, x2, y2, w, hh)
       local t
       if o.dashed and (w == nil) then
-        t = f:CreateTexture(nil, "BORDER")
+        t = f:CreateTexture(nil, "OVERLAY")
         if t:SetTexture(DIR .. "tex\\dash.tga") then t:SetTexCoord(0, 1, 0, 0.25) else t:SetTexture(WHITE) end
         t:SetVertexColor(hex(o.line)); t:SetAlpha(o.lineA or 1)
       else
-        t = tex(f, "BORDER", o.line, o.lineA)
+        t = tex(f, "OVERLAY", o.line, o.lineA)
       end
       t:SetPoint(p1, x1, y1); t:SetPoint(p2, x2, y2)
       if w then t:SetWidth(w) end

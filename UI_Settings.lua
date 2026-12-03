@@ -39,9 +39,6 @@ local SWITCHES = {
   { "Chat log file", "Logs/WoWChatLog.txt",
     function() if not OG_ChatState then return false end local _, b = OG_ChatState(); return b end,
     function(on) if OG_ChatSet then OG_ChatSet("file", on) end end },
-  { "CC watch", "What used Clearcasting",
-    function() return OctoGearDB and OctoGearDB.ccWatch and true or false end,
-    function(on) if OctoGearDB then OctoGearDB.ccWatch = on and true or nil end end },
 }
 
 local function build(page)
@@ -166,4 +163,26 @@ function U.RefreshSettings()
   end
 end
 
-U.AddTab("set", "Settings", build, function() U.RefreshSettings() end)
+-- ---------- About (addendum 6 §7): at the bottom, full width, a section line above ----------
+U.ABOUT = "A gear coach for Octo WoW. It shows how good your gear is for your spec, what to swap now, and what to get next and where. It also shows your fights and records your raids."
+local function about(page)
+  local txt = U.Text(page, "sans", 14, U.C.fg)
+  txt:SetWidth(760); txt:SetJustifyH("LEFT"); txt:SetJustifyV("TOP")
+  if txt.SetSpacing then txt:SetSpacing(6) end   -- line height 1.45
+  txt:SetHeight(2 * 20 + 2)
+  txt:SetPoint("BOTTOMLEFT", page, "BOTTOMLEFT", 0, 0)
+  txt:SetText(U.ABOUT)
+  local t = cardTitle(page, "About"); t:SetPoint("BOTTOMLEFT", txt, "TOPLEFT", 0, 6)
+  P.aboutNote = note(page, ""); P.aboutNote:SetPoint("BOTTOMLEFT", t, "BOTTOMRIGHT", 12, 2)
+  local ln = U.Rect(page, "BORDER", U.C.line); ln:SetHeight(1)
+  ln:SetPoint("BOTTOMLEFT", t, "TOPLEFT", 0, 12); ln:SetPoint("RIGHT", page, "RIGHT", 0, 0)
+  P.aboutText = txt
+end
+function U.AboutLine()
+  return "OctoGear " .. U.Version() .. " · by Geomaster" .. (OG_DATA_DATE and (" · Data: " .. U.Day(OG_DATA_DATE)) or "")
+end
+
+U.AddTab("set", "Settings", function(pg) build(pg); about(pg) end, function()
+  U.RefreshSettings()
+  if P.aboutNote then P.aboutNote:SetText(U.AboutLine()) end
+end)

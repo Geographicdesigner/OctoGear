@@ -20,7 +20,10 @@ function U.Specs()
   return M.SPECS
 end
 function U.Spec() return M.DefaultSpec(U.Char()) end
+-- 6.1: the site has gear lists for Druids only so far
+function U.HasGear() local _, cls = UnitClass("player"); return cls == "DRUID" end
 function U.SpecName()
+  if not U.HasGear() then return (UnitClass("player")) or "—" end
   local m = U.Spec()
   for _, s in ipairs(M.SPECS) do if s[2] == m then return s[1] end end
   return "—"
@@ -203,21 +206,38 @@ local function build(page)
   L.enchLine = CreateFrame("Frame", nil, L); L.enchLine:SetWidth(C1); L.enchLine:SetHeight(1); U.HLine(L.enchLine, 0, U.C.line)
   L.enchLbl = label(L, "Best enchant")
   L.ench = U.Text(L, "sans", 13.5, U.C.fg); line1(L.ench, C1, 17)
-  L.otherLine = CreateFrame("Frame", nil, L); L.otherLine:SetWidth(C1); L.otherLine:SetHeight(1); U.HLine(L.otherLine, 0, U.C.line)
-  L.otherLbl = label(L, "Other specs")
-  L.other = note(L); line1(L.other, C1, U.LH.nt)
 
-  -- Swap now (6.0.2, addendum 5 §1, board r5-gear-a): a 30 px title row with Equip on its right (always there),
-  -- the score line, the swap rows, then the Enchants block: one row per slot that isn't at its best.
+  -- 6.1 (addendum 6 §2): the Enchants block sits in this column, under the loot (Other specs is gone): a section
+  -- line, ENCHANTS · "Best on N of M slots", then one row per slot that isn't at its best. A row opens Atlas-CFM
+  -- at that enchant (where to get it); without Atlas-CFM the rows don't react.
+  P.enchSec = CreateFrame("Frame", nil, c1); P.enchSec:SetWidth(C1); P.enchSec:SetHeight(1); U.HLine(P.enchSec, 0, U.C.line)
+  P.enchLbl = label(c1, "Enchants")
+  P.ench1 = note(c1); P.ench1:SetJustifyH("RIGHT")
+  P.enchRows = {}
+  for i = 1, 12 do
+    local r = CreateFrame("Button", nil, c1); r:SetWidth(C1); r:SetHeight(40)
+    U.HLine(r, 39, U.C.rowline)
+    r.slot = U.Text(r, "sansB", 11, U.C.muted); line1(r.slot, 72, 15); r.slot:SetPoint("LEFT", 0, 0)
+    r.gain = U.Text(r, "mono", 13, U.C.eq); r.gain:SetJustifyH("RIGHT"); r.gain:SetPoint("RIGHT", 0, 0)
+    local tw = C1 - 72 - 8 - 56 - 8
+    r.name = U.Text(r, "sans", 13.5, U.C.fg); line1(r.name, tw, 17); r.name:SetPoint("BOTTOMLEFT", r, "LEFT", 72 + 8, 0)
+    r.now = note(r, 12); line1(r.now, tw, 16); r.now:SetPoint("TOPLEFT", r.name, "BOTTOMLEFT", 0, -1)
+    U.RowReact(r)
+    r:SetScript("OnClick", function() if this.ench and U.AtlasOK and U.AtlasOK() then U.OpenAtlas({ name = this.ench }) end end)
+    r:Hide()
+    P.enchRows[i] = r
+  end
+  P.enchMore = U.Button(c1, "more", "", function() P.enchOff = (P.enchOff or 0) + (P.enchFit or 1); U.RefreshGear() end)
+
+  -- Swap now (6.1, addendum 6 §2): title, score line, the swap rows, then Equip right under the list, with
+  -- "Open your bank first" next to it when a swap is in the bank
   local y = 0
-  local t2 = cardTitle(c2, "Swap now"); t2:SetPoint("LEFT", c2, "TOPLEFT", 0, -15)
+  local t2 = cardTitle(c2, "Swap now"); t2:SetPoint("LEFT", c2, "TOPLEFT", 0, -12)
   -- Equip is the main button (addendum 4 §1-2); faded in combat with "Not in combat" on hover
   P.equip = U.Button(c2, "primary", "Equip", function() U.GearEquip() end)
-  P.equip:SetPoint("TOPRIGHT", 0, 0)
-  -- "Open your bank first": right under Equip's row, only when a swap is in the bank
-  P.equipNote = note(c2, 12); P.equipNote:SetJustifyH("RIGHT")
-  P.equipNote:SetPoint("TOPRIGHT", 0, -(30 + 3))
-  y = 30 + 10
+  P.equipNote = note(c2, 12)
+  P.equipNote:SetPoint("LEFT", P.equip, "RIGHT", 8, 0)
+  y = 24 + 10
   P.from = U.Text(c2, "mono", 16, U.C.fg); P.from:SetPoint("TOPLEFT", 0, -y)
   P.gain = U.Text(c2, "mono", 16, U.C.eq); P.gain:SetPoint("LEFT", P.from, "RIGHT", 10, 0)
   y = y + 21 + 10
@@ -227,32 +247,77 @@ local function build(page)
   end
   P.swapY = y
   P.swapMore = U.Button(c2, "more", "", function() swapOff = swapOff + 6; U.RefreshGear() end)
-  -- Enchants: a section line, ENCHANTS · "Best on N of M slots", then the rows
-  P.enchSec = CreateFrame("Frame", nil, c2); P.enchSec:SetWidth(C2); P.enchSec:SetHeight(1); U.HLine(P.enchSec, 0, U.C.line)
-  P.enchLbl = label(c2, "Enchants")
-  P.ench1 = note(c2); P.ench1:SetJustifyH("RIGHT")
-  P.enchRows = {}
-  for i = 1, 11 do
-    local r = CreateFrame("Frame", nil, c2); r:SetWidth(C2); r:SetHeight(40)
-    U.HLine(r, 39, U.C.rowline)
-    r.slot = U.Text(r, "sansB", 11, U.C.muted); line1(r.slot, 76, 15); r.slot:SetPoint("LEFT", 0, 0)
-    r.gain = U.Text(r, "mono", 13, U.C.eq); r.gain:SetJustifyH("RIGHT"); r.gain:SetPoint("RIGHT", 0, 0)
-    local tw = C2 - 76 - 10 - 56 - 10
-    r.name = U.Text(r, "sans", 13.5, U.C.fg); line1(r.name, tw, 17); r.name:SetPoint("BOTTOMLEFT", r, "LEFT", 76 + 10, 0)
-    r.now = note(r, 12); line1(r.now, tw, 16); r.now:SetPoint("TOPLEFT", r.name, "BOTTOMLEFT", 0, -1)
-    r:Hide()
-    P.enchRows[i] = r
-  end
-  P.enchMore = U.Button(c2, "more", "", function() P.enchOff = (P.enchOff or 0) + (P.enchFit or 1); U.RefreshGear() end)
 
-  -- Upgrades
-  local t3 = cardTitle(c3, "Upgrades"); t3:SetPoint("TOPLEFT", 0, 0)
+  -- Upgrades: a 24 px title row with the source menu on its right (addendum 6 §2)
+  local t3 = cardTitle(c3, "Upgrades"); t3:SetPoint("LEFT", c3, "TOPLEFT", 0, -12)
+  P.src = U.Button(c3, "more", "All sources ▾", function() U.GearSourceMenu(this) end)
+  P.src:SetPoint("TOPRIGHT", 0, 0)
   P.upRows = {}
   for i = 1, 7 do
-    local r = itemRow(c3, C3, 50, true); r:SetPoint("TOPLEFT", 0, -(U.LH.ct + 10 + (i - 1) * 50)); P.upRows[i] = r
+    local r = itemRow(c3, C3, 50, true); r:SetPoint("TOPLEFT", 0, -(24 + 10 + (i - 1) * 50)); P.upRows[i] = r
   end
   P.upMore = U.Button(c3, "more", "", function() upOff = upOff + 7; U.RefreshGear() end)
+  P.upEmpty = note(c3); P.upEmpty:SetPoint("TOPLEFT", 0, -(24 + 10)); P.upEmpty:SetWidth(C3); P.upEmpty:SetJustifyH("LEFT")
+
+  -- a class the site has no gear list for: one note instead of the three columns; New loot still shows
+  local ng = CreateFrame("Frame", nil, page); ng:SetAllPoints(page); ng:Hide()
+  P.noGear = ng
+  local nt = cardTitle(ng, "Gear"); nt:SetPoint("TOPLEFT", 0, 0)
+  ng.text = U.Text(ng, "sans", 14, U.C.fg); ng.text:SetWidth(640); ng.text:SetJustifyH("LEFT"); ng.text:SetJustifyV("TOP")
+  if ng.text.SetSpacing then ng.text:SetSpacing(6) end
+  ng.text:SetHeight(2 * 20 + 2); ng.text:SetPoint("TOPLEFT", nt, "BOTTOMLEFT", 0, -10)
+  ng.note = note(ng); ng.note:SetWidth(640); ng.note:SetPoint("TOPLEFT", ng.text, "BOTTOMLEFT", 0, -10)
+  ng.note:SetText("New loot still shows here: the newest item you looted, with its tooltip.")
+  ng.icon = U.Icon(ng, 36); ng.icon:SetPoint("TOPLEFT", ng.note, "BOTTOMLEFT", 0, -14)
+  U.ItemHover(ng.icon, function() return ng.link end)
+  U.ShiftLink(ng.icon, function() return ng.link end)
+  ng.name = U.Text(ng, "sansM", 15, U.C.fg); ng.name:SetPoint("TOPLEFT", ng.icon, "TOPRIGHT", 12, 0); ng.name:SetJustifyH("LEFT")
+  ng.nameLink = U.NameLink(ng, ng.name, function() return ng.link end)
+  ng.when = note(ng); ng.when:SetPoint("TOPLEFT", ng.name, "BOTTOMLEFT", 0, -3)
 end
+
+-- ---------- Upgrades source menu (addendum 6 §2) ----------
+-- the site's source kinds: raids, dungeons, everything else
+local RAIDKIND = { mc = 1, bwl = 1, zg = 1, ony = 1, aq20 = 1, aq40 = 1, naxx = 1, kara10 = 1, kara40 = 1, es = 1 }
+local function kindOf(r)
+  if r.cat and RAIDKIND[r.cat] then return "raid" end
+  if r.cat == "dungeon" then return "dungeon" end
+  return "other"
+end
+U.GearKindOf = kindOf
+local srcPick, srcName = "all", "All sources"
+local function srcMatch(r)
+  if srcPick == "all" then return true end
+  if srcPick == "raid" or srcPick == "dungeon" or srcPick == "other" then return kindOf(r) == srcPick end
+  return (r.src or "") == srcPick
+end
+-- the menu's rows for this spec's upgrades: each kind, then its sources indented
+function U.GearSourceItems(ups)
+  local subs = { raid = {}, dungeon = {}, other = {} }
+  local seen = {}
+  for _, r in ipairs(ups or {}) do
+    local k, n = kindOf(r), r.src or "?"
+    if not seen[n] then seen[n] = true; table.insert(subs[k], n) end
+  end
+  local items = { { "All sources", "all" } }
+  local function kind(k, label)
+    if table.getn(subs[k]) == 0 and k == "dungeon" then table.insert(items, { "Dungeons (none for you)", "dungeon", true }) return end
+    table.insert(items, { label, k })
+    for _, n in ipairs(subs[k]) do table.insert(items, { "    " .. n, n }) end
+  end
+  kind("raid", "Raids"); kind("dungeon", "Dungeons"); kind("other", "Other")
+  return items
+end
+function U.GearSourceMenu(anchor)
+  local m = model[U.Spec()]
+  U.Menu(anchor, U.GearSourceItems(m and m.ups), function(v)
+    srcPick = v
+    for _, it in ipairs(U.GearSourceItems(m and m.ups)) do if it[2] == v then srcName = (string.gsub(it[1], "^%s+", "")) end end
+    upOff = 0
+    U.RefreshGear()
+  end, { w = 200, right = true })
+end
+function U.GearSource(v, name) srcPick, srcName = v or "all", name or "All sources"; upOff = 0 end
 
 -- ---------- refresh ----------
 -- the page of rows to show and the number for "N more" (on the last page it counts the rows it goes back to)
@@ -311,12 +376,33 @@ local function drawLoot(m)
     y = y + 1 + 8 + U.LH.lbl + 3 + h + 10
   end
   block(L.enchLine, L.enchLbl, L.ench, o.ench, 17)
-  block(L.otherLine, L.otherLbl, L.other, o.other, U.LH.nt)
   P.lootBottom = y
+end
+
+-- the newest loot for a class without a gear list: icon, name and hover only
+local function drawNoGear()
+  local ng = P.noGear
+  local cls = UnitClass("player") or "your class"
+  ng.text:SetText("Gear lists for " .. cls .. " aren't on the OctoGear site yet, so there is no gear score, swaps or upgrades. They show here as soon as the site has them.")
+  local c = U.Char()
+  local l = c and c.loot and c.loot[table.getn(c.loot)]
+  if l and l.id then
+    local name, _, q, _, _, _, _, _, tex = GetItemInfo(l.id)
+    ng.link = "item:" .. l.id .. ":0:0:0"
+    ng.icon:SetIcon(tex, q); ng.icon:Show()
+    ng.name:SetText(name or ("Item " .. l.id)); ng.name:SetTextColor(U.hex(q and U.QUALITY[q] or U.C.fg)); ng.name:Show()
+    ng.when:SetText((l.z or "") .. (l.t and (" · " .. U.Day(l.t)) or "")); ng.when:Show()
+    if not tex then U.AskItem(l.id, function() if U.cur == "gear" then U.RefreshGear() end end) end
+  else ng.icon:Hide(); ng.name:Hide(); ng.when:Hide(); ng.link = nil end
 end
 
 function U.RefreshGear()
   if not P.cols then return end
+  -- 6.1: no gear list for this class
+  local has = U.HasGear()
+  for _, col in ipairs(P.cols) do if has then col:Show() else col:Hide() end end
+  if not has then P.noGear:Show(); U.HeaderNumbers(); drawNoGear(); return end
+  P.noGear:Hide()
   local mode = U.Spec()
   if not U.InCombat() then start(mode) end
   local m = model[mode]
@@ -338,8 +424,11 @@ function U.RefreshGear()
   local y = P.swapY + shown * 40 + 10
   if moreN > 0 then P.swapMore:SetLabel(moreN .. " more"); P.swapMore:ClearAllPoints(); P.swapMore:SetPoint("TOPLEFT", 0, -y); P.swapMore:Show(); y = y + 24 + 10
   else P.swapMore:Hide() end
-  -- Enchants block
-  y = y + 4
+  -- Equip right under the list
+  P.equip:ClearAllPoints(); P.equip:SetPoint("TOPLEFT", 0, -y)
+  -- Enchants block (column 1, under the loot)
+  -- the loot frame starts under the title (LH.ct + 10); lootBottom already ends with its 10 px gap
+  y = U.LH.ct + 10 + (P.loot:IsShown() and (P.lootBottom or 0) or (P.lootNone:IsShown() and (U.LH.nt + 10) or 0))
   P.enchY = y
   P.enchSec:ClearAllPoints(); P.enchSec:SetPoint("TOPLEFT", 0, -y)
   P.enchLbl:ClearAllPoints(); P.enchLbl:SetPoint("TOPLEFT", 0, -(y + 1 + 8))
@@ -353,7 +442,8 @@ function U.RefreshGear()
   if table.getn(er) > room then fit = math.max(1, math.floor((U.BODY_H - y - 34) / 40)) end
   P.enchFit = fit
   local eoff, emore = page(er, P.enchOff or 0, fit); P.enchOff = eoff
-  for i = 1, 11 do
+  local atlas = U.AtlasOK and U.AtlasOK()
+  for i = 1, 12 do
     local row, e = P.enchRows[i], er[eoff + i]
     if e and i <= fit then
       row:ClearAllPoints(); row:SetPoint("TOPLEFT", 0, -(y + (i - 1) * 40)); row.y = y + (i - 1) * 40
@@ -362,6 +452,8 @@ function U.RefreshGear()
       row.now:SetText("Now: " .. e.now)
       U.Num(row.gain, M.Gain1(e.gain))
       row.gain:SetTextColor(U.hex(e.gain and U.C.eq or U.C.fg))
+      row.ench = e.name
+      row:EnableMouse(atlas and true or false)
       row:Show()
     else row:Hide() end
   end
@@ -369,12 +461,16 @@ function U.RefreshGear()
   if emore > 0 then
     P.enchMore:SetLabel(emore .. " more"); P.enchMore:ClearAllPoints(); P.enchMore:SetPoint("TOPLEFT", 0, -(y + eshown * 40 + 10)); P.enchMore:Show()
   else P.enchMore:Hide() end
-  -- Equip: on the title row, always in the same spot; shown when there's something to swap
+  -- Equip: shown when there's something to swap
   if m and table.getn(swaps) > 0 then P.equip:Show() else P.equip:Hide() end
   P.equip:SetOff(U.InCombat(), "Not in combat")
   P.equipNote:SetText(P.equip:IsShown() and swapNote(m) or "")
-  -- Upgrades
-  local ups = m and m.ups or {}
+  -- Upgrades, filtered by the source menu
+  local ups = {}
+  for _, r in ipairs(m and m.ups or {}) do if srcMatch(r) then table.insert(ups, r) end end
+  P.src:SetLabel(srcName .. " ▾")
+  if m and table.getn(ups) == 0 and srcPick ~= "all" then P.upEmpty:SetText("No upgrades from " .. srcName .. " for your spec."); P.upEmpty:Show()
+  else P.upEmpty:Hide() end
   local uoff, umore = page(ups, upOff, 7); upOff = uoff
   for i = 1, 7 do
     local r = ups[uoff + i]
@@ -386,7 +482,7 @@ function U.RefreshGear()
   local ushown = math.max(0, math.min(7, table.getn(ups) - uoff))
   if umore > 0 then
     P.upMore:SetLabel(umore .. " more"); P.upMore:ClearAllPoints()
-    P.upMore:SetPoint("TOPLEFT", 0, -(U.LH.ct + 10 + ushown * 50 + 10)); P.upMore:Show()
+    P.upMore:SetPoint("TOPLEFT", 0, -(24 + 10 + ushown * 50 + 10)); P.upMore:Show()
   else P.upMore:Hide() end
 end
 U.GearParts = P

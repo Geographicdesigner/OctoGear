@@ -4,7 +4,7 @@ Saves your gear, bags, bank, talents and spellbook for the [Octo Druid Gear Plan
 
 **[Download OctoGear.zip](https://github.com/Geographicdesigner/OctoGear/raw/main/OctoGear.zip)**
 
-**Renamed in 5.15.0:** OctoPlannerExport is now OctoGear (`/og`). After installing OctoGear, delete the old `OctoPlannerExport` folder from `Interface/AddOns`, or both run at once.
+**Renamed in 5.15.0:** OctoPlannerExport is now OctoGear (`/og`). Since 6.1, OctoGear copies the old add-on's saved data once (logs, gear, talents, bank, item scan) when both are installed, says so in chat, and stops the old one's fight log for that session. Then delete the old `OctoPlannerExport` folder from `Interface/AddOns`.
 
 **Turtle WoW launcher:** add this repository's link (`https://github.com/Geographicdesigner/OctoGear`) in the launcher's addon list and it installs and updates by itself. The addon files sit at the top of the repository for that. Added the old OctoPlannerExport link before? Remove it from the launcher and add this one, so the addon goes into an OctoGear folder.
 
@@ -25,6 +25,5 @@ Saves your gear, bags, bank, talents and spellbook for the [Octo Druid Gear Plan
 | /og scan | (5.13.2) Also scans, first, the items other players wore in your logs, so the planner gets their tooltips and icons. |
 | `/og status` | (5.14) The last upload to the OctoGear site: done, failed (with the reason) or still pending. After a /reload or login the addon also looks for a new result every 15 seconds for up to 10 minutes and says it once in chat and in the middle of the screen ("Upload done: … is on the site" or "Upload failed: …"). Needs SuperWoW; it reads `octo_publish_status.txt` in the imports folder, written by the site's watcher. Without SuperWoW nothing happens. |
 | `/og chat` | Keeps what people write in chat (say, yell, party, raid, guild, whispers, channels, rolls and other system lines), apart from the fight log, for 14 days. Each line says which chat it came from, so the site can split them. Addon data (like the Lft channel) is left out. It also turns on the game's own chat log (`Logs/WoWChatLog.txt`). `/og chat off` / `on`, `/og chat file off` / `on` for the game's file, `/og chat clear` deletes it. |
-| `/og cc` | Shows in chat which ability used each Clearcasting. Type it again to turn it off. |
 | `/og save` | Saves gear, bags and talents right away. |
 | `/og scan` · `/og stop` | Reads Octo’s item tooltips and icons for the Atlas, and pauses it. It first saves the icons of the spells the planner is missing (SpellList.lua), instantly, with SuperWoW. |

@@ -9,7 +9,8 @@ With this addon you don't need Bagshui or another bag addon for the planner.
 
 Install
   Copy the OctoGear folder into  World of Warcraft/Interface/AddOns/
-  Had OctoPlannerExport before? Delete the old OctoPlannerExport folder there (it is the same addon, renamed in 5.15.0).
+  Had OctoPlannerExport before? Keep it installed for one login: OctoGear copies its saved data once (logs,
+  gear, talents, bank, item scan) and says so in chat. Then delete the old OctoPlannerExport folder.
   Make sure it is enabled on the character select screen (AddOns button).
 
 Talents and gear
@@ -32,7 +33,7 @@ Target dummy runs
   /og chat           chat record, kept apart from the fight log (say, yell, raid, guild, whispers,
                       channels, rolls), 14 days. Also turns on Logs/WoWChatLog.txt.
                       /og chat off | on   /og chat file off | on   /og chat clear
-  /og cc             show in chat which ability uses each Clearcasting (type again to turn off)
+  Clearcasting: the Fights Timeline shows which ability used each one (hover the Clearcasting proc).
   Each run also measures how much each ability grows with attack power. Do runs at different
   attack power (no buffs, raid buffs, buffs plus consumables) to fill the planner's scaling table.
   /reload after your runs, then upload the file. The runs show on the planner's Rotation tab.

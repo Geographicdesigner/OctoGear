@@ -1,0 +1,221 @@
+-- OctoGear 6.1: Consumables tab (addendum 6 section 5; prototype r5-app-prototype.html).
+-- The site's list for your class and spec (ConsData.lua, from the site's p-cons.json), in four columns with the
+-- prototype's groups. Each row: icon · name · BEST (the site's best picks) · how many you have (bags + bank).
+-- Items the site marks "not for this spec" are left out. No "need" counts: the site has none.
+-- Counts: the bags live from the game; the bank from Bagshui's saved data when Bagshui is loaded (read only),
+-- else from OctoGear's own saved copy of the bank.
+
+local U = OG_UI
+local GAP, ROW, LBL, GGAP = 24, 28, 22, 12
+local COLW = math.floor((U.BODY_W - 3 * GAP) / 4)   -- 261
+local TOP = 21 + 14                                 -- title row and its gap
+
+-- the prototype's groups, made of the site's cards (by card id); cards not named here go under "Other"
+local GROUPS = {
+  { "Flask, Zanza, Blasted Lands", { flask = 1, zanza = 1, blasted = 1 } },
+  { "Elixirs", { elix = 1, conc = 1 } },
+  { "Food and drink", { food = 1, alc = 1, drink = 1 } },
+  { "Weapon and buffs", { weap = 1, spec = 1, hp = 1 } },
+  { "Potions and runes", { pot = 1, rune = 1, stone = 1, salve = 1, extra = 1 } },
+  { "Protection", { prot = 1 } },
+}
+
+local P = {}
+U.ConsParts = P
+
+-- ---------- data ----------
+-- the list for this class and spec: { { label, items = { {n, id, best} } } }, or nil when the site has none
+function U.ConsList()
+  local _, cls = UnitClass("player")
+  local C = type(OG_CONS) == "table" and OG_CONS[cls or ""]
+  if not C then return nil end
+  local spec = U.Spec and U.Spec() or nil
+  local lname = C.specs and spec and C.specs[spec]
+  local cards = lname and C.lists and C.lists[lname]
+  if not cards then return nil end
+  local groups, other = {}, { label = "Other", items = {} }
+  for i, g in ipairs(GROUPS) do groups[i] = { label = g[1], items = {} } end
+  for _, card in ipairs(cards) do
+    local into = other
+    for i, g in ipairs(GROUPS) do if g[2][card.id] then into = groups[i] end end
+    for _, it in ipairs(card.items or {}) do
+      local tag = it.tag and it.tag[spec]
+      -- "n": not for this spec. Rank cards (food) have no tags; every item there is shown, none marked best
+      if tag ~= "n" then table.insert(into.items, { n = it.n, id = it.id, best = tag == "b" }) end
+    end
+  end
+  table.insert(groups, other)
+  local out = {}
+  for _, g in ipairs(groups) do if table.getn(g.items) > 0 then table.insert(out, g) end end
+  return out
+end
+
+local function nameOf(link) local _, _, n = string.find(link or "", "%[(.-)%]"); return n end
+-- Bagshui's saved bank for this character, or nil (read only)
+function U.BagshuiBank()
+  if not (IsAddOnLoaded and IsAddOnLoaded("Bagshui")) or type(BagshuiData) ~= "table" then return nil end
+  local key = (UnitName("player") or "") .. " - " .. (GetRealmName() or "")
+  local ch = type(BagshuiData.characters) == "table" and BagshuiData.characters[key]
+  local inv = type(ch) == "table" and type(ch.bank) == "table" and ch.bank.inventory
+  if type(inv) ~= "table" then return nil end
+  local out = {}
+  for _, bag in pairs(inv) do
+    if type(bag) == "table" then
+      for _, e in pairs(bag) do
+        if type(e) == "table" and e.name and e.name ~= "" and (e.count or 0) > 0 then out[e.name] = (out[e.name] or 0) + e.count end
+      end
+    end
+  end
+  return out
+end
+-- name -> count in bags (live) and bank; also the icons seen, by name
+function U.ConsCounts()
+  local n, icon = {}, {}
+  for b = 0, 4 do
+    for s = 1, (GetContainerNumSlots(b) or 0) do
+      local link = GetContainerItemLink(b, s)
+      local nm = nameOf(link)
+      if nm then
+        local tex, count = GetContainerItemInfo(b, s)
+        n[nm] = (n[nm] or 0) + (count or 1)
+        if tex then icon[nm] = tex end
+      end
+    end
+  end
+  local bank, from = U.BagshuiBank(), "Bagshui"
+  if not bank then
+    from = "OctoGear"
+    bank = {}
+    local c = U.Char()
+    for _, e in ipairs(c and c.bank or {}) do
+      local nm = nameOf(e.link)
+      if nm then bank[nm] = (bank[nm] or 0) + (e.count or 1); if e.icon then icon[nm] = icon[nm] or e.icon end end
+    end
+  end
+  for nm, k in pairs(bank) do n[nm] = (n[nm] or 0) + k end
+  return n, icon, from
+end
+
+-- ---------- layout: groups fill the columns top to bottom; a group continues in the next column only when at
+-- least three of its rows fit, else it starts in the next column. Returns the placed rows.
+function U.ConsLayout(groups, H)
+  local placed, col, y = {}, 1, 0
+  local function newCol() col = col + 1; y = 0 end
+  for _, g in ipairs(groups) do
+    local i, n = 1, table.getn(g.items)
+    while i <= n and col <= 4 do
+      local gap = (y > 0) and GGAP or 0
+      local room = math.floor((H - y - gap - LBL) / ROW)
+      local left = n - i + 1
+      if room >= left or (room >= 3 and y > 0) or (y == 0 and room >= 1) then
+        y = y + gap
+        table.insert(placed, { col = col, y = y, label = g.label })
+        y = y + LBL
+        local k = math.min(room, left)
+        -- never leave one or two rows of a group alone at the top of the next column
+        if k < left and left - k < 3 and y > LBL then k = math.max(3, left - 3); if k > room then k = room end end
+        for j = 0, k - 1 do table.insert(placed, { col = col, y = y, item = g.items[i + j] }); y = y + ROW end
+        i = i + k
+        if i <= n then newCol() end
+      else newCol() end
+    end
+  end
+  return placed, col
+end
+
+-- ---------- build ----------
+local function build(page)
+  P.title = U.Text(page, "sc", 17, U.C.fg); P.title:SetPoint("TOPLEFT", 0, 0)
+  P.note = U.Text(page, "sans", 12.5, U.C.muted); P.note:SetPoint("BOTTOMLEFT", P.title, "BOTTOMRIGHT", 12, 1)
+  P.none = U.Text(page, "sans", 14, U.C.fg); P.none:SetWidth(640); P.none:SetJustifyH("LEFT"); P.none:SetJustifyV("TOP")
+  if P.none.SetSpacing then P.none:SetSpacing(6) end
+  P.none:SetHeight(2 * 20 + 2); P.none:SetPoint("TOPLEFT", P.title, "BOTTOMLEFT", 0, -10); P.none:Hide()
+  P.cols = {}
+  for i = 1, 4 do
+    local c = CreateFrame("Frame", nil, page); c:SetWidth(COLW); c:SetHeight(U.BODY_H - TOP)
+    c:SetPoint("TOPLEFT", (i - 1) * (COLW + GAP), -TOP)
+    P.cols[i] = c
+  end
+  P.lbls, P.rows = {}, {}
+end
+local function lblAt(i)
+  local l = P.lbls[i]
+  if not l then l = U.Text(P.cols[1], "sansB", 12, U.C.muted); l:SetHeight(LBL); l:SetJustifyV("TOP"); P.lbls[i] = l end
+  return l
+end
+local function rowAt(i)
+  local r = P.rows[i]
+  if r then return r end
+  r = CreateFrame("Button", nil, P.cols[1]); r:SetWidth(COLW); r:SetHeight(ROW)
+  U.HLine(r, ROW - 1, U.C.rowline)
+  r.icon = U.Icon(r, 20); r.icon:SetPoint("LEFT", 0, 0); r.icon:EnableMouse(false)
+  r.count = U.Text(r, "mono", 12.5, U.C.eq); r.count:SetJustifyH("RIGHT"); r.count:SetPoint("RIGHT", 0, 0)
+  r.tag = U.Tag(r); r.tag:SetHeight(18)
+  r.name = U.Text(r, "sans", 13, U.C.fg); r.name:SetHeight(16); r.name:SetJustifyH("LEFT")
+  r.name:SetPoint("LEFT", r.icon, "RIGHT", 8, 0)
+  U.ItemHover(r, function() return r.link end)
+  U.ShiftLink(r, function() return r.link end)
+  P.rows[i] = r
+  return r
+end
+
+function U.RefreshCons()
+  if not P.cols then return end
+  local groups = U.ConsList()
+  for _, l in ipairs(P.lbls) do l:Hide() end
+  for _, r in ipairs(P.rows) do r:Hide() end
+  if not groups then
+    local cls = UnitClass("player") or "your class"
+    P.title:SetText("Consumables"); P.note:SetText("")
+    P.none:SetText("The Consumables list for " .. cls .. " isn't on the OctoGear site yet. It shows here, with your bag counts, as soon as the site has it.")
+    P.none:Show()
+    return
+  end
+  P.none:Hide()
+  P.title:SetText("Consumables for " .. (U.SpecName and U.SpecName() or ""))
+  local have, icons = U.ConsCounts()
+  local best, got = 0, 0
+  for _, g in ipairs(groups) do for _, it in ipairs(g.items) do
+    if it.best then best = best + 1; if (have[it.n] or 0) > 0 then got = got + 1 end end
+  end end
+  P.note:SetText("Best picks in your bags: " .. got .. " of " .. best .. " · counts from your bags and bank")
+  local placed = U.ConsLayout(groups, U.BODY_H - TOP)
+  local nl, nr = 0, 0
+  for _, p in ipairs(placed) do
+    local col = P.cols[p.col]
+    if p.label then
+      nl = nl + 1
+      local l = lblAt(nl); l:SetParent(col); l:ClearAllPoints(); l:SetPoint("TOPLEFT", col, "TOPLEFT", 0, -p.y)
+      l:SetText(string.upper(p.label)); l:Show()
+    else
+      nr = nr + 1
+      local r, it = rowAt(nr), p.item
+      r:SetParent(col); r:ClearAllPoints(); r:SetPoint("TOPLEFT", col, "TOPLEFT", 0, -p.y)
+      local k = have[it.n] or 0
+      r.link = it.id and ("item:" .. it.id .. ":0:0:0") or nil
+      local tex
+      if it.id then local _, _, _, _, _, _, _, _, t = GetItemInfo(it.id); tex = t end
+      tex = tex or icons[it.n]
+      r.icon:SetIcon(tex)
+      if not tex and it.id then U.AskItem(it.id, function() if U.cur == "cons" then U.RefreshCons() end end) end
+      if not tex then U.MissingIcon(it.n) end
+      r.name:SetText(it.n)
+      r.name:SetTextColor(U.hex(k > 0 and U.C.fg or U.C.muted))
+      U.Num(r.count, tostring(k))
+      r.count:SetTextColor(U.hex(k > 0 and U.C.eq or U.C.gone))
+      local right = r.count:GetWidth() + 8
+      if it.best then
+        r.tag:Set("bis", "BEST"); r.tag:ClearAllPoints(); r.tag:SetPoint("RIGHT", r, "RIGHT", -right, 0); r.tag:Show()
+        right = right + r.tag:GetWidth() + 8
+      else r.tag:Hide() end
+      r.name:SetWidth(COLW - 20 - 8 - right)
+      r:Show()
+    end
+  end
+end
+
+-- icons the game, the bags and the save don't have: kept in a list for the report (addendum 6 section 10)
+U.missingIcons = U.missingIcons or {}
+function U.MissingIcon(name) if name then U.missingIcons[name] = true end end
+
+U.AddTab("cons", "Consumables", build, function() U.RefreshCons() end)

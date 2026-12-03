@@ -38,7 +38,9 @@ local function sources(L)
   return out
 end
 
-local function newStats() return { d = 0, h = 0, t = 0, x = 0, ab = {}, tg = {}, ca = {}, td = 0 } end
+U.LogSources = sources   -- 6.1: the Timeline reads the same record
+
+local function newStats() return { d = 0, h = 0, t = 0, x = 0, ab = {}, tg = {}, ca = {}, cs = {}, td = 0 } end
 local function get(fs, name)
   local o = fs[name]
   if not o then o = newStats(); fs[name] = o end
@@ -56,6 +58,9 @@ local function dmg(fs, name, spell, amt, kind, tgt)
   if tgt and tgt ~= "" then o.tg[tgt] = (o.tg[tgt] or 0) + amt end
 end
 local function cast(fs, name, spell) local o = get(fs, name); o.ca[spell] = (o.ca[spell] or 0) + 1 end
+-- 6.1 (addendum 6 §4): casts from the SuperWoW CAST lines, procs left out (the Timeline's rule); a log with
+-- CAST lines uses only these, an older log keeps the casts from the chat lines
+local function castS(fs, name, spell) local o = get(fs, name); o.cs[spell] = (o.cs[spell] or 0) + 1 end
 
 -- one combat line inside fight fs. mem = group members (name -> class), me = your name
 local function line(fs, x, mem, me)
@@ -146,7 +151,8 @@ function U.PlayersLoad(L)
   end
   local _, cls = UnitClass("player")
   LD = { L = L, nf = table.getn(fights), src = sources(L), si = 1, pos = 1, fi = 1, ranges = ranges,
-    mem = { [me] = cls or "?" }, me = me, stats = {}, lines = 0, done = false, noRecord = not t0 }
+    mem = { [me] = cls or "?" }, me = me, stats = {}, lines = 0, done = false, noRecord = not t0,
+    book = U.Char() and U.Char().spells or nil }
   for i = 1, table.getn(fights) do LD.stats[i] = {} end
   if LD.noRecord or table.getn(LD.src) == 0 then LD.done = true; LD.empty = true end
   U.RefreshPlayers()
@@ -178,6 +184,18 @@ local function step()
       local _, _, t, code, x = string.find(text, "^([%d%.]+)\t(%w+)\t([^\r]*)")
       if code == "G" then
         for name, c in string.gfind(x, "([^:,]+):(%u+):") do LD.mem[name] = c end
+      elseif t and code == "S" and string.sub(x, 1, 5) == "CAST|" then
+        t = tonumber(t)
+        local r = LD.ranges
+        while r[LD.fi] and t > r[LD.fi].b do LD.fi = LD.fi + 1 end
+        local cur = r[LD.fi]
+        if cur and t >= cur.a then
+          local _, _, who, _, nm = string.find(x, "^CAST|([^|]*)|([^|]*)|([^|]*)")
+          if who and LD.mem[who] and nm and nm ~= "" and U.TLIsCast(nm, LD.book) then
+            LD.hasCast = true
+            castS(LD.stats[LD.fi], who, nm)
+          end
+        end
       elseif t and string.find(code, "^%d+$") then
         t = tonumber(t)
         local r = LD.ranges
@@ -220,7 +238,7 @@ local function rows()
         a.d = a.d + v.d; a.h = a.h + v.h; a.c = a.c + v.c; a.t = a.t + v.t
       end
       for s, v in pairs(o.tg) do t.tg[s] = (t.tg[s] or 0) + v end
-      for s, v in pairs(o.ca) do t.ca[s] = (t.ca[s] or 0) + v end
+      for s, v in pairs(LD.hasCast and o.cs or o.ca) do t.ca[s] = (t.ca[s] or 0) + v end
     end
   end
   local out = {}

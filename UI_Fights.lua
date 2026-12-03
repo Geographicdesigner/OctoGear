@@ -13,7 +13,7 @@ local ROW_H = 32
 
 local P = {}
 -- picked = a pull you clicked (All players then counts only it; else the pulls the chips show)
-local S = { log = nil, kind = "boss", wipes = false, sel = nil, picked = false, page = 0, players = false }
+local S = { log = nil, kind = "boss", wipes = false, sel = nil, picked = false, page = 0, players = false, tl = false }
 
 -- ---------- data ----------
 -- 6.0.1 (addendum 2 §5): a log is named after the instance its fights were in (ZG -> Zul'Gurub); a world boss log
@@ -150,6 +150,8 @@ function U.SpellIcon(name)
     for _, s in pairs(sp) do if s.n and s.i and not iconOf[s.n] then iconOf[s.n] = s.i end end
   end
   local i = iconOf[name] or (name == "Auto attack" and iconOf["Attack"]) or nil
+  -- 6.1: the site's own ability icon list (TLData.lua), for procs, buffs and other players' spells
+  if not i and OG_TL and OG_TL.icon then i = OG_TL.icon[name] end
   -- 6.0.2 (addendum 5 §7.5): an effect of a spell has the spell's icon (Pounce Bleed -> Pounce)
   if not i then
     local _, _, base = string.find(name, "^(.-) Bleed$")
@@ -389,12 +391,14 @@ function U.SummaryCard(parent, W, H)
     K.tg[i] = r
   end
 
-  -- 3. Casts (TOTAL · / MIN), top 8 then "N more"; Consumables (icon · name · ×count)
+  -- 3. Casts (TOTAL · / MIN), top 8 then "N more"; it shows them all (as many as fit), then "Fewer" (6.1, prototype)
+  -- Consumables (icon · name · ×count)
   K.caLbl = lbl(c3, "Casts"); K.caLbl:SetPoint("LEFT", c3, "TOPLEFT", 0, -11)
   K.caH1 = rLbl(c3, "Total", 34); K.caH1:SetPoint("LEFT", c3, "TOPLEFT", CW3 - 40 - 6 - 34, -11)
   K.caH2 = rLbl(c3, "/ min", 40); K.caH2:SetPoint("LEFT", c3, "TOPLEFT", CW3 - 40, -11)
   K.ca = {}
-  for i = 1, 8 do
+  K.caMax = math.max(8, math.floor((H - 22 - 8 - 24) / 26))
+  for i = 1, K.caMax do
     local r = CreateFrame("Frame", nil, c3); r:SetWidth(CW3); r:SetHeight(26)
     r:SetPoint("TOPLEFT", 0, -(22 + (i - 1) * 26))
     U.HLine(r, 25, U.C.rowline)
@@ -405,7 +409,7 @@ function U.SummaryCard(parent, W, H)
     r:Hide()
     K.ca[i] = r
   end
-  K.caMore = U.Button(c3, "more", "", function() K.caOff = (K.caOff or 0) + 8; K:Fill(K.sum) end)
+  K.caMore = U.Button(c3, "more", "", function() K.caAll = not K.caAll; K:Fill(K.sum) end)
   K.coLbl = lbl(c3, "Consumables")
   K.co = {}
   for i = 1, 12 do
@@ -422,7 +426,7 @@ function U.SummaryCard(parent, W, H)
 
   -- fill with a summary (U.FightSum, or a player's from UI_Players.lua); blocks with no data are left out
   function K:Fill(o)
-    if o ~= self.sum then self.caOff = 0 end
+    if o ~= self.sum then self.caAll = false end
     self.sum = o
     if not o then self:Hide() return end
     self:Show()
@@ -525,12 +529,11 @@ function U.SummaryCard(parent, W, H)
     local y3 = 0
     if nc > 0 then
       self.caLbl:Show(); self.caH1:Show(); self.caH2:Show()
-      if (self.caOff or 0) >= nc then self.caOff = 0 end
-      local off = self.caOff or 0
+      local cap = self.caAll and self.caMax or 8
       local mins = (o.dur and o.dur > 0) and o.dur / 60 or nil
       local shown = 0
       for i, r in ipairs(self.ca) do
-        local a = o.casts[off + i]
+        local a = i <= cap and o.casts[i] or nil
         if a then
           r.name:SetText(a.n)
           r.icon:SetIcon(U.SpellIcon(a.n))
@@ -541,9 +544,7 @@ function U.SummaryCard(parent, W, H)
       end
       y3 = 22 + shown * 26
       if nc > 8 then
-        local rest = nc - off - 8
-        if rest <= 0 then rest = off end
-        self.caMore:SetLabel(rest .. " more"); self.caMore:ClearAllPoints(); self.caMore:SetPoint("TOPLEFT", 0, -(y3 + 8)); self.caMore:Show()
+        self.caMore:SetLabel(self.caAll and "Fewer" or ((nc - 8) .. " more")); self.caMore:ClearAllPoints(); self.caMore:SetPoint("TOPLEFT", 0, -(y3 + 8)); self.caMore:Show()
         y3 = y3 + 8 + 24
       else self.caMore:Hide() end
       y3 = y3 + 14
@@ -592,7 +593,7 @@ end
 local function build(page)
   local left = CreateFrame("Frame", nil, page); left:SetPoint("TOPLEFT", 0, 0); left:SetWidth(LEFT_W); left:SetHeight(U.BODY_H)
   local right = CreateFrame("Frame", nil, page); right:SetPoint("TOPLEFT", LEFT_W + 24, 0); right:SetPoint("BOTTOMRIGHT", 0, 0)
-  P.left, P.right = left, right
+  P.left, P.right, P.page = left, right, page
   local RW = U.BODY_W - LEFT_W - 24   -- 794
   P.RW = RW
   -- 6.0.1: the picked fight sits in its own frame; All players takes its place (addendum 3 §6)
@@ -683,11 +684,23 @@ local function build(page)
   P.apNote:SetPoint("RIGHT", P.apBtn, "LEFT", -10, 0)
   P.card = U.SummaryCard(right, RW, U.BODY_H - 30 - 12)
   P.card:SetPoint("TOPLEFT", 0, -(30 + 12))
+  -- 6.1 (addendum 6 §3): Summary · Timeline on the title row, for boss pulls
+  P.vTl = U.Chip(right, "Timeline", function() S.tl = true; U.RefreshFights() end)
+  P.vTl:SetPoint("RIGHT", P.apBtn, "LEFT", -12, 0)
+  P.vSum = U.Chip(right, "Summary", function() S.tl = false; U.RefreshFights() end)
+  P.vSum:SetPoint("RIGHT", P.vTl, "LEFT", -6, 0)
+  U.TimelineBuild(right, RW, U.BODY_W, U.BODY_H - 30 - 12)
+end
+
+-- the Timeline needs the log's full record (the parts, the file or the lines kept in the save)
+local function hasRecord(L)
+  return L and L.t0 and (L.full or L.file or L.files or (L.ev and table.getn(L.ev) > 0)) and true or false
 end
 
 -- ---------- refresh ----------
 function U.RefreshFights()
   if not P.rows then return end
+  local canTL = false
   local all = logs()
   local L = S.log
   local found = false
@@ -743,7 +756,7 @@ function U.RefreshFights()
       P.more:Show()
     else P.more:Hide() end
 
-    -- the picked fight
+    -- the picked fight: the Summary card, or the Timeline (boss pulls with a full record)
     local f = S.sel
     if f then
       local o = U.FightSum(f)
@@ -751,11 +764,23 @@ function U.RefreshFights()
       P.title:SetText(o.title); P.title:SetTextColor(U.hex(o.color))
       U.Num(P.title, o.title)
       U.Num(P.stats, o.stats)
-      P.card:Fill(o)
+      canTL = f.boss and hasRecord(L)
+      if canTL and S.tl then
+        P.card:Hide()
+        U.TimelineShow(L, f, U.TimelineListHidden() and not S.players)
+      else
+        U.TimelineHide()
+        P.card:Fill(o)
+      end
     else
-      P.title:SetText(""); P.stats:SetText(""); P.card:Fill(nil)
+      P.title:SetText(""); P.stats:SetText(""); P.card:Fill(nil); U.TimelineHide()
     end
   end
+  if not L then U.TimelineHide() end
+  P.vSum:SetPicked(not S.tl); P.vTl:SetPicked(S.tl and true or false)
+  if canTL then P.vSum:Show(); P.vTl:Show() else P.vSum:Hide(); P.vTl:Hide() end
+  P.apNote:ClearAllPoints()
+  P.apNote:SetPoint("RIGHT", canTL and P.vSum or P.apBtn, "LEFT", -10, 0)
 
   -- All players: the button and note, and which view the right column shows
   if U.PlayersLoading() then
@@ -769,6 +794,12 @@ function U.RefreshFights()
   else
     S.players = false; U.PlayersParts.frame:Hide(); P.view:Show()
   end
+  -- the pull list hides only while the Timeline shows (its "‹" button); the right column then takes the full width
+  local wide = canTL and S.tl and not S.players and U.TimelineListHidden()
+  P.right:ClearAllPoints()
+  if wide then P.left:Hide(); P.right:SetPoint("TOPLEFT", P.page, "TOPLEFT", 0, 0)
+  else P.left:Show(); P.right:SetPoint("TOPLEFT", P.page, "TOPLEFT", LEFT_W + 24, 0) end
+  P.right:SetPoint("BOTTOMRIGHT", P.page, "BOTTOMRIGHT", 0, 0)
 
   -- dummy runs
   local c = U.Char()
@@ -793,3 +824,5 @@ end
 function U.FightsShowPlayers(on) S.players = on and true or false end
 
 U.AddTab("fights", "Fights", build, function() U.SpellIconReset(); U.RefreshFights() end)
+-- pick log L and pull f (tests and links)
+function U.FightsPick(L, f) S.log = L; S.sel = f; S.picked = true; U.RefreshFights() end

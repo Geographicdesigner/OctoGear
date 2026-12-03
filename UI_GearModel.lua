@@ -166,7 +166,7 @@ function M.Upgrades(X, P, cur, plan, idx)
           if st then for _, t in ipairs(st.n) do if n >= t and n - 1 < t then slot = slot .. " · breaks " .. n .. "/" .. st.size; break end end end
         end
         local x = idx[o.id]
-        local row = { s = s, item = o, eff = best.eff, slot = slot, src = x and (x.short or x.source) or nil, source = x and x.source or nil }
+        local row = { s = s, item = o, eff = best.eff, slot = slot, src = x and (x.short or x.source) or nil, source = x and x.source or nil, cat = x and x.cat or nil }
         if seen[o.key] then for i, r in ipairs(rows) do if r.item.key == o.key then table.remove(rows, i); break end end end
         seen[o.key] = row
         table.insert(rows, row)

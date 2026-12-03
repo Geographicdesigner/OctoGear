@@ -32,12 +32,10 @@ U.HLine(tb, TITLE, U.C.line)
 tb:EnableMouse(true)
 tb:RegisterForDrag("LeftButton")
 tb:SetScript("OnDragStart", function() win:StartMoving() end)
-tb:SetScript("OnDragStop", function() win:StopMovingOrSizing(); U.SavePos() end)
+tb:SetScript("OnDragStop", function() win:StopMovingOrSizing(); U.SnapWin(); U.SavePos() end)
 local title = U.Text(tb, "sc", 17, U.C.fg)
 title:SetPoint("LEFT", 21, 0)
 title:SetText("OctoGear")
-local dataDate = U.Text(tb, "mono", 11.5, U.C.muted)
-dataDate:SetPoint("LEFT", title, "RIGHT", 12, 0)
 local close = CreateFrame("Button", nil, tb)
 close:SetWidth(24); close:SetHeight(24)
 close:SetPoint("RIGHT", -11, 0)
@@ -142,8 +140,9 @@ function U.RefreshHeader()
   table.insert(parts, "Level " .. (UnitLevel("player") or "?") .. " " .. (UnitRace("player") or "") .. " " .. (cls or ""))
   table.insert(parts, GetRealmName() or "")
   who:SetText(table.concat(parts, " · "))
-  dataDate:SetText(OG_DATA_DATE and ("Data: " .. U.Day(OG_DATA_DATE)) or "")
   specBtn:SetLabel(U.SpecName and U.SpecName() or "—")
+  -- 6.1 (addendum 6 §1): a class the site has no gear list for shows "—" in muted grey in all four boxes
+  for i, b in ipairs(U.kpi) do b.num:SetTextColor(U.hex(U.HasGear and not U.HasGear() and U.C.muted or U.C[U.KPI[i][2]])) end
   if U.HeaderNumbers then U.HeaderNumbers() end
 end
 
@@ -155,9 +154,10 @@ function U.SpecMenu(anchor)
   U.Menu(anchor, list, function(v) U.SetSpec(v); U.RefreshHeader(); if U.cur and U.tabs[U.cur].refresh then U.tabs[U.cur].refresh(U.tabs[U.cur].page) end end)
 end
 
--- a small drop-down list under a button: items = { {label, value}, ... }
+-- a small drop-down list under a button: items = { {label, value, off}, ... }; off = shown in grey, not clickable.
+-- opt: { w = width, right = true (lined up with the button's right edge) }
 local menu
-function U.Menu(anchor, items, pick)
+function U.Menu(anchor, items, pick, opt)
   if not menu then
     -- a click anywhere outside the list closes it (an invisible cover over the screen, just under the list)
     local cover = CreateFrame("Button", "OctoGear_MenuCover", UIParent)
@@ -181,6 +181,10 @@ function U.Menu(anchor, items, pick)
     menu:SetScript("OnShow", function() cover:SetFrameLevel(math.max(0, win:GetFrameLevel() - 1)); cover:Show() end)
     menu:SetScript("OnHide", function() cover:Hide(); U.menuAnchor = nil end)
   end
+  -- 6.1: a row may carry a colour (it.c), a value on the right (it.r) and a picked fill (it.on); with opt.keep a pick
+  -- leaves the list open and redraws it from opt.items() (Add player on the Timeline)
+  local fill
+  fill = function(items)
   for _, r in ipairs(menu.rows) do r:Hide() end
   local w = anchor:GetWidth()
   for i, it in ipairs(items) do
@@ -189,6 +193,8 @@ function U.Menu(anchor, items, pick)
       r = CreateFrame("Button", nil, menu)
       r:SetHeight(28)
       r.fs = U.Text(r, "sans", 14, U.C.fg)
+      r.rs = U.Text(r, "mono", 11.5, U.C.muted); r.rs:SetJustifyH("RIGHT")
+      r.on = U.Rect(r, "BACKGROUND", U.C.picked); r.on:SetPoint("TOPLEFT", 0, 0); r.on:SetPoint("BOTTOMRIGHT", 0, 0); r.on:Hide()
       U.RowReact(r)
       r.inMenu = true
       U.Moves(r, r.fs, "LEFT", r, "LEFT", 12, 0)
@@ -197,20 +203,50 @@ function U.Menu(anchor, items, pick)
     r:ClearAllPoints()
     r:SetPoint("TOPLEFT", 1, -(1 + (i - 1) * 28)); r:SetPoint("TOPRIGHT", -1, -(1 + (i - 1) * 28))
     r.fs:SetText(it[1])
+    r.fs:SetTextColor(U.hex(it[3] and U.C.gone or it.c or U.C.fg))
+    U.SetFont(r.fs, "sans", it.r and 13 or 14)
+    r.rs:ClearAllPoints(); r.rs:SetPoint("RIGHT", r, "RIGHT", -10, 0); r.rs:SetText(it.r or "")
+    if it.on then r.on:Show() else r.on:Hide() end
     local val = it[2]
-    -- a pick closes the list at once
-    r:SetScript("OnClick", function() menu:Hide(); pick(val) end)
+    -- a pick closes the list at once (opt.keep: it stays open); a grey row does nothing
+    if it[3] then r:SetScript("OnClick", nil); r:EnableMouse(false)
+    elseif opt and opt.keep then
+      r:EnableMouse(true); r:SetScript("OnClick", function() pick(val); fill(opt.items and opt.items() or items) end)
+    else r:EnableMouse(true); r:SetScript("OnClick", function() menu:Hide(); pick(val) end) end
     r:Show()
-    w = math.max(w, math.ceil(r.fs:GetStringWidth()) + 24)
+    w = math.max(w, math.ceil(r.fs:GetStringWidth()) + 24 + (it.r and math.ceil(r.rs:GetStringWidth()) + 16 or 0))
   end
+  if opt and opt.w then w = math.max(w, opt.w) end
   menu:SetWidth(w); menu:SetHeight(table.getn(items) * 28 + 2)
-  menu:ClearAllPoints(); menu:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", 0, -4)
+  end
+  fill(items)
+  menu:ClearAllPoints()
+  if opt and opt.right then menu:SetPoint("TOPRIGHT", anchor, "BOTTOMRIGHT", 0, -4) else menu:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", 0, -4) end
   if menu:IsShown() and menu.anchor == anchor then menu:Hide() else menu.anchor = anchor; menu:Show() end
   U.menuAnchor = menu:IsShown() and anchor or nil
 end
 function U.MenuHide() if menu then menu:Hide() end end
 
 -- ---------- scale, position, open ----------
+-- 6.1 (addendum 6 §9): a 1 px border that lands between two screen pixels is rounded away. After it's placed and
+-- after every drag, the window's left and top are put on whole screen pixels (at the window's own scale).
+function U.PixelSize()
+  local h = 768
+  local r = GetCVar and GetCVar("gxResolution")
+  if r then local _, _, ph = string.find(r, "%d+x(%d+)"); if ph then h = tonumber(ph) end end
+  return 768 / h / win:GetEffectiveScale()   -- one screen pixel in the window's units
+end
+function U.SnapWin()
+  local l, t = win:GetLeft(), win:GetTop()
+  if not l or not t then return end
+  local px = U.PixelSize()
+  local ratio = UIParent:GetEffectiveScale() / win:GetEffectiveScale()
+  local pl, pt = UIParent:GetLeft() * ratio, UIParent:GetTop() * ratio
+  local x = math.floor((l - pl) / px + 0.5) * px
+  local y = math.floor((t - pt) / px + 0.5) * px
+  win:ClearAllPoints()
+  win:SetPoint("TOPLEFT", UIParent, "TOPLEFT", x, y)
+end
 function U.ApplyScale()
   local s = U.ScaleFor()
   win:SetScale(s)
@@ -240,6 +276,7 @@ function U.Toggle(tab)
   place()
   U.RefreshHeader()
   win:Show()
+  U.SnapWin()
   local c = U.Char()
   U.ShowTab(tab or (c and c.ui and c.ui.tab) or U.tabOrder[1])
 end
