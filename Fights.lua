@@ -324,14 +324,27 @@ end
 
 -- ---------- 5.10: never lose a raid ----------
 -- After a crash or a forced restart OctoGear.lua is not written, so the running log was forgotten.
--- The imports folder has a note of it (octo_run.txt, written with every part): carry on with the same log.
+-- A note says which log runs (OctoGear_run.txt in CustomData, octo_run.txt in imports before 6.0): carry on with the same log.
 -- ---------- 5.11.3: the saved file can be older than the log ----------
 -- OctoGear.lua is only written on /reload, log out or a normal quit. When the game closes without
 -- saving, the next login reads an older copy: a log you stopped still says it is running, and a running log
 -- counts fewer parts than the imports folder has, so the next part overwrote octo_<t0>_001.txt and the ones after it.
 -- Count the part files that are really there, and believe octo_run.txt about whether the log was stopped.
 local function partsOnDisk(l)
-  if not ImportFile or not l or not l.t0 then return end
+  if not l or not l.t0 then return end
+  -- 6.0: the log's file in CustomData. Its name may not be in the old copy yet: the run note or the name finds it.
+  if not l.files and OG_CustomFind then
+    local R = OG_RunRead and OG_RunRead()
+    if not l.file and R and R.file and R.t0 == math.floor(l.t0) then l.file = R.file end
+    local name, n = OG_CustomFind(l)
+    if name and n > 0 then l.file = name end
+    if n > (l.parts or 0) then
+      -- the lines still in the old copy were written into the file already
+      l.parts, l.ev, l.full, l.fullParts = n, {}, nil, nil
+    end
+    if l.file or not ImportFile then return end
+  end
+  if not ImportFile then return end
   local n = l.parts or 0
   while true do
     local ok, text = pcall(ImportFile, string.format("octo_%d_%03d.txt", math.floor(l.t0), n + 1))
@@ -346,9 +359,8 @@ local function partsOnDisk(l)
   end
 end
 local function runStopped()
-  if not ImportFile then return false end
-  local ok, text = pcall(ImportFile, "octo_run.txt")
-  return ok and type(text) == "string" and string.find(text, "^stopped") ~= nil
+  local text = OG_RunText and OG_RunText()
+  return type(text) == "string" and string.find(text, "^stopped") ~= nil
 end
 local function resumeAfterCrash(c)
   local R = OG_RunRead and OG_RunRead()
@@ -356,9 +368,11 @@ local function resumeAfterCrash(c)
   c.logs = c.logs or {}
   for _, l in ipairs(c.logs) do if l.t0 and math.floor(l.t0) == R.t0 then return end end
   local files = {}
-  for i = 1, R.parts or 0 do table.insert(files, string.format("octo_%d_%03d.txt", R.t0, i)) end
+  if not R.file then for i = 1, R.parts or 0 do table.insert(files, string.format("octo_%d_%03d.txt", R.t0, i)) end end
   LOG = { label = R.label, date = R.date or R.t0, zone = R.zone or "", live = 1, fights = {}, t0 = R.t0,
-    parts = R.parts, files = (R.parts or 0) > 0 and files or nil, ev = {}, resumed = 1 }
+    parts = R.parts, file = R.file, files = table.getn(files) > 0 and files or nil, ev = {}, resumed = 1 }
+  -- a part written after the note (the note is written right after each part, so this is rare)
+  if R.file then partsOnDisk(LOG) end
   table.insert(c.logs, LOG)
   while table.getn(c.logs) > MAX_LOGS do table.remove(c.logs, 1) end
   if OG_ClientInfo then LOG.client = OG_ClientInfo() end
@@ -519,7 +533,7 @@ function OG_Log(arg)
   if CombatLogAdd then pcall(CombatLogAdd, "OCTO_LOG_START " .. (LOG.label or "log") .. " " .. LOG.date) end
   if OG_ClientInfo then LOG.client = OG_ClientInfo(); c.client = LOG.client end
   quiet("\"" .. (LOG.label or "log") .. "\" is recording until /og log stop. A /reload or logging out keeps it going.")
-  quiet("Addon " .. (GetAddOnMetadata and GetAddOnMetadata("OctoGear", "Version") or "?") .. (ExportFile and ", writing parts to the imports folder" or ", saving in the addon file (no SuperWoW file writing found)") .. ".")
+  quiet("Addon " .. (GetAddOnMetadata and GetAddOnMetadata("OctoGear", "Version") or "?") .. ((OG_CustomOK and OG_CustomOK()) and ", writing to the CustomData folder" or ExportFile and ", writing parts to the imports folder" or ", saving in the addon file (no Nampower or SuperWoW file writing found)") .. ".")
   if OG_ClientSay then OG_ClientSay() end
 end
 

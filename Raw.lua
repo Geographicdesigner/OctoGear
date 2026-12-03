@@ -67,83 +67,210 @@ local function attach()
   end
   return LOG
 end
--- ---------- parts written to files (SuperWoW ExportFile) ----------
--- With SuperWoW the record is written in parts to the game's "imports" folder (octo_<start>_001.txt, ...),
--- so it never fills up and a crash only loses the last few minutes. Only lines that were written and read
--- back are taken out of the saved file. Without SuperWoW everything stays in the saved file as before.
+-- ---------- the record written to files ----------
+-- 6.0: with Nampower the record goes to one plain text file per log in the game's CustomData folder,
+--   OctoGear_<YYYY-MM-DD>_<Dungeon>_<Who>.txt (file rules, 3 Dec 2026). Each part is added to the end of that
+--   file (a "#octo" line, then its lines), so nothing is ever overwritten and a crash only loses the last few minutes.
+-- Without Nampower: the 5.x parts in the "imports" folder (SuperWoW ExportFile, octo_<start>_001.txt, ...).
+-- Without either, everything stays in the saved file as before. Only lines that were written are taken out of it.
 local CHUNK = 15000
 local KEEP_FULL = 3   -- logs that keep their whole record in the saved file
 local exportBroken, exportSaid = false, false
+local checked = {}    -- files whose first write this session was read back
+
+local function customOK() return WriteCustomFile ~= nil and ReadCustomFile ~= nil end
+OG_CustomOK = customOK
+local function readCustom(name)
+  if not name or not ReadCustomFile then return nil end
+  local ok, text = pcall(ReadCustomFile, name)
+  if ok and type(text) == "string" then return text end
+  return nil
+end
+local function writeCustom(name, text, mode)
+  if not WriteCustomFile then return false end
+  local ok, r = pcall(WriteCustomFile, name, text, mode)
+  return ok and r ~= false
+end
+
+-- the site's short Atlas names (file rules §1)
+local DUNGEON = { mc = "MC", ony = "Ony", bwl = "BWL", zg = "ZG", kara10 = "K10", kara40 = "K40",
+  aq20 = "AQ20", aq40 = "AQ40", naxx = "Naxx", es = "ES" }
+local ZONES = { ["Molten Core"] = "MC", ["Onyxia's Lair"] = "Ony", ["Blackwing Lair"] = "BWL", ["Zul'Gurub"] = "ZG",
+  ["Karazhan"] = "K10", ["Lower Karazhan Halls"] = "K10", ["Tower of Karazhan"] = "K40",
+  ["Ruins of Ahn'Qiraj"] = "AQ20", ["Ahn'Qiraj"] = "AQ40", ["Temple of Ahn'Qiraj"] = "AQ40", ["Naxxramas"] = "Naxx",
+  ["Emerald Sanctum"] = "ES", ["Blackrock Depths"] = "BRD", ["Scholomance"] = "Scholo", ["Stratholme"] = "Strat",
+  ["Stormwind Vault"] = "SWV" }
+local function dungeonOf(L)
+  local d = DUNGEON[string.lower(L.label or "")] or ZONES[L.zone or ""]
+  if not d then d = string.gsub(L.label or "", "[^%w%-]", ""); if d == "" then d = "Log" end end
+  return d
+end
+
+-- every "#octo" line at the start of a line: where it is, which log (t0) and which part
+local function heads(text)
+  local out, i = {}, 1
+  while true do
+    local a, b, t0, part = string.find(text, "#octo\t[^\t\n]*\t[^\t\n]*\t(%d+)\t(%d+)[^\n]*\n?", i)
+    if not a then break end
+    if a == 1 or string.sub(text, a - 1, a - 1) == "\n" then
+      table.insert(out, { a = a, b = b, t0 = tonumber(t0), part = tonumber(part) })
+    end
+    i = b + 1
+  end
+  return out
+end
+-- one log's parts in its file, in order, without the "#octo" lines (the same text the 5.x part files gave)
+local function sections(text, t0)
+  text = string.gsub(text or "", "\r", "")
+  local h, out = heads(text), {}
+  for k, x in ipairs(h) do
+    if x.t0 == t0 then
+      local e = h[k + 1] and (h[k + 1].a - 1) or string.len(text)
+      table.insert(out, string.sub(text, x.b + 1, e))
+    end
+  end
+  return out
+end
+-- the highest part of this log that is in the file
+local function lastPart(text, t0)
+  local n = 0
+  for _, x in ipairs(heads(string.gsub(text or "", "\r", ""))) do if x.t0 == t0 and x.part > n then n = x.part end end
+  return n
+end
+
+-- this log's file: the one it already writes to, or a new name. Two logs of the same raid on the same day:
+-- the second one gets _2, _3 (a file that holds another log is never written into).
+local function fileFor(L)
+  if L.file then return L.file end
+  local base = "OctoGear_" .. date("%Y-%m-%d", math.floor(L.t0 or time())) .. "_" .. dungeonOf(L) .. "_" .. (UnitName("player") or "Unknown")
+  for i = 1, 50 do
+    local name = base .. (i > 1 and ("_" .. i) or "") .. ".txt"
+    local got = readCustom(name)
+    if not got or got == "" then return name end
+    local h = heads(string.sub(got, 1, 400))
+    if h[1] and h[1].t0 == math.floor(L.t0 or 0) then return name end
+  end
+  return nil
+end
+-- after a crash the saved file can be older than the log: find the file and the last part really written
+function OG_CustomFind(L)
+  if not customOK() or not L or not L.t0 then return nil, 0 end
+  local name = fileFor(L)
+  if not name then return nil, 0 end
+  return name, lastPart(readCustom(name), math.floor(L.t0))
+end
+
 local function flush(force)
-  if not LOG or exportBroken or not ExportFile or not ImportFile then return end
+  if not LOG or exportBroken then return end
+  -- a log that started in the imports folder carries on there
+  local custom = customOK() and not LOG.files
+  if not custom and (not ExportFile or not ImportFile) then return end
   local ev = LOG.ev
   local n = table.getn(ev)
   if n == 0 or (not force and n < CHUNK) then return end
   local part = (LOG.parts or 0) + 1
-  local name = string.format("octo_%d_%03d.txt", math.floor(LOG.t0 or 0), part)
   local head = "#octo\t" .. (UnitName("player") or "?") .. "\t" .. (GetRealmName and GetRealmName() or "") .. "\t" .. (LOG.t0 or 0) .. "\t" .. part .. "\t" .. (LOG.label or "")
   local text = head .. "\n" .. table.concat(ev, "\n") .. "\n"
-  local ok = pcall(ExportFile, name, text)
-  local okr, got = pcall(ImportFile, name)
-  if not ok or not okr or type(got) ~= "string" or string.len(got) < string.len(text) - 2 then
-    exportBroken = true
-    DEFAULT_CHAT_FRAME:AddMessage("|cff9f7aea[OctoGear]|r Could not write the log to the game's imports folder (make a folder named imports next to WoW.exe). It stays in the saved file instead.")
-    return
+  local name
+  if custom then
+    name = fileFor(LOG)
+    local ok = name ~= nil
+    -- the first write to a file each session is read back; later ones trust the game's answer
+    local before
+    if ok and not checked[name] then before = string.len(readCustom(name) or "") end
+    ok = ok and writeCustom(name, text, "a")
+    if ok and before then
+      local got = readCustom(name)
+      ok = type(got) == "string" and string.len(got) >= before + string.len(text) - 2
+      if ok then checked[name] = true end
+    end
+    if not ok then
+      exportBroken = true
+      DEFAULT_CHAT_FRAME:AddMessage("|cff9f7aea[OctoGear]|r Could not write the log to the game's CustomData folder. It stays in the saved file instead.")
+      return
+    end
+    LOG.file = name
+  else
+    name = string.format("octo_%d_%03d.txt", math.floor(LOG.t0 or 0), part)
+    local ok = pcall(ExportFile, name, text)
+    local okr, got = pcall(ImportFile, name)
+    if not ok or not okr or type(got) ~= "string" or string.len(got) < string.len(text) - 2 then
+      exportBroken = true
+      DEFAULT_CHAT_FRAME:AddMessage("|cff9f7aea[OctoGear]|r Could not write the log to the game's imports folder (make a folder named imports next to WoW.exe). It stays in the saved file instead.")
+      return
+    end
+    LOG.files = LOG.files or {}
+    table.insert(LOG.files, name)
   end
   LOG.parts = part
-  LOG.files = LOG.files or {}
-  table.insert(LOG.files, name)
   OG_RunNote(LOG)
   LOG.ev = {}
   full, warned = false, false
-  if not exportSaid then
-    exportSaid = true
-    local _ = ("|cff9f7aea[OctoGear]|r The log is being written in parts to your game's imports folder (" .. name .. "). They go back into OctoGear.lua when the log stops or you log in again, so that one file is all you upload.")
-  end
+  exportSaid = true
 end
 OG_LogFlush = flush
 
--- 5.10: octo_run.txt in the imports folder says which log is running. OctoGear.lua is only written on
--- /reload, log out or a normal quit, so after a crash or a forced restart the add-on didn't know a log had been
--- running and the rest of the raid wasn't recorded. At login this note lets the same log carry on.
+-- 5.10: a note says which log is running. OctoGear.lua is only written on /reload, log out or a normal quit,
+-- so after a crash or a forced restart the add-on didn't know a log had been running and the rest of the raid
+-- wasn't recorded. At login this note lets the same log carry on.
+-- 6.0: the note is OctoGear_run.txt in CustomData (with the log's file name); octo_run.txt in imports without Nampower.
+local RUN = "OctoGear_run.txt"
 function OG_RunNote(L)
-  if not ExportFile then return end
   local text = "stopped"
   if L and L.live and L.t0 then
-    text = math.floor(L.t0) .. "\t" .. (L.parts or 0) .. "\t" .. (L.date or L.t0) .. "\t" .. (L.label or "") .. "\t" .. (L.zone or "") .. "\t" .. (UnitName and UnitName("player") or "")
+    text = math.floor(L.t0) .. "\t" .. (L.parts or 0) .. "\t" .. (L.date or L.t0) .. "\t" .. (L.label or "") .. "\t" .. (L.zone or "") .. "\t" .. (UnitName and UnitName("player") or "") .. "\t" .. (L.file or "")
   end
-  pcall(ExportFile, "octo_run.txt", text)
+  if customOK() then writeCustom(RUN, text, "w") return end
+  if ExportFile then pcall(ExportFile, "octo_run.txt", text) end
+end
+-- the note's text: the CustomData one once it exists, else the 5.x one in imports
+function OG_RunText()
+  local text = readCustom(RUN)
+  if text then return text end
+  if not ImportFile then return nil end
+  local ok, t = pcall(ImportFile, "octo_run.txt")
+  if ok and type(t) == "string" then return t end
+  return nil
 end
 function OG_RunRead()
-  if not ImportFile then return nil end
-  local ok, text = pcall(ImportFile, "octo_run.txt")
-  if not ok or type(text) ~= "string" then return nil end
-  local _, _, t0, parts, d, label, zone, who = string.find(text, "^(%d+)\t(%d+)\t(%d+)\t([^\t\r\n]*)\t([^\t\r\n]*)\t?([^\r\n]*)")
+  local text = OG_RunText()
+  if not text then return nil end
+  local _, _, t0, parts, d, label, zone, who, file = string.find(text, "^(%d+)\t(%d+)\t(%d+)\t([^\t\r\n]*)\t([^\t\r\n]*)\t?([^\t\r\n]*)\t?([^\r\n]*)")
   if not t0 then return nil end
-  -- the imports folder is shared by all characters: only the one that was recording carries on
+  -- the folder is shared by all characters: only the one that was recording carries on
   if who and who ~= "" and UnitName and who ~= UnitName("player") then return nil end
-  return { t0 = tonumber(t0), parts = tonumber(parts), date = tonumber(d), label = label ~= "" and label or nil, zone = zone }
+  return { t0 = tonumber(t0), parts = tonumber(parts), date = tonumber(d), label = label ~= "" and label or nil, zone = zone,
+    file = (file and file ~= "") and file or nil }
 end
 
--- the parts are read back into the saved file (log.full), so OctoGear.lua alone holds the whole log:
--- when the log stops, and at login for any log with parts that aren't in yet. The part files stay as a backup.
+-- the record is read back into the saved file (log.full), so OctoGear.lua alone holds the whole log:
+-- when the log stops, and at login for any log with parts that aren't in yet. The files stay as a backup.
 local function join(L)
-  if not L or not L.files or not ImportFile then return end
+  if not L or not (L.files or L.file) then return end
   -- 5.9: one long string per part, never one string per line. WoW loads the saved file as one Lua chunk, and
   -- Lua 5.0 allows only about 262,000 different strings in it: a full raid (MC is ~265,000 lines) went over,
   -- the game could not load the file, and the add-on started again from empty (all logs lost).
   local out = {}
-  for i, name in ipairs(L.files) do
-    local ok, text = pcall(ImportFile, name)
-    -- a part is missing: keep what was saved before, the planner names the missing files
-    if not ok or type(text) ~= "string" then return end
-    text = string.gsub(text, "#octo[^\r\n]*[\r\n]*", "")
-    text = string.gsub(text, "\r", "")
-    out[i] = text
+  if L.files then
+    if not ImportFile then return end
+    for i, name in ipairs(L.files) do
+      local ok, text = pcall(ImportFile, name)
+      -- a part is missing: keep what was saved before, the planner names the missing files
+      if not ok or type(text) ~= "string" then return end
+      text = string.gsub(text, "#octo[^\r\n]*[\r\n]*", "")
+      text = string.gsub(text, "\r", "")
+      out[i] = text
+    end
   end
+  if L.file then
+    local text = readCustom(L.file)
+    if not text then return end
+    for _, s in ipairs(sections(text, math.floor(L.t0 or 0))) do table.insert(out, s) end
+  end
+  if table.getn(out) == 0 then return end
   L.full = out
   L.fullFmt = 2
-  L.fullParts = table.getn(L.files)
+  L.fullParts = table.getn(out)
 end
 OG_LogJoin = join
 local jf = CreateFrame("Frame")
@@ -155,12 +282,15 @@ jf:SetScript("OnEvent", function()
   if not c or not c.logs then return end
   if OG_ClientInfo then c.client = OG_ClientInfo() end
   -- only the newest logs keep their whole record inside OctoGear.lua, so the file stays small and
-  -- saves quickly. Older logs keep their fight summaries; their whole record stays in the imports folder.
+  -- saves quickly. Older logs keep their fight summaries; their whole record stays in its file.
   local n = table.getn(c.logs)
   for i, L in ipairs(c.logs) do
     if i <= n - KEEP_FULL then
-      if L.full and L.files then L.full = nil; L.fullParts = nil; L.trimmed = 1 end
-    elseif L.files and not L.trimmed and ((L.fullParts or 0) < table.getn(L.files) or (L.full and L.fullFmt ~= 2)) then join(L) end
+      if L.full and (L.files or L.file) then L.full = nil; L.fullParts = nil; L.trimmed = 1 end
+    elseif (L.files or L.file) and not L.trimmed then
+      local parts = L.files and table.getn(L.files) or (L.parts or 0)
+      if (L.fullParts or 0) < parts or (L.full and L.fullFmt ~= 2) then join(L) end
+    end
   end
 end)
 
