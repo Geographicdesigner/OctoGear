@@ -15,6 +15,9 @@ local function r1(v) return math.floor(v * 10 + 0.5) / 10 end
 local function trim(s) return (string.gsub(s, "^%s*(.-)%s*$", "%1")) end
 local function copy(t) local o = {}; for k, v in pairs(t) do o[k] = v end; return o end
 local function getn(t) return table.getn(t) end
+-- pause point: the Gear tab sets S.onStep to spread the optimizer over several frames (nil = run straight through)
+local function step() local f = S.onStep; if f then f() end end
+S.step = step
 -- stable sort (Array.prototype.sort is stable; table.sort is not)
 local function ssort(t, less)
   local n = getn(t)
@@ -713,6 +716,7 @@ function S.optimise(X, P, cur, onlyOwned, locks)
   local MAXH = 30
   local dp = omap(); oset(dp, 0, { v = 0, pick = {} })
   for _, g in ipairs(groups) do
+    step()
     local nd = omap()
     for _, h in ipairs(dp.keys) do
       local st = dp.val[h]
@@ -809,6 +813,7 @@ function S.optimiseBest(X, P, cur, onlyOwned)
   for _, x in ipairs(C) do
     for _, n in ipairs(x.st.n) do
       if n <= x.max then
+        step()
         local p = optimiseMK(X, P, cur, onlyOwned, { { id = x.st.id, n = n } })
         if p then
           local sc = trueScore(X, p)
@@ -824,6 +829,7 @@ function S.optimiseBest(X, P, cur, onlyOwned)
   for i = 1, getn(top) do for j = i + 1, getn(top) do
     for _, na in ipairs(top[i].st.n) do for _, nb in ipairs(top[j].st.n) do
       if not (na > top[i].max or nb > top[j].max or na + nb > 8) then
+        step()
         local p = optimiseMK(X, P, cur, onlyOwned, { { id = top[i].st.id, n = na }, { id = top[j].st.id, n = nb } })
         if p then local sc = trueScore(X, p); if sc > bs + 0.05 then best = p; bs = sc end end
       end
@@ -850,6 +856,10 @@ function S.optimiseBest(X, P, cur, onlyOwned)
   if trueScore(X, cur) > trueScore(X, best) then best = copy(cur) end
   return best
 end
+
+-- for the Gear tab
+S.active, S.planSets, S.poolFor, S.newCtx, S.setIdOf, S.ttSlot = active, planSets, poolFor, newCtx, setIdOf, ttSlot
+S.ENCHGROUP, S.SKMAP, S.SLOTKEY = ENCHGROUP, SKMAP, SLOTKEY
 
 -- ---------- one call for the window ----------
 -- returns { cur, own, all, curScore, ownScore, allScore, ench, P } for a spec, or nil (no data / in combat)

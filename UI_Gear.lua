@@ -1,5 +1,409 @@
--- OctoGear 6.0: Gear tab. Registered first so the tabs read Gear · Fights · Settings.
--- The tab's content comes with step 7 (after the site data file and the score, steps 5–6).
+-- OctoGear 6.0: Gear tab (design export §8). Three columns 330 · 370 · 370, 24 px apart, 10 px between blocks:
+-- New loot · Swap now · Upgrades. Numbers come from UI_GearModel.lua (the site's own score chain).
+-- The optimizer is heavy: it runs out of combat only, a few steps per frame, when the tab opens or your gear changes.
+-- Registered first so the tabs read Gear · Fights · Settings.
 
 local U = OG_UI
-U.AddTab("gear", "Gear", function(page) U.GearPage = page end, function() if U.RefreshGear then U.RefreshGear() end end)
+local M = U.GearModel
+local S = U.Score
+local C1, C2, C3, GAP = 330, 370, 370, 24
+local P = {}          -- parts, filled by build
+local model = {}      -- spec -> last finished model
+local wantKey = {}    -- spec -> the gear it was built from
+local swapOff, upOff = 0, 0
+local function has(t, v) for _, x in ipairs(t or {}) do if x == v then return true end end; return false end
+
+-- ---------- spec ----------
+function U.Specs()
+  local _, cls = UnitClass("player")
+  if cls ~= "DRUID" then return {} end
+  return M.SPECS
+end
+function U.Spec() return M.DefaultSpec(U.Char()) end
+function U.SpecName()
+  local m = U.Spec()
+  for _, s in ipairs(M.SPECS) do if s[2] == m then return s[1] end end
+  return "—"
+end
+function U.SetSpec(m)
+  local c = U.Char(); if not c then return end
+  c.ui = c.ui or {}; c.ui.spec = m
+  swapOff, upOff = 0, 0
+end
+
+-- ---------- the runner: a coroutine, a few steps per frame, paused in combat ----------
+local runner = CreateFrame("Frame")
+runner:Hide()
+local job, jobMode
+local perFrame = 6
+local count = 0
+-- what the model depends on: the gear you have (links of worn, bag and bank gear), talents, newest loot, data version
+local function gearKey(c)
+  local parts = {}
+  for sk, e in pairs(c.equipped or {}) do table.insert(parts, sk .. "=" .. (e.link or "")) end
+  table.sort(parts)
+  for _, f in ipairs({ "bags", "bank" }) do for _, e in ipairs(c[f] or {}) do if e.t then table.insert(parts, f .. ":" .. (e.link or "")) end end end
+  for _, x in pairs(c.talents or {}) do if x.rank and x.rank > 0 then table.insert(parts, (x.name or "") .. x.rank) end end
+  local l = c.loot and c.loot[1]
+  table.insert(parts, l and (l.id .. ":" .. l.t) or "")
+  table.insert(parts, OG_DATA_VERSION or "")
+  return table.concat(parts, "|")
+end
+local function onStep()
+  count = count + 1
+  if count >= perFrame then coroutine.yield() end
+end
+runner:SetScript("OnUpdate", function()
+  if not job or U.InCombat() then return end
+  -- keep each frame short: fewer steps when frames get slow, more when they're quick
+  local dt = arg1 or 0
+  if dt > 0.05 then perFrame = math.max(1, math.floor(perFrame * 0.7)) elseif dt < 0.025 then perFrame = perFrame + 1 end
+  count = 0
+  S.onStep = onStep
+  local ok, err = coroutine.resume(job)
+  S.onStep = nil
+  if coroutine.status(job) == "dead" then
+    job = nil; runner:Hide()
+    if not ok then U.gearError = err end
+  end
+end)
+
+local function start(mode)
+  local c = U.Char()
+  local D = U.Data and U.Data()
+  if not c or not D or not D.sheet[mode] then return end
+  local k = gearKey(c)
+  if wantKey[mode] == k and (model[mode] or (job and jobMode == mode)) then return end
+  wantKey[mode] = k
+  jobMode = mode
+  job = coroutine.create(function()
+    local m = M.Build(mode, c, D)
+    model[mode] = m
+    if U.win and U.win:IsShown() then U.RefreshHeader(); if U.cur == "gear" then U.RefreshGear() end end
+  end)
+  runner:Show()
+end
+U.GearStart = start
+-- run straight through (tests)
+function U.GearRunNow()
+  while job do
+    count = 0; S.onStep = onStep
+    local ok, err = coroutine.resume(job)
+    S.onStep = nil
+    if coroutine.status(job) == "dead" then job = nil; runner:Hide(); if not ok then error(err) end end
+  end
+end
+function U.GearModelFor(mode) return model[mode] end
+-- while the Gear tab is open, look every 3 s whether your gear changed (cheap; the build itself is spread over frames)
+local watch = CreateFrame("Frame")
+local since = 0
+watch:SetScript("OnUpdate", function()
+  since = since + (arg1 or 0)
+  if since < 3 then return end
+  since = 0
+  if U.win and U.win:IsShown() and U.cur == "gear" and not U.InCombat() and not job then
+    local mode = U.Spec(); local c = U.Char()
+    if c and wantKey[mode] ~= gearKey(c) then start(mode) end
+  end
+end)
+-- gear, bags or loot changed: build again when someone looks
+function U.GearChanged()
+  if U.win and U.win:IsShown() and not U.InCombat() then start(U.Spec()) end
+end
+
+-- ---------- header numbers ----------
+function U.HeaderNumbers()
+  local m = model[U.Spec()]
+  local k = U.kpi
+  if not k or not k[1] then return end
+  if not m then for i = 1, 4 do k[i].num:SetText("—") end return end
+  k[1].num:SetText(M.Num(m.curScore, 1))
+  k[2].num:SetText(m.pct and (m.pct .. "%") or "—")
+  k[3].num:SetText(table.getn(m.swaps))
+  k[4].num:SetText(table.getn(m.ups))
+end
+
+-- ---------- small builders ----------
+local function cardTitle(parent, text) local t = U.Text(parent, "sc", 17, U.C.fg); t:SetText(text); return t end
+local function note(parent, size) local t = U.Text(parent, "sans", size or 12.5, U.C.muted); t:SetJustifyH("LEFT"); return t end
+local function label(parent, text) local t = U.Text(parent, "sansB", 12, U.C.muted); t:SetText(string.upper(text)); return t end
+local function line1(fs, w, h) fs:SetWidth(w); fs:SetHeight(h); fs:SetJustifyH("LEFT") end   -- one line; the game cuts it with "..."
+
+-- an item row: icon · name over "slot · where" · gain (· Atlas)
+local function itemRow(parent, w, h, withAtlas)
+  local r = CreateFrame("Frame", nil, parent)
+  r:SetWidth(w); r:SetHeight(h)
+  U.HLine(r, h - 1, U.C.rowline)
+  r.icon = U.Icon(r, 32); r.icon:SetPoint("LEFT", 0, 0)
+  local right = 0
+  if withAtlas then
+    r.atlas = U.Button(r, "small", "Atlas", function() local it = this:GetParent().item; if U.OpenAtlas and it then U.OpenAtlas(it) end end)
+    r.atlas:SetPoint("RIGHT", 0, 0)
+    right = r.atlas:GetWidth() + 10
+  end
+  local gw = withAtlas and 48 or 60
+  r.gain = U.Text(r, "mono", 13, U.C.eq); r.gain:SetJustifyH("RIGHT")
+  r.gain:SetWidth(gw); r.gain:SetPoint("RIGHT", -right, 0)
+  local textW = w - 32 - 10 - gw - 10 - right
+  r.name = U.Text(r, "sansM", 13.5, U.C.fg); line1(r.name, textW, 17)
+  r.name:SetPoint("BOTTOMLEFT", r.icon, "RIGHT", 10, 0)
+  r.sub = note(r, 12); line1(r.sub, textW, 16)
+  r.sub:SetPoint("TOPLEFT", r.name, "BOTTOMLEFT", 0, -1)
+  U.ItemHover(r.icon, function() return r.link end)
+  return r
+end
+local function fillRow(r, it, slotText, gain, reset)
+  if not it then r:Hide() return end
+  local info = M.Info(it.id)
+  r.item = it
+  r.link = it.id and ("item:" .. it.id .. ":0:0:0") or nil
+  r.icon:SetIcon(info.tex, info.q)
+  r.name:SetText(it.name)
+  r.name:SetTextColor(U.hex(info.q and U.QUALITY[info.q] or U.C.fg))
+  r.sub:SetText(slotText .. (reset and ("|cffe0a066 · reset " .. reset .. "|r") or ""))
+  r.gain:SetText(gain)
+  if r.atlas then if U.AtlasOK and U.AtlasOK() then r.atlas:Show() else r.atlas:Hide() end end
+  r:Show()
+end
+
+-- ---------- build ----------
+local function build(page)
+  local c1 = CreateFrame("Frame", nil, page); c1:SetPoint("TOPLEFT", 0, 0); c1:SetWidth(C1); c1:SetHeight(U.BODY_H)
+  local c2 = CreateFrame("Frame", nil, page); c2:SetPoint("TOPLEFT", C1 + GAP, 0); c2:SetWidth(C2); c2:SetHeight(U.BODY_H)
+  local c3 = CreateFrame("Frame", nil, page); c3:SetPoint("TOPLEFT", C1 + GAP + C2 + GAP, 0); c3:SetWidth(C3); c3:SetHeight(U.BODY_H)
+  P.cols = { c1, c2, c3 }
+
+  -- New loot
+  P.lootTitle = cardTitle(c1, "New loot"); P.lootTitle:SetPoint("TOPLEFT", 0, 0)
+  P.lootWhen = note(c1); P.lootWhen:SetJustifyH("RIGHT"); P.lootWhen:SetPoint("TOPRIGHT", 0, -3)
+  local L = CreateFrame("Frame", nil, c1); L:SetWidth(C1); L:SetHeight(U.BODY_H - U.LH.ct - 10)
+  L:SetPoint("TOPLEFT", 0, -(U.LH.ct + 10))
+  P.loot = L
+  L.icon = U.Icon(L, 36); L.icon:SetPoint("TOPLEFT", 0, 0)
+  U.ItemHover(L.icon, function() return L.link end)
+  local TW = C1 - 36 - 12
+  L.name = U.Text(L, "sansM", 15, U.C.fg); L.name:SetPoint("TOPLEFT", L.icon, "TOPRIGHT", 12, 0); L.name:SetHeight(19); L.name:SetJustifyH("LEFT")
+  L.tag = U.Tag(L); L.tag:SetPoint("LEFT", L.name, "RIGHT", 6, 0)
+  L.line = note(L); line1(L.line, TW, 17); L.line:SetPoint("TOPLEFT", L.name, "BOTTOMLEFT", 0, -3)
+  L.equip = U.Text(L, "sans", 12.5, U.C.check); L.equip:SetWidth(TW); L.equip:SetJustifyH("LEFT"); L.equip:SetJustifyV("TOP")
+  L.equip:SetPoint("TOPLEFT", L.line, "BOTTOMLEFT", 0, -3)
+  local bw = math.floor((C1 - 8) / 2)
+  L.gainBox = U.NumBox(L, bw, 52, "mono", 17, 12, 8); L.gainBox.num:SetTextColor(U.hex(U.C.eq))
+  L.rankBox = U.NumBox(L, bw, 52, "mono", 17, 12, 8)
+  for _, b in ipairs({ L.gainBox, L.rankBox }) do b.lbl:SetWidth(bw - 24); b.lbl:SetHeight(16); b.lbl:SetJustifyH("LEFT") end
+  L.verdict = U.Text(L, "sans", 13.5, U.C.fg); line1(L.verdict, C1, 17)
+  L.enchLine = CreateFrame("Frame", nil, L); L.enchLine:SetWidth(C1); L.enchLine:SetHeight(1); U.HLine(L.enchLine, 0, U.C.line)
+  L.enchLbl = label(L, "Best enchant")
+  L.ench = U.Text(L, "sans", 13.5, U.C.fg); line1(L.ench, C1, 17)
+  L.otherLine = CreateFrame("Frame", nil, L); L.otherLine:SetWidth(C1); L.otherLine:SetHeight(1); U.HLine(L.otherLine, 0, U.C.line)
+  L.otherLbl = label(L, "Other specs")
+  L.other = note(L); line1(L.other, C1, U.LH.nt)
+
+  -- Swap now
+  local y = 0
+  local t2 = cardTitle(c2, "Swap now"); t2:SetPoint("TOPLEFT", 0, 0); y = U.LH.ct + 10
+  P.from = U.Text(c2, "mono", 16, U.C.fg); P.from:SetPoint("TOPLEFT", 0, -y)
+  P.gain = U.Text(c2, "mono", 16, U.C.eq); P.gain:SetPoint("LEFT", P.from, "RIGHT", 10, 0)
+  y = y + 21 + 10
+  P.swapRows = {}
+  for i = 1, 6 do
+    local r = itemRow(c2, C2, 40, false); r:SetPoint("TOPLEFT", 0, -(y + (i - 1) * 40)); P.swapRows[i] = r
+  end
+  P.swapY = y
+  P.swapMore = U.Button(c2, "more", "", function() swapOff = swapOff + 6; U.RefreshGear() end)
+  P.enchLbl = label(c2, "Enchants")
+  P.ench1 = U.Text(c2, "sans", 13.5, U.C.fg); line1(P.ench1, C2, 17)
+  P.ench2 = note(c2); line1(P.ench2, C2, U.LH.nt)
+  P.rack = U.Button(c2, "primary", "Save to ItemRack", function() if U.SaveItemRack then U.SaveItemRack(model[U.Spec()]) end end)
+  P.rack:SetPoint("BOTTOMLEFT", 0, 0)
+  P.equip = U.Button(c2, "button", "Equip", function() U.GearEquip() end)
+  P.equipNote = note(c2, 12)
+
+  -- Upgrades
+  local t3 = cardTitle(c3, "Upgrades"); t3:SetPoint("TOPLEFT", 0, 0)
+  P.upRows = {}
+  for i = 1, 7 do
+    local r = itemRow(c3, C3, 50, true); r:SetPoint("TOPLEFT", 0, -(U.LH.ct + 10 + (i - 1) * 50)); P.upRows[i] = r
+  end
+  P.upMore = U.Button(c3, "more", "", function() upOff = upOff + 7; U.RefreshGear() end)
+end
+
+-- ---------- refresh ----------
+-- the page of rows to show and the number for "N more" (on the last page it counts the rows it goes back to)
+local function page(list, off, n)
+  local total = table.getn(list)
+  if off >= total then off = 0 end
+  local rest = total - (off + n)
+  return off, (rest > 0 and rest) or off
+end
+
+local function bankOpen() return U.atBank end
+local function swapNote(m)
+  if not m or bankOpen() then return "" end
+  for _, r in ipairs(m.swaps) do if r.where == "In bank" then return "Open your bank first" end end
+  return ""
+end
+U.GearSwapNote = swapNote
+
+local function drawLoot(m)
+  local L = P.loot
+  local o = m and m.loot
+  if not o then L:Hide(); P.lootWhen:SetText("") return end
+  L:Show()
+  P.lootWhen:SetText(o.when)
+  L.link = o.link
+  L.icon:SetIcon(o.tex, o.q)
+  L.name:SetText(o.name); L.name:SetTextColor(U.hex(o.q and U.QUALITY[o.q] or U.C.fg))
+  L.name:SetWidth(math.min(math.ceil(L.name:GetStringWidth()) + 1, C1 - 48 - (o.tag and 70 or 0)))
+  if o.tag then L.tag:Set(o.tagKind, o.tag); L.tag:Show() else L.tag:Hide() end
+  L.line:SetText(o.line)
+  L.equip:SetText(o.equip or "")
+  -- the Equip: line may wrap; measure it, else count one line per 45 characters
+  local eh = 0
+  if o.equip then
+    L.equip:SetHeight(0)
+    eh = L.equip:GetHeight() or 0
+    if eh < 1 then eh = 17 * math.max(1, math.ceil(string.len(o.equip) / 45)) end
+    L.equip:SetHeight(eh)
+    L.equip:Show()
+  else L.equip:Hide() end
+  local y = math.max(36, 19 + 3 + 17 + (o.equip and (3 + eh) or 0)) + 10
+  L.gainBox:ClearAllPoints(); L.gainBox:SetPoint("TOPLEFT", 0, -y)
+  L.rankBox:ClearAllPoints(); L.rankBox:SetPoint("TOPLEFT", L.gainBox, "TOPRIGHT", 8, 0)
+  L.gainBox.num:SetText(o.gain and M.Gain(o.gain, 2) or "—"); L.gainBox.lbl:SetText(o.vs or "")
+  L.gainBox.num:SetTextColor(U.hex((o.gain and o.gain > 0) and U.C.eq or U.C.muted))
+  L.rankBox.num:SetText(o.rank); L.rankBox.lbl:SetText(o.rankL)
+  y = y + 52 + 10
+  if o.verdict then L.verdict:ClearAllPoints(); L.verdict:SetPoint("TOPLEFT", 0, -y); L.verdict:SetText(o.verdict); L.verdict:Show(); y = y + 17 + 10
+  else L.verdict:Hide() end
+  local function block(ln, lbl, fs, text, h)
+    if not text then ln:Hide(); lbl:Hide(); fs:Hide() return end
+    ln:ClearAllPoints(); ln:SetPoint("TOPLEFT", 0, -y); ln:Show()
+    lbl:ClearAllPoints(); lbl:SetPoint("TOPLEFT", 0, -(y + 1 + 8)); lbl:Show()
+    fs:ClearAllPoints(); fs:SetPoint("TOPLEFT", 0, -(y + 1 + 8 + U.LH.lbl + 3)); fs:SetText(text); fs:Show()
+    y = y + 1 + 8 + U.LH.lbl + 3 + h + 10
+  end
+  block(L.enchLine, L.enchLbl, L.ench, o.ench, 17)
+  block(L.otherLine, L.otherLbl, L.other, o.other, U.LH.nt)
+  P.lootBottom = y
+end
+
+function U.RefreshGear()
+  if not P.cols then return end
+  local mode = U.Spec()
+  if not U.InCombat() then start(mode) end
+  local m = model[mode]
+  U.HeaderNumbers()
+  drawLoot(m)
+  -- Swap now
+  if m then
+    P.from:SetText(M.Num(m.curScore, 1) .. " → " .. M.Num(m.ownScore, 1))
+    local g = math.floor((m.ownScore - m.curScore) * 10 + 0.5) / 10
+    P.gain:SetText(g ~= 0 and M.Gain(g, 1) or "")
+  else P.from:SetText("—"); P.gain:SetText("") end
+  local swaps = m and m.swaps or {}
+  local off, moreN = page(swaps, swapOff, 6); swapOff = off
+  for i = 1, 6 do
+    local r = swaps[off + i]
+    if r then fillRow(P.swapRows[i], r.item, r.slot .. (r.where and (" · " .. r.where) or ""), M.Gain(r.eff, 1)) else P.swapRows[i]:Hide() end
+  end
+  local shown = math.max(0, math.min(6, table.getn(swaps) - off))
+  local y = P.swapY + shown * 40 + 10
+  if moreN > 0 then P.swapMore:SetLabel(moreN .. " more"); P.swapMore:ClearAllPoints(); P.swapMore:SetPoint("TOPLEFT", 0, -y); P.swapMore:Show(); y = y + 24 + 10
+  else P.swapMore:Hide() end
+  P.enchY = y
+  P.enchLbl:ClearAllPoints(); P.enchLbl:SetPoint("TOPLEFT", 0, -y)
+  P.ench1:ClearAllPoints(); P.ench1:SetPoint("TOPLEFT", 0, -(y + U.LH.lbl + 3))
+  P.ench2:ClearAllPoints(); P.ench2:SetPoint("TOPLEFT", 0, -(y + U.LH.lbl + 3 + 17 + 3))
+  P.ench1:SetText(m and m.ench.line1 or ""); P.ench2:SetText(m and m.ench.line2 or "")
+  -- buttons at the bottom
+  if m and table.getn(swaps) > 0 then
+    if U.ItemRackOK and U.ItemRackOK() then P.rack:Show(); P.equip:ClearAllPoints(); P.equip:SetPoint("LEFT", P.rack, "RIGHT", 8, 0)
+    else P.rack:Hide(); P.equip:ClearAllPoints(); P.equip:SetPoint("BOTTOMLEFT", 0, 0) end
+    P.equip:Show()
+  else P.rack:Hide(); P.equip:Hide() end
+  P.equipNote:ClearAllPoints(); P.equipNote:SetPoint("LEFT", P.equip, "RIGHT", 8, 0)
+  P.equipNote:SetText(P.equip:IsShown() and swapNote(m) or "")
+  -- Upgrades
+  local ups = m and m.ups or {}
+  local uoff, umore = page(ups, upOff, 7); upOff = uoff
+  for i = 1, 7 do
+    local r = ups[uoff + i]
+    if r then
+      local reset = U.ResetFor and r.source and U.ResetFor(r.source) or nil
+      fillRow(P.upRows[i], r.item, r.slot .. (r.src and (" · " .. r.src) or ""), M.Gain(r.eff, 1), reset)
+    else P.upRows[i]:Hide() end
+  end
+  local ushown = math.max(0, math.min(7, table.getn(ups) - uoff))
+  if umore > 0 then
+    P.upMore:SetLabel(umore .. " more"); P.upMore:ClearAllPoints()
+    P.upMore:SetPoint("TOPLEFT", 0, -(U.LH.ct + 10 + ushown * 50 + 10)); P.upMore:Show()
+  else P.upMore:Hide() end
+end
+U.GearParts = P
+
+-- ---------- Equip: out of combat; bank items only while the bank is open ----------
+local INV = { Head = 1, Neck = 2, Shoulders = 3, Chest = 5, Waist = 6, Legs = 7, Boots = 8, Wrists = 9, Gloves = 10,
+  Ring1 = 11, Ring2 = 12, Trinket1 = 13, Trinket2 = 14, Cloak = 15, Weapon = 16, ["Off-hand"] = 17 }
+local function findItem(id, bank)
+  local bags = { 0, 1, 2, 3, 4 }
+  if bank then for _, b in ipairs({ -1, 5, 6, 7, 8, 9, 10 }) do table.insert(bags, b) end end
+  for _, b in ipairs(bags) do
+    for s = 1, (GetContainerNumSlots(b) or 0) do
+      local link = GetContainerItemLink(b, s)
+      if link then local _, _, x = string.find(link, "item:(%d+)"); if x == tostring(id) then return b, s end end
+    end
+  end
+end
+U.GearFind = findItem
+local queue, qWait = {}, 0
+local eq = CreateFrame("Frame"); eq:Hide()
+eq:SetScript("OnUpdate", function()
+  qWait = qWait - (arg1 or 0)
+  if qWait > 0 then return end
+  if U.InCombat() or table.getn(queue) == 0 then queue = {}; eq:Hide(); return end
+  local q = table.remove(queue, 1)
+  local b, s = findItem(q.id, bankOpen())
+  if b then
+    PickupContainerItem(b, s)
+    PickupInventoryItem(q.inv)
+    if CursorHasItem and CursorHasItem() then ClearCursor() end
+  end
+  qWait = 0.3
+end)
+-- the slots to change, weapons first; returns the list and whether a bank item was left out
+function U.GearEquipList(m, atBank)
+  local out, skipped = {}, false
+  if not m then return out, false end
+  local order = { "Weapon", "Off-hand", "Head", "Neck", "Shoulders", "Cloak", "Chest", "Wrists", "Gloves", "Waist", "Legs", "Boots", "Ring1", "Ring2", "Trinket1", "Trinket2" }
+  for _, s in ipairs(order) do
+    local n, c = m.own[s], m.cur[s]
+    if n and S.active(m.own, s) and (not c or n.key ~= c.key) and n.owned and not has(n.owned, "equipped") then
+      if has(n.owned, "bags") then table.insert(out, { id = n.id, inv = INV[s], s = s })
+      elseif has(n.owned, "bank") then
+        if atBank then table.insert(out, { id = n.id, inv = INV[s], s = s }) else skipped = true end
+      end
+    end
+  end
+  return out, skipped
+end
+function U.GearEquip()
+  if U.InCombat() then return false end
+  local m = model[U.Spec()]
+  local list, skipped = U.GearEquipList(m, bankOpen())
+  queue = list; qWait = 0
+  if table.getn(queue) > 0 then eq:Show() end
+  if P.equipNote then P.equipNote:SetText(skipped and "Open your bank first" or "") end
+  return true, table.getn(list), skipped
+end
+
+-- ---------- events ----------
+local ev = CreateFrame("Frame")
+ev:RegisterEvent("BANKFRAME_OPENED")
+ev:RegisterEvent("BANKFRAME_CLOSED")
+ev:SetScript("OnEvent", function()
+  if event == "BANKFRAME_OPENED" then U.atBank = true else U.atBank = false end
+  if P.equipNote and P.equip and P.equip:IsShown() then P.equipNote:SetText(swapNote(model[U.Spec()])) end
+end)
+
+U.AddTab("gear", "Gear", function(pg) U.GearPage = pg; build(pg) end, function() U.RefreshGear() end)
