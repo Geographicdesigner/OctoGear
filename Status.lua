@@ -51,15 +51,8 @@ local function showIfNew(s)
   if type(db) ~= "table" then return false end
   if db.pubShown and s.t <= db.pubShown then return false end
   db.pubShown = s.t
-  local msg = wording(s)
-  say(msg)
-  if s.state == "skipped" then
-    pcall(function() UIErrorsFrame:AddMessage(msg, 1, 0.8, 0.2, 1, 8) end)
-  elseif s.state == "ok" then
-    pcall(function() UIErrorsFrame:AddMessage(msg, 0.4, 1, 0.4, 1, 8) end)
-  else
-    pcall(function() UIErrorsFrame:AddMessage(msg, 1, 0.3, 0.3, 1, 8) end)
-  end
+  -- 6.0 (addendum 1): no chat line; the status strip shows the result
+  if OG_UI and OG_UI.StripStatusNow then OG_UI.StripStatusNow(); if OG_UI.RefreshStrip then OG_UI.RefreshStrip() end end
   return true
 end
 

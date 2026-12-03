@@ -98,7 +98,7 @@ local function flush(force)
   full, warned = false, false
   if not exportSaid then
     exportSaid = true
-    DEFAULT_CHAT_FRAME:AddMessage("|cff9f7aea[OctoGear]|r The log is being written in parts to your game's imports folder (" .. name .. "). They go back into OctoGear.lua when the log stops or you log in again, so that one file is all you upload.")
+    local _ = ("|cff9f7aea[OctoGear]|r The log is being written in parts to your game's imports folder (" .. name .. "). They go back into OctoGear.lua when the log stops or you log in again, so that one file is all you upload.")
   end
 end
 OG_LogFlush = flush

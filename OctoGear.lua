@@ -13,6 +13,8 @@ local MAX_TRIES = 4         -- passes over an item before giving up on it
 local RETRY_DELAY = 2       -- seconds before re-reading an item the server hasn't answered yet
 
 local function say(msg) DEFAULT_CHAT_FRAME:AddMessage(PREFIX .. msg) end
+-- 6.0 (addendum 1): log, scan and upload lines show on the status strip only, not in chat
+local function quiet() end
 
 local function initDB()
   if type(OctoGearDB) ~= "table" then OctoGearDB = {} end
@@ -192,6 +194,13 @@ local scanner = CreateFrame("Frame")
 local acc, waiting = 0, {}   -- waiting[id] = time we asked
 
 local function total() return table.getn(OG_ITEM_IDS or {}) end
+-- 6.0: the window's Settings tab and the status strip read the scan state through this
+function OG_ScanInfo()
+  local db = initDB()
+  local got = 0
+  for _ in pairs(db.items) do got = got + 1 end
+  return { pos = db.scan.pos or 0, total = total(), running = db.scan.running and true or false, finished = db.scan.finished, rate = db.scan.rate or DEFAULT_RATE, got = got }
+end
 
 -- 5.13.2: items other players wore in your logs (the gear check) that the scan hasn't saved yet are asked about first,
 -- so the planner gets their tooltip and icon too. 5.13.3: transmog numbers (over 1,000,000) too: their tooltip names the real item
@@ -220,7 +229,7 @@ local function finishScan()
   for _ in pairs(db.items) do got = got + 1 end
   for _ in pairs(db.scan.failed) do failed = failed + 1 end
   db.scan.finished = time()
-  say("Scan finished: " .. got .. " items saved, " .. failed .. " the server never answered. Log out to write the file.")
+  quiet("Scan finished: " .. got .. " items saved, " .. failed .. " the server never answered. Log out to write the file.")
 end
 
 local function step()
@@ -271,11 +280,13 @@ local function step()
     waiting[id] = GetTime()
   end
   if math.mod(s.pos, 250) == 0 then
-    say(string.format("%d / %d items (%d%%)", s.pos, total(), math.floor(s.pos * 100 / total())))
+    quiet(string.format("%d / %d items (%d%%)", s.pos, total(), math.floor(s.pos * 100 / total())))
   end
 end
 
 scanner:SetScript("OnUpdate", function()
+  -- 6.0: nothing runs in combat; the scan waits and carries on after the fight
+  if UnitAffectingCombat("player") then return end
   local db = initDB()
   acc = acc + arg1
   local interval = 1 / (db.scan.rate or DEFAULT_RATE)
@@ -289,10 +300,10 @@ local function startScan(restart)
   db.scan.running = true
   db.scan.extra = seenIds(db)
   waiting = {}
-  if table.getn(db.scan.extra) > 0 then say(table.getn(db.scan.extra) .. " items seen on other players in your logs are scanned first.") end
+  if table.getn(db.scan.extra) > 0 then quiet(table.getn(db.scan.extra) .. " items seen on other players in your logs are scanned first.") end
   scanner:Show()
   local mins = math.ceil((total() - db.scan.pos) / (db.scan.rate or DEFAULT_RATE) / 60)
-  say(string.format("Scanning from item %d of %d, about %d min. Stay in a quiet place; /og stop pauses it. Progress is kept if you log out.", db.scan.pos, total(), mins))
+  quiet(string.format("Scanning from item %d of %d, about %d min. Stay in a quiet place; /og stop pauses it. Progress is kept if you log out.", db.scan.pos, total(), mins))
 end
 
 -- ---------- events ----------
@@ -330,6 +341,7 @@ saver:SetScript("OnUpdate", function()
 end)
 local function later(what, secs) due[what] = GetTime() + (secs or 2); saver:Show() end
 local function saveAllNow() saveTalents(); saveEquipped(); saveBags({ 0, 1, 2, 3, 4 }, "bags"); saveSkills(); saveSpells() end
+local greeted = false   -- the login line, once per session
 ev:SetScript("OnEvent", function()
   initDB()
   if event == "PLAYER_LOGOUT" then return end  -- too late to read anything; the file is written from what was saved while playing
@@ -347,8 +359,12 @@ ev:SetScript("OnEvent", function()
   if event == "BANKFRAME_OPENED" then atBank = true end
   if event == "BANKFRAME_CLOSED" then atBank = false end
   if (event == "BANKFRAME_OPENED" or event == "PLAYERBANKSLOTS_CHANGED") and atBank then saveBags({ -1, 5, 6, 7, 8, 9, 10 }, "bank") end
+  if event == "PLAYER_ENTERING_WORLD" and not greeted then
+    greeted = true
+    say((GetAddOnMetadata and GetAddOnMetadata("OctoGear", "Version") or "?") .. " · type /og to open")
+  end
   if event == "PLAYER_ENTERING_WORLD" and OctoGearDB.scan.running and not scanner:IsShown() then
-    say("Resuming the item scan where it stopped (/og stop to pause).")
+    quiet("Resuming the item scan where it stopped (/og stop to pause).")
     startScan(false)
   end
 end)
@@ -359,30 +375,7 @@ SlashCmdList["OCTOGEAR"] = function(msg)
   local db = initDB()
   msg = string.lower(msg or "")
   local _, _, cmd, arg = string.find(msg, "^(%S*)%s*(.-)$")
-  if cmd == "scan" then
-    -- spells first: SuperWoW reads their name and icon straight from the game, no waiting
-    if SpellInfo and OG_SPELL_IDS then
-      db.spells = db.spells or {}
-      local got = 0
-      for _, id in ipairs(OG_SPELL_IDS) do
-        local ok, name, rank, tex = pcall(SpellInfo, id)
-        if ok and name and tex then
-          local _, _, short = string.find(tex, "([^\\]+)$")
-          db.spells[id] = { n = name, r = rank, i = short or tex }
-          got = got + 1
-        end
-      end
-      say(got .. " of " .. table.getn(OG_SPELL_IDS) .. " spell icons saved.")
-    end
-    if db.scan.pos >= total() and not db.scan.running then
-      -- second pass: keep everything already saved, only fill in items without an icon
-      local missing = 0
-      for _, id in ipairs(OG_ITEM_IDS) do local e = db.items[id]; if e and not e.i then missing = missing + 1 end end
-      if missing == 0 and table.getn(seenIds(db)) == 0 then say("All items are saved with icons. Use /og rescan to start over.") return end
-      db.scan.pos = 0; db.scan.tries = {}
-      say(missing .. " saved items still need an icon; going through the list again (items that are done are skipped instantly).")
-    end
-    startScan(false)
+  if cmd == "scan" then OG_ScanNew()
   elseif cmd == "rescan" then startScan(true)
   elseif cmd == "stop" then db.scan.running = false; scanner:Hide(); say("Paused at item " .. db.scan.pos .. ". /og scan continues.")
   elseif cmd == "speed" then
@@ -407,26 +400,49 @@ SlashCmdList["OCTOGEAR"] = function(msg)
   elseif cmd == "status" then
     if OG_Status then OG_Status() end
   elseif cmd == "talents" or cmd == "save" then
-    saveAllNow()
-    local c = charEntry() or {}
-    local eq, bg = 0, 0
-    for _ in pairs(c.equipped or {}) do eq = eq + 1 end
-    bg = table.getn(c.bags or {})
-    say("Saved: " .. table.getn(c.talents or {}) .. " talents, " .. eq .. " worn items, " .. bg .. " bag items, " .. table.getn(c.bank or {}) .. " bank items. /reload or log out to write the file.")
-  else
-    local got = 0
-    for _ in pairs(db.items) do got = got + 1 end
-    say("Talents, worn gear, bags, bank (open it once) and professions are saved automatically. Items scanned: " .. got .. " of " .. total() .. (db.scan.running and " (scanning)" or "") .. ".")
-    say("/og scan  start or continue the item scan    /og stop  pause it")
-    say("/og speed N  items per second (1-10)    /og rescan  start over    /og save  save gear, bags and talents now")
-    say("/og dummy [name]  record your damage on a dummy, again to stop    /og dummy clear  delete saved runs")
-    say("/og log [name]  record everything in a raid or dungeon (fights, casts, group, time between pulls)    /og log stop (or end)  stop it    /og log clear  delete saved logs")
-    say("/og chat  chat record (kept apart from the fight log): on, off, file on/off, clear")
-    say("/og gear  who in your group had their gear checked in this log (out of combat, players close to you); off / on")
-    say("While a log is on it also records raid groups (with leader and assists), raid marks and, in fights, the server's threat table of your target.")
-    say("/og cc  show in chat which ability uses each Clearcasting (on/off)")
-    say("/og status  the last upload to the OctoGear site (done, failed or still pending)")
-    say("/og dll  check SuperWoW, UnitXP, Nampower and SuperMacro and their versions")
-    say("When done, log out and upload SavedVariables/OctoGear.lua to the planner.")
+    OG_SaveAll()
+  elseif OG_UI and OG_UI.Toggle then
+    -- 6.0: /og (or anything it doesn't know) opens the window; the command list is no longer printed (addendum 1)
+    OG_UI.Toggle()
   end
+end
+
+-- /og scan, and Settings › Scan new: spell icons first, then the items still missing
+function OG_ScanNew()
+  local db = initDB()
+  do
+    -- spells first: SuperWoW reads their name and icon straight from the game, no waiting
+    if SpellInfo and OG_SPELL_IDS then
+      db.spells = db.spells or {}
+      local got = 0
+      for _, id in ipairs(OG_SPELL_IDS) do
+        local ok, name, rank, tex = pcall(SpellInfo, id)
+        if ok and name and tex then
+          local _, _, short = string.find(tex, "([^\\]+)$")
+          db.spells[id] = { n = name, r = rank, i = short or tex }
+          got = got + 1
+        end
+      end
+      quiet(got .. " of " .. table.getn(OG_SPELL_IDS) .. " spell icons saved.")
+    end
+    if db.scan.pos >= total() and not db.scan.running then
+      -- second pass: keep everything already saved, only fill in items without an icon
+      local missing = 0
+      for _, id in ipairs(OG_ITEM_IDS) do local e = db.items[id]; if e and not e.i then missing = missing + 1 end end
+      if missing == 0 and table.getn(seenIds(db)) == 0 then quiet("All items are saved with icons. Use /og rescan to start over.") return end
+      db.scan.pos = 0; db.scan.tries = {}
+      quiet(missing .. " saved items still need an icon; going through the list again (items that are done are skipped instantly).")
+    end
+    startScan(false)
+  end
+end
+function OG_ScanRestart() startScan(true) end
+function OG_ScanSpeed(n) local db = initDB(); db.scan.rate = n end
+function OG_SaveAll()
+  saveAllNow()
+  local c = charEntry() or {}
+  local eq, bg = 0, 0
+  for _ in pairs(c.equipped or {}) do eq = eq + 1 end
+  bg = table.getn(c.bags or {})
+  say("Saved: " .. table.getn(c.talents or {}) .. " talents, " .. eq .. " worn items, " .. bg .. " bag items, " .. table.getn(c.bank or {}) .. " bank items. /reload or log out to write the file.")
 end

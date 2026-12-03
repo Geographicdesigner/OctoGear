@@ -9,6 +9,8 @@
 
 local PREFIX = "|cff9f7aea[OctoGear]|r "
 local function say(msg) DEFAULT_CHAT_FRAME:AddMessage(PREFIX .. msg) end
+-- 6.0 (addendum 1): log, scan and upload lines show on the status strip only, not in chat
+local function quiet() end
 -- a big message in the middle of the screen as well as in chat
 local function shout(msg)
   say(msg)
@@ -361,7 +363,7 @@ local function resumeAfterCrash(c)
   while table.getn(c.logs) > MAX_LOGS do table.remove(c.logs, 1) end
   if OG_ClientInfo then LOG.client = OG_ClientInfo() end
   if LoggingCombat and not LoggingCombat() then LoggingCombat(1); LOG.cl = 1 end
-  shout("\"" .. (LOG.label or "log") .. "\" carries on after the game closed (since " .. since(LOG.date) .. "). /og log stop stops it.")
+  quiet("\"" .. (LOG.label or "log") .. "\" carries on after the game closed (since " .. since(LOG.date) .. "). /og log stop stops it.")
 end
 -- in a raid with no log running, start one by itself (not again in a raid where you stopped it yourself)
 local RAIDS = { ["Molten Core"] = "mc", ["Onyxia's Lair"] = "ony", ["Blackwing Lair"] = "bwl", ["Zul'Gurub"] = "zg",
@@ -376,7 +378,7 @@ local function autoStart()
   local db = OctoGearDB
   if db and db.autoOff and db.autoOff.zone == zone and time() - (db.autoOff.t or 0) < 6 * 3600 then return end
   OG_Log(raid)
-  if LOG then say("Started by itself because you are in " .. zone .. ". /og log stop stops it.") end
+  if LOG then quiet("Started by itself because you are in " .. zone .. ". /og log stop stops it.") end
 end
 
 -- a log recorded in a raid stops by itself 5 minutes after you leave: out of the raid instance or out of the raid group
@@ -406,7 +408,7 @@ stopper:SetScript("OnUpdate", function()
     OG_Log("stop")
     -- stopped by itself: going back into a raid later starts a new log as usual
     if OctoGearDB then OctoGearDB.autoOff = nil end
-    say("\"" .. label .. "\" stopped by itself 5 minutes after you left the raid. Quit the game normally (menu) and send the file.")
+    quiet("\"" .. label .. "\" stopped by itself 5 minutes after you left the raid. Quit the game normally (menu) and send the file.")
   end
 end)
 
@@ -434,10 +436,10 @@ ev:SetScript("OnEvent", function()
           -- you stopped it, but the game closed before saving that: it stays stopped
           LOG.live = nil
           LOG.ended = LOG.ended or math.floor((LOG.t0 or time()) + (LOG.lastT or 0))
-          say("\"" .. (LOG.label or "log") .. "\" was stopped before the game closed, so it stays stopped.")
+          quiet("\"" .. (LOG.label or "log") .. "\" was stopped before the game closed, so it stays stopped.")
           LOG = nil
         end
-        if LOG then shout("\"" .. (LOG.label or "log") .. "\" is still recording (since " .. since(LOG.date) .. ", " .. table.getn(LOG.fights) .. " fights). /og log stop stops it.") end
+        if LOG then quiet("\"" .. (LOG.label or "log") .. "\" is still recording (since " .. since(LOG.date) .. ", " .. table.getn(LOG.fights) .. " fights). /og log stop stops it.") end
       end
       if not LOG and c then resumeAfterCrash(c) end
     end
@@ -447,7 +449,7 @@ ev:SetScript("OnEvent", function()
   if event == "ZONE_CHANGED_NEW_AREA" then autoStart() return end
   if not LOG then return end
   if event == "PLAYER_CAMPING" or event == "PLAYER_QUITING" then
-    say("\"" .. (LOG.label or "log") .. "\" stays on and carries on when you log back in.")
+    quiet("\"" .. (LOG.label or "log") .. "\" stays on and carries on when you log back in.")
     return
   end
   if event == "UNIT_CASTEVENT" then
@@ -478,10 +480,10 @@ function OG_Log(arg)
   local name = (arg and arg ~= "" and not stop) and arg or nil
   if LOG and not stop and not name then
     -- a plain /og log while one is on never stops it
-    shout("\"" .. (LOG.label or "log") .. "\" is already recording (since " .. since(LOG.date) .. ", " .. table.getn(LOG.fights) .. " fights). /og log stop stops it, /og log <name> starts a new one.")
+    quiet("\"" .. (LOG.label or "log") .. "\" is already recording (since " .. since(LOG.date) .. ", " .. table.getn(LOG.fights) .. " fights). /og log stop stops it, /og log <name> starts a new one.")
     return
   end
-  if not LOG and stop then say("No log is recording. /og log [name] starts one.") return end
+  if not LOG and stop then quiet("No log is recording. /og log [name] starts one.") return end
   if LOG then
     endFight()
     if OG_LogFlush then OG_LogFlush(true) end
@@ -498,11 +500,11 @@ function OG_Log(arg)
     if fights == 0 and table.getn(LOG.ev or {}) < 200 and not LOG.parts then
       for i = table.getn(c.logs), 1, -1 do if c.logs[i] == LOG then table.remove(c.logs, i) end end
       LOG = nil
-      say("Stopped \"" .. old .. "\". It had no fights, so it wasn't kept.")
+      quiet("Stopped \"" .. old .. "\". It had no fights, so it wasn't kept.")
       if not name then return end
     else
       LOG = nil
-      say("Saved \"" .. old .. "\": " .. fights .. " fights. /reload or log out to write the file, then upload it to the planner.")
+      quiet("Saved \"" .. old .. "\": " .. fights .. " fights. /reload or log out to write the file, then upload it to the planner.")
     end
     if not name then return end
   end
@@ -516,8 +518,8 @@ function OG_Log(arg)
   if LoggingCombat and not LoggingCombat() then LoggingCombat(1); LOG.cl = 1 end
   if CombatLogAdd then pcall(CombatLogAdd, "OCTO_LOG_START " .. (LOG.label or "log") .. " " .. LOG.date) end
   if OG_ClientInfo then LOG.client = OG_ClientInfo(); c.client = LOG.client end
-  shout("\"" .. (LOG.label or "log") .. "\" is recording until /og log stop. A /reload or logging out keeps it going.")
-  say("Addon " .. (GetAddOnMetadata and GetAddOnMetadata("OctoGear", "Version") or "?") .. (ExportFile and ", writing parts to the imports folder" or ", saving in the addon file (no SuperWoW file writing found)") .. ".")
+  quiet("\"" .. (LOG.label or "log") .. "\" is recording until /og log stop. A /reload or logging out keeps it going.")
+  quiet("Addon " .. (GetAddOnMetadata and GetAddOnMetadata("OctoGear", "Version") or "?") .. (ExportFile and ", writing parts to the imports folder" or ", saving in the addon file (no SuperWoW file writing found)") .. ".")
   if OG_ClientSay then OG_ClientSay() end
 end
 

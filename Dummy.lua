@@ -291,3 +291,6 @@ function OG_Dummy(arg)
   end
   if rec then stop() else start(arg or "") end
 end
+
+-- 6.0: the window's Fights tab shows Start or Stop
+function OG_DummyRecording() return rec ~= nil end

@@ -139,3 +139,14 @@ function OG_Chat(arg)
     say("/og chat on | off    /og chat file on | off  (Logs/WoWChatLog.txt)    /og chat clear  delete saved chat")
   end
 end
+
+-- 6.0: the window's Settings tab reads and sets the two chat switches without chat lines
+function OG_ChatState() initDB(); return db.on and true or false, db.file and true or false end
+function OG_ChatSet(which, on)
+  initDB()
+  if which == "on" then db.on = on and true or false
+  elseif which == "file" then
+    db.file = on and true or false
+    if LoggingChat then LoggingChat(on and 1 or 0) end
+  end
+end

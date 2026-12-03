@@ -1,0 +1,345 @@
+-- OctoGear 6.0: shared look for the window and the status strip (WoW 1.12 / Lua 5.0)
+-- Sizes are board pixels: the window and the strip are scaled so 1 unit = 1 screen pixel (design export §1).
+-- Colours, fonts and shapes: design export §2-4 and §7. Every shape is a white texture tinted with SetVertexColor,
+-- drawn 9-slice style (WoW 1.12 has no rounded corners). A font or texture that fails to load falls back to the
+-- game font or square corners, never to a broken frame (design export §12).
+
+OG_UI = OG_UI or {}
+local U = OG_UI
+
+local DIR = "Interface\\AddOns\\OctoGear\\"
+local WHITE = "Interface\\Buttons\\WHITE8X8"
+
+-- ---------- colours (design export §2) ----------
+local function hex(h)
+  return tonumber(string.sub(h, 1, 2), 16) / 255, tonumber(string.sub(h, 3, 4), 16) / 255, tonumber(string.sub(h, 5, 6), 16) / 255
+end
+U.hex = hex
+U.C = {
+  bg = "0c111b", panel = "131a28", line = "26304a", rowline = "1b2336", fg = "e4e8f1", muted = "97a0b5",
+  epic = "b77cf0", picked = "2a1f3d", eq = "7cc487", bags = "72bcc2", bank = "a3a8e0", next = "e0a066",
+  pvp = "de8a98", check = "e7c85a", boss = "e8770a", gone = "5f6880", white = "ffffff", ver = "b4bccd",
+}
+U.QUALITY = { [0] = "9d9d9d", [1] = "e6e6e6", [2] = "3ddc3d", [3] = "4aa3ff", [4] = "c27cff", [5] = "ff9a2e" }
+-- class colours from the style guide tokens (class-*)
+U.CLASS = { DRUID = "ff7d0a", HUNTER = "abd473", MAGE = "69ccf0", PALADIN = "f58cba", PRIEST = "ffffff", ROGUE = "fff569",
+            SHAMAN = "0070de", WARLOCK = "9482c9", WARRIOR = "c79c6e" }
+function U.classHex()
+  local _, cls = UnitClass("player")
+  return U.CLASS[cls or ""] or U.C.fg
+end
+
+-- ---------- fonts (design export §3) ----------
+U.FONT = {
+  sc = DIR .. "fonts\\AlegreyaSC-Bold.ttf",
+  sans = DIR .. "fonts\\AlegreyaSans-Regular.ttf",
+  sansM = DIR .. "fonts\\AlegreyaSans-Medium.ttf",
+  sansB = DIR .. "fonts\\AlegreyaSans-Bold.ttf",
+  mono = DIR .. "fonts\\IBMPlexMono-Regular.ttf",
+  monoM = DIR .. "fonts\\IBMPlexMono-Medium.ttf",
+}
+local GAME_FONT = "Fonts\\FRIZQT__.TTF"
+U.fontFailed = {}
+
+-- a FontString in one of the fonts above; size in board px; colour as hex
+function U.Text(parent, font, size, color, layer)
+  local fs = parent:CreateFontString(nil, layer or "OVERLAY")
+  U.SetFont(fs, font, size)
+  fs:SetTextColor(hex(color or U.C.fg))
+  fs:SetJustifyH("LEFT")
+  if fs.SetJustifyV then fs:SetJustifyV("MIDDLE") end
+  fs:SetShadowOffset(0, 0)
+  return fs
+end
+function U.SetFont(fs, font, size)
+  local path = U.FONT[font] or U.FONT.sans
+  if not fs:SetFont(path, size) then
+    U.fontFailed[font] = true
+    fs:SetFont(GAME_FONT, size)
+  end
+end
+
+-- ---------- shapes (design export §4) ----------
+local P2 = { [3] = 8, [4] = 8, [6] = 16, [8] = 16, [10] = 32, [12] = 32, [14] = 32 }
+U.texFailed = false
+
+local function tex(f, layer, color, alpha)
+  local t = f:CreateTexture(nil, layer)
+  t:SetTexture(WHITE)
+  t:SetVertexColor(hex(color))
+  t:SetAlpha(alpha or 1)
+  return t
+end
+local function corner(f, layer, file, r, quarter, color, alpha)
+  local t = f:CreateTexture(nil, layer)
+  local ok = t:SetTexture(DIR .. "tex\\" .. file)
+  if not ok then t:Hide(); return nil end
+  local p = P2[r] or 32
+  local a, b = r / p, 2 * r / p
+  if quarter == "TL" then t:SetTexCoord(0, a, 0, a)
+  elseif quarter == "TR" then t:SetTexCoord(a, b, 0, a)
+  elseif quarter == "BL" then t:SetTexCoord(0, a, a, b)
+  else t:SetTexCoord(a, b, a, b) end
+  t:SetWidth(r); t:SetHeight(r)
+  t:SetPoint(quarter == "TL" and "TOPLEFT" or quarter == "TR" and "TOPRIGHT" or quarter == "BL" and "BOTTOMLEFT" or "BOTTOMRIGHT")
+  t:SetVertexColor(hex(color))
+  t:SetAlpha(alpha or 1)
+  return t
+end
+
+-- Paints a rounded box on frame f (fill and/or 1 px border). o = { r, fill, fillA, line, lineA, top (top corners only), dashed }
+-- Returns a handle with :SetFill(hex) / :SetLine(hex) so states (picked, failed) can change colour.
+function U.Box(f, o)
+  local r = o.r or 0
+  local h = { fills = {}, lines = {} }
+  local round = r > 0
+  -- corners first: if their texture is missing, everything is drawn square instead
+  local cf, cl = {}, {}
+  if round then
+    local qs = o.top and { "TL", "TR" } or { "TL", "TR", "BL", "BR" }
+    for _, q in ipairs(qs) do
+      if o.fill then local t = corner(f, "BACKGROUND", "fill" .. r .. ".tga", r, q, o.fill, o.fillA); if not t then round = false else cf[q] = t end end
+      if o.line then local t = corner(f, "BORDER", (o.dashed and "ringdash" or "ring") .. r .. ".tga", r, q, o.line, o.lineA); if not t then round = false else cl[q] = t end end
+    end
+    if not round then
+      U.texFailed = true
+      for _, t in pairs(cf) do t:Hide() end
+      for _, t in pairs(cl) do t:Hide() end
+      cf, cl = {}, {}
+    end
+  end
+  local R = round and r or 0
+  local RB = (round and not o.top) and r or 0   -- radius at the bottom
+  if o.fill then
+    local c = tex(f, "BACKGROUND", o.fill, o.fillA)
+    c:SetPoint("TOPLEFT", R, 0); c:SetPoint("BOTTOMRIGHT", -R, 0)
+    table.insert(h.fills, c)
+    if R > 0 then
+      local l = tex(f, "BACKGROUND", o.fill, o.fillA)
+      l:SetPoint("TOPLEFT", 0, -R); l:SetPoint("BOTTOMLEFT", 0, RB); l:SetWidth(R)
+      local rr = tex(f, "BACKGROUND", o.fill, o.fillA)
+      rr:SetPoint("TOPRIGHT", 0, -R); rr:SetPoint("BOTTOMRIGHT", 0, RB); rr:SetWidth(R)
+      table.insert(h.fills, l); table.insert(h.fills, rr)
+      if o.top then
+        -- square bottom corners: the side strips reach the bottom (RB = 0 above)
+      end
+    end
+    for _, t in pairs(cf) do table.insert(h.fills, t) end
+  end
+  if o.line then
+    local function edge(p1, x1, y1, p2, x2, y2, w, hh)
+      local t
+      if o.dashed and (w == nil) then
+        t = f:CreateTexture(nil, "BORDER")
+        if t:SetTexture(DIR .. "tex\\dash.tga") then t:SetTexCoord(0, 1, 0, 0.25) else t:SetTexture(WHITE) end
+        t:SetVertexColor(hex(o.line)); t:SetAlpha(o.lineA or 1)
+      else
+        t = tex(f, "BORDER", o.line, o.lineA)
+      end
+      t:SetPoint(p1, x1, y1); t:SetPoint(p2, x2, y2)
+      if w then t:SetWidth(w) end
+      if hh then t:SetHeight(hh) end
+      table.insert(h.lines, t)
+    end
+    edge("TOPLEFT", R, 0, "TOPRIGHT", -R, 0, nil, 1)
+    if not o.top then edge("BOTTOMLEFT", RB, 0, "BOTTOMRIGHT", -RB, 0, nil, 1) end
+    if not o.noSides then
+      edge("TOPLEFT", 0, -R, "BOTTOMLEFT", 0, RB, 1, nil)
+      edge("TOPRIGHT", 0, -R, "BOTTOMRIGHT", 0, RB, 1, nil)
+    end
+    for _, t in pairs(cl) do table.insert(h.lines, t) end
+  end
+  function h:SetFill(c, a) for _, t in ipairs(self.fills) do t:SetVertexColor(hex(c)); if a then t:SetAlpha(a) end end end
+  function h:SetLine(c, a) for _, t in ipairs(self.lines) do t:SetVertexColor(hex(c)); if a then t:SetAlpha(a) end end end
+  function h:Show(on) for _, t in ipairs(self.fills) do if on then t:Show() else t:Hide() end end for _, t in ipairs(self.lines) do if on then t:Show() else t:Hide() end end end
+  return h
+end
+
+-- a 1 px horizontal line across frame f at y (from the top), in a colour
+function U.HLine(f, y, color, x1, x2)
+  local t = tex(f, "BORDER", color or U.C.line)
+  t:SetHeight(1)
+  t:SetPoint("TOPLEFT", x1 or 0, -y); t:SetPoint("TOPRIGHT", -(x2 or 0), -y)
+  return t
+end
+function U.Rect(f, layer, color, alpha) return tex(f, layer or "ARTWORK", color, alpha) end
+
+-- ---------- shared parts (design export §7) ----------
+local function frame(parent, w, h)
+  local b = CreateFrame("Button", nil, parent)
+  b:SetHeight(h)
+  if w then b:SetWidth(w) end
+  return b
+end
+
+-- kind: "primary" | "button" | "small" | "more" | "smallgrey" (Start over: grey border, light text)
+local KIND = {
+  primary = { h = 30, pad = 14, font = "sansB", size = 14, fill = "epic", line = "epic", text = "white" },
+  button = { h = 30, pad = 12, font = "sans", size = 14, fill = "panel", line = "line", text = "fg" },
+  small = { h = 24, pad = 9, font = "sans", size = 12.5, fill = "panel", line = "epic", text = "epic" },
+  more = { h = 24, pad = 9, font = "sans", size = 12.5, fill = "panel", line = "line", text = "muted" },
+  smallgrey = { h = 24, pad = 9, font = "sans", size = 12.5, fill = "panel", line = "line", text = "fg" },
+}
+function U.Button(parent, kind, label, onClick, arrow)
+  local k = KIND[kind] or KIND.button
+  local b = frame(parent, nil, k.h)
+  b.box = U.Box(b, { r = 6, fill = U.C[k.fill], line = U.C[k.line] })
+  b.fs = U.Text(b, k.font, k.size, U.C[k.text])
+  b.fs:SetPoint("LEFT", k.pad, 0)
+  b.kind = k
+  if arrow then
+    b.arrow = b:CreateTexture(nil, "OVERLAY")
+    if b.arrow:SetTexture(DIR .. "tex\\arrow.tga") then
+      b.arrow:SetWidth(8); b.arrow:SetHeight(8); b.arrow:SetVertexColor(hex(U.C[k.text]))
+    else b.arrow:Hide(); b.arrow = nil end
+  end
+  function b:SetLabel(text)
+    self.fs:SetText(text)
+    local w = math.ceil(self.fs:GetStringWidth()) + 2 * self.kind.pad
+    if self.arrow then
+      self.arrow:ClearAllPoints(); self.arrow:SetPoint("LEFT", self.fs, "RIGHT", 5, -1)
+      w = w + 13
+    end
+    self:SetWidth(w)
+  end
+  b:SetLabel(label or "")
+  if onClick then b:SetScript("OnClick", onClick) end
+  return b
+end
+
+-- chip: 28 px pill; picked = purple border and tint
+function U.Chip(parent, label, onClick)
+  local b = frame(parent, nil, 28)
+  b.box = U.Box(b, { r = 14, fill = U.C.panel, line = U.C.line })
+  b.fs = U.Text(b, "sansM", 12.5, U.C.muted)
+  b.fs:SetPoint("CENTER", 0, 0)
+  b.fs:SetText(label)
+  b:SetWidth(math.ceil(b.fs:GetStringWidth()) + 20)
+  function b:SetPicked(on)
+    self.picked = on
+    self.box:SetFill(on and U.C.picked or U.C.panel)
+    self.box:SetLine(on and U.C.epic or U.C.line)
+    self.fs:SetTextColor(hex(on and U.C.fg or U.C.muted))
+  end
+  b:SetPicked(false)
+  if onClick then b:SetScript("OnClick", onClick) end
+  return b
+end
+
+-- tag: 20 px pill. kind: bags | bank | ok | update | bis | missing
+local TAG = {
+  bags = { fill = "bags", text = "bg" }, bank = { fill = "bank", text = "bg" }, ok = { fill = "eq", text = "bg" },
+  update = { fill = "next", text = "bg" }, bis = { line = "next", text = "next", dashed = true }, missing = { line = "pvp", text = "pvp" },
+}
+function U.Tag(parent)
+  local t = CreateFrame("Frame", nil, parent)
+  t:SetHeight(20)
+  t.boxes = {}
+  t.fs = U.Text(t, "sansB", 11, U.C.bg)
+  t.fs:SetPoint("CENTER", 0, 0)
+  function t:Set(kind, label)
+    local k = TAG[kind] or TAG.ok
+    if not self.boxes[kind] then
+      self.boxes[kind] = U.Box(self, { r = 10, fill = k.fill and U.C[k.fill], line = k.line and U.C[k.line], dashed = k.dashed })
+    end
+    for kk, bx in pairs(self.boxes) do bx:Show(kk == kind) end
+    self.fs:SetText(label)
+    self.fs:SetTextColor(hex(U.C[k.text]))
+    self:SetWidth(math.ceil(self.fs:GetStringWidth()) + 16)
+  end
+  return t
+end
+
+-- tab: 34 px, top corners rounded 8, Alegreya SC 17
+function U.Tab(parent, label, onClick)
+  local b = frame(parent, nil, 34)
+  b.box = U.Box(b, { r = 8, top = true, fill = U.C.epic })
+  b.fs = U.Text(b, "sc", 17, U.C.muted)
+  b.fs:SetPoint("CENTER", 0, 0)
+  b.fs:SetText(label)
+  b:SetWidth(math.ceil(b.fs:GetStringWidth()) + 32)
+  function b:SetPicked(on)
+    self.box:Show(on)
+    self.fs:SetTextColor(hex(on and U.C.white or U.C.muted))
+  end
+  b:SetPicked(false)
+  if onClick then b:SetScript("OnClick", onClick) end
+  return b
+end
+
+-- number box: fill panel, 1 px line, radius 8. Returns frame with .num and .lbl
+function U.NumBox(parent, w, h, numFont, numSize, padX, padY)
+  local f = CreateFrame("Frame", nil, parent)
+  f:SetWidth(w); f:SetHeight(h)
+  U.Box(f, { r = 8, fill = U.C.panel, line = U.C.line })
+  f.num = U.Text(f, numFont or "monoM", numSize or 18, U.C.fg)
+  f.num:SetPoint("TOPLEFT", (padX or 12) + 1, -((padY or 7) + 1))
+  f.lbl = U.Text(f, "sans", 12, U.C.muted)
+  f.lbl:SetPoint("BOTTOMLEFT", (padX or 12) + 1, (padY or 7) + 1)
+  return f
+end
+
+-- item / ability icon: game texture with a 1 px border in the quality colour, radius 4
+function U.Icon(parent, size, quality)
+  local f = CreateFrame("Button", nil, parent)
+  f:SetWidth(size); f:SetHeight(size)
+  f.frameBox = U.Box(f, { r = 4, fill = U.C.panel, line = quality and U.QUALITY[quality] or U.C.line })
+  f.tex = f:CreateTexture(nil, "ARTWORK")
+  f.tex:SetPoint("TOPLEFT", 1, -1); f.tex:SetPoint("BOTTOMRIGHT", -1, 1)
+  f.tex:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+  function f:SetIcon(path, q)
+    if path then self.tex:SetTexture(path); self.tex:Show() else self.tex:Hide() end
+    self.frameBox:SetLine(q and U.QUALITY[q] or U.C.line)
+  end
+  return f
+end
+
+-- ---------- numbers and words ----------
+function U.Comma(n)
+  if not n then return "—" end
+  local neg = n < 0
+  local s = string.format("%d", math.floor(math.abs(n) + 0.5))
+  local out = ""
+  while string.len(s) > 3 do out = "," .. string.sub(s, -3) .. out; s = string.sub(s, 1, -4) end
+  return (neg and "-" or "") .. s .. out
+end
+function U.Clock(secs)
+  secs = math.floor((secs or 0) + 0.5)
+  return string.format("%d:%02d", math.floor(secs / 60), math.mod(secs, 60))
+end
+local MON = { "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec" }
+function U.Day(t) return tonumber(date("%d", t)) .. " " .. MON[tonumber(date("%m", t))] end      -- 3 Dec
+function U.DayTime(t) return U.Day(t) .. ", " .. date("%H:%M", t) end                          -- 3 Dec, 01:56
+
+-- tooltips: items by link, abilities by spell name from the saved spellbook
+function U.ItemHover(f, getLink)
+  f:SetScript("OnEnter", function()
+    local link = getLink()
+    if not link then return end
+    GameTooltip:SetOwner(this, "ANCHOR_RIGHT")
+    local _, _, item = string.find(link, "(item:[%d:]+)")
+    GameTooltip:SetHyperlink(item or link)
+    GameTooltip:Show()
+  end)
+  f:SetScript("OnLeave", function() GameTooltip:Hide() end)
+end
+
+-- never in combat (vision §6, design export §12)
+function U.InCombat() return UnitAffectingCombat and UnitAffectingCombat("player") end
+
+-- 1 board px = 1 screen px (design export §1)
+function U.ScaleFor()
+  local _, _, w, h = string.find(GetCVar("gxResolution") or "", "(%d+)x(%d+)")
+  h = tonumber(h) or 1080
+  local eff = UIParent:GetEffectiveScale()
+  if not eff or eff <= 0 then eff = 1 end
+  return (768 / h) / eff
+end
+
+-- the character's saved table (gear, logs, runs, window position)
+function U.Char()
+  local db = OctoGearDB
+  if type(db) ~= "table" or type(db.chars) ~= "table" then return nil end
+  return db.chars[(UnitName("player") or "?") .. " - " .. (GetRealmName() or "?")]
+end
+function U.Version() return GetAddOnMetadata and GetAddOnMetadata("OctoGear", "Version") or "?" end
