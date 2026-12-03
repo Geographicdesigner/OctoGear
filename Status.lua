@@ -1,6 +1,8 @@
 -- 5.14: upload status from the OctoGuide watcher on Geo's Mac.
 -- The watcher builds the site files after a /reload or log out and writes one line to the imports folder:
---   <unix time>\t<ok|failed|pending>\t<what was uploaded>\t<reason if failed>
+--   <unix time>\t<ok|failed|pending|skipped>\t<what was uploaded>\t<reason if failed, or "Skipped: …">
+-- 5.14.2: logs the watcher left out are named ("Skipped: Thunder Bluff log (…)"), so a skipped log is never
+-- taken for one that is on the site. "skipped" = nothing was uploaded, only logs were left out.
 -- SuperWoW adds ".txt" to every name, so ImportFile("octo_publish_status.txt") reads octo_publish_status.txt.txt.
 -- After a /reload or login the add-on looks at that line every 15 seconds for up to 10 minutes and says once,
 -- in chat and in the middle of the screen, when an upload is done or has failed. /ope status shows the last one.
@@ -24,12 +26,15 @@ function OPE_StatusRead()
 end
 
 local function wording(s)
+  local skipped = (string.find(s.why, "^Skipped:") and ". " .. s.why) or ""
   if s.state == "ok" then
-    return "Upload done: " .. (s.what ~= "" and s.what or "the new files") .. " is on the site"
+    return "Upload done: " .. (s.what ~= "" and s.what or "the new files") .. " is on the site" .. skipped
+  elseif s.state == "skipped" then
+    return "Nothing uploaded" .. skipped
   elseif s.state == "failed" then
     return "Upload failed: " .. (s.why ~= "" and s.why or "no reason given")
   elseif s.state == "pending" then
-    return "Upload pending: " .. (s.what ~= "" and s.what or "new files") .. " (the watcher is still working)"
+    return "Upload pending: " .. (s.what ~= "" and s.what or "new files") .. " (the watcher is still working)" .. skipped
   end
   return "Upload status: " .. s.state
 end
@@ -41,14 +46,16 @@ end
 
 -- shows a finished result once: the time of the last one shown is kept in the saved file
 local function showIfNew(s)
-  if not s or (s.state ~= "ok" and s.state ~= "failed") then return false end
+  if not s or (s.state ~= "ok" and s.state ~= "failed" and s.state ~= "skipped") then return false end
   local db = OctoPlannerExportDB
   if type(db) ~= "table" then return false end
   if db.pubShown and s.t <= db.pubShown then return false end
   db.pubShown = s.t
   local msg = wording(s)
   say(msg)
-  if s.state == "ok" then
+  if s.state == "skipped" then
+    pcall(function() UIErrorsFrame:AddMessage(msg, 1, 0.8, 0.2, 1, 8) end)
+  elseif s.state == "ok" then
     pcall(function() UIErrorsFrame:AddMessage(msg, 0.4, 1, 0.4, 1, 8) end)
   else
     pcall(function() UIErrorsFrame:AddMessage(msg, 1, 0.3, 0.3, 1, 8) end)
