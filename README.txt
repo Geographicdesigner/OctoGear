@@ -65,6 +65,8 @@ Fight log (raids and dungeons)
   5.13.1: a log recorded in a raid also stops by itself 5 minutes after you leave the raid instance
   5.13.2: other players' transmogged items are saved as the real item (name kept from the tooltip); /ope tmog shows it for your target; /ope scan first scans items seen on other players in your logs
   5.13.3: the scan also reads transmog item numbers, so their real item can be shown; clearer /ope tmog text
+  5.14.3: a log started during a fight (a world boss already pulled) records the combat start, so the
+          site counts that fight as a pull.
   5.14.2: the upload message also names logs that were not uploaded ("Skipped: … log (reason)"), and says
           "Nothing uploaded" when only logs were left out.
   5.14.1: the character data also saves the zone it was saved in (zone, ztype), so OctoGuide never

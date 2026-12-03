@@ -254,6 +254,9 @@ ev:SetScript("OnEvent", function()
     local db = OctoPlannerExportDB
     if db and db.xy and db.xy.order then put("O", db.xy.order) end
     checkGroup(true); last = {}; power(); health()
+    -- 5.14.3: a log started (or resumed) during a fight, for example on a world boss already pulled, gets its
+    -- combat start here; otherwise its first combat line is the end and the site found no pull (3 Dec 2026)
+    if event ~= "PLAYER_REGEN_DISABLED" and UnitAffectingCombat("player") then put("C", "1") end
   end
   local c = CHN[event]
   if c then if not skipLine(arg1) then put(c, arg1) end return end
