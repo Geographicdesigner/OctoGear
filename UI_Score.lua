@@ -1,0 +1,869 @@
+-- OctoGear 6.0: the site's set score and optimizer, ported line by line from index.html (live version in SiteData.lua).
+-- Chain (hand-over §7): compute (item lists with what you own) -> buildPools -> currentPlan -> score -> trueScore,
+-- plus optimise / optimiseMK / optimiseBest for "best with my items" and "best possible". No new formula.
+-- Guide weights only (no fun builds), sources = the site's default open content, PvP rank 12, no sets left out.
+-- JS details kept on purpose: stable sorts, insertion-ordered maps, Math.round, first-wins on ties.
+-- Heavy: the optimizer runs only out of combat (the Gear tab calls it; see UI_Gear.lua).
+
+local U = OG_UI
+local S = {}
+U.Score = S
+
+-- ---------- small JS helpers ----------
+local function r2(v) return math.floor(v * 100 + 0.5) / 100 end            -- Math.round(v*100)/100
+local function r1(v) return math.floor(v * 10 + 0.5) / 10 end
+local function trim(s) return (string.gsub(s, "^%s*(.-)%s*$", "%1")) end
+local function copy(t) local o = {}; for k, v in pairs(t) do o[k] = v end; return o end
+local function getn(t) return table.getn(t) end
+-- stable sort (Array.prototype.sort is stable; table.sort is not)
+local function ssort(t, less)
+  local n = getn(t)
+  local idx = {}
+  for i = 1, n do idx[i] = { t[i], i } end
+  table.sort(idx, function(a, b)
+    if less(a[1], b[1]) then return true end
+    if less(b[1], a[1]) then return false end
+    return a[2] < b[2]
+  end)
+  for i = 1, n do t[i] = idx[i][1] end
+  return t
+end
+S.ssort = ssort
+local function filter(t, f) local o = {}; for _, x in ipairs(t) do if f(x) then table.insert(o, x) end end; return o end
+local function find(t, f) for _, x in ipairs(t) do if f(x) then return x end end end
+local function some(t, f) for _, x in ipairs(t) do if f(x) then return true end end; return false end
+local function slice(t, n) local o = {}; for i = 1, math.min(n, getn(t)) do o[i] = t[i] end; return o end
+local function concat(a, b) local o = {}; for _, x in ipairs(a) do table.insert(o, x) end; for _, x in ipairs(b) do table.insert(o, x) end; return o end
+-- characters as JS counts them (UTF-16 units; the tooltips here are in the BMP, so one per UTF-8 character)
+local function jslen(s) local n = 0; for i = 1, string.len(s) do local b = string.byte(s, i); if b < 128 or b >= 192 then n = n + 1 end end; return n end
+local function lines(s) local o = {}; local i = 1
+  while true do local j = string.find(s, "\n", i, true); if not j then table.insert(o, string.sub(s, i)); break end
+    table.insert(o, string.sub(s, i, j - 1)); i = j + 1 end
+  return o end
+
+-- ---------- names ----------
+-- GearEngine.norm
+function S.norm(s)
+  s = string.lower(tostring(s or ""))
+  s = string.gsub(s, "\226\128\153", "'")
+  s = string.gsub(s, "%*.*$", "")
+  s = string.gsub(s, "'s([^%w_])", "%1"); s = string.gsub(s, "'s$", "")
+  s = string.gsub(s, "%(.-%)", "")
+  s = string.gsub(s, "[^a-z0-9]", "")
+  return s
+end
+-- the page's NRM
+function S.NRM(s)
+  s = string.lower(tostring(s or ""))
+  s = string.gsub(s, "\226\128\153", "'")
+  s = string.gsub(s, "%*.*$", "")
+  s = string.gsub(s, "[^a-z0-9]", "")
+  return s
+end
+local norm, NRM = S.norm, S.NRM
+
+-- ---------- tooltips ----------
+local ORDER = { Strength = 0, Agility = 1, Stamina = 2, Intellect = 3, Spirit = 4 }
+local NOENCH = { "Soulbound", "Unique", "Binds ", "Classes", "Races", "Requires", "Durability", "Speed", "Two-Hand", "One-Hand", "Main Hand",
+  "Off Hand", "Held In", "Head", "Neck", "Shoulder", "Back", "Chest", "Wrist", "Hands", "Waist", "Legs", "Feet", "Finger", "Trinket", "Relic",
+  "Shirt", "Tabard", "<", '"' }
+local function startsAny(s, list) for _, p in ipairs(list) do if string.sub(s, 1, string.len(p)) == p then return true end end; return false end
+
+-- GearEngine.parseTooltip: { stats = {...}, ench = { lines } }
+function S.parseTooltip(tt)
+  local s, ench, seen, last, afterRes, inSet = {}, {}, {}, -1, false, false
+  local function add(k, v) s[k] = (s[k] or 0) + v end
+  local L = lines(tt or "")
+  for i, raw in ipairs(L) do
+    local idx = i - 1
+    local line = trim(raw)
+    local done = false
+    if inSet or line == "" or string.find(line, "Set:", 1, true) then done = true end
+    local _, a, b
+    if not done and idx > 0 and string.find(line, "%(%d+/%d+%)$") then inSet = true; done = true end
+    if not done and string.find(line, "^%(%d+%)") then done = true end
+    if not done then _, _, a = string.find(line, "^(%d+) Armor$"); if a then add("Armor", tonumber(a)); done = true end end
+    if not done then
+      _, _, a, b = string.find(line, "^%+(%d+) (%a+)$")
+      if a and ORDER[b] then
+        local o = ORDER[b]
+        if seen[b] or o < last or afterRes then table.insert(ench, line) else seen[b] = 1; last = o; add(b, tonumber(a)) end
+        done = true
+      end
+    end
+    if not done then
+      _, _, a = string.find(line, "^%+%d+ (%a+) Resistance$")
+      if a == "Fire" or a == "Nature" or a == "Frost" or a == "Shadow" or a == "Arcane" then afterRes = true; done = true end
+    end
+    if not done then
+      _, _, a = string.find(line, "^Equip: %+(%d+) Attack Power%.")
+      if not a then _, _, a = string.find(line, "^Equip: %+(%d+) Attack Power in Cat") end
+      if a then add("AP", tonumber(a)); done = true end
+    end
+    if not done then _, _, a = string.find(line, "chance to hit with spells by (%d+)%%"); if a then add("SpellHit", tonumber(a)); done = true end end
+    if not done then _, _, a = string.find(line, "critical strike with spells by (%d+)%%"); if a then add("SpellCrit", tonumber(a)); done = true end end
+    if not done then _, _, a = string.find(line, "damage and healing done by magical spells and effects by up to (%d+)"); if a then add("SpellPower", tonumber(a)); done = true end end
+    if not done then _, _, a = string.find(line, "^Equip: Increases healing done by spells and effects by up to (%d+)"); if a then add("Healing", tonumber(a)); done = true end end
+    if not done then _, _, a, b = string.find(line, "Increases your spell damage by up to (%d+) and your healing by up to (%d+)"); if a then add("SpellDmg", tonumber(a)); add("Healing", tonumber(b)); done = true end end
+    if not done then _, _, a = string.find(line, "^Equip: Increases damage done by magical spells and effects by up to (%d+)"); if a then add("SpellDmg", tonumber(a)); done = true end end
+    if not done then _, _, a = string.find(line, "^Equip: Allows (%d+)%% of your Mana regeneration to continue while casting"); if a then add("CastRegen", tonumber(a)); done = true end end
+    if not done then _, _, a = string.find(line, "damage done by Nature spells and effects by up to (%d+)"); if a then add("Nature", tonumber(a)); done = true end end
+    if not done then _, _, a = string.find(line, "damage done by Arcane spells and effects by up to (%d+)"); if a then add("Arcane", tonumber(a)); done = true end end
+    if not done then _, _, a = string.find(line, "^Equip: Restores (%d+) mana per 5 sec"); if a then add("MP5", tonumber(a)); done = true end end
+    if not done then _, _, a = string.find(line, "magical resistances of your spell targets by (%d+)"); if a then add("SpellPen", tonumber(a)); done = true end end
+    if not done then _, _, a = string.find(line, "chance to hit by (%d+)%%"); if a and not string.find(line, "spell", 1, true) then add("Hit", tonumber(a)); done = true end end
+    if not done then _, _, a = string.find(line, "critical strike by (%d+)%%"); if a and not string.find(line, "spell", 1, true) then add("Crit", tonumber(a)); done = true end end
+    if not done then _, _, a = string.find(line, "attack and casting speed by (%d+)%%"); if a then add("Haste", tonumber(a)); done = true end end
+    if not done then _, _, a = string.find(line, "Increased Defense %+(%d+)"); if a then add("Defense", tonumber(a)); done = true end end
+    if not done then _, _, a = string.find(line, "dodge an attack by (%d+)%%"); if a then add("Dodge", tonumber(a)); done = true end end
+    if not done and (string.find(line, "^%a[%a ]* %+%d+%%?$") or string.find(line, "^%+%d+%% [%a ]+$")) then table.insert(ench, line); done = true end
+    if not done and idx > 0 and not string.find(line, "[:()]") and not startsAny(line, NOENCH) and not string.find(line, "^%d") and not string.find(line, "^%+%d")
+      and string.find(line, "^[A-Z]") and jslen(line) < 40 then table.insert(ench, line) end
+  end
+  return { stats = s, ench = ench }
+end
+local parseTooltip = S.parseTooltip
+
+-- GearEngine.enchStats
+function S.enchStats(ls)
+  local s = {}
+  local function add(k, v) s[k] = (s[k] or 0) + v end
+  for _, l in ipairs(ls or {}) do
+    local _, a, b
+    _, _, a = string.find(l, "^All Stats %+(%d+)$")
+    if a then add("Strength", tonumber(a)); add("Agility", tonumber(a)); add("Stamina", tonumber(a))
+    else
+      _, _, a, b = string.find(l, "^(%a+) %+(%d+)$")
+      if a and (a == "Strength" or a == "Agility" or a == "Stamina") then add(a, tonumber(b))
+      else
+        _, _, b, a = string.find(l, "^%+(%d+) (%a+)$")
+        if a and (a == "Strength" or a == "Agility" or a == "Stamina") then add(a, tonumber(b))
+        else
+          _, _, a = string.find(l, "^%+(%d+)%% Haste$")
+          if not a then _, _, a = string.find(l, "^Attack Speed %+(%d+)%%$") end
+          if not a then _, _, a = string.find(l, "^Haste %+(%d+)%%$") end
+          if a then add("Haste", tonumber(a))
+          else
+            _, _, a = string.find(l, "^Attack Power %+(%d+)$"); if a then add("AP", tonumber(a))
+            else _, _, a = string.find(l, "^Armor %+(%d+)$"); if a then add("Armor", tonumber(a)) end end
+          end
+        end
+      end
+    end
+  end
+  return s
+end
+local enchStats = S.enchStats
+
+-- ---------- slots ----------
+local EQLOC = { INVTYPE_HEAD = "Head", INVTYPE_NECK = "Neck", INVTYPE_SHOULDER = "Shoulders", INVTYPE_CLOAK = "Cloak", INVTYPE_CHEST = "Chest",
+  INVTYPE_ROBE = "Chest", INVTYPE_WRIST = "Wrists", INVTYPE_HAND = "Gloves", INVTYPE_WAIST = "Waist", INVTYPE_LEGS = "Legs", INVTYPE_FEET = "Boots",
+  INVTYPE_FINGER = "Rings", INVTYPE_TRINKET = "Trinkets", INVTYPE_2HWEAPON = "2H Weapon", INVTYPE_WEAPON = "1H Weapon",
+  INVTYPE_WEAPONMAINHAND = "1H Weapon", INVTYPE_HOLDABLE = "Off-hand", INVTYPE_RELIC = "Idol" }
+local TTWORDS = { { "Head", "Head" }, { "Neck", "Neck" }, { "Shoulder", "Shoulders" }, { "Back", "Cloak" }, { "Chest", "Chest" }, { "Wrist", "Wrists" },
+  { "Hands", "Gloves" }, { "Waist", "Waist" }, { "Legs", "Legs" }, { "Feet", "Boots" }, { "Finger", "Rings" }, { "Trinket", "Trinkets" },
+  { "Two-Hand", "2H Weapon" }, { "One-Hand", "1H Weapon" }, { "Main Hand", "1H Weapon" }, { "Held In Off-hand", "Off-hand" }, { "Relic", "Idol" } }
+local SLOTKEY = { HeadSlot = "Head", NeckSlot = "Neck", ShoulderSlot = "Shoulders", BackSlot = "Cloak", ChestSlot = "Chest", WristSlot = "Wrists",
+  HandsSlot = "Gloves", WaistSlot = "Waist", LegsSlot = "Legs", FeetSlot = "Boots", Finger0Slot = "Rings", Finger1Slot = "Rings",
+  Trinket0Slot = "Trinkets", Trinket1Slot = "Trinkets", SecondaryHandSlot = "Off-hand", RangedSlot = "Idol" }
+local SKMAP = { Finger0Slot = "Ring1", Finger1Slot = "Ring2", Trinket0Slot = "Trinket1", Trinket1Slot = "Trinket2", MainHandSlot = "Weapon", SecondaryHandSlot = "Off-hand" }
+local ENCHGROUP = { HeadSlot = "Head", NeckSlot = "Neck/Ring", Finger0Slot = "Neck/Ring", Finger1Slot = "Neck/Ring", ShoulderSlot = "Shoulders",
+  BackSlot = "Cloak", ChestSlot = "Chest", WristSlot = "Wrists", HandsSlot = "Gloves", WaistSlot = "Waist", LegsSlot = "Legs", FeetSlot = "Boots" }
+local BADSUB = { ["Fishing Pole"] = 1, Miscellaneous = 1, ["One-Handed Axes"] = 1, ["Two-Handed Axes"] = 1, ["One-Handed Swords"] = 1,
+  ["Two-Handed Swords"] = 1, Mail = 1, Plate = 1, Shields = 1, Bows = 1, Guns = 1, Crossbows = 1, Wands = 1, Thrown = 1, Librams = 1, Totems = 1 }
+local BS = { "Head", "Neck", "Shoulders", "Cloak", "Chest", "Wrists", "Gloves", "Waist", "Legs", "Boots", "Ring1", "Ring2", "Trinket1", "Trinket2", "Weapon", "Off-hand" }
+local BSSET = {}; for _, s in ipairs(BS) do BSSET[s] = true end
+S.BS = BS
+
+local function ttSlot(tt)
+  for _, l in ipairs(lines(tt or "")) do
+    for _, w in ipairs(TTWORDS) do
+      local n = string.len(w[1])
+      if string.sub(l, 1, n) == w[1] then
+        local nx = string.sub(l, n + 1, n + 1)
+        if nx == "" or not string.find(nx, "[%w_]") then return w[2] end
+      end
+    end
+  end
+  return nil
+end
+function S.itemSlot(it)
+  local s = EQLOC[it.equipLoc or ""] or ttSlot(it.tooltip)
+  if s == "1H Weapon" and string.find(it.tooltip or "", "Two-Hand", 1, true) then s = "2H Weapon" end
+  return s
+end
+local itemSlot = S.itemSlot
+local function has(t, v) for _, x in ipairs(t or {}) do if x == v then return true end end; return false end
+
+-- ---------- the character (the page's opeChar) ----------
+-- c = OctoGearDB.chars["Name - Realm"]; info(id) -> equipLoc, subtype (in game GetItemInfo; the site uses its item data)
+-- fallbackTip(id) -> tooltip text for items saved without one (in game the add-on's own item scan)
+local INVORDER = { "HeadSlot", "NeckSlot", "ShoulderSlot", "ShirtSlot", "ChestSlot", "WaistSlot", "LegsSlot", "FeetSlot", "WristSlot", "HandsSlot",
+  "Finger0Slot", "Finger1Slot", "Trinket0Slot", "Trinket1Slot", "BackSlot", "MainHandSlot", "SecondaryHandSlot", "RangedSlot", "TabardSlot" }
+function S.CharFrom(c, info, fallbackTip)
+  local items, order = {}, {}
+  local function add(e, where, sk)
+    local _, _, id, en = string.find(e.link or "", "item:(%d+):(%d+)")
+    if not id then return end
+    local _, _, nm = string.find(e.link, "%[(.-)%]")
+    local it = items[id]
+    if not it then
+      local loc, sub = "", ""
+      if info then loc, sub = info(id); loc = loc or ""; sub = sub or "" end
+      it = { id = id, name = nm or "", tooltip = "", where = {}, slotKeys = {}, ench = en, equipLoc = loc, subtype = sub }
+      items[id] = it; table.insert(order, it)
+    end
+    if not has(it.where, where) then table.insert(it.where, where) end
+    if sk then table.insert(it.slotKeys, sk) end
+    local t = e.t or ""
+    local nl = string.find(t, "\n", 1, true)
+    local tt = nl and string.sub(t, nl + 1) or ""
+    if string.len(tt) > string.len(it.tooltip) then it.tooltip = tt end
+  end
+  local eq = c.equipped or {}
+  for _, sk in ipairs(INVORDER) do if eq[sk] then add(eq[sk], "equipped", sk) end end
+  for sk, e in pairs(eq) do if not has(INVORDER, sk) then add(e, "equipped", sk) end end
+  for _, e in ipairs(c.bags or {}) do add(e, "bags") end
+  for _, e in ipairs(c.bank or {}) do add(e, "bank") end
+  local out = {}
+  for _, it in ipairs(order) do
+    if it.name ~= "" then
+      if it.tooltip == "" and fallbackTip then it.tooltip = fallbackTip(it.id) or "" end
+      table.insert(out, it)
+    end
+  end
+  return { name = c.name, race = c.race or "", faction = c.faction, items = out }
+end
+
+-- talent hit for the specs of the tree with the most points (the page's importTalents + talHit: Natural Weapons)
+function S.TalentsFrom(c)
+  local pts, nw = { 0, 0, 0 }, nil
+  local any = false
+  for _, x in pairs(c.talents or {}) do
+    if x and x.rank and x.rank > 0 then
+      any = true
+      pts[x.tab or 1] = (pts[x.tab or 1] or 0) + x.rank
+      if (x.tab == 1 and x.tier == 2 and x.column == 3) or x.name == "Natural Weapons" then nw = math.min(x.rank, 3) end
+    end
+  end
+  if not any then return {} end
+  local top = 1; for i = 2, 3 do if pts[i] > pts[top] then top = i end end
+  local modes = top == 2 and { "cat", "bear" } or top == 3 and { "resto" } or { "bal" }
+  local o = {}
+  for _, m in ipairs(modes) do o[m] = { nw = nw or 0 } end
+  return o
+end
+
+-- ---------- one scoring context per spec ----------
+-- ctx = { mode, D (site data), CHAR, TAL (from TalentsFrom), SRC (set of open categories), MAXRANK }
+local function newCtx(mode, D, CHAR, TAL)
+  local X = { mode = mode, D = D, CHAR = CHAR, TAL = TAL or {}, W = D.W[mode], MAXRANK = D.MAXRANK or 12 }
+  X.SRC = {}; for _, c in ipairs(D.OPEN or {}) do X.SRC[c] = true end
+  X.PVPHIDE = {}; for _, id in ipairs(D.PVPHIDE or {}) do X.PVPHIDE[id] = true end
+  X.HK = ({ cat = "Hit", bear = "Hit", bal = "SpellHit" })[mode]
+  -- sets by name and piece (all sets, like the page)
+  X.SETBYNAME = {}
+  for _, st in ipairs(D.sets) do
+    X.SETBYNAME[NRM(st.name)] = st
+    for _, p in ipairs(st.pieces) do if not X.SETBYNAME["p:" .. NRM(p)] then X.SETBYNAME["p:" .. NRM(p)] = st end end
+  end
+  X.CHARSET = {}
+  for _, it in ipairs(CHAR.items) do
+    for _, l in ipairs(lines(it.tooltip or "")) do
+      local _, _, nm = string.find(l, "^(.-) %(%d+/%d+%)$")
+      if nm then X.CHARSET[NRM(it.name)] = NRM(nm); break end
+    end
+  end
+  X.equipped = filter(CHAR.items, function(it) return has(it.where, "equipped") end)
+  return X
+end
+
+local function setIdOf(X, name)
+  local n = NRM(name)
+  local sn = X.CHARSET[n]
+  if sn and X.SETBYNAME[sn] then return X.SETBYNAME[sn].id end
+  local st = X.SETBYNAME["p:" .. n]
+  return st and st.id or nil
+end
+
+local function CAP(X) local h = X.D.hc[X.mode]; return h and h[1] or 0 end
+local function TAL(X)
+  local t = X.TAL[X.mode]
+  if t then return ({ [0] = 0, 1, 2, 3 })[t.nw or 0] end
+  local h = X.D.hc[X.mode]; return h and h[2] or 0
+end
+local function gearCap(X) return math.max(0, CAP(X) - TAL(X)) end
+local function WH(X) return X.HK and (X.W[X.HK] or 0) or 0 end
+local function wkey(X, k) return (X.mode == "bear" and k == "Crit") and "Crit +" or k end
+local function bW(X, k) return X.W[wkey(X, k)] or 0 end
+
+-- the page's listHit / hitLeft (only Balance has the list hit cap on)
+local function listHit(X)
+  local L = X.D.LHIT[X.mode]
+  if not L or not L.on then return nil end
+  local h = X.D.hc[X.mode]
+  local cap, tal = h and h[1] or 16, h and h[2] or 3
+  local t = X.TAL[X.mode]; if t then tal = ({ [0] = 0, 1, 2, 3 })[t.nw or 0] end
+  local by, gear = {}, 0
+  for _, it in ipairs(X.equipped) do
+    local pt = parseTooltip(it.tooltip or "")
+    local hv = pt.stats[L.k] or 0
+    gear = gear + hv + (enchStats(pt.ench)[L.k] or 0)
+    local sl = itemSlot(it) or "undefined"
+    by[sl] = by[sl] or {}; table.insert(by[sl], hv)
+  end
+  return { k = L.k, cap = cap, tal = tal, cur = tal + gear, by = by }
+end
+local function hitLeft(H, slot)
+  if not H then return 1e300 end
+  local w = H.by[slot] or {}
+  local out = 0
+  if getn(w) > 0 then out = w[1]; for _, v in ipairs(w) do if v < out then out = v end end end
+  return math.max(0, H.cap - (H.cur - out))
+end
+
+-- Mar'kali (the page's markC / markVal)
+local function markC(X) local h = X.D.HPSM[X.mode]; return h and (0.1 * h * 0.03 * X.D.APDPS * (X.W.AP or 0)) or 0 end
+local function manaFromInt(X, gi) local B = X.D.CSBASE[X.CHAR.race] or X.D.CSBASE.Tauren; return B.mana + 15 * gi end
+local function markVal(X, gi) return r1(markC(X) * manaFromInt(X, gi)) end
+local function wornInt(X)
+  local n = 0
+  for _, it in ipairs(X.equipped) do local p = parseTooltip(it.tooltip); n = n + (p.stats.Intellect or 0) + (enchStats(p.ench).Intellect or 0) end
+  return n
+end
+
+-- applyFaction + applyWeights (Restoration and Balance values follow your hit and the on-use averages)
+local HORDE = { "orc", "undead", "scourge", "tauren", "troll", "goblin" }
+local function factionOf(race) race = string.lower(race or ""); if race == "" then return "H" end
+  for _, h in ipairs(HORDE) do if string.find(race, h, 1, true) then return "H" end end; return "A" end
+local function prepSheet(X)
+  local f = factionOf(X.CHAR.race)
+  local SH = X.D.sheet[X.mode]
+  local H = (X.mode == "resto" or X.mode == "bal") and listHit(X) or nil
+  local slots = {}
+  for _, sl in ipairs(SH.slots) do
+    local left = hitLeft(H, sl.slot)
+    local function prep(x, recalc)
+      local y = copy(x)
+      if y.fac then y.status = (y.fac == f) and x.status or (y.fac == "A" and "alliance" or "hordeonly") end
+      if recalc then
+        local v = 0
+        for _, o in ipairs({ y.full, y.est }) do
+          if o then for k, q in pairs(o) do if H and k == H.k and o == y.full then q = math.min(q, left) end; v = v + (X.W[k] or 0) * q end end
+        end
+        if sl.slot == "Idol" then y.value = nil else y.value = r2(v) end
+      end
+      return y
+    end
+    local items, removed = {}, {}
+    local recalc = X.mode == "resto" or X.mode == "bal"
+    for i, x in ipairs(sl.items) do items[i] = prep(x, recalc) end
+    for i, x in ipairs(sl.removed) do removed[i] = prep(x, false) end
+    table.insert(slots, { slot = sl.slot, cap = sl.cap, items = items, removed = removed })
+  end
+  return slots
+end
+
+-- ---------- GearEngine.compute (only what the score needs: the item lists with what you own) ----------
+S.prepSheet = prepSheet
+local function compute(X)
+  local mode, W = X.mode, X.W
+  local byId, byName = {}, {}
+  for _, it in ipairs(X.CHAR.items) do byId[it.id] = it; byName[norm(it.name)] = it end
+  local function findOwned(r) return (r.id and byId[r.id]) or byName[norm(r.name)] or (r.horde and byName[norm(r.horde)]) or nil end
+  local okCat = function(x) return x.cat == nil or X.SRC[x.cat] end
+  local over = nil
+  if markC(X) ~= 0 then over = { [X.D.MARKALI] = markVal(X, wornInt(X)) } end
+  local H = listHit(X)
+  local out = {}
+  for _, sl0 in ipairs(prepSheet(X)) do
+    local slot = sl0.slot
+    local items, used = {}, {}
+    for i, x0 in ipairs(sl0.items) do
+      local x = copy(x0); items[i] = x
+      local o = findOwned(x)
+      if o then x.owned = copy(o.where); used[o.id] = 1; x.tt = parseTooltip(o.tooltip).stats; x.ownedId = o.id end
+    end
+    for _, x0 in ipairs(sl0.removed) do
+      local o = findOwned(x0)
+      if o then local x = copy(x0); x.owned = copy(o.where); used[o.id] = 1; x.status = "lockedowned"; table.insert(items, x) end
+    end
+    for _, it in ipairs(X.CHAR.items) do
+      local skip = used[it.id] or itemSlot(it) ~= slot or (X.PVPHIDE[it.id] and not has(it.where, "equipped"))
+        or (BADSUB[it.subtype or ""] and not (it.subtype == "Miscellaneous" and (slot == "Neck" or slot == "Rings" or slot == "Trinkets" or slot == "Off-hand")))
+      if not skip and not some(items, function(x) return norm(x.name) == norm(it.name) end) then
+        local p = parseTooltip(it.tooltip)
+        local st = {}
+        for k, v in pairs(p.stats) do local kk = wkey(X, k); if W[kk] ~= nil then st[kk] = v end end
+        local val = 0
+        local HL = H and { k = H.k, left = hitLeft(H, slot) } or nil
+        for k, q in pairs(st) do if HL and k == HL.k then q = math.min(q, HL.left) end; val = val + W[k] * q end
+        local est = X.D.EST[it.id] and X.D.EST[it.id][mode]
+        if est ~= nil then val = val + est end
+        val = r2(val)
+        if not (val <= 0 and est == nil and slot ~= "Idol" and not has(it.where, "equipped")) then
+          table.insert(items, { name = it.name, id = it.id, st = st, value = (slot ~= "Idol") and val or nil, status = "added",
+            full = p.stats, tt = p.stats, ownedId = it.id, cat = nil, owned = copy(it.where), added = true })
+        end
+      end
+    end
+    if over then for _, x in ipairs(items) do local v = over[x.ownedId or x.id]; if v then x.value = v end end end
+    ssort(items, function(a, b) return (b.value or -1e6) < (a.value or -1e6) end)
+    table.insert(out, { slot = slot, cap = sl0.cap, items = filter(items, function(x) return x.owned or okCat(x) end) })
+  end
+  return out
+end
+S.compute = compute
+
+-- ---------- enchants: best on N of 12 slots ----------
+function S.Enchants(X)
+  local mode, W = X.mode, X.W
+  local cur = {}
+  for _, it in ipairs(X.equipped) do
+    for _, sk in ipairs(it.slotKeys) do
+      local g = ENCHGROUP[sk]
+      if sk == "MainHandSlot" then g = (itemSlot(it) == "2H Weapon") and "2H Weapon" or "1H Weapon" end
+      if g then local e = parseTooltip(it.tooltip).ench; if getn(e) > 0 then cur[g] = cur[g] or {}; table.insert(cur[g], { item = it.name, lines = e }) end end
+    end
+  end
+  local groups = {}
+  for _, g0 in ipairs(X.D.ench[mode].groups) do
+    local g = { slot = g0.slot, rows = {} }
+    for _, r in ipairs(g0.rows) do if r.cat == nil or X.SRC[r.cat] then table.insert(g.rows, copy(r)) end end
+    local mine = cur[g.slot] or {}
+    g.current = mine
+    for _, r in ipairs(g.rows) do
+      r.have = some(mine, function(m)
+        if some(m.lines, function(l)
+          if string.find(l, "%d") then return false end
+          local a = string.gsub(norm(l), "increase$", ""); local b = norm(r.name)
+          return string.len(a) > 4 and string.find(b, a, 1, true) ~= nil
+        end) then return true end
+        local es = enchStats(m.lines)
+        local rk = {}; for k, v in pairs(r.stats) do if type(v) == "number" then table.insert(rk, k) end end
+        if getn(rk) == 0 then return false end
+        for _, k in ipairs(rk) do if es[k] ~= r.stats[k] then return false end end
+        for k, v in pairs(es) do if W[k] ~= nil and r.stats[k] ~= v then return false end end
+        return true
+      end)
+    end
+    if not some(g.rows, function(r) return r.bis end) then
+      local c = filter(g.rows, function(r) return r.value ~= nil and r.status == "ok" end)
+      ssort(c, function(a, b) return b.value < a.value end)
+      if c[1] then c[1].bis = true end
+    end
+    g.haveBis = some(g.rows, function(r) return r.have and r.bis end)
+    table.insert(groups, g)
+  end
+  return groups
+end
+
+-- ---------- pools and plans ----------
+local function statsOf(x)
+  if x.tt then return x.tt end
+  if x.ttText then return {} end        -- the site keeps that item's tooltip as text here: no stats, no hit
+  local o = copy(x.full or {})
+  for k, v in pairs(x.st or {}) do o[k] = v end
+  return o
+end
+local function rec(X, x, slotName)
+  local st = statsOf(x)
+  if x.proc then local k = {}; for _, s in ipairs({ "Hit", "Crit", "SpellHit", "SpellCrit" }) do if st[s] then k[s] = st[s] end end; st = k end
+  local id = x.ownedId or x.id
+  return { key = (id or "") .. "|" .. x.name, name = x.name, value = r2(x.value or 0), stats = st, hit = X.HK and (st[X.HK] or 0) or 0,
+    owned = x.owned, cat = x.cat, id = id, setId = setIdOf(X, x.name), twoH = slotName == "2H Weapon", proc = x.proc }
+end
+local function tooltipValue(X, st) local v = 0; for k, q in pairs(st) do v = v + (X.W[wkey(X, k)] or 0) * q end; return r2(v) end
+
+local function setOpen(X, st) local r = X.D.SETRANK[st.id]; if r then return r[1] <= X.MAXRANK end; return st.open end
+local function setsFor(X) return filter(X.D.sets, function(st) return has(st.spec, X.mode) end) end
+local function setsOff(X) local o = {}; for _, st in ipairs(setsFor(X)) do if not setOpen(X, st) then o[st.id] = true end end; return o end
+
+function S.buildPools(X, R)
+  local by = {}; for _, s in ipairs(R) do by[s.slot] = s.items end
+  local myF = X.CHAR.faction == "Alliance" and "A" or "H"
+  local twin = {}
+  for _, sl in ipairs(R) do for _, x in ipairs(sl.items) do if x.horde and x.pvpRank then twin[NRM(x.horde)] = x.pvpRank end end end
+  local function rk(x) return x.pvpRank or twin[NRM(x.name)] or 0 end
+  local function use(x)
+    return x.status ~= "check" and x.status ~= "alliance" and not (x.fac and x.fac ~= myF) and not (rk(x) > X.MAXRANK)
+      and (x.owned or x.cat ~= "other") and not x.onlyAgainst
+  end
+  local P = {}
+  local function list(slot, as) local o = {}; for _, x in ipairs(by[slot] or {}) do if use(x) then table.insert(o, rec(X, x, as or slot)) end end; return o end
+  for _, s in ipairs({ "Head", "Neck", "Shoulders", "Cloak", "Chest", "Wrists", "Gloves", "Waist", "Legs", "Boots" }) do P[s] = list(s) end
+  P.Ring = list("Rings"); P.Trinket = list("Trinkets")
+  P.Weapon = concat(list("2H Weapon"), list("1H Weapon"))
+  P["Off-hand"] = list("Off-hand")
+  for _, it in ipairs(X.CHAR.items) do
+    local sid = setIdOf(X, it.name)
+    if sid and not (X.PVPHIDE[it.id] and not has(it.where, "equipped")) then
+      local sl = itemSlot(it)
+      if sl and P[sl] and sl ~= "Off-hand" and not some(P[sl], function(r) return r.id == it.id end) then
+        local st = parseTooltip(it.tooltip).stats
+        table.insert(P[sl], { key = it.id .. "|" .. it.name, name = it.name, value = tooltipValue(X, st), stats = st,
+          hit = X.HK and (st[X.HK] or 0) or 0, owned = it.where, id = it.id, setId = sid, twoH = false })
+      end
+    end
+  end
+  local off = setsOff(X)
+  for k, a in pairs(P) do
+    P[k] = filter(a, function(r) return (r.owned and has(r.owned, "equipped")) or not (r.setId and off[r.setId]) end)
+  end
+  return P
+end
+
+local function poolFor(P, s)
+  if string.sub(s, 1, 4) == "Ring" then return P.Ring end
+  if string.sub(s, 1, 7) == "Trinket" then return P.Trinket end
+  return P[s] or {}
+end
+
+function S.currentPlan(X, P)
+  local plan = {}
+  for _, it in ipairs(X.equipped) do
+    for _, sk in ipairs(it.slotKeys) do
+      local s = SKMAP[sk] or SLOTKEY[sk]
+      if s and BSSET[s] then
+        local r = find(poolFor(P, s), function(p) return p.owned and p.id == it.id end)
+        if not r then
+          local st = parseTooltip(it.tooltip).stats
+          r = { key = it.id .. "|" .. it.name, name = it.name, value = tooltipValue(X, st), stats = st, hit = X.HK and (st[X.HK] or 0) or 0,
+                owned = it.where, id = it.id, setId = setIdOf(X, it.name), twoH = itemSlot(it) == "2H Weapon" }
+        end
+        plan[s] = r
+      end
+    end
+  end
+  return plan
+end
+
+-- ---------- score ----------
+local function active(plan, s) return not (s == "Off-hand" and plan.Weapon and plan.Weapon.twoH) end
+local function planSets(plan)
+  local c, order = {}, {}
+  for _, sl in ipairs(BS) do
+    local r = plan[sl]
+    if r and active(plan, sl) and r.setId then
+      if not c[r.setId] then table.insert(order, r.setId) end
+      c[r.setId] = (c[r.setId] or 0) + 1
+    end
+  end
+  return c, order
+end
+local BONCACHE = {}
+local function setBonusStats(st, n)
+  local key = st.id .. "|" .. n
+  if BONCACHE[key] then return BONCACHE[key] end
+  local o = {}
+  for _, b in ipairs(st.bon) do
+    if n >= b[1] then for k, v in pairs(parseTooltip("x\nEquip: " .. b[2]).stats) do o[k] = (o[k] or 0) + v end end
+  end
+  BONCACHE[key] = o
+  return o
+end
+local function setBonusTotals(X, plan)
+  local o = {}
+  local c, order = planSets(plan)
+  for _, id in ipairs(order) do
+    local st = X.D.setById[id]
+    if st then for k, v in pairs(setBonusStats(st, c[id])) do o[k] = (o[k] or 0) + v end end
+  end
+  return o, order
+end
+local function setFxTotals(X, plan)
+  local o = {}
+  local fx = X.D.SETFX[X.mode]
+  if not fx then return o end
+  local c, order = planSets(plan)
+  for _, id in ipairs(order) do
+    if fx[id] then for n, v in pairs(fx[id]) do if c[id] >= tonumber(n) then for k, q in pairs(v) do o[k] = (o[k] or 0) + q end end end end
+  end
+  return o
+end
+local function enchTotals(X)
+  if X._ench then return X._ench end
+  local o = {}
+  for _, it in ipairs(X.equipped) do for k, v in pairs(enchStats(parseTooltip(it.tooltip).ench)) do o[k] = (o[k] or 0) + v end end
+  X._ench = o
+  return o
+end
+local function totals(X, plan, ench)
+  local o = copy(ench)
+  for k, v in pairs(setBonusTotals(X, plan)) do o[k] = (o[k] or 0) + v end
+  for _, s in ipairs(BS) do local r = plan[s]; if r and active(plan, s) then for k, v in pairs(r.stats or {}) do o[k] = (o[k] or 0) + v end end end
+  return o
+end
+S.totals = function(X, plan) return totals(X, plan, enchTotals(X)) end
+
+function S.score(X, plan)
+  local wh, hk = WH(X), X.HK
+  local v, h = 0, 0
+  for _, s in ipairs(BS) do
+    local r = plan[s]
+    if r and active(plan, s) then v = v + r.value - wh * r.hit; h = h + r.hit end
+  end
+  local sb, order = setBonusTotals(X, plan)
+  -- the page adds set bonus stats in the order they were first added (Object.keys order)
+  local keys = {}
+  for _, id in ipairs(order) do local st = X.D.setById[id]; if st then for k in pairs(setBonusStats(st, (planSets(plan))[id])) do if not has(keys, k) then table.insert(keys, k) end end end end
+  for _, k in ipairs(keys) do if k == hk then h = h + sb[k] else v = v + bW(X, k) * sb[k] end end
+  for k, q in pairs(setFxTotals(X, plan)) do v = v + bW(X, k) * q end
+  return v + wh * math.min(h, gearCap(X))
+end
+local score = S.score
+
+function S.trueScore(X, plan)
+  local v = score(X, plan)
+  for _, s in ipairs({ "Trinket1", "Trinket2" }) do
+    local r = plan[s]
+    if r and r.id == X.D.MARKALI then v = v + markVal(X, totals(X, plan, enchTotals(X)).Intellect or 0) - r.value end
+  end
+  return v
+end
+local trueScore = S.trueScore
+
+-- ---------- optimizer ----------
+-- insertion-ordered map (JS Map): set on an existing key keeps its place
+local function omap() return { keys = {}, val = {} } end
+local function oset(m, k, v) if m.val[k] == nil then table.insert(m.keys, k) end; m.val[k] = v end
+
+local function setPieceRecs(X, st)
+  local o = {}
+  for _, it in ipairs(st.items) do
+    if not X.PVPHIDE[it.id] then
+      local stt = copy(it.stats)
+      table.insert(o, { key = "set|" .. it.id, name = it.name, slot = it.slot, value = tooltipValue(X, stt), stats = stt,
+        hit = X.HK and (stt[X.HK] or 0) or 0, owned = nil, cat = st.cat, id = it.id, setId = st.id, twoH = false })
+    end
+  end
+  return o
+end
+
+function S.optimise(X, P, cur, onlyOwned, locks)
+  local WHit = WH(X)
+  local function ok(r) return not onlyOwned or r.owned end
+  local function net(r) return r.value - WHit * r.hit end
+  local function top(arr, n)
+    local a = filter(arr, ok)
+    local byV = ssort(slice(a, getn(a)), function(x, y) return net(y) < net(x) end)
+    byV = slice(byV, n)
+    local byH = ssort(filter(a, function(r) return r.hit > 0 end), function(x, y) return y.value < x.value end)
+    byH = slice(byH, 4)
+    local o, seen = {}, {}
+    for _, r in ipairs(concat(byV, byH)) do if not seen[r] then seen[r] = true; table.insert(o, r) end end
+    return o
+  end
+  local groups = {}
+  local AS = { "Head", "Neck", "Shoulders", "Cloak", "Chest", "Wrists", "Gloves", "Waist", "Legs", "Boots" }
+  local forced = {}
+  for _, L in ipairs(locks or {}) do
+    local st = X.D.setById[L.id]
+    if not st then return nil end
+    local extra = {}
+    if not (onlyOwned or (st.cat and not X.SRC[st.cat])) then extra = setPieceRecs(X, st) end
+    local opts = {}
+    for _, s in ipairs(AS) do
+      if not forced[s] then
+        local mine = filter(P[s], function(r) return r.setId == L.id and ok(r) end)
+        local names = {}; for _, r in ipairs(mine) do names[NRM(r.name)] = true end
+        local cand = concat(mine, filter(extra, function(r) return r.slot == s and not names[NRM(r.name)] end))
+        if getn(cand) > 0 then
+          ssort(cand, function(x, y) return net(y) < net(x) end)
+          local sp = cand[1]
+          local bestO = -1e9
+          for _, r in ipairs(P[s]) do if ok(r) then bestO = math.max(bestO, net(r)) end end
+          table.insert(opts, { s = s, r = sp, loss = bestO - net(sp) })
+        end
+      end
+    end
+    if getn(opts) < L.n then return nil end
+    ssort(opts, function(x, y) return x.loss < y.loss end)
+    for i = 1, L.n do forced[opts[i].s] = opts[i].r end
+  end
+  for _, s in ipairs(AS) do
+    local c = top(P[s], 10)
+    if forced[s] then c = { forced[s] } end
+    if cur[s] and not some(c, function(r) return r.key == cur[s].key end) then table.insert(c, cur[s]) end
+    local opts = {}
+    if getn(c) > 0 then for _, r in ipairs(c) do table.insert(opts, { r }) end else opts = { { false } } end
+    table.insert(groups, { slots = { s }, opts = opts })
+  end
+  local function pair(arr, a0, b0)
+    local a = top(arr, 9)
+    for _, x in ipairs({ a0 or false, b0 or false }) do if x and not some(a, function(r) return r.key == x.key end) then table.insert(a, x) end end
+    local o = {}
+    for i = 1, getn(a) do for j = i + 1, getn(a) do if a[i].name ~= a[j].name then table.insert(o, { a[i], a[j] }) end end end
+    if getn(o) == 0 and getn(a) > 0 then table.insert(o, { a[1], false }) end
+    if getn(o) == 0 then return { { false, false } } end
+    return o
+  end
+  table.insert(groups, { slots = { "Ring1", "Ring2" }, opts = pair(P.Ring, cur.Ring1, cur.Ring2) })
+  table.insert(groups, { slots = { "Trinket1", "Trinket2" }, opts = pair(P.Trinket, cur.Trinket1, cur.Trinket2) })
+  local tw = {}
+  for _, r in ipairs(top(filter(P.Weapon, function(r) return r.twoH end), 8)) do table.insert(tw, { r, false }) end
+  local oh = top(P["Off-hand"], 4)
+  for _, m in ipairs(top(filter(P.Weapon, function(r) return not r.twoH end), 5)) do
+    if getn(oh) > 0 then for _, o in ipairs(oh) do table.insert(tw, { m, o }) end else table.insert(tw, { m, false }) end
+  end
+  if cur.Weapon then table.insert(tw, { cur.Weapon, (not cur.Weapon.twoH) and (cur["Off-hand"] or false) or false }) end
+  table.insert(groups, { slots = { "Weapon", "Off-hand" }, opts = getn(tw) > 0 and tw or { { false, false } } })
+  -- keys of what you wear now, for the 1e-6 "keep it" nudge
+  local curKeys = {}; for _, r in pairs(cur) do if r then curKeys[r.key] = true end end
+  local MAXH = 30
+  local dp = omap(); oset(dp, 0, { v = 0, pick = {} })
+  for _, g in ipairs(groups) do
+    local nd = omap()
+    for _, h in ipairs(dp.keys) do
+      local st = dp.val[h]
+      for _, opt in ipairs(g.opts) do
+        local dv, dh, keep = 0, 0, 0
+        for _, r in ipairs(opt) do if r then dv = dv + r.value - WHit * r.hit; dh = dh + r.hit; if curKeys[r.key] then keep = keep + 1 end end end
+        local nh = math.min(MAXH, h + dh)
+        local pick = {}; for i, p in ipairs(st.pick) do pick[i] = p end; table.insert(pick, opt)
+        local cand = { v = st.v + dv + 1e-6 * keep, pick = pick }
+        local ex = nd.val[nh]
+        if not ex or ex.v < cand.v then oset(nd, nh, cand) end
+      end
+    end
+    dp = nd
+  end
+  local best = nil
+  local gc = gearCap(X)
+  for _, h in ipairs(dp.keys) do
+    local st = dp.val[h]
+    local tot = st.v + WHit * math.min(h, gc)
+    if not best or tot > best.tot then best = { tot = tot, pick = st.pick } end
+  end
+  local plan = {}
+  for i, g in ipairs(groups) do for j, s in ipairs(g.slots) do local r = best.pick[i][j]; if r then plan[s] = r end end end
+  if plan.Weapon and plan.Weapon.twoH then plan["Off-hand"] = nil end
+  for _, ab in ipairs({ { "Ring1", "Ring2" }, { "Trinket1", "Trinket2" } }) do
+    local a, b = ab[1], ab[2]
+    local function k(s) return plan[s] and plan[s].key end
+    local function c(s) return cur[s] and cur[s].key end
+    if (k(a) and k(a) == c(b)) or (k(b) and k(b) == c(a)) then
+      if k(a) ~= c(a) or k(b) ~= c(b) then local tmp = plan[a]; plan[a] = plan[b]; plan[b] = tmp end
+    end
+  end
+  return plan
+end
+local optimise = S.optimise
+
+local function bump(r, k)
+  if not r then return r end
+  local o = copy(r); o.value = r2(r.value + k * ((type(r.stats) == "table" and r.stats.Intellect) or 0)); return o
+end
+function S.optimiseMK(X, P, cur, onlyOwned, locks)
+  local a = optimise(X, P, cur, onlyOwned, locks)
+  if not a then return nil end
+  local c = markC(X)
+  local mk = find(P.Trinket, function(r) return r.id == X.D.MARKALI end)
+  if c == 0 or not mk or (onlyOwned and not mk.owned) then return a end
+  local k = 15 * c
+  local P2 = {}
+  for s, arr in pairs(P) do
+    P2[s] = {}
+    for i, r in ipairs(arr) do
+      if r.id == X.D.MARKALI then local o = copy(r); o.value = markVal(X, 0) + 1000; P2[s][i] = o else P2[s][i] = bump(r, k) end
+    end
+  end
+  local cur2 = {}
+  for s, r in pairs(cur) do
+    if r and r.id == X.D.MARKALI then local o = copy(r); o.value = markVal(X, 0) + 1000; cur2[s] = o else cur2[s] = bump(r, k) end
+  end
+  local b2 = optimise(X, P2, cur2, onlyOwned, locks)
+  if not b2 then return a end
+  local b = {}
+  for s, r in pairs(b2) do
+    local pool = P[(s == "Ring1" or s == "Ring2") and "Ring" or (string.sub(s, 1, 7) == "Trinket") and "Trinket" or s] or {}
+    local o = find(pool, function(x) return x.key == r.key end)
+    if not o then for _, s2 in ipairs(BS) do local x = cur[s2]; if x and x.key == r.key then o = x; break end end end
+    b[s] = o or r
+  end
+  return (trueScore(X, b) > trueScore(X, a)) and b or a
+end
+local optimiseMK = S.optimiseMK
+
+function S.optimiseBest(X, P, cur, onlyOwned)
+  local best = optimiseMK(X, P, cur, onlyOwned, {})
+  local bs = trueScore(X, best)
+  local AS = { "Head", "Shoulders", "Chest", "Wrists", "Gloves", "Waist", "Legs", "Boots" }
+  local off = setsOff(X)
+  local function slotsOf(st)
+    local n = 0
+    for _, s in ipairs(AS) do
+      if some(P[s], function(r) return r.setId == st.id and (not onlyOwned or r.owned) end)
+        or (not onlyOwned and not (st.cat and not X.SRC[st.cat]) and some(st.items, function(i) return i.slot == s and not X.PVPHIDE[i.id] end)) then n = n + 1 end
+    end
+    return n
+  end
+  local C = {}
+  for _, st in ipairs(setsFor(X)) do
+    if not off[st.id] and getn(st.n) > 0 then
+      local x = { st = st, max = slotsOf(st) }
+      if x.max >= st.n[1] then table.insert(C, x) end
+    end
+  end
+  local gain = {}
+  for _, x in ipairs(C) do
+    for _, n in ipairs(x.st.n) do
+      if n <= x.max then
+        local p = optimiseMK(X, P, cur, onlyOwned, { { id = x.st.id, n = n } })
+        if p then
+          local sc = trueScore(X, p)
+          gain[x.st.id] = math.max(gain[x.st.id] or -1e9, sc)
+          if sc > bs + 0.05 then best = p; bs = sc end
+        end
+      end
+    end
+  end
+  local top = filter(C, function(x) return gain[x.st.id] ~= nil end)
+  ssort(top, function(x, y) return gain[y.st.id] < gain[x.st.id] end)
+  top = slice(top, 4)
+  for i = 1, getn(top) do for j = i + 1, getn(top) do
+    for _, na in ipairs(top[i].st.n) do for _, nb in ipairs(top[j].st.n) do
+      if not (na > top[i].max or nb > top[j].max or na + nb > 8) then
+        local p = optimiseMK(X, P, cur, onlyOwned, { { id = top[i].st.id, n = na }, { id = top[j].st.id, n = nb } })
+        if p then local sc = trueScore(X, p); if sc > bs + 0.05 then best = p; bs = sc end end
+      end
+    end end
+  end end
+  -- no swap that is worse on its own: keep the current item wherever that scores the same or higher
+  local OTHER = { Ring1 = "Ring2", Ring2 = "Ring1", Trinket1 = "Trinket2", Trinket2 = "Trinket1" }
+  for _ = 1, 3 do
+    local ch = false
+    for _, sl in ipairs(BS) do
+      local skip = sl == "Off-hand" or not cur[sl] or not best[sl] or best[sl].key == cur[sl].key
+      if not skip and sl == "Weapon" and cur.Weapon.twoH ~= best.Weapon.twoH then skip = true end
+      if not skip then
+        local alt = copy(best); alt[sl] = cur[sl]
+        local o = OTHER[sl]
+        if not (o and alt[o] and alt[o].key == cur[sl].key) then
+          if trueScore(X, alt) >= trueScore(X, best) - 1e-9 then best = alt; ch = true end
+        end
+      end
+    end
+    if not ch then break end
+  end
+  -- never suggest a set that scores below what you wear now
+  if trueScore(X, cur) > trueScore(X, best) then best = copy(cur) end
+  return best
+end
+
+-- ---------- one call for the window ----------
+-- returns { cur, own, all, curScore, ownScore, allScore, ench, P } for a spec, or nil (no data / in combat)
+function S.Run(mode, CHAR, TALS, D, opts)
+  D = D or (U.Data and U.Data())
+  if not D then return nil end
+  local X = newCtx(mode, D, CHAR, TALS)
+  local R = compute(X)
+  local P = S.buildPools(X, R)
+  local cur = S.currentPlan(X, P)
+  local out = { X = X, P = P, cur = cur, curScore = trueScore(X, cur), ench = S.Enchants(X), cap = CAP(X), tal = TAL(X) }
+  if not (opts and opts.noOpt) then
+    out.own = S.optimiseBest(X, P, cur, true); out.ownScore = trueScore(X, out.own)
+    out.all = S.optimiseBest(X, P, cur, false); out.allScore = trueScore(X, out.all)
+  end
+  return out
+end

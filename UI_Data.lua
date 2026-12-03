@@ -45,7 +45,7 @@ local function item(f)
     onlyAgainst = string.find(flags, "O", 1, true) and true or false,
     ttText = string.find(flags, "T", 1, true) and true or false,   -- the site scores this one from its tooltip text: no stats, no hit
     horde = unq(f[8]), pvpRank = num(f[9]), pvpReq = unq(f[10]), q = num(f[11]),
-    source = unq(f[12]), short = unq(f[13]), st = stats(f[14]),
+    source = unq(f[12]), short = unq(f[13]), st = stats(f[14]), full = stats(f[15]), est = (f[16] and f[16] ~= "") and stats(f[16]) or nil,
   }
 end
 
