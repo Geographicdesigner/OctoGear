@@ -135,8 +135,6 @@ local function dllRows()
   if sm then sm = string.gsub(sm, " %(.*%)$", "") end
   mod("SuperMacro (Turtle WoW)", sm)
   mod("Game client", I.client)
-  if I.xy then table.insert(rows, { "ok", "OK", "Positions", I.xy == "xy" and "normal order" or "swapped" })
-  else table.insert(rows, { "missing", "MISSING", "Positions", "" }) end
   return rows
 end
 U.DllRows = dllRows

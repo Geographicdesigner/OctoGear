@@ -52,10 +52,17 @@ local hd = CreateFrame("Frame", nil, win)
 hd:SetPoint("TOPLEFT", 0, -(TITLE + 1)); hd:SetPoint("TOPRIGHT", 0, -(TITLE + 1)); hd:SetHeight(HEAD)
 local port = CreateFrame("Frame", nil, hd)
 port:SetWidth(48); port:SetHeight(48)
-port:SetPoint("LEFT", 21, 0)
-local portBox = U.Box(port, { r = 8, fill = U.C.panel, line = U.classHex() })
+port:SetPoint("TOPLEFT", 21, -16)
+-- 6.0.2 (addendum 5 §7.2): the orange border was cut on the right and bottom. The portrait sits 1 px inside the
+-- frame, and the border is drawn on its own frame above it, 1 px outside the portrait, so all four sides show.
+U.Box(port, { r = 8, fill = U.C.panel })
 local portTex = port:CreateTexture(nil, "ARTWORK")
-portTex:SetPoint("TOPLEFT", 2, -2); portTex:SetPoint("BOTTOMRIGHT", -2, 2)
+portTex:SetPoint("TOPLEFT", 1, -1); portTex:SetPoint("BOTTOMRIGHT", -1, 1)
+local portRing = CreateFrame("Frame", nil, port)
+portRing:SetPoint("TOPLEFT", portTex, "TOPLEFT", -1, 1); portRing:SetPoint("BOTTOMRIGHT", portTex, "BOTTOMRIGHT", 1, -1)
+portRing:SetFrameLevel(port:GetFrameLevel() + 2)
+local portBox = U.Box(portRing, { r = 8, line = U.classHex() })
+U.portRing, U.portTex = portRing, portTex
 local nameFs = U.Text(hd, "sc", 22, U.classHex())
 nameFs:SetPoint("TOPLEFT", port, "TOPRIGHT", 14, -1)
 local specBtn = U.Button(hd, "button", "—", function() U.SpecMenu(this) end, true)
@@ -112,6 +119,7 @@ end
 function U.ShowTab(key)
   local t = U.tabs[key]
   if not t then return end
+  U.MenuHide()   -- 6.0.2 (addendum 5 §7.4): a tab switch closes the drop-down at once
   for k, x in pairs(U.tabs) do x.btn:SetPicked(k == key); if k ~= key then x.page:Hide() end end
   U.cur = key
   if not t.built then t.build(t.page); t.built = true end
@@ -155,7 +163,9 @@ function U.Menu(anchor, items, pick)
     local cover = CreateFrame("Button", "OctoGear_MenuCover", UIParent)
     cover:SetAllPoints(UIParent)
     cover:SetFrameStrata("DIALOG")
-    cover:SetFrameLevel(win:GetFrameLevel() + 29)
+    -- 6.0.2 (addendum 5 §7.4): the cover sits under the window, so a click on a tab or a button in the window works
+    -- the first time (and closes the list); a click anywhere else on the screen lands on the cover and closes it
+    cover:SetFrameLevel(math.max(0, win:GetFrameLevel() - 1))
     cover:EnableMouse(true)
     cover:Hide()
     cover:SetScript("OnClick", function() menu:Hide() end)
@@ -168,8 +178,8 @@ function U.Menu(anchor, items, pick)
     -- Esc (or any key) closes it; the key is never kept from the game for longer than that
     menu:EnableKeyboard(true)
     menu:SetScript("OnKeyDown", function() menu:Hide() end)
-    menu:SetScript("OnShow", function() cover:Show() end)
-    menu:SetScript("OnHide", function() cover:Hide() end)
+    menu:SetScript("OnShow", function() cover:SetFrameLevel(math.max(0, win:GetFrameLevel() - 1)); cover:Show() end)
+    menu:SetScript("OnHide", function() cover:Hide(); U.menuAnchor = nil end)
   end
   for _, r in ipairs(menu.rows) do r:Hide() end
   local w = anchor:GetWidth()
@@ -180,6 +190,7 @@ function U.Menu(anchor, items, pick)
       r:SetHeight(28)
       r.fs = U.Text(r, "sans", 14, U.C.fg)
       U.RowReact(r)
+      r.inMenu = true
       U.Moves(r, r.fs, "LEFT", r, "LEFT", 12, 0)
       menu.rows[i] = r
     end
@@ -195,6 +206,7 @@ function U.Menu(anchor, items, pick)
   menu:SetWidth(w); menu:SetHeight(table.getn(items) * 28 + 2)
   menu:ClearAllPoints(); menu:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", 0, -4)
   if menu:IsShown() and menu.anchor == anchor then menu:Hide() else menu.anchor = anchor; menu:Show() end
+  U.menuAnchor = menu:IsShown() and anchor or nil
 end
 function U.MenuHide() if menu then menu:Hide() end end
 
@@ -232,6 +244,7 @@ function U.Toggle(tab)
   U.ShowTab(tab or (c and c.ui and c.ui.tab) or U.tabOrder[1])
 end
 win:SetScript("OnHide", function() U.MenuHide() end)
+win:SetScript("OnMouseDown", function() U.MenuHide() end)
 
 -- events: scale changes, and a refresh after combat when the window stayed open
 local ev = CreateFrame("Frame")

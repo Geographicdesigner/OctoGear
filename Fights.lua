@@ -134,6 +134,30 @@ local function fightName(f)
   if not boss and others > 0 then name = name .. " +" .. others end
   return name, boss and 1 or nil
 end
+-- 6.0.2 (addendum 5 §7.7): a consumable used from a macro reaches the fight only as a cast (Juju Flurry x2 in the
+-- Onyxia fight of 3 Dec). Any cast that did no damage and has the name of an item in your bags that you don't wear
+-- goes into cons too, once per cast, unless cons already has that item.
+local function consFromCasts(f)
+  local bag = {}
+  for b = 0, 4 do
+    for sl = 1, (GetContainerNumSlots(b) or 0) do
+      local link = GetContainerItemLink(b, sl)
+      local _, _, n = string.find(link or "", "%[(.-)%]")
+      local _, _, id = string.find(link or "", "item:(%d+)")
+      if n and not bag[n] then
+        local _, _, _, _, _, _, _, loc = GetItemInfo(tonumber(id) or 0)
+        if not loc or loc == "" then bag[n] = tonumber(id) end
+      end
+    end
+  end
+  local have = {}
+  for _, c in ipairs(f.cons) do have[c.n or ""] = true end
+  for name, a in pairs(f.ab) do
+    if (a.u or 0) > 0 and (a.d or 0) == 0 and bag[name] and not have[name] then
+      for i = 1, a.u do table.insert(f.cons, { n = name, id = bag[name], t = -1 }) end
+    end
+  end
+end
 local function endFight()
   if not F then return end
   for n in pairs(active) do closeAura(n) end
@@ -145,6 +169,7 @@ local function endFight()
   for _, x in pairs(F.tg) do if next(x.tk) == nil then x.tk = nil end if next(x.im) == nil then x.im = nil end end
   if F.dur >= 3 and (F.dmg > 0 or F.taken > 0 or table.getn(F.deaths) > 0) then
     F.name, F.boss = fightName(F)
+    consFromCasts(F)
     table.insert(LOG.fights, F)
     while table.getn(LOG.fights) > MAX_FIGHTS do table.remove(LOG.fights, 1) end
     -- the summary also goes into the record (5.9), so the imports folder alone has everything after a crash
@@ -270,8 +295,9 @@ local function usedItem(bag, slot)
   local _, _, name = string.find(link, "%[(.-)%]")
   if not name then return end
   local _, _, id = string.find(link, "item:(%d+)")
-  local _, _, _, _, itype = GetItemInfo(tonumber(id) or 0)
-  if itype and itype ~= "Consumable" and itype ~= "Trade Goods" then return end
+  -- 6.0.2 (addendum 5 §7.7): every item you use that you don't wear counts (Jujus aren't typed "Consumable")
+  local _, _, _, _, itype, _, _, loc = GetItemInfo(tonumber(id) or 0)
+  if (loc and loc ~= "") or itype == "Armor" or itype == "Weapon" then return end
   local c = { n = name, id = tonumber(id) }
   if F then c.t = r1(now()); table.insert(F.cons, c) else table.insert(pending, c); if table.getn(pending) > 10 then table.remove(pending, 1) end end
 end

@@ -1,8 +1,8 @@
 ## Interface: 11200
 ## Title: OctoGear
-## Notes: Your gear coach for Octo WoW: your gear score, what to swap now, what to get next, and your fights. Records your raids. Type /og to open.
-## Author: Octo Druid Gear Planner
-## Version: 6.0.1
+## Notes: Gear coach for Octo WoW: gear score, swaps, upgrades and fights. Records your raids. Open with /og.
+## Author: Geomaster
+## Version: 6.0.2
 ## SavedVariables: OctoGearDB, OctoGearChatDB
 
 ItemList.lua

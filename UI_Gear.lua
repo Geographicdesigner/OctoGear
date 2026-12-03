@@ -29,6 +29,7 @@ function U.SetSpec(m)
   local c = U.Char(); if not c then return end
   c.ui = c.ui or {}; c.ui.spec = m
   swapOff, upOff = 0, 0
+  P.enchOff = 0
 end
 
 -- ---------- the runner: a coroutine, a few steps per frame, paused in combat ----------
@@ -150,6 +151,9 @@ local function itemRow(parent, w, h, withAtlas)
   r.sub = note(r, 12); line1(r.sub, textW, 16)
   r.sub:SetPoint("TOPLEFT", r.name, "BOTTOMLEFT", 0, -1)
   U.ItemHover(r.icon, function() return r.link end)
+  -- Shift + Click on the icon or the name: the item's link in chat (addendum 5 §5)
+  U.ShiftLink(r.icon, function() return r.link end)
+  r.nameLink = U.NameLink(r, r.name, function() return r.link end)
   return r
 end
 local function fillRow(r, it, slotText, gain, reset)
@@ -158,6 +162,7 @@ local function fillRow(r, it, slotText, gain, reset)
   r.item = it
   r.link = it.id and ("item:" .. it.id .. ":0:0:0") or nil
   r.icon:SetIcon(info.tex, info.q)
+  if not info.tex and it.id then U.AskItem(it.id, function() if U.cur == "gear" then U.RefreshGear() end end) end
   r.name:SetText(it.name)
   r.name:SetTextColor(U.hex(info.q and U.QUALITY[info.q] or U.C.fg))
   r.sub:SetText(slotText .. (reset and ("|cffe0a066 · reset " .. reset .. "|r") or ""))
@@ -182,9 +187,11 @@ local function build(page)
   P.loot = L
   L.icon = U.Icon(L, 36); L.icon:SetPoint("TOPLEFT", 0, 0)
   U.ItemHover(L.icon, function() return L.link end)
+  U.ShiftLink(L.icon, function() return L.link end)
   local TW = C1 - 36 - 12
   L.name = U.Text(L, "sansM", 15, U.C.fg); L.name:SetPoint("TOPLEFT", L.icon, "TOPRIGHT", 12, 0); L.name:SetHeight(19); L.name:SetJustifyH("LEFT")
   L.tag = U.Tag(L); L.tag:SetPoint("LEFT", L.name, "RIGHT", 6, 0)
+  L.nameLink = U.NameLink(L, L.name, function() return L.link end)
   L.line = note(L); line1(L.line, TW, 17); L.line:SetPoint("TOPLEFT", L.name, "BOTTOMLEFT", 0, -3)
   L.equip = U.Text(L, "sans", 12.5, U.C.check); L.equip:SetWidth(TW); L.equip:SetJustifyH("LEFT"); L.equip:SetJustifyV("TOP")
   L.equip:SetPoint("TOPLEFT", L.line, "BOTTOMLEFT", 0, -3)
@@ -200,9 +207,17 @@ local function build(page)
   L.otherLbl = label(L, "Other specs")
   L.other = note(L); line1(L.other, C1, U.LH.nt)
 
-  -- Swap now
+  -- Swap now (6.0.2, addendum 5 §1, board r5-gear-a): a 30 px title row with Equip on its right (always there),
+  -- the score line, the swap rows, then the Enchants block: one row per slot that isn't at its best.
   local y = 0
-  local t2 = cardTitle(c2, "Swap now"); t2:SetPoint("TOPLEFT", 0, 0); y = U.LH.ct + 10
+  local t2 = cardTitle(c2, "Swap now"); t2:SetPoint("LEFT", c2, "TOPLEFT", 0, -15)
+  -- Equip is the main button (addendum 4 §1-2); faded in combat with "Not in combat" on hover
+  P.equip = U.Button(c2, "primary", "Equip", function() U.GearEquip() end)
+  P.equip:SetPoint("TOPRIGHT", 0, 0)
+  -- "Open your bank first": right under Equip's row, only when a swap is in the bank
+  P.equipNote = note(c2, 12); P.equipNote:SetJustifyH("RIGHT")
+  P.equipNote:SetPoint("TOPRIGHT", 0, -(30 + 3))
+  y = 30 + 10
   P.from = U.Text(c2, "mono", 16, U.C.fg); P.from:SetPoint("TOPLEFT", 0, -y)
   P.gain = U.Text(c2, "mono", 16, U.C.eq); P.gain:SetPoint("LEFT", P.from, "RIGHT", 10, 0)
   y = y + 21 + 10
@@ -212,14 +227,23 @@ local function build(page)
   end
   P.swapY = y
   P.swapMore = U.Button(c2, "more", "", function() swapOff = swapOff + 6; U.RefreshGear() end)
+  -- Enchants: a section line, ENCHANTS · "Best on N of M slots", then the rows
+  P.enchSec = CreateFrame("Frame", nil, c2); P.enchSec:SetWidth(C2); P.enchSec:SetHeight(1); U.HLine(P.enchSec, 0, U.C.line)
   P.enchLbl = label(c2, "Enchants")
-  P.ench1 = U.Text(c2, "sans", 13.5, U.C.fg); line1(P.ench1, C2, 17)
-  P.ench2 = note(c2); line1(P.ench2, C2, U.LH.nt)
-  -- Equip is the main button (addendum 4 §1-2); faded in combat with "Not in combat" on hover
-  P.equip = U.Button(c2, "primary", "Equip", function() U.GearEquip() end)
-  P.equip:SetPoint("BOTTOMLEFT", 0, 0)
-  P.equipNote = note(c2, 12)
-  P.equipNote:SetPoint("LEFT", P.equip, "RIGHT", 8, 0)
+  P.ench1 = note(c2); P.ench1:SetJustifyH("RIGHT")
+  P.enchRows = {}
+  for i = 1, 11 do
+    local r = CreateFrame("Frame", nil, c2); r:SetWidth(C2); r:SetHeight(40)
+    U.HLine(r, 39, U.C.rowline)
+    r.slot = U.Text(r, "sansB", 11, U.C.muted); line1(r.slot, 76, 15); r.slot:SetPoint("LEFT", 0, 0)
+    r.gain = U.Text(r, "mono", 13, U.C.eq); r.gain:SetJustifyH("RIGHT"); r.gain:SetPoint("RIGHT", 0, 0)
+    local tw = C2 - 76 - 10 - 56 - 10
+    r.name = U.Text(r, "sans", 13.5, U.C.fg); line1(r.name, tw, 17); r.name:SetPoint("BOTTOMLEFT", r, "LEFT", 76 + 10, 0)
+    r.now = note(r, 12); line1(r.now, tw, 16); r.now:SetPoint("TOPLEFT", r.name, "BOTTOMLEFT", 0, -1)
+    r:Hide()
+    P.enchRows[i] = r
+  end
+  P.enchMore = U.Button(c2, "more", "", function() P.enchOff = (P.enchOff or 0) + (P.enchFit or 1); U.RefreshGear() end)
 
   -- Upgrades
   local t3 = cardTitle(c3, "Upgrades"); t3:SetPoint("TOPLEFT", 0, 0)
@@ -314,12 +338,38 @@ function U.RefreshGear()
   local y = P.swapY + shown * 40 + 10
   if moreN > 0 then P.swapMore:SetLabel(moreN .. " more"); P.swapMore:ClearAllPoints(); P.swapMore:SetPoint("TOPLEFT", 0, -y); P.swapMore:Show(); y = y + 24 + 10
   else P.swapMore:Hide() end
+  -- Enchants block
+  y = y + 4
   P.enchY = y
-  P.enchLbl:ClearAllPoints(); P.enchLbl:SetPoint("TOPLEFT", 0, -y)
-  P.ench1:ClearAllPoints(); P.ench1:SetPoint("TOPLEFT", 0, -(y + U.LH.lbl + 3))
-  P.ench2:ClearAllPoints(); P.ench2:SetPoint("TOPLEFT", 0, -(y + U.LH.lbl + 3 + 17 + 3))
-  P.ench1:SetText(m and m.ench.line1 or ""); P.ench2:SetText(m and m.ench.line2 or "")
-  -- the bottom: Equip, 8 px, the note
+  P.enchSec:ClearAllPoints(); P.enchSec:SetPoint("TOPLEFT", 0, -y)
+  P.enchLbl:ClearAllPoints(); P.enchLbl:SetPoint("TOPLEFT", 0, -(y + 1 + 8))
+  P.ench1:ClearAllPoints(); P.ench1:SetPoint("TOPRIGHT", 0, -(y + 1 + 8))
+  P.ench1:SetText(m and m.ench.line1 or "")
+  y = y + 1 + 8 + U.LH.lbl + 6
+  local er = m and m.ench.rows or {}
+  -- as many rows as fit in the column; the rest behind "N more"
+  local room = math.floor((U.BODY_H - y) / 40)
+  local fit = room
+  if table.getn(er) > room then fit = math.max(1, math.floor((U.BODY_H - y - 34) / 40)) end
+  P.enchFit = fit
+  local eoff, emore = page(er, P.enchOff or 0, fit); P.enchOff = eoff
+  for i = 1, 11 do
+    local row, e = P.enchRows[i], er[eoff + i]
+    if e and i <= fit then
+      row:ClearAllPoints(); row:SetPoint("TOPLEFT", 0, -(y + (i - 1) * 40)); row.y = y + (i - 1) * 40
+      row.slot:SetText(string.upper(e.slot))
+      row.name:SetText(e.name)
+      row.now:SetText("Now: " .. e.now)
+      U.Num(row.gain, M.Gain1(e.gain))
+      row.gain:SetTextColor(U.hex(e.gain and U.C.eq or U.C.fg))
+      row:Show()
+    else row:Hide() end
+  end
+  local eshown = math.max(0, math.min(fit, table.getn(er) - eoff))
+  if emore > 0 then
+    P.enchMore:SetLabel(emore .. " more"); P.enchMore:ClearAllPoints(); P.enchMore:SetPoint("TOPLEFT", 0, -(y + eshown * 40 + 10)); P.enchMore:Show()
+  else P.enchMore:Hide() end
+  -- Equip: on the title row, always in the same spot; shown when there's something to swap
   if m and table.getn(swaps) > 0 then P.equip:Show() else P.equip:Hide() end
   P.equip:SetOff(U.InCombat(), "Not in combat")
   P.equipNote:SetText(P.equip:IsShown() and swapNote(m) or "")

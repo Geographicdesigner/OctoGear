@@ -1,12 +1,15 @@
 -- OctoGear 6.0: Fights tab (design export §9). Everything comes from the fight summaries the add-on already saves
--- after each fight (LOG.fights), so it never freezes the game. Two columns: 520 px · rest, 24 px apart.
--- Left: log drop-down (newest first), All / Bosses / Trash / Include wipes, one row per pull with a DPS bar.
--- Right: the picked fight (DPS, Time, Taken, Deaths, Consumables, damage by ability), All players, Dummy tests.
+-- after each fight (LOG.fights), so it never freezes the game.
+-- 6.0.2 (addendum 5 §2, board r5-fights-summary): two columns, 300 px · the rest (796), 24 px apart.
+-- Left: log drop-down (full width), "N fights · N bosses", the chips, pull rows (128 · 34 · bar · 40), Dummy tests.
+-- Right: the Summary: a title row (name · time · DPS · taken · deaths, All players on the right), then three
+-- columns 176 · rest · 184, 20 px apart: Highlights / Totals / Tip · damage by ability and by target · Casts /
+-- Consumables. The same card shows one player of All players (UI_Players.lua), filled with what the log has.
 -- A wipe follows the site's rule: a boss pulled again later in the same log; the last pull counts as the kill.
 
 local U = OG_UI
-local LEFT_W = 520
-local ROW_H = 36
+local LEFT_W = 300
+local ROW_H = 32
 
 local P = {}
 -- picked = a pull you clicked (All players then counts only it; else the pulls the chips show)
@@ -18,11 +21,17 @@ local S = { log = nil, kind = "boss", wipes = false, sel = nil, picked = false, 
 local RAIDZONE = { ["Molten Core"] = 1, ["Onyxia's Lair"] = 1, ["Blackwing Lair"] = 1, ["Zul'Gurub"] = 1,
   ["Ruins of Ahn'Qiraj"] = 1, ["Ahn'Qiraj"] = 1, ["Temple of Ahn'Qiraj"] = 1, ["Naxxramas"] = 1, ["Emerald Sanctum"] = 1,
   ["Karazhan"] = 1, ["Tower of Karazhan"] = 1, ["Lower Karazhan Halls"] = 1 }
+-- 6.0.2 (addendum 5 §7.3): bosses fought outside whose loot belongs to an instance: the log and its New loot say
+-- the instance (Dark Reaver of Karazhan stands in Deadwind Pass; Geo: "it should say Karazhan")
+local BOSSPLACE = { ["Dark Reaver of Karazhan"] = "Karazhan" }
+U.BossPlace = BOSSPLACE
 function U.LogName(L)
   if not L then return "" end
+  if L.wb and BOSSPLACE[L.wb] then return BOSSPLACE[L.wb] end
   if L.inst and L.inst ~= "" then return L.inst end
   local first
   for _, f in ipairs(L.fights or {}) do
+    if f.boss and BOSSPLACE[f.name or ""] then return BOSSPLACE[f.name] end
     if f.zone and f.zone ~= "" then
       if f.boss then return f.zone end
       first = first or f.zone
@@ -129,6 +138,10 @@ function U.SpellIcon(name)
   end
   if not bookOf then spellbook() end
   if bookOf[name] then return bookOf[name] end
+  -- the spellbook the add-on saved (works before the game's spellbook is ready, and in the tests)
+  local c = U.Char()
+  local sb = c and c.spells and c.spells[name]
+  if type(sb) == "table" and sb.i then return sb.i end
   if not itemOf then items() end
   if itemOf[name] then return itemOf[name] end
   if not iconOf then
@@ -137,7 +150,13 @@ function U.SpellIcon(name)
     for _, s in pairs(sp) do if s.n and s.i and not iconOf[s.n] then iconOf[s.n] = s.i end end
   end
   local i = iconOf[name] or (name == "Auto attack" and iconOf["Attack"]) or nil
-  if not i then return nil end
+  -- 6.0.2 (addendum 5 §7.5): an effect of a spell has the spell's icon (Pounce Bleed -> Pounce)
+  if not i then
+    local _, _, base = string.find(name, "^(.-) Bleed$")
+    if not base then _, _, base = string.find(name, "^(.-) Effect$") end
+    if base and base ~= "" then return U.SpellIcon(base) end
+    return nil
+  end
   if not string.find(i, "\\") then i = "Interface\\Icons\\" .. i end
   return i
 end
@@ -173,18 +192,415 @@ function U.FightTip(list, f)
   return n .. " was " .. string.format("%.1f%%", d * 100 / f.dmg) .. " of your damage."
 end
 
+-- ---------- the Summary's numbers ----------
+-- your saved spellbook (name -> icon): Casts lists only your own spells, never procs, totems or other players' effects
+local function book()
+  local c = U.Char()
+  return c and c.spells or {}
+end
+-- consumables you carry (bags and bank, not gear): name -> icon. A use of one that the fight saved only as a cast
+-- (a Juju from a macro) still shows under Consumables (addendum 5 §7.7)
+local function carried()
+  local c = U.Char()
+  local out = {}
+  if not c then return out end
+  for _, f in ipairs({ "bags", "bank" }) do
+    for _, e in ipairs(c[f] or {}) do
+      local _, _, n = string.find(e.link or "", "%[(.-)%]")
+      if n and not e.t then out[n] = e.icon or true end
+    end
+  end
+  return out
+end
+U.FightCarried = carried
+-- the link of an item you carry, by name (a consumable the fight saved only as a cast)
+function U.CarriedLink(name)
+  local c = U.Char()
+  if not c or not name then return nil end
+  for _, f in ipairs({ "bags", "bank" }) do
+    for _, e in ipairs(c[f] or {}) do
+      if e.link and string.find(e.link, "[" .. name .. "]", 1, true) then return e.link end
+    end
+  end
+end
+local function pct(a, b) if not b or b <= 0 then return nil end return math.floor(a * 100 / b + 0.5) end
+
+-- one saved fight -> what the Summary card shows
+function U.FightSum(f)
+  local o = { dur = f.dur or 0 }
+  local dur = (f.dur and f.dur > 0) and f.dur or 1
+  local dmg = f.dmg or 0
+  o.title = f.name or "Fight"
+  o.color = f.boss and U.C.boss or U.C.fg
+  o.stats = U.Clock(f.dur) .. " · " .. U.Comma(dmg / dur) .. " DPS · " .. U.Comma(f.taken or 0) .. " taken · " ..
+    table.getn(f.deaths or {}) .. " deaths"
+  -- damage by ability, biggest first
+  o.ab, o.total = {}, dmg
+  local ticks = 0
+  for name, a in pairs(f.ab or {}) do
+    if (a.d or 0) > 0 then table.insert(o.ab, { n = name, h = a.h or 0, c = a.c or 0, t = a.t or 0, d = a.d }) end
+    ticks = ticks + (a.td or 0)
+  end
+  table.sort(o.ab, function(a, b) if a.d ~= b.d then return a.d > b.d end return a.n < b.n end)
+  -- damage by target; bosses in boss orange
+  o.tg = {}
+  local onBoss = 0
+  for name, x in pairs(f.tg or {}) do
+    if (x.d or 0) > 0 then table.insert(o.tg, { n = name, d = x.d, boss = x.boss and true or false }) end
+    if x.boss then onBoss = onBoss + (x.d or 0) end
+  end
+  table.sort(o.tg, function(a, b) if a.d ~= b.d then return a.d > b.d end return a.n < b.n end)
+  -- highlights
+  o.hl = {}
+  for _, a in ipairs(o.ab) do if a.n ~= "Auto attack" then o.hl.most = a.n; break end end
+  if dmg > 0 then
+    o.hl.onBoss = pct(onBoss, dmg)
+    o.hl.overTime = pct(ticks, dmg)
+  end
+  o.hl.deaths = table.getn(f.deaths or {})
+  -- totals
+  o.tot = { dmg = dmg, dps = dmg / dur, taken = f.taken or 0, tps = (f.taken or 0) / dur }
+  -- casts: your own spells, most first
+  local B, have = book(), carried()
+  o.casts = {}
+  for name, a in pairs(f.ab or {}) do
+    if (a.u or 0) > 0 and B[name] then table.insert(o.casts, { n = name, u = a.u, d = a.d or 0 }) end
+  end
+  -- most casts first; on a tie the spell that did damage first (Rip 4 before Faerie Fire 4, as on the board)
+  table.sort(o.casts, function(a, b) if a.u ~= b.u then return a.u > b.u end if a.d ~= b.d then return a.d > b.d end return a.n < b.n end)
+  -- consumables: the uses saved in cons, plus any consumable you carry that the fight saved only as a cast
+  o.cons = {}
+  local idx = {}
+  for _, c in ipairs(f.cons or {}) do
+    local n = c.n or "?"
+    if not idx[n] then idx[n] = { n = n, k = 0, id = c.id }; table.insert(o.cons, idx[n]) end
+    idx[n].k = idx[n].k + 1
+  end
+  for name, a in pairs(f.ab or {}) do
+    if (a.u or 0) > 0 and (a.d or 0) == 0 and have[name] and not B[name] and not idx[name] then
+      idx[name] = { n = name, k = a.u }; table.insert(o.cons, idx[name])
+    end
+  end
+  return o
+end
+
+-- ---------- the Summary card (also used for one player in All players) ----------
+local CW1, CW3, CGAP = 176, 184, 20
+local PILL = {
+  most = { "Most damage", "b5893a", "2b2416", "c9b48a" },
+  onBoss = { "On bosses", "8a3a44", "2a171c", "c99aa2" },
+  overTime = { "Over time", "3b6b4a", "16261c", "9fc2a9" },
+  deaths = { "Deaths", "3a3f4d", "191d27", "97a0b5" },
+}
+local function lbl(parent, text, size)
+  local t = U.Text(parent, "sansB", size or 12, U.C.muted); t:SetText(string.upper(text)); return t
+end
+local function rLbl(parent, text, w)
+  local t = lbl(parent, text, 11); t:SetJustifyH("RIGHT"); t:SetWidth(w); return t
+end
+local function bar(parent, w)
+  local tr = CreateFrame("Frame", nil, parent); tr:SetHeight(3); tr:SetWidth(w)
+  tr.fill = U.Rect(tr, "ARTWORK", U.classHex()); tr.fill:SetPoint("TOPLEFT", 0, 0); tr.fill:SetHeight(3)
+  tr.w = w
+  function tr:Set(f, color) self.fill:SetWidth(math.max(1, math.floor(self.w * f + 0.5))); self.fill:SetVertexColor(U.hex(color or U.classHex())) end
+  return tr
+end
+-- a 26 px pill: label in the pill's colour, the value bold in light text
+local function pill(parent, k)
+  local s = PILL[k]
+  local p = CreateFrame("Frame", nil, parent); p:SetHeight(26)
+  p.box = U.Box(p, { r = 12, fill = s[3], line = s[2] })
+  p.l = U.Text(p, "sans", 12.5, s[4]); p.l:SetText(s[1]); p.l:SetPoint("LEFT", 11, 0)
+  p.v = U.Text(p, "sansB", 12.5, U.C.fg); p.v:SetPoint("LEFT", p.l, "RIGHT", 4, 0)
+  function p:Set(v)
+    U.Num(self.l, s[1]); U.Num(self.v, v)
+    self:SetWidth(math.min(CW1, self.l:GetWidth() + 4 + self.v:GetWidth() + 18))
+  end
+  return p
+end
+
+function U.SummaryCard(parent, W, H)
+  local K = CreateFrame("Frame", nil, parent)
+  K:SetWidth(W); K:SetHeight(H)
+  local CW2 = W - CW1 - CW3 - 2 * CGAP
+  local c1 = CreateFrame("Frame", nil, K); c1:SetPoint("TOPLEFT", 0, 0); c1:SetWidth(CW1); c1:SetHeight(H)
+  local c2 = CreateFrame("Frame", nil, K); c2:SetPoint("TOPLEFT", CW1 + CGAP, 0); c2:SetWidth(CW2); c2:SetHeight(H)
+  local c3 = CreateFrame("Frame", nil, K); c3:SetPoint("TOPLEFT", CW1 + CGAP + CW2 + CGAP, 0); c3:SetWidth(CW3); c3:SetHeight(H)
+  K.c1, K.c2, K.c3, K.CW2 = c1, c2, c3, CW2
+
+  -- 1. Highlights · Totals · Tip
+  K.hlLbl = lbl(c1, "Highlights")
+  K.pills = {}
+  for _, k in ipairs({ "most", "onBoss", "overTime", "deaths" }) do K.pills[k] = pill(c1, k) end
+  K.totLbl = lbl(c1, "Totals")
+  local half = math.floor((CW1 - 10) / 2)
+  K.tot = {}
+  for i, w in ipairs({ "Damage", "Taken" }) do
+    local x = (i - 1) * (half + 10)
+    local t = { x = x }
+    t.l = U.Text(c1, "sans", 12, U.C.muted); t.l:SetText(w)
+    t.n = U.Text(c1, "mono", 15, U.C.fg)
+    t.s = U.Text(c1, "mono", 15, U.C.fg)
+    K.tot[i] = t
+  end
+  K.tipLbl = lbl(c1, "Tip")
+  K.tip = U.Text(c1, "sans", 13.5, U.C.fg); K.tip:SetWidth(CW1); K.tip:SetJustifyH("LEFT"); K.tip:SetJustifyV("TOP")
+
+  -- 2. Damage by ability (HITS · CRITS · TICKS · DAMAGE · %), then Damage by target (DAMAGE · %)
+  local cols = { 38, 38, 38, 62, 46 }
+  local cx, x = {}, CW2
+  for i = table.getn(cols), 1, -1 do x = x - cols[i]; cx[i] = x; x = x - 8 end
+  K.nameW = x
+  K.abLbl = lbl(c2, "Damage by ability"); K.abLbl:SetPoint("LEFT", c2, "TOPLEFT", 0, -11)
+  K.abH = {}
+  for i, w in ipairs({ "Hits", "Crits", "Ticks", "Damage", "%" }) do
+    local h = rLbl(c2, w, cols[i]); h:SetPoint("LEFT", c2, "TOPLEFT", cx[i], -11)
+    K.abH[i] = h
+  end
+  K.ab = {}
+  for i = 1, 12 do
+    local r = CreateFrame("Frame", nil, c2); r:SetWidth(CW2); r:SetHeight(30)
+    U.HLine(r, 29, U.C.rowline)
+    r.icon = U.Icon(r, 22); r.icon:SetPoint("TOPLEFT", 0, -4)
+    U.ItemHover(r.icon, function() return nil end)
+    r.name = U.Text(r, "sans", 13, U.C.fg); r.name:SetWidth(K.nameW - 30); r.name:SetHeight(16); r.name:SetPoint("TOPLEFT", 30, -5)
+    r.bar = bar(r, K.nameW - 30); r.bar:SetPoint("TOPLEFT", 30, -23)
+    r.cells = {}
+    for j = 1, 5 do
+      local fs = U.Text(r, "mono", j <= 3 and 12 or 12.5, j <= 3 and U.C.muted or U.C.fg); fs:SetJustifyH("RIGHT")
+      fs:SetPoint("RIGHT", r, "LEFT", cx[j] + cols[j], 0)
+      r.cells[j] = fs
+    end
+    r:Hide()
+    K.ab[i] = r
+  end
+  local tcx = { CW2 - 46 - 8 - 62, CW2 - 46 }
+  K.tgLbl = lbl(c2, "Damage by target")
+  K.tgH1 = rLbl(c2, "Damage", 62); K.tgH2 = rLbl(c2, "%", 46)
+  K.tg = {}
+  for i = 1, 8 do
+    local r = CreateFrame("Frame", nil, c2); r:SetWidth(CW2); r:SetHeight(28)
+    U.HLine(r, 27, U.C.rowline)
+    r.name = U.Text(r, "sans", 13, U.C.fg); r.name:SetWidth(tcx[1] - 8); r.name:SetHeight(16); r.name:SetPoint("TOPLEFT", 0, -4)
+    r.bar = bar(r, tcx[1] - 8); r.bar:SetPoint("TOPLEFT", 0, -22)
+    r.d = U.Text(r, "mono", 12.5, U.C.fg); r.d:SetJustifyH("RIGHT"); r.d:SetPoint("RIGHT", r, "LEFT", tcx[1] + 62, 0)
+    r.p = U.Text(r, "mono", 12.5, U.C.fg); r.p:SetJustifyH("RIGHT"); r.p:SetPoint("RIGHT", r, "LEFT", tcx[2] + 46, 0)
+    r:Hide()
+    K.tg[i] = r
+  end
+
+  -- 3. Casts (TOTAL · / MIN), top 8 then "N more"; Consumables (icon · name · ×count)
+  K.caLbl = lbl(c3, "Casts"); K.caLbl:SetPoint("LEFT", c3, "TOPLEFT", 0, -11)
+  K.caH1 = rLbl(c3, "Total", 34); K.caH1:SetPoint("LEFT", c3, "TOPLEFT", CW3 - 40 - 6 - 34, -11)
+  K.caH2 = rLbl(c3, "/ min", 40); K.caH2:SetPoint("LEFT", c3, "TOPLEFT", CW3 - 40, -11)
+  K.ca = {}
+  for i = 1, 8 do
+    local r = CreateFrame("Frame", nil, c3); r:SetWidth(CW3); r:SetHeight(26)
+    r:SetPoint("TOPLEFT", 0, -(22 + (i - 1) * 26))
+    U.HLine(r, 25, U.C.rowline)
+    r.icon = U.Icon(r, 22); r.icon:SetPoint("TOPLEFT", 0, -2)
+    r.name = U.Text(r, "sans", 12.5, U.C.fg); r.name:SetWidth(CW3 - 28 - 86); r.name:SetPoint("LEFT", 28, 0)
+    r.u = U.Text(r, "mono", 12.5, U.C.fg); r.u:SetJustifyH("RIGHT"); r.u:SetPoint("RIGHT", r, "LEFT", CW3 - 40 - 6, 0)
+    r.m = U.Text(r, "mono", 12, U.C.muted); r.m:SetJustifyH("RIGHT"); r.m:SetPoint("RIGHT", 0, 0)
+    r:Hide()
+    K.ca[i] = r
+  end
+  K.caMore = U.Button(c3, "more", "", function() K.caOff = (K.caOff or 0) + 8; K:Fill(K.sum) end)
+  K.coLbl = lbl(c3, "Consumables")
+  K.co = {}
+  for i = 1, 12 do
+    local r = CreateFrame("Frame", nil, c3); r:SetWidth(CW3); r:SetHeight(26)
+    r.icon = U.Icon(r, 22); r.icon:SetPoint("TOPLEFT", 0, -2)
+    U.ItemHover(r.icon, function() return r.link end)
+    U.ShiftLink(r.icon, function() return r.link end)
+    r.name = U.Text(r, "sans", 12.5, U.C.fg); r.name:SetWidth(CW3 - 28 - 40); r.name:SetPoint("LEFT", 28, 0)
+    U.NameLink(r, r.name, function() return r.link end)
+    r.k = U.Text(r, "mono", 12, U.C.muted); r.k:SetJustifyH("RIGHT"); r.k:SetPoint("RIGHT", 0, 0)
+    r:Hide()
+    K.co[i] = r
+  end
+
+  -- fill with a summary (U.FightSum, or a player's from UI_Players.lua); blocks with no data are left out
+  function K:Fill(o)
+    if o ~= self.sum then self.caOff = 0 end
+    self.sum = o
+    if not o then self:Hide() return end
+    self:Show()
+    -- column 1
+    local y = 0
+    local any = o.hl and (o.hl.most or o.hl.onBoss or o.hl.overTime or o.hl.deaths)
+    for _, p in pairs(self.pills) do p:Hide() end
+    if any then
+      self.hlLbl:ClearAllPoints(); self.hlLbl:SetPoint("TOPLEFT", 0, -y); self.hlLbl:Show()
+      y = y + U.LH.lbl + 8
+      for _, k in ipairs({ "most", "onBoss", "overTime", "deaths" }) do
+        local v = o.hl[k]
+        if v then
+          local p = self.pills[k]
+          p:Set((k == "onBoss" or k == "overTime") and (v .. "%") or tostring(v))
+          p:ClearAllPoints(); p:SetPoint("TOPLEFT", 0, -y); p:Show()
+          y = y + 26 + 8
+        end
+      end
+      y = y + 8
+    else self.hlLbl:Hide() end
+    local T = o.tot or {}
+    local shownT = 0
+    for i, t in ipairs(self.tot) do
+      local n, s
+      if i == 1 and T.dmg and T.dmg > 0 then n, s = U.Comma(T.dmg), U.Comma(T.dps) .. " DPS" end
+      if i == 2 and T.taken and T.taken > 0 then n, s = U.Comma(T.taken), U.Comma(T.tps) .. " / s" end
+      if n then
+        local x = shownT * (math.floor((CW1 - 10) / 2) + 10)
+        t.l:ClearAllPoints(); t.l:SetPoint("TOPLEFT", x, -(y + U.LH.lbl + 8)); t.l:Show()
+        U.Num(t.n, n); t.n:ClearAllPoints(); t.n:SetPoint("TOPLEFT", x, -(y + U.LH.lbl + 8 + 17 + 4)); t.n:Show()
+        U.Num(t.s, s); t.s:ClearAllPoints(); t.s:SetPoint("TOPLEFT", x, -(y + U.LH.lbl + 8 + 17 + 4 + 21 + 4)); t.s:Show()
+        shownT = shownT + 1
+      else t.l:Hide(); t.n:Hide(); t.s:Hide() end
+    end
+    if shownT > 0 then
+      self.totLbl:ClearAllPoints(); self.totLbl:SetPoint("TOPLEFT", 0, -y); self.totLbl:Show()
+      y = y + U.LH.lbl + 8 + 17 + 4 + 21 + 4 + 21 + 8
+    else self.totLbl:Hide() end
+    if o.tip and o.tip ~= "" then
+      self.tipLbl:ClearAllPoints(); self.tipLbl:SetPoint("TOPLEFT", 0, -y); self.tipLbl:Show()
+      self.tip:ClearAllPoints(); self.tip:SetPoint("TOPLEFT", 0, -(y + U.LH.lbl + 8))
+      self.tip:SetHeight(math.max(18, H - (y + U.LH.lbl + 8)))
+      self.tip:SetText(o.tip); self.tip:Show()
+    else self.tipLbl:Hide(); self.tip:Hide() end
+
+    -- column 2: as many ability rows as fit above the targets (up to 4 target rows)
+    local nt = math.min(4, table.getn(o.tg or {}))
+    local tgH = nt > 0 and (14 + 22 + nt * 28) or 0
+    local nab = table.getn(o.ab or {})
+    local fitAb = math.min(12, math.floor((H - 22 - tgH) / 30))
+    if nt > 0 and nab < fitAb then
+      nt = math.min(table.getn(o.tg), 8, math.floor((H - 22 - nab * 30 - 14 - 22) / 28))
+    end
+    local top = o.ab and o.ab[1] and o.ab[1].d or 0
+    local showAb = nab > 0
+    if showAb then self.abLbl:Show() else self.abLbl:Hide() end
+    for i, h in ipairs(self.abH) do if showAb and (i > 3 or not o.noCounts) then h:Show() else h:Hide() end end
+    for i, r in ipairs(self.ab) do
+      local a = showAb and i <= fitAb and o.ab[i] or nil
+      if a then
+        r:ClearAllPoints(); r:SetPoint("TOPLEFT", 0, -(22 + (i - 1) * 30))
+        r.name:SetText(a.n)
+        r.icon:SetIcon(U.SpellIcon(a.n))
+        r.bar:Set(top > 0 and a.d / top or 0, o.barColor)
+        local function dash(v) if v == nil then return "" end if v == 0 then return "–" end return U.Comma(v) end
+        U.Num(r.cells[1], o.noCounts and "" or dash(a.h))
+        U.Num(r.cells[2], o.noCounts and "" or dash(a.c))
+        U.Num(r.cells[3], o.noCounts and "" or dash(a.t))
+        U.Num(r.cells[4], U.Comma(a.d))
+        U.Num(r.cells[5], (o.total or 0) > 0 and string.format("%.1f%%", a.d * 100 / o.total) or "")
+        r:Show()
+      else r:Hide() end
+    end
+    local shownAb = math.min(nab, fitAb)
+    local ty = 22 + shownAb * 30 + 14
+    if nt > 0 then
+      self.tgLbl:ClearAllPoints(); self.tgLbl:SetPoint("LEFT", self.c2, "TOPLEFT", 0, -(ty + 11)); self.tgLbl:Show()
+      self.tgH1:ClearAllPoints(); self.tgH1:SetPoint("LEFT", self.c2, "TOPLEFT", self.CW2 - 46 - 8 - 62, -(ty + 11)); self.tgH1:Show()
+      self.tgH2:ClearAllPoints(); self.tgH2:SetPoint("LEFT", self.c2, "TOPLEFT", self.CW2 - 46, -(ty + 11)); self.tgH2:Show()
+    else self.tgLbl:Hide(); self.tgH1:Hide(); self.tgH2:Hide() end
+    local ttop = o.tg and o.tg[1] and o.tg[1].d or 0
+    local tsum = 0
+    for _, t in ipairs(o.tg or {}) do tsum = tsum + t.d end
+    for i, r in ipairs(self.tg) do
+      local t = i <= nt and o.tg[i] or nil
+      if t then
+        r:ClearAllPoints(); r:SetPoint("TOPLEFT", 0, -(ty + 22 + (i - 1) * 28))
+        r.name:SetText(t.n); r.name:SetTextColor(U.hex(t.boss and U.C.boss or U.C.fg))
+        r.bar:Set(ttop > 0 and t.d / ttop or 0, o.barColor)
+        U.Num(r.d, U.Comma(t.d))
+        U.Num(r.p, string.format("%.1f%%", t.d * 100 / ((o.total or 0) > 0 and o.total or tsum)))
+        r:Show()
+      else r:Hide() end
+    end
+    self.lastAb, self.lastTg = shownAb, nt
+
+    -- column 3
+    local nc = table.getn(o.casts or {})
+    local y3 = 0
+    if nc > 0 then
+      self.caLbl:Show(); self.caH1:Show(); self.caH2:Show()
+      if (self.caOff or 0) >= nc then self.caOff = 0 end
+      local off = self.caOff or 0
+      local mins = (o.dur and o.dur > 0) and o.dur / 60 or nil
+      local shown = 0
+      for i, r in ipairs(self.ca) do
+        local a = o.casts[off + i]
+        if a then
+          r.name:SetText(a.n)
+          r.icon:SetIcon(U.SpellIcon(a.n))
+          U.Num(r.u, tostring(a.u))
+          U.Num(r.m, mins and string.format("%.1f", a.u / mins) or "")
+          r:Show(); shown = i
+        else r:Hide() end
+      end
+      y3 = 22 + shown * 26
+      if nc > 8 then
+        local rest = nc - off - 8
+        if rest <= 0 then rest = off end
+        self.caMore:SetLabel(rest .. " more"); self.caMore:ClearAllPoints(); self.caMore:SetPoint("TOPLEFT", 0, -(y3 + 8)); self.caMore:Show()
+        y3 = y3 + 8 + 24
+      else self.caMore:Hide() end
+      y3 = y3 + 14
+    else
+      self.caLbl:Hide(); self.caH1:Hide(); self.caH2:Hide(); self.caMore:Hide()
+      for _, r in ipairs(self.ca) do r:Hide() end
+    end
+    local nco = table.getn(o.cons or {})
+    if nco > 0 then
+      self.coLbl:ClearAllPoints(); self.coLbl:SetPoint("TOPLEFT", 0, -y3); self.coLbl:Show()
+      y3 = y3 + U.LH.lbl + 4
+      local fitC = math.floor((H - y3) / 26)
+      for i, r in ipairs(self.co) do
+        local c = i <= fitC and o.cons[i] or nil
+        if c then
+          r:ClearAllPoints(); r:SetPoint("TOPLEFT", 0, -(y3 + (i - 1) * 26))
+          r.name:SetText(c.n)
+          r.link = (c.id and ("item:" .. c.id .. ":0:0:0")) or U.CarriedLink(c.n)
+          r.icon:SetIcon(U.ItemIcon and U.ItemIcon(c.n, c.id) or nil)
+          U.Num(r.k, "×" .. c.k)
+          r:Show()
+        else r:Hide() end
+      end
+    else
+      self.coLbl:Hide()
+      for _, r in ipairs(self.co) do r:Hide() end
+    end
+  end
+  return K
+end
+
+-- an item's icon: the game's (by id), else the icon saved with your bags, else the spell icon of that name
+function U.ItemIcon(name, id)
+  if id and GetItemInfo then
+    local _, _, _, _, _, _, _, _, tex = GetItemInfo(id)
+    if tex then return tex end
+  end
+  local have = carried()
+  if type(have[name]) == "string" then return have[name] end
+  local x = id and type(OctoGearDB) == "table" and OctoGearDB.items and OctoGearDB.items[id]
+  if x and x.i then return "Interface\\Icons\\" .. x.i end
+  return U.SpellIcon(name)
+end
+
 -- ---------- build ----------
 local function build(page)
   local left = CreateFrame("Frame", nil, page); left:SetPoint("TOPLEFT", 0, 0); left:SetWidth(LEFT_W); left:SetHeight(U.BODY_H)
   local right = CreateFrame("Frame", nil, page); right:SetPoint("TOPLEFT", LEFT_W + 24, 0); right:SetPoint("BOTTOMRIGHT", 0, 0)
   P.left, P.right = left, right
-  local RW = U.BODY_W - LEFT_W - 24   -- 574
+  local RW = U.BODY_W - LEFT_W - 24   -- 794
+  P.RW = RW
   -- 6.0.1: the picked fight sits in its own frame; All players takes its place (addendum 3 §6)
   U.PlayersBuild(right, RW)
   right = CreateFrame("Frame", nil, P.right); right:SetAllPoints(P.right)
   P.view = right
 
-  -- log drop-down + note
+  -- log drop-down, full width, its arrow on the right
   P.logBtn = U.Button(left, "button", "", function()
     if U.InCombat() then return end
     local items = {}
@@ -193,27 +609,30 @@ local function build(page)
   end, true)
   P.logBtn:SetPoint("TOPLEFT", 0, 0)
   P.logNote = U.Text(left, "sans", 12.5, U.C.muted)
-  P.logNote:SetPoint("LEFT", P.logBtn, "RIGHT", 10, 0)
+  P.logNote:SetPoint("TOPLEFT", 0, -(30 + 6))
 
   -- chips
   local chips = { { "All", "all" }, { "Bosses", "boss" }, { "Trash", "trash" } }
   P.chips = {}
   local prev
+  local chipY = 30 + 6 + U.LH.nt + 10
   for _, c in ipairs(chips) do
     local k = c[2]
     local ch = U.Chip(left, c[1], function() S.kind = k; S.sel = nil; S.picked = false; S.page = 0; U.RefreshFights() end)
-    if prev then ch:SetPoint("LEFT", prev, "RIGHT", 6, 0) else ch:SetPoint("TOPLEFT", 0, -(30 + 10)) end
+    if prev then ch:SetPoint("LEFT", prev, "RIGHT", 6, 0) else ch:SetPoint("TOPLEFT", 0, -chipY) end
     prev = ch
     P.chips[k] = ch
   end
   P.wipeChip = U.Chip(left, "Include wipes", function() S.wipes = not S.wipes; S.sel = nil; S.picked = false; S.page = 0; U.RefreshFights() end)
   P.wipeChip:SetPoint("LEFT", prev, "RIGHT", 6, 0)
 
-  -- pull rows (as many as fit)
-  P.rowsTop = 30 + 10 + 28 + 10
-  P.maxRows = math.floor((U.BODY_H - P.rowsTop) / ROW_H)
+  -- pull rows: name 128 · time 34 · bar · DPS 40, 8 px apart, 8 px in from each side (as many as fit above Dummy tests)
+  local DM_H = 1 + 10 + 24
+  P.rowsTop = chipY + 28 + 10
+  P.rowsBottom = U.BODY_H - DM_H - 10
+  P.maxRows = math.floor((P.rowsBottom - P.rowsTop) / ROW_H)
   P.rows = {}
-  local barW = LEFT_W - 16 - 190 - 44 - 52 - 3 * 12
+  local barW = LEFT_W - 16 - 128 - 34 - 40 - 3 * 8
   for i = 1, P.maxRows do
     local r = CreateFrame("Button", nil, left)
     r:SetWidth(LEFT_W); r:SetHeight(ROW_H)
@@ -221,84 +640,49 @@ local function build(page)
     r.sel = U.Rect(r, "BACKGROUND", U.C.picked); r.sel:SetPoint("TOPLEFT", 0, 0); r.sel:SetPoint("BOTTOMRIGHT", 0, 1); r.sel:Hide()
     U.HLine(r, ROW_H - 1, U.C.rowline)
     U.RowReact(r)
-    r.name = U.Text(r, "sansM", 14, U.C.boss); r.name:SetWidth(190); r.name:SetJustifyH("LEFT")
+    r.name = U.Text(r, "sansM", 13, U.C.boss); r.name:SetWidth(128); r.name:SetJustifyH("LEFT")
     U.Moves(r, r.name, "LEFT", r, "LEFT", 8, 0)
-    r.time = U.Text(r, "mono", 12.5, U.C.muted)
-    U.Moves(r, r.time, "LEFT", r, "LEFT", 8 + 190 + 12, 0)
+    r.time = U.Text(r, "mono", 12, U.C.muted)
+    U.Moves(r, r.time, "LEFT", r, "LEFT", 8 + 128 + 8, 0)
     r.track = CreateFrame("Frame", nil, r); r.track:SetWidth(barW); r.track:SetHeight(6)
-    r.track:SetPoint("LEFT", 8 + 190 + 12 + 44 + 12, 0)
+    r.track:SetPoint("LEFT", 8 + 128 + 8 + 34 + 8, 0)
     U.Box(r.track, { r = 3, fill = U.C.rowline })
     r.bar = CreateFrame("Frame", nil, r.track); r.bar:SetPoint("TOPLEFT", 0, 0); r.bar:SetHeight(6); r.bar:SetWidth(barW)
     r.barBox = U.Box(r.bar, { r = 3, fill = U.classHex() })
     r.barW = barW
-    r.dps = U.Text(r, "mono", 13, U.C.fg); r.dps:SetJustifyH("RIGHT")
+    r.dps = U.Text(r, "mono", 12.5, U.C.fg); r.dps:SetJustifyH("RIGHT")
     U.Moves(r, r.dps, "RIGHT", r, "RIGHT", -8, 0)
     U.OnClick(r, function() S.sel = this.fight; S.picked = true; U.RefreshFights() end)
     P.rows[i] = r
   end
   P.more = U.Button(left, "more", "", function() S.page = S.page + 1; U.RefreshFights() end)
 
-  -- right: the picked fight
-  P.title = U.Text(right, "sc", 17, U.C.boss); P.title:SetPoint("TOPLEFT", 0, 0); P.title:SetWidth(RW); P.title:SetHeight(U.LH.ct)
-  P.boxes = {}
-  local BW = (RW - 4 * 8) / 5
-  for i, l in ipairs({ "DPS", "Time", "Taken", "Deaths", "Consumables" }) do
-    local b = U.NumBox(right, BW, 52, "mono", 15, 10, 7)
-    b:SetPoint("TOPLEFT", (i - 1) * (BW + 8), -(U.LH.ct + 12))
-    b.lbl:SetText(l)
-    P.boxes[i] = b
-  end
-  local y = U.LH.ct + 12 + 52 + 12
-  local l1 = U.Text(right, "sansB", 12, U.C.muted); l1:SetText("DAMAGE BY ABILITY"); l1:SetPoint("TOPLEFT", 0, -y)
-  local l2 = U.Text(right, "sansB", 12, U.C.muted); l2:SetText("DAMAGE · SHARE"); l2:SetPoint("TOPRIGHT", 0, -y); l2:SetJustifyH("RIGHT")
-  y = y + U.LH.lbl + 12 - 6
-  P.ab = {}
-  for i = 1, 6 do
-    local r = CreateFrame("Frame", nil, right); r:SetWidth(RW); r:SetHeight(28)
-    r:SetPoint("TOPLEFT", 0, -(y + (i - 1) * 28))
-    U.HLine(r, 27, U.C.rowline)
-    r.icon = U.Icon(r, 22); r.icon:SetPoint("LEFT", 0, 0)
-    r.name = U.Text(r, "sans", 13.5, U.C.fg); r.name:SetPoint("LEFT", 32, 0); r.name:SetWidth(RW - 22 - 80 - 52 - 30)
-    r.dmg = U.Text(r, "mono", 12.5, U.C.fg); r.dmg:SetPoint("RIGHT", -(52 + 10), 0); r.dmg:SetJustifyH("RIGHT")
-    r.share = U.Text(r, "mono", 12.5, U.C.muted); r.share:SetPoint("RIGHT", 0, 0); r.share:SetJustifyH("RIGHT")
-    P.ab[i] = r
-  end
-  local tipH = U.LH.lbl + 2 + U.LH.t14
-  local apH, dmH = 1 + 10 + 24, 1 + 10 + 24
-  P.abRows = 6
-  if y + 6 * 28 + 12 + tipH + 12 + apH + 12 + dmH > U.BODY_H then P.abRows = 5; P.ab[6]:Hide() end
-  y = y + P.abRows * 28 + 12
-  local tl = U.Text(right, "sansB", 12, U.C.muted); tl:SetText("TIP"); tl:SetPoint("TOPLEFT", 0, -y)
-  P.tip = U.Text(right, "sans", 13.5, U.C.fg); P.tip:SetPoint("TOPLEFT", 0, -(y + U.LH.lbl + 2))
-  P.tip:SetWidth(RW); P.tip:SetHeight(U.LH.t14); P.tip:SetJustifyH("LEFT")   -- one line; the game cuts it with "..."
-  P.tipLbl = tl
-  y = y + tipH + 12
-  P.apY = y
-
-  -- All players
-  local ap = CreateFrame("Frame", nil, right); ap:SetPoint("TOPLEFT", 0, -y); ap:SetWidth(RW); ap:SetHeight(1 + 10 + 24)
-  U.HLine(ap, 0, U.C.line)
-  local apT = U.Text(ap, "sc", 17, U.C.fg); apT:SetText("All players"); apT:SetPoint("LEFT", 0, -5)
-  P.apNote = U.Text(ap, "sans", 12.5, U.C.muted); P.apNote:SetPoint("LEFT", apT, "RIGHT", 12, 0)
-  -- Load reads the log (out of combat); Stop while it reads; Show once it's read
-  P.apBtn = U.Button(ap, "small", "Load", function()
-    if U.PlayersLoading() then U.PlayersStop()
-    elseif U.PlayersReady(S.log) then U.FightsShowPlayers(true)
-    else U.PlayersLoad(S.log) end
-    U.RefreshFights()
-  end)
-  P.apBtn:SetPoint("RIGHT", 0, -5)
-
-  -- Dummy tests, at the bottom
-  local dm = CreateFrame("Frame", nil, right); dm:SetPoint("BOTTOMLEFT", 0, 0); dm:SetWidth(RW); dm:SetHeight(1 + 10 + 24)
+  -- Dummy tests, at the bottom of the left column (the board has no place for them; they stay as they were)
+  local dm = CreateFrame("Frame", nil, left); dm:SetPoint("BOTTOMLEFT", 0, 0); dm:SetWidth(LEFT_W); dm:SetHeight(DM_H)
   U.HLine(dm, 0, U.C.line)
   local dmT = U.Text(dm, "sc", 17, U.C.fg); dmT:SetText("Dummy tests"); dmT:SetPoint("LEFT", 0, -5)
-  P.dmNote = U.Text(dm, "sans", 12.5, U.C.muted); P.dmNote:SetPoint("LEFT", dmT, "RIGHT", 12, 0)
+  P.dmNote = U.Text(dm, "sans", 12.5, U.C.muted); P.dmNote:SetPoint("LEFT", dmT, "RIGHT", 10, 0)
   P.dmBtn = U.Button(dm, "small", "Start", function()
     if OG_Dummy then OG_Dummy("") end
     U.RefreshFights()
   end)
   P.dmBtn:SetPoint("RIGHT", 0, -5)
+
+  -- right: the title row (30 px), then the Summary card
+  P.title = U.Text(right, "sc", 17, U.C.boss); P.title:SetPoint("LEFT", right, "TOPLEFT", 0, -15)
+  P.stats = U.Text(right, "mono", 12.5, U.C.muted); P.stats:SetPoint("LEFT", P.title, "RIGHT", 12, 0)
+  -- All players: loads the log out of combat (Stop while it reads), then shows the list
+  P.apBtn = U.Button(right, "small", "All players", function()
+    if U.PlayersLoading() then U.PlayersStop()
+    elseif U.PlayersReady(S.log) then U.FightsShowPlayers(true)
+    else U.PlayersLoad(S.log) end
+    U.RefreshFights()
+  end)
+  P.apBtn:SetPoint("RIGHT", right, "TOPRIGHT", 0, -15)
+  P.apNote = U.Text(right, "sans", 12.5, U.C.muted); P.apNote:SetJustifyH("RIGHT")
+  P.apNote:SetPoint("RIGHT", P.apBtn, "LEFT", -10, 0)
+  P.card = U.SummaryCard(right, RW, U.BODY_H - 30 - 12)
+  P.card:SetPoint("TOPLEFT", 0, -(30 + 12))
 end
 
 -- ---------- refresh ----------
@@ -312,20 +696,21 @@ function U.RefreshFights()
   for k, ch in pairs(P.chips) do ch:SetPicked(S.kind == k) end
   P.wipeChip:SetPicked(S.wipes)
   if not L then
-    P.logBtn:SetLabel("No log"); P.logNote:SetText("")
+    P.logBtn:SetLabel("No log"); P.logBtn:SetWidth(LEFT_W); P.logNote:SetText("")
     for _, r in ipairs(P.rows) do r:Hide() end
     P.more:Hide()
-    P.title:SetText(""); P.tip:SetText("")
-    for _, b in ipairs(P.boxes) do b.num:SetText("—") end
-    for _, r in ipairs(P.ab) do r:Hide() end
+    P.title:SetText(""); P.stats:SetText("")
+    P.card:Fill(nil)
   else
     P.logBtn:SetLabel(logLabel(L))
+    P.logBtn:SetWidth(LEFT_W)
+    if P.logBtn.arrow then P.logBtn.arrow:ClearAllPoints(); P.logBtn.arrow:SetPoint("RIGHT", P.logBtn, "RIGHT", -13, -1) end
     P.logNote:SetText(summary(L))
     local list = filtered(L)
     local n = table.getn(list)
     -- rows that fit; with a "N more" button one row less
     local per = P.maxRows
-    if n > per then per = math.floor((U.BODY_H - P.rowsTop - 10 - 24) / ROW_H) end
+    if n > per then per = math.floor((P.rowsBottom - P.rowsTop - 10 - 24) / ROW_H) end
     local pages = math.max(1, math.ceil(n / per))
     if S.page >= pages then S.page = 0 end
     local first = S.page * per
@@ -342,7 +727,7 @@ function U.RefreshFights()
         r.name:SetTextColor(U.hex(f.boss and U.C.boss or U.C.fg))
         U.Num(r.time, U.Clock(f.dur))
         local d = dps(f)
-        r.bar:SetWidth(math.max(1, maxD > 0 and r.barW * d / maxD or 1))
+        r.bar:SetWidth(math.max(1, maxD > 0 and math.floor(r.barW * d / maxD + 0.5) or 1))
         r.barBox:SetFill(U.classHex())
         U.Num(r.dps, U.Comma(d))
         if S.sel == f then r.sel:Show() else r.sel:Hide() end
@@ -361,38 +746,22 @@ function U.RefreshFights()
     -- the picked fight
     local f = S.sel
     if f then
-      P.title:SetText(f.name or "Fight")
-      P.title:SetTextColor(U.hex(f.boss and U.C.boss or U.C.fg))
-      U.Num(P.boxes[1].num, U.Comma(dps(f)))
-      U.Num(P.boxes[2].num, U.Clock(f.dur))
-      U.Num(P.boxes[3].num, U.Comma(f.taken or 0))
-      U.Num(P.boxes[4].num, tostring(table.getn(f.deaths or {})))
-      U.Num(P.boxes[5].num, tostring(table.getn(f.cons or {})))
-      local ab = {}
-      for name, a in pairs(f.ab or {}) do if (a.d or 0) > 0 then table.insert(ab, { n = name, d = a.d }) end end
-      table.sort(ab, function(a, b) return a.d > b.d end)
-      local total = f.dmg or 0
-      for i, r in ipairs(P.ab) do
-        local a = (i <= P.abRows) and ab[i] or nil
-        if a then
-          r.name:SetText(a.n)
-          U.Num(r.dmg, U.Comma(a.d))
-          U.Num(r.share, total > 0 and string.format("%.1f%%", a.d * 100 / total) or "")
-          r.icon:SetIcon(U.SpellIcon(a.n))
-          r:Show()
-        else r:Hide() end
-      end
-      P.tip:SetText(U.FightTip(list, f))
+      local o = U.FightSum(f)
+      o.tip = U.FightTip(list, f)
+      P.title:SetText(o.title); P.title:SetTextColor(U.hex(o.color))
+      U.Num(P.title, o.title)
+      U.Num(P.stats, o.stats)
+      P.card:Fill(o)
+    else
+      P.title:SetText(""); P.stats:SetText(""); P.card:Fill(nil)
     end
   end
 
   -- All players: the button and note, and which view the right column shows
   if U.PlayersLoading() then
     P.apBtn:SetLabel("Stop"); P.apNote:SetText("Loading… pauses in combat")
-  elseif L and U.PlayersReady(L) then
-    P.apBtn:SetLabel("Show"); P.apNote:SetText(table.getn(U.PlayersRows()) .. " players")
   else
-    P.apBtn:SetLabel("Load"); P.apNote:SetText(L and "Reads the log out of combat" or "")
+    P.apBtn:SetLabel("All players"); P.apNote:SetText("")
   end
   if L then P.apBtn:SetOff(false) else P.apBtn:SetOff(true, "No log") end
   if S.players and L and U.PlayersReady(L) then
@@ -410,6 +779,7 @@ function U.RefreshFights()
   else P.dmNote:SetText("No runs yet") end
   P.dmBtn:SetLabel(OG_DummyRecording and OG_DummyRecording() and "Stop" or "Start")
 end
+U.FightsParts = P
 
 -- for All players: the log and the pulls it counts (the clicked pull, else the pulls the chips show)
 function U.FightsCounted()

@@ -71,8 +71,6 @@ function OG_ClientSay()
   if I.supermacro and buffed then say(ok .. "SuperMacro " .. I.supermacro)
   elseif I.supermacro then say(no .. "SuperMacro " .. I.supermacro)
   else say(no .. "SuperMacro (Turtle WoW version) - the macros need it") end
-  if I.xy then say("Positions: " .. (I.xy == "xy" and "normal order" or "swapped (the planner turns them back)"))
-  elseif UnitPosition then say("Positions: order not known yet. Walk around outdoors for a few seconds.") end
 end
 
 -- ---------- position order ----------
@@ -103,7 +101,9 @@ f:SetScript("OnUpdate", function()
         if S1 > 0 and x1 > 3 * x2 then db.xy = { order = "xy", sw = sw }
         elseif S2 > 0 and x2 > 3 * x1 then db.xy = { order = "yx", sw = sw } end
         if db.xy and db.xy.order and db.xy.sw == sw then
-          if OG_RawPut then OG_RawPut("O", db.xy.order) end
+          -- the running log keeps its numbers as they came: say which order they're in (from the next log on,
+          -- Raw.lua turns them back itself). Nothing is said in chat (addendum 5 §6).
+          if OG_RawPut and not (OG_PosSwapped and OG_PosSwapped()) then OG_RawPut("O", db.xy.order) end
           S1, S2, n, lastA = 0, 0, 0, nil
           f:Hide()
         elseif n > 200 then S1, S2, n = 0, 0, 0 end

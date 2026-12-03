@@ -375,6 +375,9 @@ for _, e in ipairs({ "UNIT_ENERGY", "UNIT_RAGE", "UNIT_MANA", "UNIT_HEALTH", "UN
   ev:RegisterEvent(e)
 end
 pcall(function() ev:RegisterEvent("UNIT_CASTEVENT") end)
+-- 6.0.2: the order of the position numbers for this log (see "where everyone stands" below); declared here so
+-- the log start below sets this one and not a global
+local swapXY = false
 ev:SetScript("OnEvent", function()
   if not attach() then wasOn = false return end
   if not wasOn then
@@ -384,7 +387,12 @@ ev:SetScript("OnEvent", function()
     -- which game mods and versions recorded this (5.9), and the order of the position numbers once known
     if OG_ClientLine then put("V", OG_ClientLine()) end
     local db = OctoGearDB
-    if db and db.xy and db.xy.order then put("O", db.xy.order) end
+    local sw = SUPERWOW_VERSION and tostring(SUPERWOW_VERSION) or "?"
+    swapXY = false
+    if db and db.xy and db.xy.order and db.xy.sw == sw then
+      swapXY = db.xy.order == "yx"
+      put("O", "xy")
+    end
     checkGroup(true); last = {}; power(); health()
     -- 5.14.3: a log started (or resumed) during a fight, for example on a world boss already pulled, gets its
     -- combat start here; otherwise its first combat line is the end and the site found no pull (3 Dec 2026)
@@ -419,6 +427,11 @@ end)
 -- "X" lines: name:x:y;name:x:y in world yards (SuperWoW UnitPosition). Only people who moved more than a yard,
 -- plus everyone every 10 seconds. Without SuperWoW, "Y" lines use the map position (0-1000) where the zone has a map.
 local posLast, posFull, posT = {}, 0, 0
+-- 6.0.2 (addendum 5 §6): some SuperWoW versions give the two position numbers the other way round. When the order
+-- is known for this SuperWoW version at the start of a log, the add-on turns them back as it writes them and the
+-- log says "O xy". When it isn't known yet, the log keeps the numbers as they come and the order is written once
+-- it's found (Client.lua), as before, so one log never mixes the two.
+function OG_PosSwapped() return swapXY end
 local posNow = {}
 local function units()
   local u = {}
@@ -448,7 +461,11 @@ local function samplePos()
         if a and (a > 0 or b > 0) then x, y = math.floor(a * 1000 + 0.5), math.floor(b * 1000 + 0.5) end
       else
         local ok, a, b = pcall(UnitPosition, u)
-        if ok and a then x, y = math.floor(a * 10 + 0.5) / 10, math.floor(b * 10 + 0.5) / 10; table.insert(posNow, { u, a, b }) end
+        if ok and a then
+          table.insert(posNow, { u, a, b })
+          if swapXY then a, b = b, a end
+          x, y = math.floor(a * 10 + 0.5) / 10, math.floor(b * 10 + 0.5) / 10
+        end
       end
       if name and x then
         local l = posLast[name]
@@ -511,9 +528,11 @@ local function sampleBoss()
           seen[key] = true
           local a, b = bossPos(t)
           if a then
+            if swapXY then a, b = b, a end
             local x, y = math.floor(a * 10 + 0.5) / 10, math.floor(b * 10 + 0.5) / 10
             local f = ""
-            if UnitFacing then
+            -- with turned-back numbers the facing is left empty: the planner then points the boss at its target
+            if UnitFacing and not swapXY then
               local okf, v = pcall(UnitFacing, t)
               if okf and v then f = math.floor(v * 100 + 0.5) / 100 end
             end

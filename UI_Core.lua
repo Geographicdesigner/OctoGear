@@ -51,12 +51,26 @@ function U.Text(parent, font, size, color, layer)
   fs:SetShadowOffset(0, 0)
   -- 6.0.1 (addendum 2 §4): at least font size + 4 px tall and centred, so no letter is cut at the top or bottom
   fs:SetHeight(math.ceil(size) + 4)
+  fs.ogFont, fs.ogSize = font, size
   return fs
 end
--- a number: the text, and a width that always fits it (addendum 4 §4: the last digit was cut off)
+-- a number: the text, and a width that always fits it.
+-- 6.0.2 (addendum 5 §7.1): addendum 4's "measured + 4" still cut numbers in game: the game draws our fonts at whole
+-- pixels on the scaled window, so the text comes out wider than GetStringWidth() says (and it says 0 before the
+-- font is ready). The width is now the larger of the measured width with 15% spare and the most the text can take
+-- in its font (IBM Plex Mono: every sign 0.6 em; Alegreya Sans: no sign wider than 0.62 em for these texts).
+local EM = { mono = 0.6, monoM = 0.6, sans = 0.62, sansM = 0.62, sansB = 0.64, sc = 0.72 }
+function U.TextFits(fs, text)
+  local n = string.len(string.gsub(text or "", "[\128-\191]", ""))   -- UTF-8: count signs, not bytes
+  local est = n * (fs.ogSize or 13) * (EM[fs.ogFont or "sans"] or 0.65)
+  local sw = fs:GetStringWidth() or 0
+  return math.ceil(math.max(sw * 1.15 + 6, est + 4))
+end
 function U.Num(fs, text)
+  -- measure with room to spare first: a string squeezed into an older, narrower width can measure short
+  fs:SetWidth(2000)
   fs:SetText(text or "")
-  fs:SetWidth(math.ceil(fs:GetStringWidth() or 0) + 4)
+  fs:SetWidth(U.TextFits(fs, text))
 end
 function U.SetFont(fs, font, size)
   local path = U.FONT[font] or U.FONT.sans
@@ -218,7 +232,11 @@ function U.React(b, look)
     this.over, this.down = nil, nil; this:Paint(); GameTooltip:Hide()
     if this.onLeave then this.onLeave() end
   end)
-  b:SetScript("OnMouseDown", function() if not this.off then this.down = true; this:Paint() end end)
+  b:SetScript("OnMouseDown", function()
+    -- a press anywhere in the window closes an open drop-down at once (not its own button: that one toggles it)
+    if U.MenuHide and not this.inMenu and this ~= U.menuAnchor then U.MenuHide() end
+    if not this.off then this.down = true; this:Paint() end
+  end)
   b:SetScript("OnMouseUp", function() this.down = nil; this:Paint() end)
   b:Paint()
 end
@@ -435,6 +453,82 @@ function U.ItemHover(f, getLink)
     GameTooltip:Show()
   end)
   f:SetScript("OnLeave", function() GameTooltip:Hide() end)
+end
+
+-- ---------- Shift + Click: the item's link in the chat box (addendum 5 §5; style guide rules.md, 4 Dec) ----------
+-- Like the game's own bags: Shift + Click on an item (its icon or its name) puts the item link in the chat box,
+-- opening the box when it's closed. A normal click does what it did before. The link is the game's own item link,
+-- so it opens in the Atlas like any other item link.
+-- link: "item:19406:0:0:0" (or a full link); the name and quality come from the game, else the add-on's save
+local GAMEQ = { [0] = "9d9d9d", [1] = "ffffff", [2] = "1eff00", [3] = "0070dd", [4] = "a335ee", [5] = "ff8000" }
+function U.ChatLink(link)
+  if not link then return nil end
+  if string.find(link, "|H", 1, true) then return link end
+  local _, _, item = string.find(link, "(item:[%d:]+)")
+  local _, _, id = string.find(item or "", "item:(%d+)")
+  if not id then return nil end
+  local name, _, q = GetItemInfo(tonumber(id))
+  local x = type(OctoGearDB) == "table" and OctoGearDB.items and OctoGearDB.items[tonumber(id)]
+  if not name and x and x.t then name = string.gsub(x.t, "\n.*$", "") end
+  if not q and x then q = x.q end
+  if not name then return nil end
+  -- the game's own link colours (ITEM_QUALITY_COLORS), not the add-on's display colours, so the link is the game's
+  local hexq = GAMEQ[q or 1] or GAMEQ[1]
+  return "|cff" .. hexq .. "|H" .. item .. "|h[" .. name .. "]|h|r"
+end
+function U.PutLink(link)
+  local l = U.ChatLink(link)
+  if not l then return false end
+  local box = ChatFrameEditBox
+  if box and box:IsVisible() then box:Insert(l)
+  elseif ChatFrame_OpenChat then ChatFrame_OpenChat(l)
+  else return false end
+  return true
+end
+-- f: a Button (an icon) or any frame; getLink() gives the item's link. Keeps f's own click for a normal click.
+function U.ShiftLink(f, getLink)
+  if f.RegisterForClicks then f:RegisterForClicks("LeftButtonUp") end
+  local own = f:GetScript("OnClick")
+  f:SetScript("OnClick", function()
+    if IsShiftKeyDown and IsShiftKeyDown() then U.PutLink(getLink()) return end
+    if own then own() end
+  end)
+end
+-- a clickable cover over a FontString (an item's name): its hover shows the item, Shift + Click links it
+function U.NameLink(parent, fs, getLink)
+  local b = CreateFrame("Button", nil, parent)
+  b:SetPoint("TOPLEFT", fs, "TOPLEFT", 0, 0); b:SetPoint("BOTTOMRIGHT", fs, "BOTTOMRIGHT", 0, 0)
+  b:EnableMouse(true)
+  U.ItemHover(b, function() return getLink() end)
+  U.ShiftLink(b, getLink)
+  return b
+end
+
+-- ---------- an item the game hasn't seen yet: ask for it once, then draw again (addendum 5 §7.5) ----------
+-- GetItemInfo gives no icon for an item that isn't in the game's cache (Crystal Adorned Crown in Upgrades). A hidden
+-- tooltip set to the item makes the game fetch it, the same as hovering it. Out of combat only, once per item.
+local asked, qtip, qframe, qwait = {}, nil, nil, 0
+function U.AskItem(id, redraw)
+  id = tonumber(id)
+  if not id or asked[id] or U.InCombat() then return end
+  asked[id] = true
+  if not qtip then
+    qtip = CreateFrame("GameTooltip", "OctoGear_AskTip", UIParent, "GameTooltipTemplate")
+    qframe = CreateFrame("Frame")
+    qframe:Hide()
+    qframe:SetScript("OnUpdate", function()
+      qwait = qwait - (arg1 or 0)
+      if qwait > 0 then return end
+      qframe:Hide()
+      if qframe.redraw and not U.InCombat() then qframe.redraw() end
+    end)
+  end
+  qtip:SetOwner(UIParent, "ANCHOR_NONE")
+  qtip:SetHyperlink("item:" .. id .. ":0:0:0")
+  qtip:Hide()
+  qframe.redraw = redraw
+  qwait = 1.5
+  qframe:Show()
 end
 
 -- never in combat (vision §6, design export §12)

@@ -3,8 +3,10 @@
 -- player in the group for each fight: damage, healing, damage taken, deaths, and damage by ability.
 -- Fights counted: the pull you clicked, or with none clicked, the pulls the chips (All / Bosses / Trash / wipes) show.
 -- One list for everyone, sorted by the picked chip (Damage · Taken · Healing). Top 12, "N more" shows 12 more.
--- Your row is highlighted, and pinned as row 13 when you're outside the rows shown. Click a player: their damage by ability.
--- Nothing is saved: the numbers live until /reload. Nothing else from the site's Players tab (no gear, no casts).
+-- Your row is highlighted, and pinned as row 13 when you're outside the rows shown.
+-- 6.0.2 (addendum 5 §3): click a player for the Fights Summary card filled with that player's data from the log
+-- (damage by ability with hits, crits and ticks, by target, highlights, totals, casts). A block the log has no data
+-- for is left out, never shown as zeros. Nothing is saved: the numbers live until /reload.
 
 local U = OG_UI
 local ROW_H = 28
@@ -36,43 +38,68 @@ local function sources(L)
   return out
 end
 
-local function newStats() return { d = 0, h = 0, t = 0, x = 0, ab = {} } end
-local function add(fs, name, key, amt, spell)
+local function newStats() return { d = 0, h = 0, t = 0, x = 0, ab = {}, tg = {}, ca = {}, td = 0 } end
+local function get(fs, name)
   local o = fs[name]
   if not o then o = newStats(); fs[name] = o end
-  o[key] = o[key] + amt
-  if spell then o.ab[spell] = (o.ab[spell] or 0) + amt end
+  return o
 end
+local function add(fs, name, key, amt) local o = get(fs, name); o[key] = o[key] + amt end
+-- damage: kind "hit" | "crit" | "tick", on target tgt
+local function dmg(fs, name, spell, amt, kind, tgt)
+  local o = get(fs, name)
+  o.d = o.d + amt
+  local a = o.ab[spell]
+  if not a then a = { d = 0, h = 0, c = 0, t = 0 }; o.ab[spell] = a end
+  a.d = a.d + amt
+  if kind == "tick" then a.t = a.t + 1; o.td = o.td + amt else a.h = a.h + 1; if kind == "crit" then a.c = a.c + 1 end end
+  if tgt and tgt ~= "" then o.tg[tgt] = (o.tg[tgt] or 0) + amt end
+end
+local function cast(fs, name, spell) local o = get(fs, name); o.ca[spell] = (o.ca[spell] or 0) + 1 end
 
 -- one combat line inside fight fs. mem = group members (name -> class), me = your name
 local function line(fs, x, mem, me)
   local _, _, a, b, c, d
-  -- damage done (the same patterns as the site's Fights timeline)
-  _, _, a, c = string.find(x, "^Your (.-) hits .- for (%d+)")
-  if not a then _, _, a, c = string.find(x, "^Your (.-) crits .- for (%d+)") end
-  if a then add(fs, me, "d", tonumber(c), a)
+  -- damage done (the same patterns as the site's Fights timeline), with the target and hit / crit / tick
+  local done = false
+  _, _, a, d, c = string.find(x, "^Your (.-) hits (.-) for (%d+)")
+  local kind = "hit"
+  if not a then _, _, a, d, c = string.find(x, "^Your (.-) crits (.-) for (%d+)"); kind = "crit" end
+  if a then dmg(fs, me, a, tonumber(c), kind, d); done = true
   else
-    _, _, b, a, c = string.find(x, "^(%S+)'s (.-) hits .- for (%d+)")
-    if not b then _, _, b, a, c = string.find(x, "^(%S+)'s (.-) crits .- for (%d+)") end
-    if b and mem[b] then add(fs, b, "d", tonumber(c), a)
+    kind = "hit"
+    _, _, b, a, d, c = string.find(x, "^(%S+)'s (.-) hits (.-) for (%d+)")
+    if not b then _, _, b, a, d, c = string.find(x, "^(%S+)'s (.-) crits (.-) for (%d+)"); kind = "crit" end
+    if b and mem[b] then dmg(fs, b, a, tonumber(c), kind, d); done = true
     elseif not b then
-      _, _, c = string.find(x, "^You hit .- for (%d+)")
-      if not c then _, _, c = string.find(x, "^You crit .- for (%d+)") end
-      if c then add(fs, me, "d", tonumber(c), "Auto attack")
+      kind = "hit"
+      _, _, d, c = string.find(x, "^You hit (.-) for (%d+)")
+      if not c then _, _, d, c = string.find(x, "^You crit (.-) for (%d+)"); kind = "crit" end
+      if c then dmg(fs, me, "Auto attack", tonumber(c), kind, d); done = true
       else
-        _, _, b, c = string.find(x, "^(%S+) hits .- for (%d+)")
-        if not b then _, _, b, c = string.find(x, "^(%S+) crits .- for (%d+)") end
-        if b and mem[b] then add(fs, b, "d", tonumber(c), "Auto attack")
+        kind = "hit"
+        _, _, b, d, c = string.find(x, "^(%S+) hits (.-) for (%d+)")
+        if not b then _, _, b, d, c = string.find(x, "^(%S+) crits (.-) for (%d+)"); kind = "crit" end
+        if b and mem[b] then dmg(fs, b, "Auto attack", tonumber(c), kind, d); done = true
         else
-          _, _, c, a = string.find(x, "^.- suffers (%d+) .- from your (.-)%.")
-          if a then add(fs, me, "d", tonumber(c), a)
+          _, _, d, c, a = string.find(x, "^(.-) suffers (%d+) .- from your (.-)%.")
+          if a then dmg(fs, me, a, tonumber(c), "tick", d); done = true
           else
-            _, _, c, b, a = string.find(x, "^.- suffers (%d+) .- from (%S+)'s (.-)%.")
-            if b and mem[b] then add(fs, b, "d", tonumber(c), a) end
+            _, _, d, c, b, a = string.find(x, "^(.-) suffers (%d+) .- from (%S+)'s (.-)%.")
+            if b and mem[b] then dmg(fs, b, a, tonumber(c), "tick", d); done = true end
           end
         end
       end
     end
+  end
+  -- casts the log writes ("X casts Y." / "X casts Y on Z." / "You cast Y.")
+  if not done then
+    _, _, a = string.find(x, "^You cast (.-) on .-%.$")
+    if not a then _, _, a = string.find(x, "^You cast (.-)%.$") end
+    if a then cast(fs, me, a); return end
+    _, _, b, a = string.find(x, "^(%S+) casts (.-) on .-%.$")
+    if not b then _, _, b, a = string.find(x, "^(%S+) casts (.-)%.$") end
+    if b and mem[b] then cast(fs, b, a); return end
   end
   -- healing done (direct heals and heals over time)
   _, _, a, c = string.find(x, "^Your (.-) heals .- for (%d+)")
@@ -185,9 +212,15 @@ local function rows()
     dur = dur + (f.dur or 0)
     for name, o in pairs(i and LD.stats[i] or {}) do
       local t = tot[name]
-      if not t then t = { name = name, d = 0, h = 0, t = 0, x = 0, ab = {} }; tot[name] = t end
-      t.d = t.d + o.d; t.h = t.h + o.h; t.t = t.t + o.t; t.x = t.x + o.x
-      for s, v in pairs(o.ab) do t.ab[s] = (t.ab[s] or 0) + v end
+      if not t then t = { name = name, d = 0, h = 0, t = 0, x = 0, td = 0, ab = {}, tg = {}, ca = {} }; tot[name] = t end
+      t.d = t.d + o.d; t.h = t.h + o.h; t.t = t.t + o.t; t.x = t.x + o.x; t.td = t.td + o.td
+      for s, v in pairs(o.ab) do
+        local a = t.ab[s]
+        if not a then a = { d = 0, h = 0, c = 0, t = 0 }; t.ab[s] = a end
+        a.d = a.d + v.d; a.h = a.h + v.h; a.c = a.c + v.c; a.t = a.t + v.t
+      end
+      for s, v in pairs(o.tg) do t.tg[s] = (t.tg[s] or 0) + v end
+      for s, v in pairs(o.ca) do t.ca[s] = (t.ca[s] or 0) + v end
     end
   end
   local out = {}
@@ -196,6 +229,7 @@ local function rows()
       t.dps = dur > 0 and t.d / dur or 0
       t.hps = dur > 0 and t.h / dur or 0
       t.cls = LD.mem[t.name]
+      t.dur = dur
       table.insert(out, t)
     end
   end
@@ -269,21 +303,48 @@ function U.PlayersBuild(parent, RW)
   end
   P.more = U.Button(f, "more", "", function() V.page = V.page + 1; U.RefreshPlayers() end)
   P.empty = U.Text(f, "sans", 13.5, U.C.muted); P.empty:SetPoint("TOPLEFT", 0, -P.rowsTop); P.empty:SetWidth(RW); P.empty:SetJustifyH("LEFT")
-  -- one player's damage by ability
-  P.abHead = U.Text(f, "sansB", 12, U.C.muted); P.abHead:SetText("DAMAGE BY ABILITY"); P.abHead:SetPoint("TOPLEFT", 0, -(28 + 12))
-  P.abHead2 = U.Text(f, "sansB", 12, U.C.muted); P.abHead2:SetText("DAMAGE · SHARE"); P.abHead2:SetPoint("TOPRIGHT", 0, -(28 + 12)); P.abHead2:SetJustifyH("RIGHT")
-  P.ab = {}
-  for i = 1, PER do
-    local r = CreateFrame("Frame", nil, f); r:SetWidth(RW); r:SetHeight(ROW_H)
-    r:SetPoint("TOPLEFT", 0, -(P.rowsTop + (i - 1) * ROW_H))
-    U.HLine(r, ROW_H - 1, U.C.rowline)
-    r.icon = U.Icon(r, 22); r.icon:SetPoint("LEFT", 0, 0)
-    r.name = U.Text(r, "sans", 13.5, U.C.fg); r.name:SetPoint("LEFT", 32, 0); r.name:SetWidth(RW - 22 - 80 - 52 - 30); r.name:SetJustifyH("LEFT")
-    r.dmg = U.Text(r, "mono", 12.5, U.C.fg); r.dmg:SetPoint("RIGHT", -(52 + 10), 0); r.dmg:SetJustifyH("RIGHT")
-    r.share = U.Text(r, "mono", 12.5, U.C.muted); r.share:SetPoint("RIGHT", 0, 0); r.share:SetJustifyH("RIGHT")
-    P.ab[i] = r
-  end
+  -- one player: the Fights Summary card (addendum 5 §3), under a title row with their numbers and Back
+  P.stats = U.Text(f, "mono", 12.5, U.C.muted); P.stats:SetPoint("LEFT", P.title, "RIGHT", 12, 0)
+  P.card = U.SummaryCard(f, RW, U.BODY_H - 30 - 12)
+  P.card:SetPoint("TOPLEFT", 0, -(30 + 12))
+  P.card:Hide()
 end
+
+-- one player's numbers -> what the Summary card shows; only what the log has
+local function playerSum(t)
+  local L, list = U.FightsCounted()
+  local dur = (t.dur and t.dur > 0) and t.dur or nil
+  local o = { title = t.name, color = U.CLASS[t.cls or ""] or U.C.fg, dur = t.dur, barColor = U.CLASS[t.cls or ""] }
+  local parts = {}
+  if dur then table.insert(parts, U.Clock(dur)) end
+  if t.d > 0 and dur then table.insert(parts, U.Comma(t.d / dur) .. " DPS") end
+  if t.t > 0 then table.insert(parts, U.Comma(t.t) .. " taken") end
+  table.insert(parts, t.x .. " deaths")
+  o.stats = table.concat(parts, " · ")
+  -- which targets are bosses: the fight summaries of the pulls counted know
+  local boss = {}
+  for _, f in ipairs(list or {}) do for n, x in pairs(f.tg or {}) do if x.boss then boss[n] = true end end end
+  o.ab, o.total = {}, t.d
+  for n, a in pairs(t.ab) do if a.d > 0 then table.insert(o.ab, { n = n, h = a.h, c = a.c, t = a.t, d = a.d }) end end
+  table.sort(o.ab, function(a, b) if a.d ~= b.d then return a.d > b.d end return a.n < b.n end)
+  o.tg = {}
+  local onBoss = 0
+  for n, d in pairs(t.tg) do if d > 0 then table.insert(o.tg, { n = n, d = d, boss = boss[n] or false }); if boss[n] then onBoss = onBoss + d end end end
+  table.sort(o.tg, function(a, b) if a.d ~= b.d then return a.d > b.d end return a.n < b.n end)
+  o.hl = { deaths = t.x }
+  if t.d > 0 then
+    for _, a in ipairs(o.ab) do if a.n ~= "Auto attack" then o.hl.most = a.n; break end end
+    if next(boss) then o.hl.onBoss = math.floor(onBoss * 100 / t.d + 0.5) end
+    o.hl.overTime = math.floor(t.td * 100 / t.d + 0.5)
+  end
+  o.tot = { dmg = t.d, dps = dur and t.d / dur or 0, taken = t.t, tps = dur and t.t / dur or 0 }
+  o.casts = {}
+  for n, u in pairs(t.ca) do table.insert(o.casts, { n = n, u = u }) end
+  table.sort(o.casts, function(a, b) if a.u ~= b.u then return a.u > b.u end return a.n < b.n end)
+  o.cons = {}
+  return o
+end
+U.PlayerSum = playerSum
 
 local function fill(r, t)
   r.who = t.name
@@ -315,31 +376,19 @@ function U.RefreshPlayers()
   local showList = not who
   for _, ch in pairs(P.chips) do if showList then ch:Show() else ch:Hide() end end
   P.nameHead:Hide(); for _, h in pairs(P.heads) do h:Hide() end
-  P.abHead:Hide(); P.abHead2:Hide()
+  P.card:Hide(); P.stats:SetText("")
   for _, r in ipairs(P.rows) do r:Hide() end
-  for _, r in ipairs(P.ab) do r:Hide() end
   P.more:Hide(); P.empty:SetText("")
   if who then
-    P.title:SetText(who.name)
-    P.title:SetTextColor(U.hex(U.CLASS[who.cls or ""] or U.C.fg))
-    P.abHead:Show(); P.abHead2:Show()
-    local ab = {}
-    for n, d in pairs(who.ab) do if d > 0 then table.insert(ab, { n = n, d = d }) end end
-    table.sort(ab, function(a, b) return a.d > b.d end)
-    for i, r in ipairs(P.ab) do
-      local a = ab[i]
-      if a then
-        r.name:SetText(a.n)
-        U.Num(r.dmg, U.Comma(a.d))
-        U.Num(r.share, who.d > 0 and string.format("%.1f%%", a.d * 100 / who.d) or "")
-        r.icon:SetIcon(U.SpellIcon(a.n))
-        r:Show()
-      end
-    end
-    if table.getn(ab) == 0 then P.empty:SetText("No damage in these fights.") end
+    local o = playerSum(who)
+    P.title:SetText(o.title)
+    P.title:SetTextColor(U.hex(o.color))
+    U.Num(P.title, o.title)
+    U.Num(P.stats, o.stats)
+    P.card:Fill(o)
     return
   end
-  P.title:SetText("All players"); P.title:SetTextColor(U.hex(U.C.fg))
+  U.Num(P.title, "All players"); P.title:SetTextColor(U.hex(U.C.fg))
   P.nameHead:Show(); for _, h in pairs(P.heads) do h:Show() end
   for key, h in pairs(P.heads) do h:SetTextColor(U.hex(key == SORTCOL[V.sort] and U.C.fg or U.C.muted)) end
   local n = table.getn(list)

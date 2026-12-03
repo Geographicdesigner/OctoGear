@@ -198,6 +198,7 @@ M.EnchValue = enchValue
 function M.Enchants(X, groups)
   local wk = weaponKind(X)
   local n, total, missing, worst = 0, 0, {}, nil
+  local rows = {}
   for _, g in ipairs(groups) do
     local weapon = g.slot == "2H Weapon" or g.slot == "1H Weapon"
     if not (weapon and wk and g.slot ~= wk) then
@@ -217,6 +218,15 @@ function M.Enchants(X, groups)
       else
         local w = enchSlotWord(g.slot)
         if not has(missing, w) then table.insert(missing, w) end
+        -- 6.0.2 (addendum 5 §1): one row per slot that isn't at its best: the best enchant, what's on now, the gain
+        if bis then
+          local now = nil
+          for _, cu in ipairs(g.current or {}) do
+            for _, l in ipairs(cu.lines or {}) do if not now then now = l end end
+          end
+          local gain = bis.value and r1(bis.value - (haveV or 0)) or nil
+          table.insert(rows, { slot = w, name = bis.name, now = now or "None", gain = gain })
+        end
         if bis and bis.value then
           local gap = bis.value - (haveV or 0)
           if gap > 0 and (not worst or gap > worst.gap) then worst = { gap = gap, slot = w, row = bis } end
@@ -224,18 +234,19 @@ function M.Enchants(X, groups)
       end
     end
   end
-  local line2 = ""
-  if table.getn(missing) > 0 and table.getn(missing) <= 5 then line2 = "Missing: " .. table.concat(missing, ", ")
-  elseif worst then
-    local nm = worst.row.name or ""
-    local _, _, after = string.find(nm, " %- (.+)$"); nm = after or nm
-    -- "Healing Power +55": the number only when the enchant gives one stat
-    local only, k = nil, 0
-    for _, v in pairs(worst.row.stats or {}) do if type(v) == "number" then only = v; k = k + 1 end end
-    if k == 1 and not string.find(nm, "%d") then nm = nm .. " +" .. M.Num(only, 2) end
-    line2 = "Missing most: " .. worst.slot .. ", " .. nm
-  end
-  return { n = n, total = total, line1 = "Best on " .. n .. " of " .. total .. " slots", line2 = line2 }
+  -- biggest gain first; a slot the site has no value for ("—") goes last
+  S.ssort(rows, function(a, b)
+    if a.gain and b.gain then return b.gain < a.gain end
+    return a.gain ~= nil and b.gain == nil
+  end)
+  return { n = n, total = total, line1 = "Best on " .. n .. " of " .. total .. " slots", rows = rows }
+end
+-- "+69.0": the enchant gain always with one decimal, as the board writes it
+function M.Gain1(v)
+  if v == nil then return "—" end
+  local x = math.floor(math.abs(v) * 10 + 0.5)
+  local s = M.Num(math.floor(x / 10), 0) .. "." .. math.mod(x, 10)
+  return (v < 0 and "-" or "+") .. s
 end
 
 -- the best enchant's line for a list slot: "Truesilver Belt Buckle · +8 Healing" (+ " ✓" when it's already on)
