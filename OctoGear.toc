@@ -23,6 +23,7 @@ UI_Score.lua
 UI_GearModel.lua
 UI_Window.lua
 UI_Gear.lua
+UI_Links.lua
 UI_Fights.lua
 UI_Settings.lua
 UI_Strip.lua
