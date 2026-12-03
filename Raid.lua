@@ -1,4 +1,4 @@
--- Octo Planner Export: raid marks, threat and Nampower (WoW 1.12 / Lua 5.0)
+-- OctoGear: raid marks, threat and Nampower (WoW 1.12 / Lua 5.0)
 -- While a log is on:
 --   * raid marks: "K" index|guid|name when a mark is put on a unit or taken off (index 0). Read when the game says a
 --     mark changed, and every 5 seconds in combat. Uses the mark1..8 units of SuperWoW when there, else your group's
@@ -16,8 +16,8 @@ local RELAY_API, TANKSHARE_API = "TWTRelayV2:", "PFTPTankV1:"
 local ASK = "TWT_UDTSv4_TM"
 local MAX_UNANSWERED = 10
 
-local function theLog() return OPE_CurrentLog and OPE_CurrentLog() end
-local function put(code, text) if OPE_RawPut then OPE_RawPut(code, text) end end
+local function theLog() return OG_CurrentLog and OG_CurrentLog() end
+local function put(code, text) if OG_RawPut then OG_RawPut(code, text) end end
 local function clean(t) t = string.gsub(t or "", "[|\t\n]", " "); return t end
 
 local EMPTY = "0x0000000000000000"
@@ -180,7 +180,7 @@ f:SetScript("OnEvent", function()
     marks, missing = {}, {}; scanAt = GetTime() + 2
   elseif event == "UNIT_INVENTORY_CHANGED_GUID" then
     local ok, name = pcall(UnitName, arg1)
-    if ok and name and OPE_GearDue then OPE_GearDue(name) end
+    if ok and name and OG_GearDue then OG_GearDue(name) end
   end
 end)
 
@@ -196,8 +196,8 @@ f:SetScript("OnUpdate", function()
   if fight and now - lastAsk >= 1 then lastAsk = now; ask() end
 end)
 
--- for /ope status
-function OPE_RaidInfo()
+-- for /og status
+function OG_RaidInfo()
   local t
   if answered then t = "threat: the server answers"
   elseif othersAsk() then t = "threat: listening to TWThreat / pfUI"

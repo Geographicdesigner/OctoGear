@@ -1,6 +1,6 @@
--- Octo Planner Export: chat record (5.11)
--- Keeps what people write in chat, apart from the fight log, in its own table (OctoPlannerChatDB).
--- It is saved in the same OctoPlannerExport.lua file, so one upload brings both, but the site keeps them separate.
+-- OctoGear: chat record (5.11)
+-- Keeps what people write in chat, apart from the fight log, in its own table (OctoGearChatDB).
+-- It is saved in the same OctoGear.lua file, so one upload brings both, but the site keeps them separate.
 -- Every line says which chat it came from (say, yell, party, raid, guild, whisper, a channel ...),
 -- so the site can show them split by chat.
 -- It also turns on the game's own chat log (Logs/WoWChatLog.txt).
@@ -9,7 +9,7 @@
 -- chat is one of: say yell emote party raid rl rw bg bgl guild officer wfrom wto ch:<name> sys
 --   npcsay npcyell npcemote npcwhisper   (rl = raid leader, rw = raid warning, wfrom/wto = whispers in/out)
 
-local PREFIX = "|cff9f7aea[Octo Planner Export]|r "
+local PREFIX = "|cff9f7aea[OctoGear]|r "
 local function say(msg) DEFAULT_CHAT_FRAME:AddMessage(PREFIX .. msg) end
 
 local KEEP_DAYS = 14         -- sessions older than this are dropped at login
@@ -34,8 +34,8 @@ local S          -- the current session
 local db
 
 local function initDB()
-  if type(OctoPlannerChatDB) ~= "table" then OctoPlannerChatDB = {} end
-  db = OctoPlannerChatDB
+  if type(OctoGearChatDB) ~= "table" then OctoGearChatDB = {} end
+  db = OctoGearChatDB
   db.v = 1
   if db.on == nil then db.on = true end
   if db.file == nil then db.file = true end
@@ -121,10 +121,10 @@ ev:SetScript("OnEvent", function()
   record(event)
 end)
 
-function OPE_Chat(arg)
+function OG_Chat(arg)
   initDB()
   arg = string.lower(arg or "")
-  if arg == "off" then db.on = false; say("Chat record is off. /ope chat on turns it back on.")
+  if arg == "off" then db.on = false; say("Chat record is off. /og chat on turns it back on.")
   elseif arg == "on" then db.on = true; say("Chat record is on.")
   elseif arg == "file off" then
     db.file = false; if LoggingChat then LoggingChat(0) end; say("The game's chat log file (Logs/WoWChatLog.txt) is off.")
@@ -136,6 +136,6 @@ function OPE_Chat(arg)
     local n = 0
     for _, s in ipairs(db.sessions) do n = n + table.getn(s.lines or {}) end
     say("Chat record is " .. (db.on and "on" or "off") .. ": " .. n .. " lines in " .. table.getn(db.sessions) .. " sessions (kept " .. KEEP_DAYS .. " days). Game chat log file: " .. ((LoggingChat and LoggingChat()) and "on" or "off") .. ".")
-    say("/ope chat on | off    /ope chat file on | off  (Logs/WoWChatLog.txt)    /ope chat clear  delete saved chat")
+    say("/og chat on | off    /og chat file on | off  (Logs/WoWChatLog.txt)    /og chat clear  delete saved chat")
   end
 end

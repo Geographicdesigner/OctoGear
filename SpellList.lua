@@ -1,6 +1,6 @@
--- Spell IDs whose icon the planner is missing (spells_without_icons.csv). /ope scan saves each one's name and icon
+-- Spell IDs whose icon the planner is missing (spells_without_icons.csv). /og scan saves each one's name and icon
 -- with SuperWoW's SpellInfo, instantly (no server question).
-OPE_SPELL_IDS = {
+OG_SPELL_IDS = {
   90,836,2023,2364,2657,2658,3313,3314,3317,7001,7266,7741,7937,10097,11903,16153,16510,17188,17370,17530,
   17531,17589,17592,17594,17596,20480,21100,23431,24087,24180,24251,24252,24308,27241,29422,29728,30029,33417,33441,36600,
   36883,36945,40703,41537,41651,41757,41758,41830,42027,42036,42040,45038,45044,45048,45050,45080,45841,45862,45993,45996,

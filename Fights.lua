@@ -1,13 +1,13 @@
--- Octo Planner Export: fight log (WoW 1.12 / Lua 5.0)
--- /ope log [name]  starts a log (for a whole raid or dungeon).
--- While one is on: /ope log shows it is still on, /ope log stop stops it, /ope log <new name> saves it and starts a new one.
+-- OctoGear: fight log (WoW 1.12 / Lua 5.0)
+-- /og log [name]  starts a log (for a whole raid or dungeon).
+-- While one is on: /og log shows it is still on, /og log stop stops it, /og log <new name> saves it and starts a new one.
 -- While a log is on, every time you enter and leave combat is saved as one fight, with:
 --   every spell you cast (with SuperWoW), your damage per ability and its full hit table, damage per target and what it was immune to,
 --   damage you took by enemy and ability, your deaths with the hits before them,
 --   consumables you used, and how long your buffs and debuffs were up.
 -- The log lives in SavedVariables while it runs, so a /reload or disconnect does not lose it.
 
-local PREFIX = "|cff9f7aea[Octo Planner Export]|r "
+local PREFIX = "|cff9f7aea[OctoGear]|r "
 local function say(msg) DEFAULT_CHAT_FRAME:AddMessage(PREFIX .. msg) end
 -- a big message in the middle of the screen as well as in chat
 local function shout(msg)
@@ -20,7 +20,7 @@ local MAX_FIGHTS = 400
 local MAX_NAMES = 200
 local LAST_HITS = 8
 
-local LOG = nil     -- the running log (a table inside OctoPlannerExportDB, so it survives /reload)
+local LOG = nil     -- the running log (a table inside OctoGearDB, so it survives /reload)
 local F = nil       -- the running fight
 local T0 = 0        -- GetTime() when the fight started
 local recent = {}   -- last hits you took, for deaths
@@ -32,7 +32,7 @@ local function r1(x) return math.floor(x * 10 + 0.5) / 10 end
 local function count(t) local n = 0; for _ in pairs(t) do n = n + 1 end; return n end
 local function charKey() return (UnitName("player") or "?") .. " - " .. (GetRealmName() or "?") end
 local function charDB()
-  local db = OctoPlannerExportDB
+  local db = OctoGearDB
   if type(db) ~= "table" then return nil end
   db.chars = db.chars or {}
   local key = charKey()
@@ -146,7 +146,7 @@ local function endFight()
     table.insert(LOG.fights, F)
     while table.getn(LOG.fights) > MAX_FIGHTS do table.remove(LOG.fights, 1) end
     -- the summary also goes into the record (5.9), so the imports folder alone has everything after a crash
-    if OPE_RawPut and OPE_Json then pcall(function() OPE_RawPut("F", OPE_Json(F)) end) end
+    if OG_RawPut and OG_Json then pcall(function() OG_RawPut("F", OG_Json(F)) end) end
   end
   F = nil
 end
@@ -321,10 +321,10 @@ local function addPreCasts()
 end
 
 -- ---------- 5.10: never lose a raid ----------
--- After a crash or a forced restart OctoPlannerExport.lua is not written, so the running log was forgotten.
+-- After a crash or a forced restart OctoGear.lua is not written, so the running log was forgotten.
 -- The imports folder has a note of it (octo_run.txt, written with every part): carry on with the same log.
 -- ---------- 5.11.3: the saved file can be older than the log ----------
--- OctoPlannerExport.lua is only written on /reload, log out or a normal quit. When the game closes without
+-- OctoGear.lua is only written on /reload, log out or a normal quit. When the game closes without
 -- saving, the next login reads an older copy: a log you stopped still says it is running, and a running log
 -- counts fewer parts than the imports folder has, so the next part overwrote octo_<t0>_001.txt and the ones after it.
 -- Count the part files that are really there, and believe octo_run.txt about whether the log was stopped.
@@ -349,7 +349,7 @@ local function runStopped()
   return ok and type(text) == "string" and string.find(text, "^stopped") ~= nil
 end
 local function resumeAfterCrash(c)
-  local R = OPE_RunRead and OPE_RunRead()
+  local R = OG_RunRead and OG_RunRead()
   if not R or not R.t0 or time() - R.t0 > 8 * 3600 then return end
   c.logs = c.logs or {}
   for _, l in ipairs(c.logs) do if l.t0 and math.floor(l.t0) == R.t0 then return end end
@@ -359,9 +359,9 @@ local function resumeAfterCrash(c)
     parts = R.parts, files = (R.parts or 0) > 0 and files or nil, ev = {}, resumed = 1 }
   table.insert(c.logs, LOG)
   while table.getn(c.logs) > MAX_LOGS do table.remove(c.logs, 1) end
-  if OPE_ClientInfo then LOG.client = OPE_ClientInfo() end
+  if OG_ClientInfo then LOG.client = OG_ClientInfo() end
   if LoggingCombat and not LoggingCombat() then LoggingCombat(1); LOG.cl = 1 end
-  shout("\"" .. (LOG.label or "log") .. "\" carries on after the game closed (since " .. since(LOG.date) .. "). /ope log stop stops it.")
+  shout("\"" .. (LOG.label or "log") .. "\" carries on after the game closed (since " .. since(LOG.date) .. "). /og log stop stops it.")
 end
 -- in a raid with no log running, start one by itself (not again in a raid where you stopped it yourself)
 local RAIDS = { ["Molten Core"] = "mc", ["Onyxia's Lair"] = "ony", ["Blackwing Lair"] = "bwl", ["Zul'Gurub"] = "zg",
@@ -373,10 +373,10 @@ local function autoStart()
   local raid = RAIDS[zone]
   if not raid and IsInInstance then local inI, kind = IsInInstance(); if inI and kind == "raid" then raid = "raid" end end
   if not raid then return end
-  local db = OctoPlannerExportDB
+  local db = OctoGearDB
   if db and db.autoOff and db.autoOff.zone == zone and time() - (db.autoOff.t or 0) < 6 * 3600 then return end
-  OPE_Log(raid)
-  if LOG then say("Started by itself because you are in " .. zone .. ". /ope log stop stops it.") end
+  OG_Log(raid)
+  if LOG then say("Started by itself because you are in " .. zone .. ". /og log stop stops it.") end
 end
 
 -- a log recorded in a raid stops by itself 5 minutes after you leave: out of the raid instance or out of the raid group
@@ -403,9 +403,9 @@ stopper:SetScript("OnUpdate", function()
   if now - leftAt >= AUTO_STOP then
     leftAt = nil
     local label = LOG.label or "log"
-    OPE_Log("stop")
+    OG_Log("stop")
     -- stopped by itself: going back into a raid later starts a new log as usual
-    if OctoPlannerExportDB then OctoPlannerExportDB.autoOff = nil end
+    if OctoGearDB then OctoGearDB.autoOff = nil end
     say("\"" .. label .. "\" stopped by itself 5 minutes after you left the raid. Quit the game normally (menu) and send the file.")
   end
 end)
@@ -437,7 +437,7 @@ ev:SetScript("OnEvent", function()
           say("\"" .. (LOG.label or "log") .. "\" was stopped before the game closed, so it stays stopped.")
           LOG = nil
         end
-        if LOG then shout("\"" .. (LOG.label or "log") .. "\" is still recording (since " .. since(LOG.date) .. ", " .. table.getn(LOG.fights) .. " fights). /ope log stop stops it.") end
+        if LOG then shout("\"" .. (LOG.label or "log") .. "\" is still recording (since " .. since(LOG.date) .. ", " .. table.getn(LOG.fights) .. " fights). /og log stop stops it.") end
       end
       if not LOG and c then resumeAfterCrash(c) end
     end
@@ -462,9 +462,9 @@ ev:SetScript("OnEvent", function()
 end)
 
 -- Raw.lua reads the running log through this
-function OPE_CurrentLog() return LOG end
+function OG_CurrentLog() return LOG end
 
-function OPE_Log(arg)
+function OG_Log(arg)
   local c = charDB()
   if not c then say("Not ready yet, try again in a moment.") return end
   if arg == "clear" then
@@ -477,22 +477,22 @@ function OPE_Log(arg)
   local stop = lw == "stop" or lw == "end" or lw == "off" or lw == "done" or lw == "finish"
   local name = (arg and arg ~= "" and not stop) and arg or nil
   if LOG and not stop and not name then
-    -- a plain /ope log while one is on never stops it
-    shout("\"" .. (LOG.label or "log") .. "\" is already recording (since " .. since(LOG.date) .. ", " .. table.getn(LOG.fights) .. " fights). /ope log stop stops it, /ope log <name> starts a new one.")
+    -- a plain /og log while one is on never stops it
+    shout("\"" .. (LOG.label or "log") .. "\" is already recording (since " .. since(LOG.date) .. ", " .. table.getn(LOG.fights) .. " fights). /og log stop stops it, /og log <name> starts a new one.")
     return
   end
-  if not LOG and stop then say("No log is recording. /ope log [name] starts one.") return end
+  if not LOG and stop then say("No log is recording. /og log [name] starts one.") return end
   if LOG then
     endFight()
-    if OPE_LogFlush then OPE_LogFlush(true) end
-    if OPE_LogJoin then OPE_LogJoin(LOG) end
+    if OG_LogFlush then OG_LogFlush(true) end
+    if OG_LogJoin then OG_LogJoin(LOG) end
     if CombatLogAdd then pcall(CombatLogAdd, "OCTO_LOG_END " .. (LOG.label or "log")) end
     if LOG.cl and LoggingCombat then LoggingCombat(0) end
     LOG.live = nil
     LOG.ended = time()
-    if OPE_AfterStart then OPE_AfterStart(LOG) end
-    if OPE_RunNote then OPE_RunNote(nil) end
-    if stop and OctoPlannerExportDB then OctoPlannerExportDB.autoOff = { zone = GetRealZoneText and GetRealZoneText() or "", t = time() } end
+    if OG_AfterStart then OG_AfterStart(LOG) end
+    if OG_RunNote then OG_RunNote(nil) end
+    if stop and OctoGearDB then OctoGearDB.autoOff = { zone = GetRealZoneText and GetRealZoneText() or "", t = time() } end
     local fights, old = table.getn(LOG.fights), (LOG.label or "log")
     -- a log with no fight and almost nothing in it (started by mistake) isn't kept
     if fights == 0 and table.getn(LOG.ev or {}) < 200 and not LOG.parts then
@@ -508,17 +508,17 @@ function OPE_Log(arg)
   end
   c.logs = c.logs or {}
   LOG = { label = name, date = time(), zone = GetRealZoneText and GetRealZoneText() or "", live = 1, fights = {} }
-  if OctoPlannerExportDB then OctoPlannerExportDB.autoOff = nil end
+  if OctoGearDB then OctoGearDB.autoOff = nil end
   table.insert(c.logs, LOG)
   while table.getn(c.logs) > MAX_LOGS do table.remove(c.logs, 1) end
   if UnitAffectingCombat("player") then startFight() end
   -- the game's own combat log file too (Logs\WoWCombatLog.txt), for other log sites
   if LoggingCombat and not LoggingCombat() then LoggingCombat(1); LOG.cl = 1 end
   if CombatLogAdd then pcall(CombatLogAdd, "OCTO_LOG_START " .. (LOG.label or "log") .. " " .. LOG.date) end
-  if OPE_ClientInfo then LOG.client = OPE_ClientInfo(); c.client = LOG.client end
-  shout("\"" .. (LOG.label or "log") .. "\" is recording until /ope log stop. A /reload or logging out keeps it going.")
-  say("Addon " .. (GetAddOnMetadata and GetAddOnMetadata("OctoPlannerExport", "Version") or "?") .. (ExportFile and ", writing parts to the imports folder" or ", saving in the addon file (no SuperWoW file writing found)") .. ".")
-  if OPE_ClientSay then OPE_ClientSay() end
+  if OG_ClientInfo then LOG.client = OG_ClientInfo(); c.client = LOG.client end
+  shout("\"" .. (LOG.label or "log") .. "\" is recording until /og log stop. A /reload or logging out keeps it going.")
+  say("Addon " .. (GetAddOnMetadata and GetAddOnMetadata("OctoGear", "Version") or "?") .. (ExportFile and ", writing parts to the imports folder" or ", saving in the addon file (no SuperWoW file writing found)") .. ".")
+  if OG_ClientSay then OG_ClientSay() end
 end
 
 -- ---------- 5.11.1: loot, rolls and trades for 10 minutes after a log stops ----------
@@ -526,14 +526,14 @@ end
 -- still go into the log that just stopped, in its own small list (after), so the planner shows who has each item.
 local AFTER_SECS, AFTER_MAX = 600, 3000
 local AL, AU = nil, 0
-function OPE_AfterStart(L)
+function OG_AfterStart(L)
   if not L or not L.t0 then return end
   AL, AU = L, time() + AFTER_SECS
-  if OctoPlannerExportDB then OctoPlannerExportDB.after = { t0 = L.t0, u = AU } end
+  if OctoGearDB then OctoGearDB.after = { t0 = L.t0, u = AU } end
 end
 local function afterStop()
   AL = nil
-  if OctoPlannerExportDB then OctoPlannerExportDB.after = nil end
+  if OctoGearDB then OctoGearDB.after = nil end
 end
 local af = CreateFrame("Frame")
 af:RegisterEvent("CHAT_MSG_SYSTEM")
@@ -542,7 +542,7 @@ af:RegisterEvent("PLAYER_ENTERING_WORLD")
 af:SetScript("OnEvent", function()
   if event == "PLAYER_ENTERING_WORLD" then
     -- after a /reload or a new login, carry on for the time that is left
-    local a = OctoPlannerExportDB and OctoPlannerExportDB.after
+    local a = OctoGearDB and OctoGearDB.after
     if not AL and a and a.u and time() < a.u then
       local c = charDB()
       if c and c.logs then for _, l in ipairs(c.logs) do if l.t0 == a.t0 then AL, AU = l, a.u end end end
@@ -557,7 +557,7 @@ af:SetScript("OnEvent", function()
   if event == "CHAT_MSG_SYSTEM" and not (string.find(text, " rolls %d+ %(%d+%-%d+%)") or string.find(text, " trades item ")) then return end
   AL.after = AL.after or {}
   if table.getn(AL.after) >= AFTER_MAX then return end
-  local code = OPE_ChanCode and OPE_ChanCode(event)
+  local code = OG_ChanCode and OG_ChanCode(event)
   if not code then return end
   table.insert(AL.after, string.format("%.1f", time() - AL.t0) .. "\t" .. code .. "\t" .. text)
 end)

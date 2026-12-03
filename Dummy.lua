@@ -1,13 +1,13 @@
--- Octo Planner Export: target dummy recorder (WoW 1.12 / Lua 5.0)
--- /ope dummy [name]  starts recording your damage; /ope dummy again stops and saves the run.
+-- OctoGear: target dummy recorder (WoW 1.12 / Lua 5.0)
+-- /og dummy [name]  starts recording your damage; /og dummy again stops and saves the run.
 -- Runs are saved per character under "runs" and shown on the planner's Rotation tab.
 
-local PREFIX = "|cff9f7aea[Octo Planner Export]|r "
+local PREFIX = "|cff9f7aea[OctoGear]|r "
 local function say(msg) DEFAULT_CHAT_FRAME:AddMessage(PREFIX .. msg) end
 local MAX_RUNS = 30
 
 local rec = nil   -- the run being recorded
-local function watching() return OctoPlannerExportDB and OctoPlannerExportDB.ccWatch end
+local function watching() return OctoGearDB and OctoGearDB.ccWatch end
 
 local function ab(name)
   local a = rec.ab[name]
@@ -243,7 +243,7 @@ local function start(label)
   local base, pos, neg = UnitAttackPower("player")
   rec = { label = (label ~= "" and label) or nil, target = UnitName("target"), date = time(), total = 0, ab = {}, cc = 0, ccUse = {}, energy = {}, shifts = {},
           ap = (base or 0) + (pos or 0) + (neg or 0) }
-  say("Recording" .. (rec.label and (" \"" .. rec.label .. "\"") or "") .. ". The clock starts at your first hit. Type /ope dummy again to stop.")
+  say("Recording" .. (rec.label and (" \"" .. rec.label .. "\"") or "") .. ". The clock starts at your first hit. Type /og dummy again to stop.")
 end
 
 local function stop()
@@ -255,7 +255,7 @@ local function stop()
   r.t0 = nil; r.t1 = nil
   for _, x in ipairs(r.shifts or {}) do x.at = nil end
   for _, x in pairs(r.tg or {}) do x.f = math.floor(x.f + 0.5); x.l = math.floor(x.l + 0.5) end
-  local db = OctoPlannerExportDB
+  local db = OctoGearDB
   local name, realm = UnitName("player"), GetRealmName()
   local key = name .. " - " .. realm
   db.chars[key] = db.chars[key] or { name = name, realm = realm }
@@ -272,18 +272,18 @@ local lf = CreateFrame("Frame")
 lf:RegisterEvent("PLAYER_LOGOUT")
 lf:SetScript("OnEvent", function() if rec then stop() end end)
 
-function OPE_CCWatch()
-  if type(OctoPlannerExportDB) ~= "table" then return end
-  OctoPlannerExportDB.ccWatch = not OctoPlannerExportDB.ccWatch
+function OG_CCWatch()
+  if type(OctoGearDB) ~= "table" then return end
+  OctoGearDB.ccWatch = not OctoGearDB.ccWatch
   lastCast, fadeAt, ccOn = nil, nil, false
-  say(OctoPlannerExportDB.ccWatch and "Clearcasting watch on: chat shows which ability uses each Clearcasting. /ope cc again turns it off." or "Clearcasting watch off.")
+  say(OctoGearDB.ccWatch and "Clearcasting watch on: chat shows which ability uses each Clearcasting. /og cc again turns it off." or "Clearcasting watch off.")
 end
 
-function OPE_Dummy(arg)
-  if type(OctoPlannerExportDB) ~= "table" or not OctoPlannerExportDB.chars then say("Not ready yet, try again in a moment.") return end
+function OG_Dummy(arg)
+  if type(OctoGearDB) ~= "table" or not OctoGearDB.chars then say("Not ready yet, try again in a moment.") return end
   if arg == "clear" then
     local key = UnitName("player") .. " - " .. GetRealmName()
-    local c = OctoPlannerExportDB.chars[key]
+    local c = OctoGearDB.chars[key]
     if c then c.runs = nil end
     rec = nil
     say("All saved dummy runs for this character were deleted.")

@@ -1,6 +1,6 @@
 -- Item IDs to ask the server about: Atlas-TW's loot tables (instances, reputation, PvP, sets, crafting, events) plus the planner's lists.
--- New IDs are appended at the end, so /ope scan carries on from where the last scan finished.
-OPE_ITEM_IDS = {
+-- New IDs are appended at the end, so /og scan carries on from where the last scan finished.
+OG_ITEM_IDS = {
   1,2,3,4,5,6,7,8,9,10,11,12,14,15,16,20,22,24,25,29,
   30,31,37,40,44,45,48,50,55,57,64,65,66,69,70,71,74,75,76,77,
   82,83,85,87,90,93,95,102,103,104,107,108,110,113,115,116,124,126,131,132,

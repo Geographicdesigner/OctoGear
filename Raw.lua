@@ -1,5 +1,5 @@
--- Octo Planner Export: the full record (WoW 1.12 / Lua 5.0)
--- While /ope log is on, this saves everything, in and out of combat, with the time since the log started:
+-- OctoGear: the full record (WoW 1.12 / Lua 5.0)
+-- While /og log is on, this saves everything, in and out of combat, with the time since the log started:
 --   every combat text line (you, your group, other players, enemies, pets), resets and boss emotes,
 --   every spell cast near you with who cast it and on whom (SuperWoW): buffs, totems, blessings, heals, enemy casts,
 --   your energy, rage, mana and health as they change (ticks, Furor, rage from hits),
@@ -38,7 +38,7 @@ local CH = {
 }
 local CHN = {}
 for i, e in ipairs(CH) do CHN[e] = i end
-function OPE_ChanCode(e) return CHN[e] end
+function OG_ChanCode(e) return CHN[e] end
 
 local LOG, G0 = nil, 0
 local wasOn = false   -- false until the start lines (zone, mods, group) are written for the current log
@@ -47,12 +47,12 @@ local gapAt = nil
 local function clock() return GetTime() - G0 end
 -- (re)attach to the running log; after a /reload, line the clock up again from the real time
 local function attach()
-  local l = OPE_CurrentLog and OPE_CurrentLog()
+  local l = OG_CurrentLog and OG_CurrentLog()
   if l ~= LOG then
-    -- a new log (also one that takes over from a running log with /ope log <name>) gets its own start lines
+    -- a new log (also one that takes over from a running log with /og log <name>) gets its own start lines
     LOG = l; full = false; wasOn = false
     if LOG then
-      if not LOG.t0 then LOG.t0 = time(); LOG.ev = {}; G0 = GetTime(); if OPE_RunNote then OPE_RunNote(LOG) end
+      if not LOG.t0 then LOG.t0 = time(); LOG.ev = {}; G0 = GetTime(); if OG_RunNote then OG_RunNote(LOG) end
       else
         G0 = GetTime() - (time() - LOG.t0)
         -- picked up again after a log out or disconnect: note how long nothing was recorded
@@ -87,26 +87,26 @@ local function flush(force)
   local okr, got = pcall(ImportFile, name)
   if not ok or not okr or type(got) ~= "string" or string.len(got) < string.len(text) - 2 then
     exportBroken = true
-    DEFAULT_CHAT_FRAME:AddMessage("|cff9f7aea[Octo Planner Export]|r Could not write the log to the game's imports folder (make a folder named imports next to WoW.exe). It stays in the saved file instead.")
+    DEFAULT_CHAT_FRAME:AddMessage("|cff9f7aea[OctoGear]|r Could not write the log to the game's imports folder (make a folder named imports next to WoW.exe). It stays in the saved file instead.")
     return
   end
   LOG.parts = part
   LOG.files = LOG.files or {}
   table.insert(LOG.files, name)
-  OPE_RunNote(LOG)
+  OG_RunNote(LOG)
   LOG.ev = {}
   full, warned = false, false
   if not exportSaid then
     exportSaid = true
-    DEFAULT_CHAT_FRAME:AddMessage("|cff9f7aea[Octo Planner Export]|r The log is being written in parts to your game's imports folder (" .. name .. "). They go back into OctoPlannerExport.lua when the log stops or you log in again, so that one file is all you upload.")
+    DEFAULT_CHAT_FRAME:AddMessage("|cff9f7aea[OctoGear]|r The log is being written in parts to your game's imports folder (" .. name .. "). They go back into OctoGear.lua when the log stops or you log in again, so that one file is all you upload.")
   end
 end
-OPE_LogFlush = flush
+OG_LogFlush = flush
 
--- 5.10: octo_run.txt in the imports folder says which log is running. OctoPlannerExport.lua is only written on
+-- 5.10: octo_run.txt in the imports folder says which log is running. OctoGear.lua is only written on
 -- /reload, log out or a normal quit, so after a crash or a forced restart the add-on didn't know a log had been
 -- running and the rest of the raid wasn't recorded. At login this note lets the same log carry on.
-function OPE_RunNote(L)
+function OG_RunNote(L)
   if not ExportFile then return end
   local text = "stopped"
   if L and L.live and L.t0 then
@@ -114,7 +114,7 @@ function OPE_RunNote(L)
   end
   pcall(ExportFile, "octo_run.txt", text)
 end
-function OPE_RunRead()
+function OG_RunRead()
   if not ImportFile then return nil end
   local ok, text = pcall(ImportFile, "octo_run.txt")
   if not ok or type(text) ~= "string" then return nil end
@@ -125,7 +125,7 @@ function OPE_RunRead()
   return { t0 = tonumber(t0), parts = tonumber(parts), date = tonumber(d), label = label ~= "" and label or nil, zone = zone }
 end
 
--- the parts are read back into the saved file (log.full), so OctoPlannerExport.lua alone holds the whole log:
+-- the parts are read back into the saved file (log.full), so OctoGear.lua alone holds the whole log:
 -- when the log stops, and at login for any log with parts that aren't in yet. The part files stay as a backup.
 local function join(L)
   if not L or not L.files or not ImportFile then return end
@@ -145,16 +145,16 @@ local function join(L)
   L.fullFmt = 2
   L.fullParts = table.getn(L.files)
 end
-OPE_LogJoin = join
+OG_LogJoin = join
 local jf = CreateFrame("Frame")
 jf:RegisterEvent("PLAYER_ENTERING_WORLD")
 jf:SetScript("OnEvent", function()
   jf:UnregisterEvent("PLAYER_ENTERING_WORLD")
-  local db = OctoPlannerExportDB
+  local db = OctoGearDB
   local c = db and db.chars and db.chars[(UnitName("player") or "?") .. " - " .. (GetRealmName() or "?")]
   if not c or not c.logs then return end
-  if OPE_ClientInfo then c.client = OPE_ClientInfo() end
-  -- only the newest logs keep their whole record inside OctoPlannerExport.lua, so the file stays small and
+  if OG_ClientInfo then c.client = OG_ClientInfo() end
+  -- only the newest logs keep their whole record inside OctoGear.lua, so the file stays small and
   -- saves quickly. Older logs keep their fight summaries; their whole record stays in the imports folder.
   local n = table.getn(c.logs)
   for i, L in ipairs(c.logs) do
@@ -170,20 +170,20 @@ local function put(code, text)
   local ev = LOG.ev
   if table.getn(ev) >= MAX_EV then
     full = true
-    DEFAULT_CHAT_FRAME:AddMessage("|cff9f7aea[Octo Planner Export]|r The full record is full (" .. MAX_EV .. " lines). Fight summaries keep going. /ope log <new name> starts a fresh one.")
-    pcall(function() UIErrorsFrame:AddMessage("Octo log is full. /ope log <new name> starts a new one.", 1, 0.3, 0.3, 1, 8) end)
+    DEFAULT_CHAT_FRAME:AddMessage("|cff9f7aea[OctoGear]|r The full record is full (" .. MAX_EV .. " lines). Fight summaries keep going. /og log <new name> starts a fresh one.")
+    pcall(function() UIErrorsFrame:AddMessage("Octo log is full. /og log <new name> starts a new one.", 1, 0.3, 0.3, 1, 8) end)
     return
   end
   if gapAt then local g = gapAt; gapAt = nil; table.insert(ev, string.format("%.1f\t%s\t%s", clock(), "L", g)) end
   if not warned and table.getn(ev) >= MAX_EV * 0.9 then
     warned = true
-    DEFAULT_CHAT_FRAME:AddMessage("|cff9f7aea[Octo Planner Export]|r The full record is 90% full. /ope log <new name> saves it and starts a new one.")
+    DEFAULT_CHAT_FRAME:AddMessage("|cff9f7aea[OctoGear]|r The full record is 90% full. /og log <new name> saves it and starts a new one.")
   end
   local c = clock()
   LOG.lastT = c
   table.insert(ev, string.format("%.1f\t%s\t%s", c, code, text or ""))
 end
-OPE_RawPut = put
+OG_RawPut = put
 
 -- ---------- group ----------
 local lastGroup = ""
@@ -250,8 +250,8 @@ ev:SetScript("OnEvent", function()
     wasOn = true
     put("Z", (GetRealZoneText and GetRealZoneText() or "") .. "|" .. (GetSubZoneText and GetSubZoneText() or ""))
     -- which game mods and versions recorded this (5.9), and the order of the position numbers once known
-    if OPE_ClientLine then put("V", OPE_ClientLine()) end
-    local db = OctoPlannerExportDB
+    if OG_ClientLine then put("V", OG_ClientLine()) end
+    local db = OctoGearDB
     if db and db.xy and db.xy.order then put("O", db.xy.order) end
     checkGroup(true); last = {}; power(); health()
     -- 5.14.3: a log started (or resumed) during a fight, for example on a world boss already pulled, gets its

@@ -1,12 +1,12 @@
--- Octo Planner Export: which client mods (DLLs) and add-ons this game has, and their versions (WoW 1.12 / Lua 5.0)
--- /ope dll   lists them in chat with a check mark or a cross.
+-- OctoGear: which client mods (DLLs) and add-ons this game has, and their versions (WoW 1.12 / Lua 5.0)
+-- /og dll   lists them in chat with a check mark or a cross.
 -- The same list is saved with your character and at the start of every log ("V" line), so the planner
 -- can show who recorded with which versions.
 -- It also works out in which order SuperWoW gives positions (x, y or y, x): some versions swap them.
 -- Outdoors, your map position and your world position move together; comparing the two tells the order.
 -- The answer is saved and written to the log as an "O" line (xy or yx), and the planner turns the map to match.
 
-local PREFIX = "|cff9f7aea[Octo Planner Export]|r "
+local PREFIX = "|cff9f7aea[OctoGear]|r "
 local function say(msg) DEFAULT_CHAT_FRAME:AddMessage(PREFIX .. msg) end
 
 local function addonVer(name)
@@ -18,7 +18,7 @@ local function addonVer(name)
 end
 
 -- every value is a short string, or nil when it is not there
-function OPE_ClientInfo()
+function OG_ClientInfo()
   local I = {}
   if GetBuildInfo then
     local v, b = GetBuildInfo()
@@ -45,26 +45,26 @@ function OPE_ClientInfo()
   -- SuperMacro: only the Turtle WoW version has buffed() and the Extended LUA code box
   local sm = addonVer("SuperMacro")
   if sm then I.supermacro = sm .. (buffed and " (Turtle WoW version)" or " (not the Turtle WoW version: no buffed())") end
-  I.ope = GetAddOnMetadata and GetAddOnMetadata("OctoPlannerExport", "Version") or "?"
-  local db = OctoPlannerExportDB
+  I.ope = GetAddOnMetadata and GetAddOnMetadata("OctoGear", "Version") or "?"
+  local db = OctoGearDB
   if db and db.xy and db.xy.order then I.xy = db.xy.order end
   return I
 end
 
 local ORDER = { "ope", "client", "superwow", "nampower", "unitxp", "supermacro", "xy" }
 -- one line: ope=5.9;client=1.12.1 5875;superwow=1.5;...
-function OPE_ClientLine()
-  local I, out = OPE_ClientInfo(), {}
+function OG_ClientLine()
+  local I, out = OG_ClientInfo(), {}
   for _, k in ipairs(ORDER) do
     if I[k] then table.insert(out, k .. "=" .. string.gsub(I[k], "[;=\t\n]", " ")) end
   end
   return table.concat(out, ";")
 end
 
-function OPE_ClientSay()
-  local I = OPE_ClientInfo()
+function OG_ClientSay()
+  local I = OG_ClientInfo()
   local ok, no = "|cff40c040OK|r ", "|cffff4040MISSING|r "
-  say("Octo Planner Export " .. (I.ope or "?") .. ", game " .. (I.client or "?"))
+  say("OctoGear " .. (I.ope or "?") .. ", game " .. (I.client or "?"))
   say((I.superwow and ok or no) .. "SuperWoW " .. (I.superwow or "- the logs, casts and macros need it"))
   say((I.unitxp and ok or no) .. "UnitXP Service Pack 3 " .. (I.unitxp or "- the cat macros (behind, distance) and boss positions need it"))
   say((I.nampower and ok or no) .. "Nampower " .. (I.nampower or "- the macros are made for its spell queue"))
@@ -82,7 +82,7 @@ f:SetScript("OnUpdate", function()
   acc = acc + (arg1 or 0)
   if acc < 0.5 then return end
   acc = 0
-  local db = OctoPlannerExportDB
+  local db = OctoGearDB
   if type(db) ~= "table" or not UnitPosition then return end
   local sw = SUPERWOW_VERSION and tostring(SUPERWOW_VERSION) or "?"
   if db.xy and db.xy.sw == sw and db.xy.order then f:Hide() return end
@@ -103,7 +103,7 @@ f:SetScript("OnUpdate", function()
         if S1 > 0 and x1 > 3 * x2 then db.xy = { order = "xy", sw = sw }
         elseif S2 > 0 and x2 > 3 * x1 then db.xy = { order = "yx", sw = sw } end
         if db.xy and db.xy.order and db.xy.sw == sw then
-          if OPE_RawPut then OPE_RawPut("O", db.xy.order) end
+          if OG_RawPut then OG_RawPut("O", db.xy.order) end
           S1, S2, n, lastA = 0, 0, 0, nil
           f:Hide()
         elseif n > 200 then S1, S2, n = 0, 0, 0 end
@@ -129,7 +129,7 @@ local function isArray(t)
   end
   return k == 0 or t[1] ~= nil
 end
-function OPE_Json(v, depth)
+function OG_Json(v, depth)
   depth = depth or 0
   local tv = type(v)
   if tv == "number" then
@@ -142,12 +142,12 @@ function OPE_Json(v, depth)
     local out = {}
     if isArray(v) and next(v) ~= nil then
       local i = 1
-      while v[i] ~= nil do table.insert(out, OPE_Json(v[i], depth + 1)); i = i + 1 end
+      while v[i] ~= nil do table.insert(out, OG_Json(v[i], depth + 1)); i = i + 1 end
       return "[" .. table.concat(out, ",") .. "]"
     end
     for k, x in pairs(v) do
       local tx = type(x)
-      if tx ~= "function" and tx ~= "userdata" then table.insert(out, esc(tostring(k)) .. ":" .. OPE_Json(x, depth + 1)) end
+      if tx ~= "function" and tx ~= "userdata" then table.insert(out, esc(tostring(k)) .. ":" .. OG_Json(x, depth + 1)) end
     end
     return "{" .. table.concat(out, ",") .. "}"
   end

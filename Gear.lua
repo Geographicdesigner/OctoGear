@@ -1,4 +1,4 @@
--- Octo Planner Export: the gear of everyone in your group (WoW 1.12 / Lua 5.0)
+-- OctoGear: the gear of everyone in your group (WoW 1.12 / Lua 5.0)
 -- While a log is on, and only OUT of combat, the add-on inspects the players standing close to you, one at a
 -- time, and writes their worn gear into the log. Nothing is asked of the server during a fight.
 --   * one inspect every 2 seconds at most, so it never lags (a full 40-man raid takes about 80 seconds)
@@ -11,9 +11,9 @@
 --     ("Sharpened (+2 Crit)") as they show on the weapon, for you and for the players checked
 -- The game only lets you inspect players within a short distance; players further away are checked as soon as
 -- they come close. Your own gear is read straight from your character.
--- /ope gear shows who was checked in this log; /ope gear off / on turns it off or on.
+-- /og gear shows who was checked in this log; /og gear off / on turns it off or on.
 
-local PREFIX = "|cff9f7aea[Octo Planner Export]|r "
+local PREFIX = "|cff9f7aea[OctoGear]|r "
 local function say(msg) DEFAULT_CHAT_FRAME:AddMessage(PREFIX .. msg) end
 
 local EVERY = 60        -- seconds between two checks of the same player
@@ -30,10 +30,10 @@ local nextT, bossWas, fightEnd = 0, false, nil
 local confirm = {}      -- name -> true when a read had many fewer items than before and is being checked again
 
 local function on()
-  local db = OctoPlannerExportDB
+  local db = OctoGearDB
   return not (type(db) == "table" and db.gearOff)
 end
-local function theLog() return OPE_CurrentLog and OPE_CurrentLog() end
+local function theLog() return OG_CurrentLog and OG_CurrentLog() end
 
 local function units()
   local u = {}
@@ -81,7 +81,7 @@ local function realId(name)
   if not byName or GetTime() - (byNameAt or 0) > 300 then
     byNameAt = GetTime()
     byName = {}
-    local db = OctoPlannerExportDB
+    local db = OctoGearDB
     if type(db) == "table" and type(db.items) == "table" then
       for id, e in pairs(db.items) do
         local _, _, first = string.find(type(e) == "table" and e.t or "", "^([^\n]+)")
@@ -96,7 +96,7 @@ local function realId(name)
     if id and tonumber(id) < TMOG then return tonumber(id) end
   end
 end
-function OPE_GearTmog()
+function OG_GearTmog()
   local u = UnitExists("target") and "target" or "player"
   say("Transmog check on " .. (UnitName(u) or "?") .. " (inspect them first if it is another player):")
   for _, s in ipairs(SLOTS) do
@@ -105,7 +105,7 @@ function OPE_GearTmog()
       local _, _, id = string.find(link, "item:(%d+)")
       local nm = tipName(u, s)
       local r = tonumber(id) >= TMOG and realId(nm) or nil
-      say(s .. ": " .. id .. " · " .. (nm or "?") .. (tonumber(id) >= TMOG and (r and (" -> item " .. r) or " (transmog; its number is found once /ope scan has saved this item)") or ""))
+      say(s .. ": " .. id .. " · " .. (nm or "?") .. (tonumber(id) >= TMOG and (r and (" -> item " .. r) or " (transmog; its number is found once /og scan has saved this item)") or ""))
     end
   end
 end
@@ -167,7 +167,7 @@ local function save(name, str, n)
   if before and n < count(before) - 3 and not confirm[name] then confirm[name] = true; due[name] = 0 return end
   confirm[name] = nil
   L.gear[name] = str
-  if OPE_RawPut then OPE_RawPut("E", name .. "|" .. str) end
+  if OG_RawPut then OG_RawPut("E", name .. "|" .. str) end
 end
 
 local function inspectOpen() return InspectFrame and InspectFrame:IsVisible() end
@@ -251,15 +251,15 @@ f:SetScript("OnUpdate", function()
 end)
 
 -- Nampower tells when someone's gear changed: check them again at the next out-of-combat moment
-function OPE_GearDue(name) if name then due[name] = 0 end end
+function OG_GearDue(name) if name then due[name] = 0 end end
 
-function OPE_Gear(arg)
-  local db = OctoPlannerExportDB
+function OG_Gear(arg)
+  local db = OctoGearDB
   if type(db) ~= "table" then return end
   if arg == "off" then db.gearOff = true; say("Gear check is off.") return end
   if arg == "on" then db.gearOff = nil; say("Gear check is on (out of combat only, players close to you).") return end
   local L = theLog()
-  if not L then say("Gear check runs while a log is on (/ope log). " .. (on() and "It is on." or "It is off (/ope gear on).")) return end
+  if not L then say("Gear check runs while a log is on (/og log). " .. (on() and "It is on." or "It is off (/og gear on).")) return end
   local got, miss = {}, {}
   for _, u in ipairs(units()) do
     local name = UnitName(u)
@@ -267,6 +267,6 @@ function OPE_Gear(arg)
       if L.gear and L.gear[name] then table.insert(got, name) else table.insert(miss, name) end
     end
   end
-  say("Gear checked in this log: " .. table.getn(got) .. " of " .. (table.getn(got) + table.getn(miss)) .. " players." .. (on() and "" or " (off: /ope gear on)"))
+  say("Gear checked in this log: " .. table.getn(got) .. " of " .. (table.getn(got) + table.getn(miss)) .. " players." .. (on() and "" or " (off: /og gear on)"))
   if table.getn(miss) > 0 then say("Not yet (not close to you so far): " .. table.concat(miss, ", ")) end
 end

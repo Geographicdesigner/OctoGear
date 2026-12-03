@@ -1,13 +1,13 @@
--- Octo Planner Export (WoW 1.12 / Lua 5.0)
+-- OctoGear (WoW 1.12 / Lua 5.0)
 -- 1) Saves every character's talents when you log in or spend a point.
--- 2) /ope scan asks the server for each item in ItemList.lua, slowly, and saves the tooltip text and icon.
+-- 2) /og scan asks the server for each item in ItemList.lua, slowly, and saves the tooltip text and icon.
 -- 3) Saves what each character wears, carries and keeps in the bank (with tooltips, enchants and icons) and their professions.
--- Everything is written to WTF/Account/<ACCOUNT>/SavedVariables/OctoPlannerExport.lua when you log out or reload.
+-- Everything is written to WTF/Account/<ACCOUNT>/SavedVariables/OctoGear.lua when you log out or reload.
 -- v3: nothing is read at logout any more (the game has already emptied bags and talents by then, which wiped v2's data);
 --     gear, bags, talents and professions are saved while you play and never overwritten with empty data.
 
 local VERSION = 5
-local PREFIX = "|cff9f7aea[Octo Planner Export]|r "
+local PREFIX = "|cff9f7aea[OctoGear]|r "
 local DEFAULT_RATE = 4      -- items per second
 local MAX_TRIES = 4         -- passes over an item before giving up on it
 local RETRY_DELAY = 2       -- seconds before re-reading an item the server hasn't answered yet
@@ -15,8 +15,8 @@ local RETRY_DELAY = 2       -- seconds before re-reading an item the server hasn
 local function say(msg) DEFAULT_CHAT_FRAME:AddMessage(PREFIX .. msg) end
 
 local function initDB()
-  if type(OctoPlannerExportDB) ~= "table" then OctoPlannerExportDB = {} end
-  local db = OctoPlannerExportDB
+  if type(OctoGearDB) ~= "table" then OctoGearDB = {} end
+  local db = OctoGearDB
   db.version = VERSION
   db.chars = db.chars or {}
   db.items = db.items or {}
@@ -53,18 +53,18 @@ local function saveTalents()
   e.name = name; e.realm = realm; e.class = classToken; e.race = UnitRace("player"); e.time = time()
   local lvl = UnitLevel("player"); if lvl and lvl > 0 then e.level = lvl end
   e.tabs = c.tabs; e.talents = c.talents
-  OPE_SaveIdentity(e); OPE_SaveZone(e)
+  OG_SaveIdentity(e); OG_SaveZone(e)
 end
 -- 5.14.1: where the character was when its data was saved, so the site never takes gear saved in a
 -- battleground (zone = the zone name, ztype = "pvp" in a battleground, "raid"/"party" in a dungeon, "none" outside)
-function OPE_SaveZone(e)
+function OG_SaveZone(e)
   e.zone = GetRealZoneText and GetRealZoneText() or nil
   if e.zone == "" then e.zone = nil end
   e.ztype = nil
   if IsInInstance then local inI, kind = IsInInstance(); e.ztype = inI and kind or "none" end
 end
 -- gender, faction and guild for the planner's profile page (the guild can take a moment after login)
-function OPE_SaveIdentity(e)
+function OG_SaveIdentity(e)
   local sex = UnitSex and UnitSex("player"); if sex and sex > 1 then e.sex = sex end
   local fac = UnitFactionGroup and UnitFactionGroup("player"); if fac then e.faction = fac end
   if IsInGuild and IsInGuild() then
@@ -111,7 +111,7 @@ local function saveEquipped()
       out[sk] = { link = link, icon = GetInventoryItemTexture("player", slot), t = gearTooltip(function(t) t:SetInventoryItem("player", slot) end) }
     end
   end
-  if n > 0 then c.equipped = out; c.time = time(); OPE_SaveZone(c) end
+  if n > 0 then c.equipped = out; c.time = time(); OG_SaveZone(c) end
 end
 local function saveBags(bags, field)
   local c = charEntry(); if not c then return end
@@ -191,13 +191,13 @@ end
 local scanner = CreateFrame("Frame")
 local acc, waiting = 0, {}   -- waiting[id] = time we asked
 
-local function total() return table.getn(OPE_ITEM_IDS or {}) end
+local function total() return table.getn(OG_ITEM_IDS or {}) end
 
 -- 5.13.2: items other players wore in your logs (the gear check) that the scan hasn't saved yet are asked about first,
 -- so the planner gets their tooltip and icon too. 5.13.3: transmog numbers (over 1,000,000) too: their tooltip names the real item
 local function seenIds(db)
   local list, have = {}, {}
-  for _, id in ipairs(OPE_ITEM_IDS or {}) do have[id] = true end
+  for _, id in ipairs(OG_ITEM_IDS or {}) do have[id] = true end
   for _, c in pairs(db.chars or {}) do
     for _, L in pairs(type(c) == "table" and c.logs or {}) do
       for _, str in pairs(type(L) == "table" and L.gear or {}) do
@@ -260,8 +260,8 @@ local function step()
     return
   end
   s.pos = s.pos + 1
-  local id = OPE_ITEM_IDS[s.pos]
-  while ((db.items[id] and db.items[id].i) or s.failed[id]) and s.pos < total() do s.pos = s.pos + 1; id = OPE_ITEM_IDS[s.pos] end
+  local id = OG_ITEM_IDS[s.pos]
+  while ((db.items[id] and db.items[id].i) or s.failed[id]) and s.pos < total() do s.pos = s.pos + 1; id = OG_ITEM_IDS[s.pos] end
   if (db.items[id] and db.items[id].i) or s.failed[id] then return end
   local text = readTooltip(id)
   if text then
@@ -292,7 +292,7 @@ local function startScan(restart)
   if table.getn(db.scan.extra) > 0 then say(table.getn(db.scan.extra) .. " items seen on other players in your logs are scanned first.") end
   scanner:Show()
   local mins = math.ceil((total() - db.scan.pos) / (db.scan.rate or DEFAULT_RATE) / 60)
-  say(string.format("Scanning from item %d of %d, about %d min. Stay in a quiet place; /ope stop pauses it. Progress is kept if you log out.", db.scan.pos, total(), mins))
+  say(string.format("Scanning from item %d of %d, about %d min. Stay in a quiet place; /og stop pauses it. Progress is kept if you log out.", db.scan.pos, total(), mins))
 end
 
 -- ---------- events ----------
@@ -334,8 +334,8 @@ ev:SetScript("OnEvent", function()
   initDB()
   if event == "PLAYER_LOGOUT" then return end  -- too late to read anything; the file is written from what was saved while playing
   if event == "PLAYER_GUILD_UPDATE" or event == "GUILD_ROSTER_UPDATE" then
-    local e = OctoPlannerExportDB.chars and OctoPlannerExportDB.chars[(UnitName("player") or "?") .. " - " .. (GetRealmName() or "?")]
-    if e then OPE_SaveIdentity(e) end
+    local e = OctoGearDB.chars and OctoGearDB.chars[(UnitName("player") or "?") .. " - " .. (GetRealmName() or "?")]
+    if e then OG_SaveIdentity(e) end
     return
   end
   if event == "PLAYER_ENTERING_WORLD" then later("talents", 3); later("equipped", 3); later("bags", 3); later("skills", 3); later("spells", 4) end
@@ -347,24 +347,24 @@ ev:SetScript("OnEvent", function()
   if event == "BANKFRAME_OPENED" then atBank = true end
   if event == "BANKFRAME_CLOSED" then atBank = false end
   if (event == "BANKFRAME_OPENED" or event == "PLAYERBANKSLOTS_CHANGED") and atBank then saveBags({ -1, 5, 6, 7, 8, 9, 10 }, "bank") end
-  if event == "PLAYER_ENTERING_WORLD" and OctoPlannerExportDB.scan.running and not scanner:IsShown() then
-    say("Resuming the item scan where it stopped (/ope stop to pause).")
+  if event == "PLAYER_ENTERING_WORLD" and OctoGearDB.scan.running and not scanner:IsShown() then
+    say("Resuming the item scan where it stopped (/og stop to pause).")
     startScan(false)
   end
 end)
 
 -- ---------- slash command ----------
-SLASH_OCTOPLANNEREXPORT1 = "/ope"
-SlashCmdList["OCTOPLANNEREXPORT"] = function(msg)
+SLASH_OCTOGEAR1 = "/og"
+SlashCmdList["OCTOGEAR"] = function(msg)
   local db = initDB()
   msg = string.lower(msg or "")
   local _, _, cmd, arg = string.find(msg, "^(%S*)%s*(.-)$")
   if cmd == "scan" then
     -- spells first: SuperWoW reads their name and icon straight from the game, no waiting
-    if SpellInfo and OPE_SPELL_IDS then
+    if SpellInfo and OG_SPELL_IDS then
       db.spells = db.spells or {}
       local got = 0
-      for _, id in ipairs(OPE_SPELL_IDS) do
+      for _, id in ipairs(OG_SPELL_IDS) do
         local ok, name, rank, tex = pcall(SpellInfo, id)
         if ok and name and tex then
           local _, _, short = string.find(tex, "([^\\]+)$")
@@ -372,40 +372,40 @@ SlashCmdList["OCTOPLANNEREXPORT"] = function(msg)
           got = got + 1
         end
       end
-      say(got .. " of " .. table.getn(OPE_SPELL_IDS) .. " spell icons saved.")
+      say(got .. " of " .. table.getn(OG_SPELL_IDS) .. " spell icons saved.")
     end
     if db.scan.pos >= total() and not db.scan.running then
       -- second pass: keep everything already saved, only fill in items without an icon
       local missing = 0
-      for _, id in ipairs(OPE_ITEM_IDS) do local e = db.items[id]; if e and not e.i then missing = missing + 1 end end
-      if missing == 0 and table.getn(seenIds(db)) == 0 then say("All items are saved with icons. Use /ope rescan to start over.") return end
+      for _, id in ipairs(OG_ITEM_IDS) do local e = db.items[id]; if e and not e.i then missing = missing + 1 end end
+      if missing == 0 and table.getn(seenIds(db)) == 0 then say("All items are saved with icons. Use /og rescan to start over.") return end
       db.scan.pos = 0; db.scan.tries = {}
       say(missing .. " saved items still need an icon; going through the list again (items that are done are skipped instantly).")
     end
     startScan(false)
   elseif cmd == "rescan" then startScan(true)
-  elseif cmd == "stop" then db.scan.running = false; scanner:Hide(); say("Paused at item " .. db.scan.pos .. ". /ope scan continues.")
+  elseif cmd == "stop" then db.scan.running = false; scanner:Hide(); say("Paused at item " .. db.scan.pos .. ". /og scan continues.")
   elseif cmd == "speed" then
     local n = tonumber(arg)
     if n and n >= 1 and n <= 10 then db.scan.rate = n; say("Speed set to " .. n .. " items per second.")
-    else say("Use /ope speed 1 to 10 (default " .. DEFAULT_RATE .. "). Lower is safer if you get disconnected.") end
+    else say("Use /og speed 1 to 10 (default " .. DEFAULT_RATE .. "). Lower is safer if you get disconnected.") end
   elseif cmd == "cc" then
-    OPE_CCWatch()
+    OG_CCWatch()
   elseif cmd == "log" then
-    OPE_Log(arg)
+    OG_Log(arg)
   elseif cmd == "chat" then
-    OPE_Chat(arg)
+    OG_Chat(arg)
   elseif cmd == "gear" then
-    OPE_Gear(arg)
+    OG_Gear(arg)
   elseif cmd == "tmog" then
-    if OPE_GearTmog then OPE_GearTmog() end
+    if OG_GearTmog then OG_GearTmog() end
   elseif cmd == "dll" or cmd == "check" or cmd == "version" then
-    OPE_ClientSay()
-    if OPE_RaidInfo then say(OPE_RaidInfo()) end
+    OG_ClientSay()
+    if OG_RaidInfo then say(OG_RaidInfo()) end
   elseif cmd == "dummy" then
-    OPE_Dummy(arg)
+    OG_Dummy(arg)
   elseif cmd == "status" then
-    if OPE_Status then OPE_Status() end
+    if OG_Status then OG_Status() end
   elseif cmd == "talents" or cmd == "save" then
     saveAllNow()
     local c = charEntry() or {}
@@ -417,16 +417,16 @@ SlashCmdList["OCTOPLANNEREXPORT"] = function(msg)
     local got = 0
     for _ in pairs(db.items) do got = got + 1 end
     say("Talents, worn gear, bags, bank (open it once) and professions are saved automatically. Items scanned: " .. got .. " of " .. total() .. (db.scan.running and " (scanning)" or "") .. ".")
-    say("/ope scan  start or continue the item scan    /ope stop  pause it")
-    say("/ope speed N  items per second (1-10)    /ope rescan  start over    /ope save  save gear, bags and talents now")
-    say("/ope dummy [name]  record your damage on a dummy, again to stop    /ope dummy clear  delete saved runs")
-    say("/ope log [name]  record everything in a raid or dungeon (fights, casts, group, time between pulls)    /ope log stop (or end)  stop it    /ope log clear  delete saved logs")
-    say("/ope chat  chat record (kept apart from the fight log): on, off, file on/off, clear")
-    say("/ope gear  who in your group had their gear checked in this log (out of combat, players close to you); off / on")
+    say("/og scan  start or continue the item scan    /og stop  pause it")
+    say("/og speed N  items per second (1-10)    /og rescan  start over    /og save  save gear, bags and talents now")
+    say("/og dummy [name]  record your damage on a dummy, again to stop    /og dummy clear  delete saved runs")
+    say("/og log [name]  record everything in a raid or dungeon (fights, casts, group, time between pulls)    /og log stop (or end)  stop it    /og log clear  delete saved logs")
+    say("/og chat  chat record (kept apart from the fight log): on, off, file on/off, clear")
+    say("/og gear  who in your group had their gear checked in this log (out of combat, players close to you); off / on")
     say("While a log is on it also records raid groups (with leader and assists), raid marks and, in fights, the server's threat table of your target.")
-    say("/ope cc  show in chat which ability uses each Clearcasting (on/off)")
-    say("/ope status  the last upload to the OctoGuide site (done, failed or still pending)")
-    say("/ope dll  check SuperWoW, UnitXP, Nampower and SuperMacro and their versions")
-    say("When done, log out and upload SavedVariables/OctoPlannerExport.lua to the planner.")
+    say("/og cc  show in chat which ability uses each Clearcasting (on/off)")
+    say("/og status  the last upload to the OctoGear site (done, failed or still pending)")
+    say("/og dll  check SuperWoW, UnitXP, Nampower and SuperMacro and their versions")
+    say("When done, log out and upload SavedVariables/OctoGear.lua to the planner.")
   end
 end
