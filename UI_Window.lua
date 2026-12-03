@@ -123,7 +123,7 @@ function U.RefreshHeader()
   table.insert(parts, "Level " .. (UnitLevel("player") or "?") .. " " .. (UnitRace("player") or "") .. " " .. (cls or ""))
   table.insert(parts, GetRealmName() or "")
   who:SetText(table.concat(parts, " · "))
-  dataDate:SetText(OG_DATA_DATE and ("Data: " .. OG_DATA_DATE) or "")
+  dataDate:SetText(OG_DATA_DATE and ("Data: " .. U.Day(OG_DATA_DATE)) or "")
   specBtn:SetLabel(U.SpecName and U.SpecName() or "—")
   if U.HeaderNumbers then U.HeaderNumbers() end
 end

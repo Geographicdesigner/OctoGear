@@ -16,7 +16,9 @@ Raid.lua
 Client.lua
 Chat.lua
 Status.lua
+SiteData.lua
 UI_Core.lua
+UI_Data.lua
 UI_Window.lua
 UI_Gear.lua
 UI_Fights.lua
