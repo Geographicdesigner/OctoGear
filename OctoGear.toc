@@ -18,6 +18,7 @@ Chat.lua
 Status.lua
 Import.lua
 SiteData.lua
+BossData.lua
 ConsData.lua
 TLData.lua
 UI_FontWidths.lua

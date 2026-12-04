@@ -17,10 +17,28 @@ local function shout(msg)
   pcall(function() UIErrorsFrame:AddMessage("Octo log: " .. msg, 0.62, 0.48, 0.92, 1, 8) end)
 end
 local function since(t) return t and date("%H:%M", t) or "?" end
-local MAX_LOGS = 10
+local MAX_LOGS = 20   -- 6.1.2: was 10; whole records are capped apart from this (KEEP_FULL in Raw.lua)
+local SHORT_EMPTY = 60   -- 6.1.2: a log with no fights that lasted under a minute isn't kept
 local MAX_FIGHTS = 400
 local MAX_NAMES = 200
 local LAST_HITS = 8
+
+-- 6.1.2: dungeon bosses count too. The game marks only raid bosses "worldboss"; BossData.lua has every raid,
+-- dungeon and world boss name (from Atlas-CFM), plus the world bosses in OG_DATA.WBOSS.
+local bossSet
+local function isBossName(name)
+  if not name then return false end
+  if not bossSet then
+    bossSet = {}
+    for _, n in ipairs(OG_BOSSNAMES or {}) do bossSet[n] = true end
+    for _, n in ipairs(OG_DATA and OG_DATA.WBOSS or {}) do bossSet[n] = true end
+  end
+  return bossSet[name] or false
+end
+OG_IsBossName = isBossName
+local function trimLogs(c)
+  while table.getn(c.logs) > MAX_LOGS do table.remove(c.logs, 1) end
+end
 
 local LOG = nil     -- the running log (a table inside OctoGearDB, so it survives /reload)
 local F = nil       -- the running fight
@@ -76,7 +94,7 @@ local function tgOf(who)
   local x = F.tg[who]
   if not x then
     if count(F.tg) >= MAX_NAMES then return nil end
-    x = { d = 0, tk = {}, im = {} }
+    x = { d = 0, tk = {}, im = {}, boss = isBossName(who) and 1 or nil }
     F.tg[who] = x
   end
   if UnitName("target") == who then
@@ -406,7 +424,7 @@ local function resumeAfterCrash(c)
   -- 6.0.1: a log that started by itself in an instance is named after it; it pauses and resumes again
   if R.zone and R.zone ~= "" and R.label == (RAIDS[R.zone] or R.zone) then LOG.kind = "inst"; LOG.inst = R.zone end
   table.insert(c.logs, LOG)
-  while table.getn(c.logs) > MAX_LOGS do table.remove(c.logs, 1) end
+  trimLogs(c)
   if OG_ClientInfo then LOG.client = OG_ClientInfo() end
   if LoggingCombat and not LoggingCombat() then LoggingCombat(1); LOG.cl = 1 end
   quiet("\"" .. (LOG.label or "log") .. "\" carries on after the game closed (since " .. since(LOG.date) .. "). /og log stop stops it.")
@@ -497,6 +515,31 @@ wbTick:SetScript("OnUpdate", function()
   startAuto("wb", GetRealZoneText and GetRealZoneText() or "", boss)
 end)
 
+-- 6.1.2, at login: logs with no fights that lasted under a minute leave the list (their files stay), and
+-- fights saved before the boss list get their boss marks, once per log
+local function tidyLogs(c)
+  for i = table.getn(c.logs), 1, -1 do
+    local l = c.logs[i]
+    if l ~= LOG and not l.live and table.getn(l.fights or {}) == 0 and l.ended
+      and l.ended - math.floor(l.t0 or l.date or l.ended) < SHORT_EMPTY then
+      table.remove(c.logs, i)
+    end
+  end
+  for _, l in ipairs(c.logs) do
+    if not l.bossNames then
+      for _, f in ipairs(l.fights or {}) do
+        if not f.boss and f.tg then
+          local hit
+          for who, x in pairs(f.tg) do if isBossName(who) then x.boss = 1; hit = true end end
+          if hit then f.name, f.boss = fightName(f) end
+        end
+      end
+      l.bossNames = 1
+    end
+  end
+end
+OG_TidyLogs = tidyLogs
+
 -- ---------- events ----------
 local ev = CreateFrame("Frame")
 for _, e in ipairs({ "CHAT_MSG_COMBAT_SELF_HITS", "CHAT_MSG_COMBAT_SELF_MISSES", "CHAT_MSG_SPELL_SELF_DAMAGE",
@@ -528,6 +571,7 @@ ev:SetScript("OnEvent", function()
         if LOG then quiet("\"" .. (LOG.label or "log") .. "\" is still recording (since " .. since(LOG.date) .. ", " .. table.getn(LOG.fights) .. " fights). /og log stop stops it.") end
       end
       if not LOG and c then resumeAfterCrash(c) end
+      if c and c.logs then pcall(tidyLogs, c) end
     end
     zoneCheck()
     return
@@ -593,8 +637,12 @@ function OG_Log(arg)
     if OG_RunNote then OG_RunNote(nil) end
     if stop and not internal and OctoGearDB then OctoGearDB.autoOff = { zone = GetRealZoneText and GetRealZoneText() or "", t = time() } end
     local fights, old = table.getn(LOG.fights), (LOG.label or "log")
-    -- a log with no fight and almost nothing in it (started by mistake) isn't kept
-    if fights == 0 and table.getn(LOG.ev or {}) < 200 and not LOG.parts then
+    -- a log with no fight and almost nothing in it (started by mistake) isn't kept. 6.1.2: nor one with no fight
+    -- that lasted under a minute (Caverns of Time starts a log for a second before The Black Morass does). A longer
+    -- one stays: a healer's log can have no fights of its own and still hold the whole raid.
+    -- Its file stays on disk; only the entry in the list goes.
+    local lasted = LOG.ended - math.floor(LOG.t0 or LOG.date or LOG.ended)
+    if fights == 0 and ((table.getn(LOG.ev or {}) < 200 and not LOG.parts) or lasted < SHORT_EMPTY) then
       for i = table.getn(c.logs), 1, -1 do if c.logs[i] == LOG then table.remove(c.logs, i) end end
       LOG = nil
       quiet("Stopped \"" .. old .. "\". It had no fights, so it wasn't kept.")
@@ -610,7 +658,7 @@ function OG_Log(arg)
     kind = AUTO and AUTO.kind, inst = AUTO and AUTO.inst, wb = AUTO and AUTO.wb }
   if OctoGearDB then OctoGearDB.autoOff = nil end
   table.insert(c.logs, LOG)
-  while table.getn(c.logs) > MAX_LOGS do table.remove(c.logs, 1) end
+  trimLogs(c)
   if UnitAffectingCombat("player") then startFight() end
   -- the game's own combat log file too (Logs\WoWCombatLog.txt), for other log sites
   if LoggingCombat and not LoggingCombat() then LoggingCombat(1); LOG.cl = 1 end
