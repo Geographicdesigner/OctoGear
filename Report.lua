@@ -42,15 +42,30 @@ local function keepError(msg)
   e.n = e.n + 1
   e.t = time and time() or nil
 end
-do
+-- 6.1.2: pfUI (and ShaguError, ShaguTweaks) load after OctoGear and put in their own error handler without passing
+-- errors on, so this one was dropped and OctoGear kept only its report errors. It's now put in again once every
+-- add-on has loaded (each PLAYER_ENTERING_WORLD), around whatever handler is there then: that one still gets every
+-- error and shows it as before.
+local mine, lastMsg, lastAt
+local function hook()
+  if type(seterrorhandler) ~= "function" then return end
   local prev = (type(geterrorhandler) == "function" and geterrorhandler()) or _ERRORMESSAGE
-  if type(seterrorhandler) == "function" then
-    seterrorhandler(function(msg)
+  if prev == mine then return end
+  mine = function(msg)
+    -- the same error once, even if another add-on's handler that passes errors on ends up around this one twice
+    local now = GetTime and GetTime() or 0
+    if not (msg == lastMsg and now == lastAt) then
+      lastMsg, lastAt = msg, now
       pcall(keepError, msg)
-      if type(prev) == "function" then return prev(msg) end
-    end)
+    end
+    if type(prev) == "function" then return prev(msg) end
   end
+  seterrorhandler(mine)
 end
+hook()
+local hookFrame = CreateFrame("Frame")
+hookFrame:RegisterEvent("PLAYER_ENTERING_WORLD")
+hookFrame:SetScript("OnEvent", function() hook() end)
 OG_ReportKeepError = keepError   -- tests
 
 -- ---------- helpers ----------
