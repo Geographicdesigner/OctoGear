@@ -361,7 +361,16 @@ local function build()
     end)
     coroutine.yield()
     for _, sp in ipairs(specs) do
-      local SH = type(D) == "table" and type(D.sheet) == "table" and D.sheet[sp[2]]
+      -- 6.1.3: another class's spec has its own list (class file), run on the Druid spec it is hosted on
+      -- (both ask UnitClass, so they run on the main thread like every game call here: 6.1.2 crash fix)
+      local SD, host = D, sp[2]
+      if U.DataFor and U.HostOf then
+        local key = sp[2]
+        local d2, h2 = G(function() return U.DataFor(key), U.HostOf(key) end)
+        SD, host = d2 or D, h2 or key
+        coroutine.yield()
+      end
+      local SH = type(SD) == "table" and type(SD.sheet) == "table" and SD.sheet[host]
       local miss = {}
       local n = 0
       -- one slot's list per step, on the main thread (U.ItemFacts asks the game)
