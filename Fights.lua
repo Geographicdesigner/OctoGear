@@ -531,13 +531,18 @@ wbTick:SetScript("OnUpdate", function()
   startAuto("wb", GetRealZoneText and GetRealZoneText() or "", boss)
 end)
 
+-- how long a log recorded: the time of its last line (6.1.3: time paused doesn't count, so a 48-second log that sat
+-- paused until the next login is still short), else start to end for a log saved before lastT
+local function recorded(l)
+  if l.lastT then return l.lastT end
+  return (l.ended or 0) - math.floor(l.t0 or l.date or l.ended or 0)
+end
 -- 6.1.2, at login: logs with no fights that lasted under a minute leave the list (their files stay), and
 -- fights saved before the boss list get their boss marks, once per log
 local function tidyLogs(c)
   for i = table.getn(c.logs), 1, -1 do
     local l = c.logs[i]
-    if l ~= LOG and not l.live and table.getn(l.fights or {}) == 0 and l.ended
-      and l.ended - math.floor(l.t0 or l.date or l.ended) < SHORT_EMPTY then
+    if l ~= LOG and not l.live and table.getn(l.fights or {}) == 0 and l.ended and recorded(l) < SHORT_EMPTY then
       table.remove(c.logs, i)
     end
   end
@@ -657,7 +662,7 @@ function OG_Log(arg)
     -- that lasted under a minute (Caverns of Time starts a log for a second before The Black Morass does). A longer
     -- one stays: a healer's log can have no fights of its own and still hold the whole raid.
     -- Its file stays on disk; only the entry in the list goes.
-    local lasted = LOG.ended - math.floor(LOG.t0 or LOG.date or LOG.ended)
+    local lasted = recorded(LOG)
     if fights == 0 and ((table.getn(LOG.ev or {}) < 200 and not LOG.parts) or lasted < SHORT_EMPTY) then
       for i = table.getn(c.logs), 1, -1 do if c.logs[i] == LOG then table.remove(c.logs, i) end end
       LOG = nil
