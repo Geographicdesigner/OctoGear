@@ -81,6 +81,31 @@ local function atlasName()
   return "none"
 end
 
+-- ---------- SuperWoW and Nampower calls run on the game's main Lua thread ----------
+-- 6.1.1 fix (Geo's test, 4 Dec): SuperWoW's functions (ImportFile, SpellInfo, ...) read their arguments from the
+-- game's main Lua thread, not from a coroutine, so called inside the report's coroutine they failed with
+-- "Usage: ImportFile(filename)" and the error escaped pcall. The coroutine now hands each such call to the main thread
+-- (the OnUpdate runner), which runs it in pcall and passes the answer back. The game's own functions (GetItemInfo,
+-- GetSpellName...) work in coroutines, as the Gear tab's runner has always used them.
+local MAIN = {}
+local function pack(...) return arg end
+-- inside the coroutine: run fn(...) on the main thread; returns pcall's results (ok, values...)
+local function onMain(fn, ...) return coroutine.yield(MAIN, fn, unpack(arg)) end
+-- on the main thread: resume until a plain step yield or the end, doing the coroutine's calls for it
+local function drive(co)
+  local r = pack(coroutine.resume(co))
+  local guard = 0
+  while r[1] and r[2] == MAIN and coroutine.status(co) ~= "dead" and guard < 2000 do
+    guard = guard + 1
+    local a = { n = 0 }
+    for i = 4, r.n do a.n = a.n + 1; a[a.n] = r[i] end
+    local res = pack(pcall(r[3], unpack(a)))
+    r = pack(coroutine.resume(co, unpack(res)))
+  end
+  return r[1], r[2], r[3]
+end
+OG_ReportOnMain = onMain   -- tests
+
 -- ---------- the report, step by step ----------
 local CHUNK = 20000   -- characters of log text scanned per step
 local PERSTEP = 40    -- spells / items looked up per step
@@ -117,9 +142,9 @@ local function build()
     local out = {}
     if L.full then for _, s in ipairs(L.full) do local x = s; table.insert(out, function() return x end) end
     elseif L.file and type(ReadCustomFile) == "function" then
-      table.insert(out, function() local ok, s = pcall(ReadCustomFile, L.file); return ok and s or nil end)
+      table.insert(out, function() local ok, s = onMain(ReadCustomFile, L.file); return ok and s or nil end)
     elseif L.files and type(ImportFile) == "function" then
-      for _, n in ipairs(L.files) do local nm = n; table.insert(out, function() local ok, s = pcall(ImportFile, nm); return ok and s or nil end) end
+      for _, n in ipairs(L.files) do local nm = n; table.insert(out, function() local ok, s = onMain(ImportFile, nm); return ok and s or nil end) end
     end
     if type(L.ev) == "table" and table.getn(L.ev) > 0 then table.insert(out, function() return L.ev end) end
     return out
@@ -161,7 +186,7 @@ local function build()
       if not ok or not nm then break end
       local id = byNameRank[nm .. "|" .. (rk or "")]
       if not id and type(GetSpellIdForName) == "function" then
-        local ok2, v = pcall(GetSpellIdForName, nm)
+        local ok2, v = onMain(GetSpellIdForName, nm)
         if ok2 and tonumber(v) and tonumber(v) > 0 then id = tonumber(v) end
       end
       local tex = GetSpellTexture and GetSpellTexture(i, kind)
@@ -175,7 +200,7 @@ local function build()
   local nS, done = 0, 0
   for _, id in ipairs(order) do
     if type(SpellInfo) == "function" then
-      local ok, nm, rk, tex = pcall(SpellInfo, id)
+      local ok, nm, rk, tex = onMain(SpellInfo, id)
       if ok and nm then add("S", id, nm, rk or "", iconShort(tex)); nS = nS + 1 end
     end
     done = done + 1
@@ -321,7 +346,7 @@ runner:SetScript("OnUpdate", function()
     return
   end
   waiting = false
-  local ok, text, path = coroutine.resume(co)
+  local ok, text, path = drive(co)
   if not ok then
     co = nil; this:Hide()
     pcall(keepError, "Interface\\AddOns\\OctoGear\\Report.lua:0: " .. tostring(text))
@@ -346,7 +371,7 @@ function OG_ReportRunAll()
   OG_Report()
   local guard = 0
   while co and guard < 100000 do
-    local ok, text, path = coroutine.resume(co)
+    local ok, text, path = drive(co)
     guard = guard + 1
     if not ok then co = nil; runner:Hide(); return nil, text end
     if coroutine.status(co) == "dead" then co = nil; runner:Hide(); OG_ReportLast = { text = text, path = save(text, path) }; return OG_ReportLast end
