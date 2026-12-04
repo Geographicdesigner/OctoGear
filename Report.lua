@@ -85,8 +85,12 @@ end
 -- 6.1.1 fix (Geo's test, 4 Dec): SuperWoW's functions (ImportFile, SpellInfo, ...) read their arguments from the
 -- game's main Lua thread, not from a coroutine, so called inside the report's coroutine they failed with
 -- "Usage: ImportFile(filename)" and the error escaped pcall. The coroutine now hands each such call to the main thread
--- (the OnUpdate runner), which runs it in pcall and passes the answer back. The game's own functions (GetItemInfo,
--- GetSpellName...) work in coroutines, as the Gear tab's runner has always used them.
+-- (the OnUpdate runner), which runs it in pcall and passes the answer back.
+-- 6.1.2 crash fix (Geo's test, 4 Dec 18:47, Errors/2026-12-04 18.47.28 Crash.txt): SuperWoW and Nampower also take
+-- over some of the game's own functions (GetSpellName, GetSpellTexture...). Called inside the coroutine they got no
+-- spell name and Nampower crashed the game. So now NO game or add-on call runs inside the coroutine: the coroutine
+-- only scans text and fills tables, and every piece that asks the game anything runs on the main thread (onMain with
+-- a function), in small pieces.
 local MAIN = {}
 local function pack(...) return arg end
 -- inside the coroutine: run fn(...) on the main thread; returns pcall's results (ok, values...)
@@ -105,6 +109,12 @@ local function drive(co)
   return r[1], r[2], r[3]
 end
 OG_ReportOnMain = onMain   -- tests
+-- on the main thread, in pcall: fn's results (nil when it failed)
+local function G(fn, ...)
+  local r = pack(onMain(fn, unpack(arg)))
+  if not r[1] then return nil end
+  return r[2], r[3], r[4], r[5], r[6], r[7], r[8], r[9], r[10], r[11]
+end
 
 -- ---------- the report, step by step ----------
 local CHUNK = 20000   -- characters of log text scanned per step
@@ -112,18 +122,21 @@ local PERSTEP = 40    -- spells / items looked up per step
 
 local function build()
   local U = OG_UI
-  local c = U and U.Char and U.Char()
+  local c = U and U.Char and G(U.Char)
   local lines = {}
   local function add(...) local t = {}; for i = 1, arg.n do t[i] = clean(arg[i]) end; table.insert(lines, table.concat(t, "\t")) end
-  local name, realm = UnitName("player") or "?", GetRealmName and GetRealmName() or "?"
-  local _, cls = UnitClass("player")
-  local guild = GetGuildInfo and GetGuildInfo("player") or ""
-  add("OGREPORT", 1)
-  add("who", name, realm, cls or "?", guild or "")
-  add("addon", GetAddOnMetadata and GetAddOnMetadata("OctoGear", "Version") or "?", date and date("%Y-%m-%d %H:%M") or "?",
-    "superwow=" .. yn(SpellInfo or ExportFile or SUPERWOW_VERSION),
-    "nampower=" .. yn(GetNampowerVersion or QueueSpellByName or GetSpellIdForName or WriteCustomFile),
-    "atlas=" .. atlasName())
+  G(function()
+    local name, realm = UnitName("player") or "?", GetRealmName and GetRealmName() or "?"
+    local _, cls = UnitClass("player")
+    local guild = GetGuildInfo and GetGuildInfo("player") or ""
+    add("OGREPORT", 1)
+    add("who", name, realm, cls or "?", guild or "")
+    add("addon", GetAddOnMetadata and GetAddOnMetadata("OctoGear", "Version") or "?", date and date("%Y-%m-%d %H:%M") or "?",
+      "superwow=" .. yn(SpellInfo or ExportFile or SUPERWOW_VERSION),
+      "nampower=" .. yn(GetNampowerVersion or QueueSpellByName or GetSpellIdForName or WriteCustomFile),
+      "atlas=" .. atlasName())
+  end)
+  if table.getn(lines) == 0 then add("OGREPORT", 1) end
   coroutine.yield()
 
   -- spells: every CAST line in the saved logs (all players), then the spellbook (and the pet's)
@@ -178,21 +191,32 @@ local function build()
   for id, s in pairs(type(OctoGearDB) == "table" and type(OctoGearDB.spells) == "table" and OctoGearDB.spells or {}) do
     if type(s) == "table" and s.n then byNameRank[s.n .. "|" .. (s.r or "")] = byNameRank[s.n .. "|" .. (s.r or "")] or tonumber(id) end
   end
+  -- read on the main thread, PERSTEP spells per step (a slot with no name ends that book)
   local book = {}
   for _, kind in ipairs({ "spell", "pet" }) do
-    local i = 1
-    while GetSpellName do
-      local ok, nm, rk = pcall(GetSpellName, i, kind)
-      if not ok or not nm then break end
-      local id = byNameRank[nm .. "|" .. (rk or "")]
-      if not id and type(GetSpellIdForName) == "function" then
-        local ok2, v = onMain(GetSpellIdForName, nm)
-        if ok2 and tonumber(v) and tonumber(v) > 0 then id = tonumber(v) end
-      end
-      local tex = GetSpellTexture and GetSpellTexture(i, kind)
-      table.insert(book, { id = id, n = nm, r = rk or "", i = tex })
-      i = i + 1
-      if math.mod(i, PERSTEP) == 0 then coroutine.yield() end
+    local i, more = 1, true
+    while more do
+      more = G(function()
+        if type(GetSpellName) ~= "function" then return false end
+        for _ = 1, PERSTEP do
+          local ok, nm, rk = pcall(GetSpellName, i, kind)
+          if not ok or type(nm) ~= "string" or nm == "" then return false end
+          local id = byNameRank[nm .. "|" .. (rk or "")]
+          if not id and type(GetSpellIdForName) == "function" then
+            local ok2, v = pcall(GetSpellIdForName, nm)
+            if ok2 and tonumber(v) and tonumber(v) > 0 then id = tonumber(v) end
+          end
+          local tex
+          if type(GetSpellTexture) == "function" then
+            local ok3, t = pcall(GetSpellTexture, i, kind)
+            if ok3 then tex = t end
+          end
+          table.insert(book, { id = id, n = nm, r = rk or "", i = tex })
+          i = i + 1
+        end
+        return true
+      end)
+      coroutine.yield()
     end
   end
   for _, b in ipairs(book) do if b.id then addSpell(b.id, b.n, b.r) end end
@@ -215,13 +239,19 @@ local function build()
   -- items: gear, bags, bank (Bagshui or OctoGear's own save), consumables used in the logs
   local items, iorder = {}, {}
   local function addItem(id) id = tonumber(id); if id and id > 0 and not items[id] then items[id] = true; table.insert(iorder, id) end end
-  for slot = 1, 19 do if GetInventoryItemLink then addItem(itemIdOf(GetInventoryItemLink("player", slot))) end end
-  for bag = 0, 4 do
-    for slot = 1, (GetContainerNumSlots and GetContainerNumSlots(bag) or 0) do addItem(itemIdOf(GetContainerItemLink(bag, slot))) end
-  end
+  G(function()
+    for slot = 1, 19 do if GetInventoryItemLink then addItem(itemIdOf(GetInventoryItemLink("player", slot))) end end
+  end)
+  coroutine.yield()
+  G(function()
+    for bag = 0, 4 do
+      for slot = 1, (GetContainerNumSlots and GetContainerNumSlots(bag) or 0) do addItem(itemIdOf(GetContainerItemLink(bag, slot))) end
+    end
+  end)
+  coroutine.yield()
   local bankPath = "own"
   local _, bIds = nil, nil
-  if U.BagshuiBank then _, bIds = U.BagshuiBank() end
+  if U.BagshuiBank then _, bIds = G(U.BagshuiBank) end
   if type(bIds) == "table" then bankPath = "bagshui"; for id in pairs(bIds) do addItem(id) end
   else for _, e in ipairs(c and c.bank or {}) do addItem(itemIdOf(e.link)) end end
   pcall(function()
@@ -236,16 +266,24 @@ local function build()
   table.sort(iorder)
   coroutine.yield()
   local nI = 0
-  for k, id in ipairs(iorder) do
-    -- GetItemInfo only answers from the game's cache: no server question, no retries
-    local nm, q, tex
-    if GetItemInfo then
-      local ok, a, _, cq, _, _, _, _, _, t = pcall(GetItemInfo, id)
-      if ok and a then nm, q, tex = a, cq, t end
-    end
-    if nm then add("I", id, nm, q or "", iconShort(tex)) else add("I", id, "?", "", "") end
-    nI = nI + 1
-    if math.mod(k, PERSTEP) == 0 then coroutine.yield() end
+  -- GetItemInfo only answers from the game's cache: no server question, no retries. PERSTEP items per step.
+  local k = 1
+  while k <= table.getn(iorder) do
+    local from = k
+    G(function()
+      for j = from, math.min(table.getn(iorder), from + PERSTEP - 1) do
+        local id = iorder[j]
+        local nm, q, tex
+        if type(GetItemInfo) == "function" then
+          local ok, a, _, cq, _, _, _, _, _, t = pcall(GetItemInfo, id)
+          if ok and a then nm, q, tex = a, cq, t end
+        end
+        if nm then add("I", id, nm, q or "", iconShort(tex)) else add("I", id, "?", "", "") end
+        nI = nI + 1
+      end
+    end)
+    k = from + PERSTEP
+    coroutine.yield()
   end
 
   -- missing icons
@@ -272,7 +310,7 @@ local function build()
   -- P: which path each part used
   local nP = 0
   local srcPath = "shipped"
-  if U.AtlasOK and U.AtlasOK() then srcPath = "atlas" elseif U.AtlasLootOK and U.AtlasLootOK() then srcPath = "atlasloot" end
+  if U.AtlasOK and G(U.AtlasOK) then srcPath = "atlas" elseif U.AtlasLootOK and G(U.AtlasLootOK) then srcPath = "atlasloot" end
   add("P", "sources", srcPath); nP = nP + 1
   add("P", "bank", bankPath); nP = nP + 1
   local filesPath = (type(ExportFile) == "function" and "superwow") or (type(WriteCustomFile) == "function" and "nampower") or "saved"
@@ -283,30 +321,33 @@ local function build()
   -- N: spec list items not scanned yet. The same rule as the Upgrades title (UI_Score hydrate: no item facts and not
   -- an item you have with its tooltip), counted straight from the list in small steps, without the score engine.
   local nN = 0
-  local specs = U.Specs and U.Specs() or {}
-  if table.getn(specs) > 0 then
+  local specs = U.Specs and G(U.Specs) or {}
+  if type(specs) == "table" and table.getn(specs) > 0 then
     coroutine.yield()
-    local D = U.Data and U.Data()
+    local D = U.Data and G(U.Data)
     coroutine.yield()
     local own = {}
-    pcall(function()
+    G(function()
       for _, it in ipairs(U.GearModel.Char(c).items or {}) do if it.id and it.tooltip and it.tooltip ~= "" then own[it.id] = true end end
     end)
     coroutine.yield()
     for _, sp in ipairs(specs) do
       local SH = type(D) == "table" and type(D.sheet) == "table" and D.sheet[sp[2]]
-      local miss, k = {}, 0
+      local miss = {}
       local n = 0
+      -- one slot's list per step, on the main thread (U.ItemFacts asks the game)
       for _, sl in ipairs(type(SH) == "table" and SH.slots or {}) do
-        for _, key in ipairs({ "items", "removed" }) do
-          for _, x in ipairs(sl[key] or {}) do
-            if x.id and not x.name and not miss[x.id] and not own[x.id] and not (U.ItemFacts and U.ItemFacts(x.id)) then
-              miss[x.id] = true; n = n + 1
+        local slot = sl
+        G(function()
+          for _, key in ipairs({ "items", "removed" }) do
+            for _, x in ipairs(slot[key] or {}) do
+              if x.id and not x.name and not miss[x.id] and not own[x.id] and not (U.ItemFacts and U.ItemFacts(x.id)) then
+                miss[x.id] = true; n = n + 1
+              end
             end
-            k = k + 1
-            if math.mod(k, 150) == 0 then coroutine.yield() end
           end
-        end
+        end)
+        coroutine.yield()
       end
       add("N", sp[1], SH and n or "?")
       nN = nN + 1
