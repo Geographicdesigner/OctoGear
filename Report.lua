@@ -313,7 +313,9 @@ local function build()
   if U.AtlasOK and G(U.AtlasOK) then srcPath = "atlas" elseif U.AtlasLootOK and G(U.AtlasLootOK) then srcPath = "atlasloot" end
   add("P", "sources", srcPath); nP = nP + 1
   add("P", "bank", bankPath); nP = nP + 1
-  local filesPath = (type(ExportFile) == "function" and "superwow") or (type(WriteCustomFile) == "function" and "nampower") or "saved"
+  -- 6.1.2 (Geo, 4 Dec): all of OctoGear's files in one folder, so Nampower's CustomData comes first, as for the
+  -- raid logs; SuperWoW's Imports only without Nampower
+  local filesPath = (type(WriteCustomFile) == "function" and "nampower") or (type(ExportFile) == "function" and "superwow") or "saved"
   add("P", "files", filesPath); nP = nP + 1
   add("P", "spellinfo", type(SpellInfo) == "function" and "yes" or "no"); nP = nP + 1
   coroutine.yield()
@@ -366,15 +368,14 @@ runner:Hide()
 local function save(text, path)
   local name = UnitName("player") or "player"
   local file = "OctoGear-report-" .. name .. ".txt"
-  if path == "superwow" then
+  -- CustomData first (where the raid logs go), then Imports, then the saved file. Each new report replaces the last.
+  if path == "nampower" and type(WriteCustomFile) == "function" then
+    local ok, r = pcall(WriteCustomFile, file, text, "w")
+    if ok and r ~= false then say("Report saved to CustomData/" .. file .. " — send this file to Geomaster."); return "nampower" end
+  end
+  if (path == "nampower" or path == "superwow") and type(ExportFile) == "function" then
     local ok = pcall(ExportFile, file, text)
     if ok then say("Report saved to Imports/" .. file .. " — send this file to Geomaster."); return "superwow" end
-  end
-  if path == "superwow" or path == "nampower" then
-    if type(WriteCustomFile) == "function" then
-      local ok, r = pcall(WriteCustomFile, file, text, "w")
-      if ok and r ~= false then say("Report saved to CustomData/" .. file .. " — send this file to Geomaster."); return "nampower" end
-    end
   end
   OctoGearDB.report = text
   say("Report saved. Type /reload, then send WTF/Account/<account>/SavedVariables/OctoGear.lua to Geomaster.")
