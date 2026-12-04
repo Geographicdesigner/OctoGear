@@ -236,6 +236,8 @@ function U.FightSum(f)
   o.color = f.boss and U.C.boss or U.C.fg
   o.stats = U.Clock(f.dur) .. " · " .. U.Comma(dmg / dur) .. " DPS · " .. U.Comma(f.taken or 0) .. " taken · " ..
     table.getn(f.deaths or {}) .. " deaths"
+  o.statParts = { { "time", U.Clock(f.dur) }, { "dps", U.Comma(dmg / dur) .. " DPS" },
+    { "taken", U.Comma(f.taken or 0) .. " taken" }, { "deaths", table.getn(f.deaths or {}) .. " deaths" } }
   -- damage by ability, biggest first
   o.ab, o.total = {}, dmg
   local ticks = 0
@@ -311,12 +313,13 @@ end
 local function pill(parent, k)
   local s = PILL[k]
   local p = CreateFrame("Frame", nil, parent); p:SetHeight(26)
-  p.box = U.Box(p, { r = 12, fill = s[3], line = s[2] })
-  p.l = U.Text(p, "sans", 12.5, s[4]); p.l:SetText(s[1]); p.l:SetPoint("LEFT", 11, 0)
+  -- 6.1.2 (addendum 9 §1, §3): a pill's radius is half its height (13); 11 px each side, centred up-down
+  p.box = U.Box(p, { r = 13, fill = s[3], line = s[2] })
+  p.l = U.Text(p, "sans", 12.5, s[4]); p.l:SetText(s[1]); p.l:SetPoint("LEFT", 11 + 1, U.DY(p.l))
   p.v = U.Text(p, "sansB", 12.5, U.C.fg); p.v:SetPoint("LEFT", p.l, "RIGHT", 4, 0)
   function p:Set(v)
     U.Num(self.l, s[1]); U.Num(self.v, v)
-    self:SetWidth(math.min(CW1, self.l:GetWidth() + 4 + self.v:GetWidth() + 18))
+    self:SetWidth(math.min(CW1, self.l:GetWidth() + 4 + self.v:GetWidth() + 2 * 11 + 2))
   end
   return p
 end
@@ -608,6 +611,7 @@ local function build(page)
     for _, L in ipairs(logs()) do table.insert(items, { logLabel(L), L }) end
     U.Menu(this, items, function(L) S.log = L; S.sel = nil; S.picked = false; S.page = 0; U.RefreshFights() end)
   end, true)
+  P.logBtn:AlignLeft()   -- a select box: label left, arrow right
   P.logBtn:SetPoint("TOPLEFT", 0, 0)
   P.logNote = U.Text(left, "sans", 12.5, U.C.muted)
   P.logNote:SetPoint("TOPLEFT", 0, -(30 + 6))
@@ -712,7 +716,7 @@ function U.RefreshFights()
     P.logBtn:SetLabel("No log"); P.logBtn:SetWidth(LEFT_W); P.logNote:SetText("")
     for _, r in ipairs(P.rows) do r:Hide() end
     P.more:Hide()
-    P.title:SetText(""); P.stats:SetText("")
+    P.title:SetText(""); P.stats:SetText(""); P.statParts = nil
     P.card:Fill(nil)
   else
     P.logBtn:SetLabel(logLabel(L))
@@ -763,7 +767,7 @@ function U.RefreshFights()
       o.tip = U.FightTip(list, f)
       P.title:SetText(o.title); P.title:SetTextColor(U.hex(o.color))
       U.Num(P.title, o.title)
-      U.Num(P.stats, o.stats)
+      P.statParts = o.statParts   -- fitted at the end, once the right side of the row is known
       canTL = f.boss and hasRecord(L)
       if canTL and S.tl then
         P.card:Hide()
@@ -773,7 +777,7 @@ function U.RefreshFights()
         P.card:Fill(o)
       end
     else
-      P.title:SetText(""); P.stats:SetText(""); P.card:Fill(nil); U.TimelineHide()
+      P.title:SetText(""); P.stats:SetText(""); P.card:Fill(nil); U.TimelineHide(); P.statParts = nil
     end
   end
   if not L then U.TimelineHide() end
@@ -800,6 +804,15 @@ function U.RefreshFights()
   if wide then P.left:Hide(); P.right:SetPoint("TOPLEFT", P.page, "TOPLEFT", 0, 0)
   else P.left:Show(); P.right:SetPoint("TOPLEFT", P.page, "TOPLEFT", LEFT_W + 24, 0) end
   P.right:SetPoint("BOTTOMRIGHT", P.page, "BOTTOMRIGHT", 0, 0)
+
+  -- 6.1.2 (addendum 9 §2, option C): the stats fit between the boss name (+12) and the first part on the right (−12)
+  if P.statParts then
+    local rowW = wide and U.BODY_W or P.RW
+    local rightW = P.apBtn:GetWidth() or 0
+    if canTL then rightW = rightW + 12 + (P.vTl:GetWidth() or 0) + 6 + (P.vSum:GetWidth() or 0) end
+    if (P.apNote:GetText() or "") ~= "" then rightW = rightW + 10 + U.TextFits(P.apNote, P.apNote:GetText()) end
+    U.FitStats(P.stats, P.statParts, rowW - (P.title:GetWidth() or 0) - 12 - rightW - 12)
+  end
 
   -- dummy runs
   local c = U.Char()

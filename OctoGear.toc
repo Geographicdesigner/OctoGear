@@ -20,6 +20,7 @@ Import.lua
 SiteData.lua
 ConsData.lua
 TLData.lua
+UI_FontWidths.lua
 UI_Core.lua
 UI_Data.lua
 UI_Score.lua

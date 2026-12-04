@@ -259,6 +259,7 @@ U.PlayersRows = rows
 
 -- ---------- build ----------
 function U.PlayersBuild(parent, RW)
+  P.RW = RW
   local f = CreateFrame("Frame", nil, parent)
   f:SetAllPoints(parent)
   f:Hide()
@@ -339,6 +340,12 @@ local function playerSum(t)
   if t.t > 0 then table.insert(parts, U.Comma(t.t) .. " taken") end
   table.insert(parts, t.x .. " deaths")
   o.stats = table.concat(parts, " · ")
+  -- 6.1.2 (addendum 9 §2): the same parts with their keys, for the title row's shortening
+  o.statParts = {}
+  if dur then table.insert(o.statParts, { "time", U.Clock(dur) }) end
+  if t.d > 0 and dur then table.insert(o.statParts, { "dps", U.Comma(t.d / dur) .. " DPS" }) end
+  if t.t > 0 then table.insert(o.statParts, { "taken", U.Comma(t.t) .. " taken" }) end
+  table.insert(o.statParts, { "deaths", t.x .. " deaths" })
   -- which targets are bosses: the fight summaries of the pulls counted know
   local boss = {}
   for _, f in ipairs(list or {}) do for n, x in pairs(f.tg or {}) do if x.boss then boss[n] = true end end end
@@ -402,7 +409,7 @@ function U.RefreshPlayers()
     P.title:SetText(o.title)
     P.title:SetTextColor(U.hex(o.color))
     U.Num(P.title, o.title)
-    U.Num(P.stats, o.stats)
+    U.FitStats(P.stats, o.statParts, P.RW - (P.title:GetWidth() or 0) - 12 - (P.back:GetWidth() or 0) - 12)
     P.card:Fill(o)
     return
   end

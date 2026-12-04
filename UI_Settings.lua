@@ -27,6 +27,7 @@ local function label(parent, text, w)
 end
 
 local P = {}   -- the page's parts, filled by build
+U.SettingsParts = P   -- tests
 
 -- ---------- Recording ----------
 local SWITCHES = {
@@ -114,6 +115,76 @@ local function build(page)
     put(r, 36, 0)
     P.dll[i] = r
   end
+
+  -- 6.1.2 (addendum 9 §4): Report, under the DLL list (12 px below its last shown row, placed in refresh)
+  local W3 = c3:GetWidth()
+  local R = CreateFrame("Frame", nil, c3); R:SetWidth(W3); R:SetHeight(200)
+  P.rep = R
+  local rput = stack(R)
+  rput(cardTitle(R, "Report"), U.LH.ct, 6)
+  R.note = note(R, "A file of the spells and items OctoGear has seen, for Geomaster.")
+  R.note:SetWidth(W3); R.note:SetJustifyH("LEFT"); R.note:SetJustifyV("TOP")
+  R.noteH = (U.TextFits(R.note, R.note:GetText()) > W3) and 2 * U.LH.nt or U.LH.nt
+  rput(R.note, R.noteH, 6)
+  R.btn = U.Button(R, "small", "Make report", function()
+    if U.InCombat() then return end
+    if OG_Report then OG_Report() end
+    U.RefreshReportBlock()
+  end)
+  rput(R.btn, 24, 8)
+  R.lbl = label(R, "Saved to · game folder")
+  rput(R.lbl, U.LH.lbl, 4)
+  R.box = CreateFrame("Frame", nil, R); R.box:SetWidth(W3)
+  U.Box(R.box, { r = 6, fill = U.C.panel, line = U.C.line })
+  R.path = U.Text(R.box, "mono", 12, U.C.fg); R.path:SetJustifyH("LEFT")
+  R.path:SetWidth(W3 - 2 * 10 - 2); R.path:SetHeight(16)
+  R.path:SetPoint("LEFT", 10 + 1, U.DY(R.path))
+  R.box:EnableMouse(true)
+  R.box:SetScript("OnEnter", function()
+    if not R.pathCut then return end
+    GameTooltip:SetOwner(this, "ANCHOR_TOPLEFT"); GameTooltip:SetText(R.pathFull or "", 1, 1, 1, 1, true); GameTooltip:Show()
+  end)
+  R.box:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  rput(R.box, 28, 6)
+  -- the saved-file case: "Type /reload first" on the label's row, at the right (the column has no room for a line)
+  R.hint = note(R, "Type /reload first"); R.hint:SetJustifyH("RIGHT")
+  R.hint:SetPoint("RIGHT", R.lbl, "LEFT", W3, 0); R.hint:Hide()
+  R.last = note(R, "")
+  R.last:SetWidth(W3); R.last:SetJustifyH("LEFT")
+  R.y = rput(R.last, U.LH.nt, 0)
+  -- while a report runs: "Making… 40%", a few times a second
+  R.tick = 0
+  R:SetScript("OnUpdate", function()
+    this.tick = this.tick + (arg1 or 0)
+    if this.tick < 0.25 then return end
+    this.tick = 0
+    local running = OG_ReportState and OG_ReportState()
+    if running or this.wasRunning then U.RefreshReportBlock() end
+    this.wasRunning = running
+  end)
+end
+
+-- 6.1.2 (addendum 9 §4): the Report block's button, path and last line
+function U.RefreshReportBlock()
+  local R = P.rep
+  if not R then return end
+  local running, pct, waiting = false, 0, false
+  if OG_ReportState then running, pct, waiting = OG_ReportState() end
+  R.btn:SetLabel(running and ("Making… " .. (pct or 0) .. "%") or "Make report")
+  if U.InCombat() then R.btn:SetOff(true, "Waits until combat ends")
+  else R.btn:SetOff(running, "The report is being made") end
+  local path, how = "—", "saved"
+  if OG_ReportTarget then path, how = OG_ReportTarget() end
+  R.pathFull = path
+  R.path:SetText(path)
+  R.pathCut = U.LabelW(R.path, path) > (R.path:GetWidth() or 0)
+  -- the saved-file case: the game writes it at /reload or logout
+  if how == "saved" then R.hint:Show() else R.hint:Hide() end
+  local L = type(OctoGearDB) == "table" and OctoGearDB.reportLast
+  if type(L) == "table" and L.t then
+    R.last:SetText("Last: " .. U.Day(L.t) .. " " .. date("%H:%M", L.t) .. " · " .. U.Comma(L.s or 0) .. " spells · " ..
+      U.Comma(L.i or 0) .. " items · " .. U.Comma(L.m or 0) .. " missing icons")
+  else R.last:SetText("No report yet") end
 end
 
 -- ---------- refresh ----------
@@ -153,13 +224,21 @@ function U.RefreshSettings()
   local word = st and ({ ok = "done", failed = "failed", pending = "pending" })[st.state]
   P.lastUp:SetText(st and word and ("Last upload: " .. word .. " · " .. date("%H:%M", st.t)) or "")
   local rows = dllRows()
+  local shown = 0
   for i, r in ipairs(P.dll) do
     local d = rows[i]
     if d then
       r.tag:Set(d[1], d[2])
       r.name:ClearAllPoints(); r.name:SetPoint("LEFT", r.tag, "RIGHT", 10, 0)
       r.name:SetText(d[3]); r.ver:SetText(d[4]); r:Show()
+      shown = i
     else r:Hide() end
+  end
+  -- the Report block: 12 px under the last DLL row
+  if P.rep then
+    P.rep.top = U.LH.ct + 8 + shown * 36 + 12
+    P.rep:ClearAllPoints(); P.rep:SetPoint("TOPLEFT", P.cols[3], "TOPLEFT", 0, -P.rep.top)
+    U.RefreshReportBlock()
   end
 end
 

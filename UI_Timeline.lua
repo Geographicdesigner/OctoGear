@@ -58,7 +58,7 @@ function U.TimelineBuild(parent, RW, BODY_W, H)
   -- top row
   local function zoomBtn(label, fn, w)
     local b = U.Button(F, "more", label, fn)
-    if w then b:SetWidth(w); b.moves = nil; b.fs:ClearAllPoints(); b.fs:SetPoint("CENTER", 0, 0) end
+    if w then b:SetWidth(w) end   -- the label is centred by U.Button (6.1.2)
     return b
   end
   P.zOut = zoomBtn("−", function() U.TimelineZoom(-1) end, 28); P.zOut:SetPoint("TOPLEFT", 0, 0)
@@ -68,10 +68,10 @@ function U.TimelineBuild(parent, RW, BODY_W, H)
   P.add = U.Button(F, "smallgrey", "Add player", function() U.TimelineAddMenu(this) end, true)
   P.add:SetPoint("LEFT", P.zIn, "RIGHT", 25, 0)
   P.chips = pool(function()
+    -- 6.1.2 (addendum 9 §1, §3): 24 px, radius 12, 1 px solid outline in the class colour, label centred
     local b = CreateFrame("Button", nil, F); b:SetHeight(24)
-    b.solid = U.Box(b, { r = 10, fill = U.C.panel, line = U.C.line })
-    b.dash = U.Box(b, { r = 10, line = U.C.line, dashed = true })
-    b.fs = U.Text(b, "sans", 12.5, U.C.fg); b.fs:SetPoint("CENTER", 0, 0)
+    b.box = U.Box(b, { r = 12, fill = U.C.panel, line = U.C.line })
+    b.fs = U.Text(b, "sans", 12.5, U.C.fg); b.fs:SetPoint("CENTER", 0, U.DY(b.fs))
     b:SetScript("OnClick", function() U.TimelineToggle(this.who) end)
     b:SetScript("OnEnter", function()
       if table.getn(V.cur or {}) <= 1 then return end
@@ -326,16 +326,16 @@ function U.RefreshTimeline()
   P.zIn:SetOff(pxs >= MAXPXS, "Zoomed in all the way")
   P.zOut:SetOff(not P.zoomed, "The whole fight shows")
 
-  -- top row: chips (first solid, the others dashed) and the note
+  -- top row: chips (every player: solid outline in the class colour; you: filled with it at 12%) and the note
   local prev = P.add
   for i, n in ipairs(sel) do
     local b = P.chips.get()
     local c = colOf(D[n])
     b.who = n
     b.fs:SetText(n .. " ×"); b.fs:SetTextColor(U.hex(c))
-    b:SetWidth(math.ceil(b.fs:GetStringWidth()) + 18 + 2)
-    b.solid:Show(true); b.solid:SetLine(i == 1 and c or U.C.panel)
-    b.dash:Show(i > 1); b.dash:SetLine(c)
+    b:SetWidth(U.BoxW(b.fs, n .. " ×", 10))
+    b.box:SetLine(c)
+    if i == 1 then b.box:SetFill(c, 0.12) else b.box:SetFill(U.C.panel, 1) end
     b:ClearAllPoints(); b:SetPoint("LEFT", prev, "RIGHT", 6, 0)
     prev = b
   end

@@ -119,7 +119,11 @@ end
 -- ---------- the report, step by step ----------
 local CHUNK = 20000   -- characters of log text scanned per step
 local PERSTEP = 40    -- spells / items looked up per step
+-- 6.1.2 (addendum 9 §4): how far the report is, for the Settings button ("Making… 40%")
+local progress = 0
+local function prog(p) if p > progress then progress = math.min(99, math.floor(p)) end end
 
+local lastCounts
 local function build()
   local U = OG_UI
   local c = U and U.Char and G(U.Char)
@@ -162,8 +166,13 @@ local function build()
     if type(L.ev) == "table" and table.getn(L.ev) > 0 then table.insert(out, function() return L.ev end) end
     return out
   end
-  for _, L in ipairs(c and c.logs or {}) do
-    for _, get in ipairs(pieces(L)) do
+  -- logs: 0-60 %, by pieces read
+  local allPieces = {}
+  for _, L in ipairs(c and c.logs or {}) do for _, get in ipairs(pieces(L)) do table.insert(allPieces, get) end end
+  local nPieces = math.max(1, table.getn(allPieces))
+  for pi, get in ipairs(allPieces) do
+    prog(60 * (pi - 1) / nPieces)
+    do
       coroutine.yield()
       local s = get()
       if type(s) == "table" then s = table.concat(s, "\n") end
@@ -222,7 +231,9 @@ local function build()
   for _, b in ipairs(book) do if b.id then addSpell(b.id, b.n, b.r) end end
   table.sort(order)
   local nS, done = 0, 0
+  local nOrder = math.max(1, table.getn(order))
   for _, id in ipairs(order) do
+    prog(62 + 18 * done / nOrder)
     if type(SpellInfo) == "function" then
       local ok, nm, rk, tex = onMain(SpellInfo, id)
       if ok and nm then add("S", id, nm, rk or "", iconShort(tex)); nS = nS + 1 end
@@ -270,6 +281,7 @@ local function build()
   local k = 1
   while k <= table.getn(iorder) do
     local from = k
+    prog(80 + 10 * (k - 1) / math.max(1, table.getn(iorder)))
     G(function()
       for j = from, math.min(table.getn(iorder), from + PERSTEP - 1) do
         local id = iorder[j]
@@ -358,11 +370,24 @@ local function build()
   end
 
   add("end", nS, nI, nM, nE, nP, nN)
+  lastCounts = { s = nS, i = nI, m = nM }
   return table.concat(lines, "\n") .. "\n", filesPath
 end
 
 -- ---------- run it ----------
 local co, waiting
+-- 6.1.2 (addendum 9 §4): where the report goes on this game (the Settings path line) and what the last one had
+function OG_ReportTarget()
+  local name = UnitName("player") or "player"
+  local file = "OctoGear-report-" .. name .. ".txt"
+  if type(WriteCustomFile) == "function" then return "CustomData/" .. file, "nampower" end
+  if type(ExportFile) == "function" then return "Imports/" .. file .. ".txt", "superwow" end
+  local acc = GetCVar and GetCVar("accountName")
+  acc = (acc and acc ~= "") and string.upper(acc) or "<account>"
+  return "WTF/Account/" .. acc .. "/SavedVariables/OctoGear.lua", "saved"
+end
+-- running, percent, waiting for combat to end
+function OG_ReportState() return co ~= nil, progress, waiting and true or false end
 local runner = CreateFrame("Frame")
 runner:Hide()
 local function save(text, path)
@@ -398,12 +423,17 @@ runner:SetScript("OnUpdate", function()
   if coroutine.status(co) == "dead" then
     co = nil; this:Hide()
     OG_ReportLast = { text = text, path = save(text, path) }
+    if type(OctoGearDB) == "table" and lastCounts then
+      OctoGearDB.reportLast = { t = time and time() or nil, s = lastCounts.s, i = lastCounts.i, m = lastCounts.m, path = OG_ReportLast.path }
+    end
+    if OG_UI and OG_UI.RefreshReportBlock then pcall(OG_UI.RefreshReportBlock) end
   end
 end)
 
 function OG_Report()
   if co then say("Your report is still being made."); return end
   say("Making your report…")
+  progress = 0
   co = coroutine.create(build)
   waiting = false
   runner:Show()
@@ -416,6 +446,12 @@ function OG_ReportRunAll()
     local ok, text, path = drive(co)
     guard = guard + 1
     if not ok then co = nil; runner:Hide(); return nil, text end
-    if coroutine.status(co) == "dead" then co = nil; runner:Hide(); OG_ReportLast = { text = text, path = save(text, path) }; return OG_ReportLast end
+    if coroutine.status(co) == "dead" then
+      co = nil; runner:Hide(); OG_ReportLast = { text = text, path = save(text, path) }
+      if type(OctoGearDB) == "table" and lastCounts then
+        OctoGearDB.reportLast = { t = time and time() or nil, s = lastCounts.s, i = lastCounts.i, m = lastCounts.m, path = OG_ReportLast.path }
+      end
+      return OG_ReportLast
+    end
   end
 end

@@ -17,7 +17,7 @@ s:SetMovable(true)
 s:SetClampedToScreen(true)
 s:EnableMouse(true)
 s:RegisterForDrag("LeftButton")
-s.box = U.Box(s, { r = 6, fill = U.C.bg, fillA = 0.92, line = U.C.line })
+s.box = U.Box(s, { r = 8, fill = U.C.bg, fillA = 0.92, line = U.C.line })   -- a panel: radius 8 (addendum 9 §1)
 
 -- rows: dot · text · right text (16 px tall, 3 px apart, padding 5 / 7)
 s.rows = {}

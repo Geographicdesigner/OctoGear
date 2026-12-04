@@ -134,25 +134,52 @@ local function label(parent, text) local t = U.Text(parent, "sansB", 12, U.C.mut
 local function line1(fs, w, h) fs:SetWidth(w); fs:SetHeight(h); fs:SetJustifyH("LEFT") end   -- one line; the game cuts it with "..."
 
 -- an item row: icon · name over "slot · where" · gain (· Atlas)
+-- 6.1.2 (addendum 9 §2): the gain sits 10 px left of the Atlas button (or at the row's right end without it) at the
+-- width its text needs, never cut; the name and the "slot · where" line take what's left, end in "…" and show the
+-- whole text on hover. Laid out again on every fill, so a font that wasn't ready when the row was made can't overlap.
 local function itemRow(parent, w, h, withAtlas)
   local r = CreateFrame("Frame", nil, parent)
   r:SetWidth(w); r:SetHeight(h)
+  r.w = w
   U.HLine(r, h - 1, U.C.rowline)
   r.icon = U.Icon(r, 32); r.icon:SetPoint("LEFT", 0, 0)
-  local right = 0
   if withAtlas then
     r.atlas = U.Button(r, "small", "Atlas", function() local it = this:GetParent().item; if U.OpenAtlas and it then U.OpenAtlas(it) end end)
     r.atlas:SetPoint("RIGHT", 0, 0)
-    right = r.atlas:GetWidth() + 10
   end
-  local gw = withAtlas and 48 or 60
   r.gain = U.Text(r, "mono", 13, U.C.eq); r.gain:SetJustifyH("RIGHT")
-  r.gain:SetWidth(gw); r.gain:SetPoint("RIGHT", -right, 0)
-  local textW = w - 32 - 10 - gw - 10 - right
+  r.gain:SetPoint("RIGHT", 0, 0)
+  local textW = w - 32 - 10 - 60 - 10
   r.name = U.Text(r, "sansM", 13.5, U.C.fg); line1(r.name, textW, 17)
   r.name:SetPoint("BOTTOMLEFT", r.icon, "RIGHT", 10, 0)
   r.sub = note(r, 12); line1(r.sub, textW, 16)
   r.sub:SetPoint("TOPLEFT", r.name, "BOTTOMLEFT", 0, -1)
+  -- hover on the "slot · where" line: the whole text when it doesn't fit
+  r.subHover = CreateFrame("Frame", nil, r)
+  r.subHover:SetPoint("TOPLEFT", r.sub, "TOPLEFT", 0, 0); r.subHover:SetPoint("BOTTOMRIGHT", r.sub, "BOTTOMRIGHT", 0, 0)
+  r.subHover:EnableMouse(true)
+  r.subHover:SetScript("OnEnter", function()
+    local p = this:GetParent()
+    if not p.subFull or not p.subCut then return end
+    GameTooltip:SetOwner(this, "ANCHOR_TOPLEFT"); GameTooltip:SetText(p.subFull, 1, 1, 1, 1, true); GameTooltip:Show()
+  end)
+  r.subHover:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  -- place the gain and give the texts the rest (called after the gain's text is set)
+  function r:Layout()
+    local right = 0
+    self.gain:ClearAllPoints()
+    if self.atlas and self.atlas:IsShown() then
+      self.gain:SetPoint("RIGHT", self.atlas, "LEFT", -10, 0)
+      right = self.atlas:GetWidth() + 10
+    else
+      self.gain:SetPoint("RIGHT", self, "RIGHT", 0, 0)
+    end
+    local gw = self.gain:GetWidth() or 0
+    local tw = math.max(40, self.w - 32 - 10 - right - gw - 10)
+    self.name:SetWidth(tw); self.sub:SetWidth(tw)
+    self.nameCut = U.LabelW(self.name, self.name:GetText() or "") > tw
+    self.subCut = U.LabelW(self.sub, self.subFull or "") > tw
+  end
   U.ItemHover(r.icon, function() return r.link end)
   -- Shift + Click on the icon or the name: the item's link in chat (addendum 5 §5)
   U.ShiftLink(r.icon, function() return r.link end)
@@ -169,8 +196,10 @@ local function fillRow(r, it, slotText, gain, reset)
   r.name:SetText(it.name)
   r.name:SetTextColor(U.hex(info.q and U.QUALITY[info.q] or U.C.fg))
   r.sub:SetText(slotText .. (reset and ("|cffe0a066 · reset " .. reset .. "|r") or ""))
+  r.subFull = slotText .. (reset and (" · reset " .. reset) or "")
   U.Num(r.gain, gain)
   if r.atlas then if U.AtlasOK and U.AtlasOK() then r.atlas:Show() else r.atlas:Hide() end end
+  r:Layout()
   r:Show()
 end
 
@@ -454,6 +483,9 @@ function U.RefreshGear()
       row.now:SetText("Now: " .. e.now)
       U.Num(row.gain, M.Gain1(e.gain))
       row.gain:SetTextColor(U.hex(e.gain and U.C.eq or U.C.fg))
+      -- 6.1.2 (addendum 9 §2): the gain keeps the width it needs; the name and "Now:" line take the rest
+      local tw = math.max(40, C1 - 72 - 8 - (row.gain:GetWidth() or 56) - 8)
+      row.name:SetWidth(tw); row.now:SetWidth(tw)
       row.ench = e.name
       row:EnableMouse(atlas and true or false)
       row:Show()

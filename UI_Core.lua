@@ -66,6 +66,55 @@ function U.TextFits(fs, text)
   local sw = fs:GetStringWidth() or 0
   return math.ceil(math.max(sw * 1.15 + 6, est + 4))
 end
+-- 6.1.2 (addendum 9 §3): up-down, one offset per font so the middle of the capital letters sits on the box's middle.
+-- In em (times the font size = px, up is +). Worked out from the fonts' own metrics (hhea line box vs. cap height);
+-- NOT measured in game yet. At 11-17 px every offset is under half a pixel.
+U.FONT_DY = { sc = 0.015, sans = -0.0205, sansM = -0.021, sansB = -0.022, mono = 0.026, monoM = 0.026 }
+function U.DY(fs) return (U.FONT_DY[fs.ogFont or "sans"] or 0) * (fs.ogSize or 13) end
+-- 6.1.2: a word label's width, from the fonts' own sign widths (UI_FontWidths.lua) + 5%: U.TextFits takes the
+-- widest sign for every letter, which is right for numbers (they must never be cut) but makes word boxes ~35% too
+-- wide. A centred label has no width of its own, so the game never cuts it even if it draws a pixel wider.
+local function utf8(text)
+  local out, i, n = {}, 1, string.len(text)
+  while i <= n do
+    local c = string.byte(text, i)
+    local cp, len = c, 1
+    if c >= 240 then cp, len = math.mod(c, 8), 4 elseif c >= 224 then cp, len = math.mod(c, 16), 3 elseif c >= 192 then cp, len = math.mod(c, 32), 2 end
+    for k = 1, len - 1 do cp = cp * 64 + math.mod(string.byte(text, i + k) or 128, 64) end
+    table.insert(out, cp)
+    i = i + len
+  end
+  return out
+end
+function U.LabelW(fs, text)
+  text = string.gsub(string.gsub(text or "", "|c%x%x%x%x%x%x%x%x", ""), "|r", "")
+  local Wt = type(OG_FONT_W) == "table" and OG_FONT_W[fs.ogFont or "sans"]
+  if not Wt then return U.TextFits(fs, text) end
+  local em = 0
+  for _, cp in ipairs(utf8(text)) do em = em + (Wt[cp] or 0.62) end
+  return math.ceil(em * (fs.ogSize or 13) * 1.05) + 1
+end
+-- the width of a box around a label: the label + padding on both sides + the 1 px border on both sides
+function U.BoxW(fs, text, pad) return U.LabelW(fs, text) + 2 * pad + 2 end
+-- 6.1.2 (addendum 9 §2, option C): a title row's stats line that must fit in avail px. parts = { {key, text}, ... }
+-- (keys time, dps, taken, deaths). Full first; then without deaths; then without taken; then "time · DPS" only.
+-- A number is never cut: the line is set with U.Num (its full width) and returned with its width.
+function U.FitStats(fs, parts, avail)
+  local function join(skip)
+    local t = {}
+    for _, p in ipairs(parts or {}) do if not skip[p[1]] then table.insert(t, p[2]) end end
+    return table.concat(t, " · ")
+  end
+  local tries = { {}, { deaths = true }, { deaths = true, taken = true } }
+  local text
+  for _, skip in ipairs(tries) do
+    text = join(skip)
+    fs:SetText(text)
+    if U.TextFits(fs, text) <= (avail or 0) then break end
+  end
+  U.Num(fs, text)
+  return text
+end
 function U.Num(fs, text)
   -- measure with room to spare first: a string squeezed into an older, narrower width can measure short
   fs:SetWidth(2000)
@@ -74,6 +123,7 @@ function U.Num(fs, text)
 end
 function U.SetFont(fs, font, size)
   local path = U.FONT[font] or U.FONT.sans
+  fs.ogFont, fs.ogSize = font, size   -- U.TextFits and U.DY read these (6.1.2)
   if not fs:SetFont(path, size) then
     U.fontFailed[font] = true
     fs:SetFont(GAME_FONT, size)
@@ -108,7 +158,7 @@ local function corner(f, layer, file, r, quarter, color, alpha)
   return t
 end
 
--- Paints a rounded box on frame f (fill and/or 1 px border). o = { r, fill, fillA, line, lineA, top (top corners only), dashed }
+-- Paints a rounded box on frame f (fill and/or 1 px border). o = { r, fill, fillA, line, lineA, top (top corners only) }
 -- Returns a handle with :SetFill(hex) / :SetLine(hex) so states (picked, failed) can change colour.
 function U.Box(f, o)
   local r = o.r or 0
@@ -129,7 +179,7 @@ function U.Box(f, o)
     local qs = o.top and { "TL", "TR" } or { "TL", "TR", "BL", "BR" }
     for _, q in ipairs(qs) do
       if o.fill then local t = corner(f, "BACKGROUND", "fill" .. r .. ".tga", r, q, o.fill, o.fillA); if not t then round = false else cf[q] = t end end
-      if o.line then local t = corner(ef, "OVERLAY", (o.dashed and "ringdash" or "ring") .. r .. ".tga", r, q, o.line, o.lineA); if not t then round = false else cl[q] = t end end
+      if o.line then local t = corner(ef, "OVERLAY", "ring" .. r .. ".tga", r, q, o.line, o.lineA); if not t then round = false else cl[q] = t end end
     end
     if not round then
       U.texFailed = true
@@ -164,14 +214,8 @@ function U.Box(f, o)
     local function edge(side, a, b)
       local t
       local horiz = side == "T" or side == "B"
-      if o.dashed and horiz then
-        t = ef:CreateTexture(nil, "OVERLAY")
-        if t:SetTexture(DIR .. "tex\\dash.tga") then t:SetTexCoord(0, 1, 0, 0.25) else t:SetTexture(WHITE) end
-        t:SetVertexColor(hex(o.line)); t:SetAlpha(o.lineA or 1)
-        if side == "T" then t:SetPoint("TOPLEFT", a, 0); t:SetPoint("TOPRIGHT", -a, 0)
-        else t:SetPoint("BOTTOMLEFT", a, 0); t:SetPoint("BOTTOMRIGHT", -a, 0) end
-        t:SetHeight(1)
-      else
+      -- 6.1.2 (addendum 9 §1): one outline rule, no dashed outlines anywhere
+      do
         t = ef:CreateTexture(nil, "OVERLAY")
         local strip = t:SetTexture(DIR .. "tex\\" .. (horiz and "edgeh.tga" or "edgev.tga"))
         if not strip then t:SetTexture(WHITE) end
@@ -330,20 +374,19 @@ local function frame(parent, w, h)
 end
 
 -- kind: "primary" | "button" | "small" | "more" | "smallgrey" (Start over: grey border, light text)
+-- 6.1.2 (addendum 9 §3): padding each side at least 14 for big buttons, 10 for small ones
 local KIND = {
   primary = { h = 30, pad = 14, font = "sansB", size = 14, fill = "epic", line = "epic", text = "white" },
-  button = { h = 30, pad = 12, font = "sans", size = 14, fill = "panel", line = "line", text = "fg" },
-  small = { h = 24, pad = 9, font = "sans", size = 12.5, fill = "panel", line = "epic", text = "epic" },
-  more = { h = 24, pad = 9, font = "sans", size = 12.5, fill = "panel", line = "line", text = "muted" },
-  smallgrey = { h = 24, pad = 9, font = "sans", size = 12.5, fill = "panel", line = "line", text = "fg" },
+  button = { h = 30, pad = 14, font = "sans", size = 14, fill = "panel", line = "line", text = "fg" },
+  small = { h = 24, pad = 10, font = "sans", size = 12.5, fill = "panel", line = "epic", text = "epic" },
+  more = { h = 24, pad = 10, font = "sans", size = 12.5, fill = "panel", line = "line", text = "muted" },
+  smallgrey = { h = 24, pad = 10, font = "sans", size = 12.5, fill = "panel", line = "line", text = "fg" },
 }
 function U.Button(parent, kind, label, onClick, arrow)
   local k = KIND[kind] or KIND.button
   local b = frame(parent, nil, k.h)
   b.box = U.Box(b, { r = 6, fill = U.C[k.fill], line = U.C[k.line] })
   b.fs = U.Text(b, k.font, k.size, U.C[k.text])
-  -- the label sits 1 px in from the border on the left, so the box always holds its 1 px border (addendum 4 §4)
-  U.Moves(b, b.fs, "LEFT", b, "LEFT", k.pad + 1, 0)
   b.kind = k
   b.kindName = kind
   if arrow then
@@ -352,30 +395,39 @@ function U.Button(parent, kind, label, onClick, arrow)
       b.arrow:SetWidth(8); b.arrow:SetHeight(8); b.arrow:SetVertexColor(hex(U.C[k.text]))
     else b.arrow:Hide(); b.arrow = nil end
   end
+  -- 6.1.2 (addendum 9 §3): the label is centred both ways (with an arrow, label + arrow are centred together);
+  -- a select-style button (AlignLeft: the log picker) keeps its label on the left and the arrow on the right
+  local function place(self)
+    self.moves = nil
+    if self.leftAlign then U.Moves(self, self.fs, "LEFT", self, "LEFT", self.kind.pad + 1, U.DY(self.fs))
+    else U.Moves(self, self.fs, "CENTER", self, "CENTER", self.arrow and -6.5 or 0, U.DY(self.fs)) end
+  end
+  function b:AlignLeft() self.leftAlign = true; place(self) end
   function b:SetLabel(text)
     self.fs:SetText(text)
-    -- label + padding on both sides + the 1 px border on both sides
-    local w = math.ceil(self.fs:GetStringWidth()) + 2 * self.kind.pad + 2
+    -- the label as it fits (never squeezed) + padding on both sides + the 1 px border on both sides
+    local w = U.BoxW(self.fs, text, self.kind.pad)
     if self.arrow then
       self.arrow:ClearAllPoints(); self.arrow:SetPoint("LEFT", self.fs, "RIGHT", 5, -1)
       w = w + 13
     end
     self:SetWidth(w)
   end
+  place(b)
   b:SetLabel(label or "")
   U.React(b, LOOK[kind] or LOOK.button)
   U.OnClick(b, onClick)
   return b
 end
 
--- chip: 28 px pill; picked = purple border and tint
+-- chip: 28 px pill (radius 14); picked = purple border and tint. Label centred, padding 11 each side (addendum 9 §3).
 function U.Chip(parent, label, onClick)
   local b = frame(parent, nil, 28)
   b.box = U.Box(b, { r = 14, fill = U.C.panel, line = U.C.line })
   b.fs = U.Text(b, "sansM", 12.5, U.C.muted)
-  U.Moves(b, b.fs, "CENTER", b, "CENTER", 0, 0)
+  U.Moves(b, b.fs, "CENTER", b, "CENTER", 0, U.DY(b.fs))
   b.fs:SetText(label)
-  b:SetWidth(math.ceil(b.fs:GetStringWidth()) + 22)
+  b:SetWidth(U.BoxW(b.fs, label, 11))
   function b:SetPicked(on) self.picked = on; self:Paint() end
   U.React(b, LOOK.chip)
   U.OnClick(b, onClick)
@@ -385,7 +437,7 @@ end
 -- tag: 20 px pill. kind: bags | bank | ok | update | bis | missing
 local TAG = {
   bags = { fill = "bags", text = "bg" }, bank = { fill = "bank", text = "bg" }, ok = { fill = "eq", text = "bg" },
-  update = { fill = "next", text = "bg" }, bis = { line = "next", text = "next", dashed = true }, missing = { line = "pvp", text = "pvp" },
+  update = { fill = "next", text = "bg" }, bis = { line = "next", text = "next" }, missing = { line = "pvp", text = "pvp" },
   muted = { line = "muted", text = "muted" },
 }
 function U.Tag(parent)
@@ -393,16 +445,16 @@ function U.Tag(parent)
   t:SetHeight(20)
   t.boxes = {}
   t.fs = U.Text(t, "sansB", 11, U.C.bg)
-  t.fs:SetPoint("CENTER", 0, 0)
+  t.fs:SetPoint("CENTER", 0, U.DY(t.fs))
   function t:Set(kind, label)
     local k = TAG[kind] or TAG.ok
     if not self.boxes[kind] then
-      self.boxes[kind] = U.Box(self, { r = 10, fill = k.fill and U.C[k.fill], line = k.line and U.C[k.line], dashed = k.dashed })
+      self.boxes[kind] = U.Box(self, { r = 10, fill = k.fill and U.C[k.fill], line = k.line and U.C[k.line] })
     end
     for kk, bx in pairs(self.boxes) do bx:Show(kk == kind) end
     self.fs:SetText(label)
     self.fs:SetTextColor(hex(U.C[k.text]))
-    self:SetWidth(math.ceil(self.fs:GetStringWidth()) + 16)
+    self:SetWidth(U.BoxW(self.fs, label, 8))   -- padding 8 each side (addendum 9 §3)
   end
   return t
 end
@@ -412,9 +464,9 @@ function U.Tab(parent, label, onClick)
   local b = frame(parent, nil, 34)
   b.box = U.Box(b, { r = 8, top = true, fill = U.C.epic })
   b.fs = U.Text(b, "sc", 17, U.C.muted)
-  U.Moves(b, b.fs, "CENTER", b, "CENTER", 0, 0)
+  U.Moves(b, b.fs, "CENTER", b, "CENTER", 0, U.DY(b.fs))
   b.fs:SetText(label)
-  b:SetWidth(math.ceil(b.fs:GetStringWidth()) + 32)
+  b:SetWidth(U.BoxW(b.fs, label, 15))
   b.isTab = true
   function b:SetPicked(on) self.picked = on; self:Paint() end
   -- a picked tab doesn't react to hover or press (addendum 4 §3)
@@ -429,9 +481,10 @@ function U.NumBox(parent, w, h, numFont, numSize, padX, padY)
   f:SetWidth(w); f:SetHeight(h)
   f.box = U.Box(f, { r = 8, fill = U.C.panel, line = U.C.line })
   f.num = U.Text(f, numFont or "monoM", numSize or 18, U.C.fg)
-  f.num:SetPoint("TOPLEFT", (padX or 12) + 1, -((padY or 7) + 1))
+  -- 6.1.2 (addendum 9 §3): left as before, only the up-down font offset added
+  f.num:SetPoint("TOPLEFT", (padX or 12) + 1, -((padY or 7) + 1) + U.DY(f.num))
   f.lbl = U.Text(f, "sans", 12, U.C.muted)
-  f.lbl:SetPoint("BOTTOMLEFT", (padX or 12) + 1, (padY or 7) + 1)
+  f.lbl:SetPoint("BOTTOMLEFT", (padX or 12) + 1, (padY or 7) + 1 + U.DY(f.lbl))
   return f
 end
 

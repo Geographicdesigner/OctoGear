@@ -173,7 +173,7 @@ function U.Menu(anchor, items, pick, opt)
     menu:SetFrameLevel(win:GetFrameLevel() + 30)
     menu:EnableMouse(true)
     menu.cover = cover
-    U.Box(menu, { r = 6, fill = U.C.panel, line = U.C.line })
+    U.Box(menu, { r = 8, fill = U.C.panel, line = U.C.line })   -- a panel: radius 8 (addendum 9 §1)
     menu.rows = {}
     -- Esc (or any key) closes it; the key is never kept from the game for longer than that
     menu:EnableKeyboard(true)
@@ -205,7 +205,9 @@ function U.Menu(anchor, items, pick, opt)
     r.fs:SetText(it[1])
     r.fs:SetTextColor(U.hex(it[3] and U.C.gone or it.c or U.C.fg))
     U.SetFont(r.fs, "sans", it.r and 13 or 14)
-    r.rs:ClearAllPoints(); r.rs:SetPoint("RIGHT", r, "RIGHT", -10, 0); r.rs:SetText(it.r or "")
+    -- 6.1.2 (addendum 9 §3): rows keep their left alignment, centred up-down with the font offset
+    r.moves = nil; U.Moves(r, r.fs, "LEFT", r, "LEFT", 12, U.DY(r.fs))
+    r.rs:ClearAllPoints(); r.rs:SetPoint("RIGHT", r, "RIGHT", -10, U.DY(r.rs)); r.rs:SetText(it.r or "")
     if it.on then r.on:Show() else r.on:Hide() end
     local val = it[2]
     -- a pick closes the list at once (opt.keep: it stays open); a grey row does nothing

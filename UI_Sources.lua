@@ -92,6 +92,25 @@ local function alSource(id)
 end
 function U.AtlasLootOK() return alBuild() ~= nil end
 
+-- 6.1.2 (addendum 9 §2): the place name only once. "Blackwing Lair · Trash Mobs-Blackwing Lair" -> "Blackwing Lair ·
+-- Trash Mobs". The place repeated at the end or the start of the rest (after "-", ":", in brackets) is dropped.
+local function esc(x) return (string.gsub(x, "([%^%$%(%)%%%.%[%]%*%+%-%?])", "%%%1")) end
+local function tidy(t)
+  if type(t) ~= "string" then return t end
+  local _, _, place, rest = string.find(t, "^(.-) · (.+)$")
+  if not place or place == "" then return t end
+  local e = esc(place)
+  local r = rest
+  r = string.gsub(r, "%s*%(" .. e .. "%)%s*$", "")
+  r = string.gsub(r, "%s*·%s*" .. e .. "%s*$", "")
+  r = string.gsub(r, "[%s%-:,]*" .. e .. "%s*$", "")
+  r = string.gsub(r, "^" .. e .. "[%s%-:,]+", "")
+  r = string.gsub(r, "^%s+", ""); r = string.gsub(r, "%s+$", "")
+  if r == "" or r == place then return place end
+  return place .. " · " .. r
+end
+U.TidySource = tidy
+
 -- ---------- the chain ----------
 -- text, place (for the raid reset), how ("atlas", "atlasloot", "shipped"); nil when nobody knows the item
 function U.SourceOf(id)
@@ -101,15 +120,15 @@ function U.SourceOf(id)
   local place = mine and mine.place ~= "" and mine.place or nil
   local t = atlasSource(id)
   if t then
-    t = string.gsub(t, " %- ", " · ")
+    t = tidy((string.gsub(t, " %- ", " · ")))
     local _, _, p = string.find(t, "^(.-) · ")
     return t, place or p or t, "atlas"
   end
-  t = alSource(id)
+  t = tidy(alSource(id))
   if t then
     local _, _, p = string.find(t, "^(.-) · ")
     return t, place or p or t, "atlasloot"
   end
-  if mine and mine.short and mine.short ~= "" then return mine.short, place, "shipped" end
+  if mine and mine.short and mine.short ~= "" then return tidy(mine.short), place, "shipped" end
   return nil
 end
