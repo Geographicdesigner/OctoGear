@@ -122,6 +122,69 @@ function U.Data()
   return D
 end
 
+-- ---------- 6.1.3: other classes (spec O-2) ----------
+-- ClassData_<Class>.lua: one file per class with each spec's lists (item ids, values, tags), weights and the class's
+-- sets. Only the player's class is kept: the others are dropped at login. A class spec runs through the same score as
+-- the Druid page, the way the All classes site does it (H.enter): its lists and weights take the place of the Druid
+-- spec it is hosted on (cat, bear, resto or bal), hit cap 8 (16 for bal, 0 for resto) with no talent hit, and no set
+-- bonus values. A spec without weights keeps no values: its list is shown in the site's order, unranked.
+local function myClass() local _, c = UnitClass("player"); return c end
+local dropper = CreateFrame("Frame")
+dropper:RegisterEvent("PLAYER_LOGIN")
+dropper:SetScript("OnEvent", function()
+  local me = myClass()
+  if type(OG_CLASSDATA) == "table" then for k in pairs(OG_CLASSDATA) do if k ~= me then OG_CLASSDATA[k] = nil end end end
+  if type(OG_CONS) == "table" then for k in pairs(OG_CONS) do if k ~= me and k ~= "DRUID" then OG_CONS[k] = nil end end end
+end)
+-- the player's class specs from the class file ({ key, name, host, w, sheet, ench }), or nil (Druid, or no file)
+function U.ClassSpecs()
+  local me = myClass()
+  if me == "DRUID" or type(OG_CLASSDATA) ~= "table" then return nil end
+  local C = OG_CLASSDATA[me or ""]
+  return C and C.specs or nil
+end
+function U.SpecRec(key) for _, s in ipairs(U.ClassSpecs() or {}) do if s.key == key then return s end end end
+local CDKEY = {}
+-- the class file's short source list (id -> short source, place), for players without Atlas-CFM
+local CSRC = nil
+function U.ClassSrc(id)
+  if CSRC == nil then
+    CSRC = false
+    local C = type(OG_CLASSDATA) == "table" and myClass() ~= "DRUID" and OG_CLASSDATA[myClass() or ""]
+    if C and C.src then
+      CSRC = {}
+      for line in lines(C.src) do
+        local f = fields(line)
+        if f[1] ~= "" then CSRC[f[1]] = { short = unq(f[2] or ""), place = unq(f[3] or "") } end
+      end
+    end
+  end
+  return CSRC and CSRC[tostring(id)] or nil
+end
+-- the data for one spec: the Druid file's tables for Druids, else the Druid tables with this class spec put in
+function U.DataFor(key)
+  local me = myClass()
+  if me == "DRUID" then return U.Data() end
+  if CDKEY[key] then return CDKEY[key] end
+  local s = U.SpecRec(key); if not s then return nil end
+  local base = U.Data(); if not base then return nil end
+  local h = s.host
+  local D2 = {}
+  for k, v in pairs(base) do D2[k] = v end
+  D2.sheet = { [h] = sheet(s.sheet or "") }
+  D2.ench = { [h] = ench(s.ench or "") }
+  D2.W = {}; for k, v in pairs(base.W or {}) do D2.W[k] = v end; D2.W[h] = s.w or {}
+  D2.hc = { [h] = { h == "bal" and 16 or (h == "resto" and 0 or 8), 0 } }
+  D2.SETFX = { [h] = {} }
+  local list = sets(OG_CLASSDATA[me].sets or "")
+  D2.sets, D2.setById = {}, {}
+  for _, st in ipairs(list) do st.spec = { h }; table.insert(D2.sets, st); D2.setById[st.id] = st end
+  D2.noW = not s.w
+  D2.cls, D2.key, D2.host, D2.version = me, key, h, OG_CLASSDATA[me].version
+  CDKEY[key] = D2
+  return D2
+end
+
 -- ---------- item facts from the game (addendum 7 §2) ----------
 -- name, quality, icon and tooltip text (without the name line) for an item id, from the add-on's item scan
 -- (OctoGearDB.items), else the game's own item cache (OG_ReadItem reads its tooltip and adds it to the scan).

@@ -117,6 +117,7 @@ function U.SourceOf(id)
   if not id then return nil end
   local D = U.Data and U.Data()
   local mine = D and D.src and D.src[tostring(id)]
+  if not mine and U.ClassSrc then mine = U.ClassSrc(id) end
   local place = mine and mine.place ~= "" and mine.place or nil
   local t = atlasSource(id)
   if t then

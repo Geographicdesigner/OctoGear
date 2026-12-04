@@ -476,11 +476,7 @@ function OG_ScanNew()
 end
 function OG_ScanRestart() startScan(true) end
 function OG_ScanSpeed(n) local db = initDB(); db.scan.rate = n end
+-- 6.1.3 (spec S3, R3): Settings › Save now saves quietly; no chat line
 function OG_SaveAll()
   saveAllNow()
-  local c = charEntry() or {}
-  local eq, bg = 0, 0
-  for _ in pairs(c.equipped or {}) do eq = eq + 1 end
-  bg = table.getn(c.bags or {})
-  say("Saved: " .. table.getn(c.talents or {}) .. " talents, " .. eq .. " worn items, " .. bg .. " bag items, " .. table.getn(c.bank or {}) .. " bank items. /reload or log out to write the file.")
 end

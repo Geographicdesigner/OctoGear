@@ -403,9 +403,12 @@ local function prepSheet(X)
       return y
     end
     local items, removed = {}, {}
-    local recalc = X.mode == "resto" or X.mode == "bal"
-    for _, x in ipairs(sl.items) do local h = hydrate(X, x); if h then table.insert(items, prep(h, recalc)) end end
-    for _, x in ipairs(sl.removed) do local h = hydrate(X, x); if h then table.insert(removed, prep(h, false)) end end
+    -- 6.1.3: a class spec without weights keeps no values (the site leaves them empty, so nothing is ranked)
+    local recalc = (X.mode == "resto" or X.mode == "bal") and not X.D.noW
+    -- 6.1.3 (spec O-2): on class lists an Alliance-only or Horde-only row shows only to that side
+    local function side(x) return not (X.D.cls and x.fac and x.fac ~= f) end
+    for _, x in ipairs(sl.items) do if side(x) then local h = hydrate(X, x); if h then table.insert(items, prep(h, recalc)) end end end
+    for _, x in ipairs(sl.removed) do if side(x) then local h = hydrate(X, x); if h then table.insert(removed, prep(h, false)) end end end
     table.insert(slots, { slot = sl.slot, cap = sl.cap, items = items, removed = removed })
   end
   return slots
@@ -437,7 +440,7 @@ local function compute(X)
     end
     for _, it in ipairs(X.CHAR.items) do
       local skip = used[it.id] or itemSlot(it) ~= slot or (X.PVPHIDE[it.id] and not has(it.where, "equipped"))
-        or (BADSUB[it.subtype or ""] and not (it.subtype == "Miscellaneous" and (slot == "Neck" or slot == "Rings" or slot == "Trinkets" or slot == "Off-hand")))
+        or (not X.D.cls and BADSUB[it.subtype or ""] and not (it.subtype == "Miscellaneous" and (slot == "Neck" or slot == "Rings" or slot == "Trinkets" or slot == "Off-hand")))
       if not skip and not some(items, function(x) return norm(x.name) == norm(it.name) end) then
         local p = parseTooltip(it.tooltip)
         local st = {}

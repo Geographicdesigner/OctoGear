@@ -14,18 +14,49 @@ local swapOff, upOff = 0, 0
 local function has(t, v) for _, x in ipairs(t or {}) do if x == v then return true end end; return false end
 
 -- ---------- spec ----------
+-- 6.1.3 (spec O-2): every class with a gear list on the All classes site. Druid specs are cat, bear, resto, bal;
+-- another class's specs are c1, c2, ... from its ClassData file, each run on the Druid spec it is hosted on.
+local function myClass() local _, c = UnitClass("player"); return c end
 function U.Specs()
-  local _, cls = UnitClass("player")
-  if cls ~= "DRUID" then return {} end
-  return M.SPECS
+  if myClass() == "DRUID" then return M.SPECS end
+  local o = {}
+  for _, s in ipairs(U.ClassSpecs and U.ClassSpecs() or {}) do table.insert(o, { s.name, s.key }) end
+  return o
 end
-function U.Spec() return M.DefaultSpec(U.Char()) end
--- 6.1: the site has gear lists for Druids only so far
-function U.HasGear() local _, cls = UnitClass("player"); return cls == "DRUID" end
+-- the talent tree with the most points, by name (the class file's spec names are the tree names)
+local function bestTree()
+  local best, bn = nil, 0
+  for i = 1, 3 do
+    local ok, name, _, pts = pcall(GetTalentTabInfo, i)
+    if ok and name and (pts or 0) > bn then best, bn = name, pts end
+  end
+  return best
+end
+function U.Spec()
+  local c = U.Char()
+  if myClass() == "DRUID" then return M.DefaultSpec(c) end
+  local list = U.ClassSpecs and U.ClassSpecs() or {}
+  local pick = c and c.ui and c.ui.spec
+  for _, s in ipairs(list) do if s.key == pick then return pick end end
+  local tree = bestTree()
+  for _, s in ipairs(list) do if tree and s.name == tree then return s.key end end
+  return list[1] and list[1].key or nil
+end
+-- the Druid spec a spec runs on (a Druid spec runs on itself)
+function U.HostOf(key)
+  local s = U.SpecRec and U.SpecRec(key)
+  return s and s.host or key
+end
+-- a class spec without weights on the site: its list is shown unranked, scores are "—" (spec O-2)
+function U.SpecNoW(key)
+  local s = U.SpecRec and U.SpecRec(key or U.Spec())
+  return s and not s.w or false
+end
+function U.HasGear() return table.getn(U.Specs()) > 0 end
 function U.SpecName()
   if not U.HasGear() then return (UnitClass("player")) or "—" end
   local m = U.Spec()
-  for _, s in ipairs(M.SPECS) do if s[2] == m then return s[1] end end
+  for _, s in ipairs(U.Specs()) do if s[2] == m then return s[1] end end
   return "—"
 end
 function U.SetSpec(m)
@@ -74,14 +105,16 @@ end)
 
 local function start(mode)
   local c = U.Char()
-  local D = U.Data and U.Data()
-  if not c or not D or not D.sheet[mode] then return end
+  if not mode then return end
+  local D = U.DataFor and U.DataFor(mode)
+  local host = U.HostOf(mode)
+  if not c or not D or not D.sheet[host] then return end
   local k = gearKey(c)
   if wantKey[mode] == k and (model[mode] or (job and jobMode == mode)) then return end
   wantKey[mode] = k
   jobMode = mode
   job = coroutine.create(function()
-    local m = M.Build(mode, c, D)
+    local m = M.Build(host, c, D)
     model[mode] = m
     if U.win and U.win:IsShown() then U.RefreshHeader(); if U.cur == "gear" then U.RefreshGear() end end
   end)
@@ -120,7 +153,8 @@ function U.HeaderNumbers()
   local m = model[U.Spec()]
   local k = U.kpi
   if not k or not k[1] then return end
-  if not m then for i = 1, 4 do U.Num(k[i].num, "—") end return end
+  -- W15: no list, or a class spec without weights (6.1.3, spec O-2): the four boxes show "—"
+  if not m or m.noW then for i = 1, 4 do U.Num(k[i].num, "—") end return end
   U.Num(k[1].num, M.Num(m.curScore, 1))
   U.Num(k[2].num, m.pct and (m.pct .. "%") or "—")
   U.Num(k[3].num, tostring(table.getn(m.swaps)))
@@ -242,6 +276,7 @@ local function build(page)
   P.enchSec = CreateFrame("Frame", nil, c1); P.enchSec:SetWidth(C1); P.enchSec:SetHeight(1); U.HLine(P.enchSec, 0, U.C.line)
   P.enchLbl = label(c1, "Enchants")
   P.ench1 = note(c1); P.ench1:SetJustifyH("RIGHT")
+  P.enchWip = U.Tag(c1); P.enchWip:Set("wip", "WIP"); P.enchWip:SetPoint("LEFT", P.enchLbl, "RIGHT", 8, 0); P.enchWip:Hide()
   P.enchRows = {}
   for i = 1, 12 do
     local r = CreateFrame("Button", nil, c1); r:SetWidth(C1); r:SetHeight(40)
@@ -262,6 +297,8 @@ local function build(page)
   -- "Open your bank first" next to it when a swap is in the bank
   local y = 0
   local t2 = cardTitle(c2, "Swap now"); t2:SetPoint("LEFT", c2, "TOPLEFT", 0, -12)
+  -- 6.1.3 (spec O-2): a yellow WIP pill next to the title of each part that is WIP for this class spec
+  P.swapWip = U.Tag(c2); P.swapWip:Set("wip", "WIP"); P.swapWip:SetPoint("LEFT", t2, "RIGHT", 8, 0); P.swapWip:Hide()
   -- Equip is the main button (addendum 4 §1-2); faded in combat with "Not in combat" on hover
   P.equip = U.Button(c2, "primary", "Equip", function() U.GearEquip() end)
   P.equipNote = note(c2, 12)
@@ -282,6 +319,8 @@ local function build(page)
   P.src = U.Button(c3, "more", "All sources ▾", function() U.GearSourceMenu(this) end)
   P.src:SetPoint("TOPRIGHT", 0, 0)
   -- 6.1 (addendum 7 §2): list items the game hasn't shown yet get no score and stay out of Swap now; their count here
+  P.upTitle = t3
+  P.upWip = U.Tag(c3); P.upWip:Set("wip", "WIP"); P.upWip:SetPoint("LEFT", t3, "RIGHT", 8, 0); P.upWip:Hide()
   P.upScan = note(c3); P.upScan:SetPoint("LEFT", t3, "RIGHT", 10, 0)
   P.upRows = {}
   for i = 1, 7 do
@@ -440,7 +479,11 @@ function U.RefreshGear()
   U.HeaderNumbers()
   drawLoot(m)
   -- Swap now
-  if m then
+  local wip = m and m.noW or (U.SpecNoW and U.SpecNoW(mode))
+  for _, w in ipairs({ P.swapWip, P.upWip, P.enchWip }) do if wip then w:Show() else w:Hide() end end
+  P.upScan:ClearAllPoints()
+  if wip then P.upScan:SetPoint("LEFT", P.upWip, "RIGHT", 10, 0) else P.upScan:SetPoint("LEFT", P.upTitle, "RIGHT", 10, 0) end
+  if m and not m.noW then
     U.Num(P.from, M.Num(m.curScore, 1) .. " → " .. M.Num(m.ownScore, 1))
     local g = math.floor((m.ownScore - m.curScore) * 10 + 0.5) / 10
     U.Num(P.gain, g ~= 0 and M.Gain(g, 1) or "")
@@ -554,7 +597,7 @@ end)
 -- the slots to change, weapons first; returns the list and whether a bank item was left out
 function U.GearEquipList(m, atBank)
   local out, skipped = {}, false
-  if not m then return out, false end
+  if not m or m.noW then return out, false end
   local order = { "Weapon", "Off-hand", "Head", "Neck", "Shoulders", "Cloak", "Chest", "Wrists", "Gloves", "Waist", "Legs", "Boots", "Ring1", "Ring2", "Trinket1", "Trinket2" }
   for _, s in ipairs(order) do
     local n, c = m.own[s], m.cur[s]

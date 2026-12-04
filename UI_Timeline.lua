@@ -71,7 +71,7 @@ function U.TimelineBuild(parent, RW, BODY_W, H)
     -- 6.1.2 (addendum 9 §1, §3): 24 px, radius 12, 1 px solid outline in the class colour, label centred
     local b = CreateFrame("Button", nil, F); b:SetHeight(24)
     b.box = U.Box(b, { r = 12, fill = U.C.panel, line = U.C.line })
-    b.fs = U.Text(b, "sans", 12.5, U.C.fg); b.fs:SetPoint("CENTER", 0, U.DY(b.fs))
+    b.fs = U.Text(b, "sans", 12.5, U.C.fg); b.fs:SetPoint("CENTER", U.DX(), U.DY(b.fs))
     b:SetScript("OnClick", function() U.TimelineToggle(this.who) end)
     b:SetScript("OnEnter", function()
       if table.getn(V.cur or {}) <= 1 then return end
@@ -190,14 +190,14 @@ function U.TimelineToggle(n)
   end
   U.RefreshTimeline()
 end
--- "Add player ▾": everyone in the fight, by DPS (HPS for healers), with their average; a click adds or removes
+-- "Add player ▾": everyone in the fight, A to Z (6.1.3, spec T13, Geo 4 Dec), with their average; a click adds or removes
 function U.TimelineAddItems()
   local T = P.T
   if not T then return {} end
   local s, on, list = selected(T), {}, {}
   for _, n in ipairs(s) do on[n] = true end
   for n, o in pairs(T.D) do table.insert(list, { n = n, v = rate(o) / T.dur, o = o }) end
-  table.sort(list, function(a, b) if a.v ~= b.v then return a.v > b.v end return a.n < b.n end)
+  table.sort(list, function(a, b) local la, lb = string.lower(a.n), string.lower(b.n); if la ~= lb then return la < lb end return a.n < b.n end)
   local out = {}
   for _, x in ipairs(list) do
     table.insert(out, { x.n, x.n, c = colOf(x.o), r = U.Comma(math.floor(x.v + 0.5)) .. " " .. unit(x.o), on = on[x.n] })

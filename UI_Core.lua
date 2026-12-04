@@ -70,7 +70,19 @@ end
 -- In em (times the font size = px, up is +). Worked out from the fonts' own metrics (hhea line box vs. cap height);
 -- NOT measured in game yet. At 11-17 px every offset is under half a pixel.
 U.FONT_DY = { sc = 0.015, sans = -0.0205, sansM = -0.021, sansB = -0.022, mono = 0.026, monoM = 0.026 }
-function U.DY(fs) return (U.FONT_DY[fs.ogFont or "sans"] or 0) * (fs.ogSize or 13) end
+-- 6.1.3 (spec C3, Geo 4 Dec): plus a measured offset per window mode, read from the game's gxMaximize setting.
+-- Geo's crops, 4 Dec: windowed, labels sat 1-2 px right and 0.5-1.5 px low; Maximized, about 1.5 px right and
+-- 0.5-1 px low (chips, buttons, BEST tag). X and Y here correct that (px, up and right are +). The sum is rounded to
+-- whole screen pixels (1 board px = 1 screen px, W4), so a label never lands between two pixels.
+U.MODE_DXY = { win = { -1.5, 1 }, max = { -1.5, 0.75 } }
+function U.WinMode()
+  local ok, v = pcall(GetCVar, "gxMaximize")
+  return (ok and tostring(v) == "1") and "max" or "win"
+end
+local function px(v) return math.floor(v + 0.5) end
+function U.DY(fs) return px((U.FONT_DY[fs.ogFont or "sans"] or 0) * (fs.ogSize or 13) + U.MODE_DXY[U.WinMode()][2]) end
+-- left-right, for labels centred in their box (buttons, chips, tags, tabs, Timeline chips)
+function U.DX(base) return px((base or 0) + U.MODE_DXY[U.WinMode()][1]) end
 -- 6.1.2: a word label's width, from the fonts' own sign widths (UI_FontWidths.lua) + 5%: U.TextFits takes the
 -- widest sign for every letter, which is right for numbers (they must never be cut) but makes word boxes ~35% too
 -- wide. A centred label has no width of its own, so the game never cuts it even if it draws a pixel wider.
@@ -400,7 +412,7 @@ function U.Button(parent, kind, label, onClick, arrow)
   local function place(self)
     self.moves = nil
     if self.leftAlign then U.Moves(self, self.fs, "LEFT", self, "LEFT", self.kind.pad + 1, U.DY(self.fs))
-    else U.Moves(self, self.fs, "CENTER", self, "CENTER", self.arrow and -6.5 or 0, U.DY(self.fs)) end
+    else U.Moves(self, self.fs, "CENTER", self, "CENTER", U.DX(self.arrow and -6.5 or 0), U.DY(self.fs)) end
   end
   function b:AlignLeft() self.leftAlign = true; place(self) end
   function b:SetLabel(text)
@@ -425,7 +437,7 @@ function U.Chip(parent, label, onClick)
   local b = frame(parent, nil, 28)
   b.box = U.Box(b, { r = 14, fill = U.C.panel, line = U.C.line })
   b.fs = U.Text(b, "sansM", 12.5, U.C.muted)
-  U.Moves(b, b.fs, "CENTER", b, "CENTER", 0, U.DY(b.fs))
+  U.Moves(b, b.fs, "CENTER", b, "CENTER", U.DX(), U.DY(b.fs))
   b.fs:SetText(label)
   b:SetWidth(U.BoxW(b.fs, label, 11))
   function b:SetPicked(on) self.picked = on; self:Paint() end
@@ -439,13 +451,14 @@ local TAG = {
   bags = { fill = "bags", text = "bg" }, bank = { fill = "bank", text = "bg" }, ok = { fill = "eq", text = "bg" },
   update = { fill = "next", text = "bg" }, bis = { line = "next", text = "next" }, missing = { line = "pvp", text = "pvp" },
   muted = { line = "muted", text = "muted" },
+  wip = { fill = "check", text = "bg" },   -- 6.1.3: yellow WIP pill (spec O-2)
 }
 function U.Tag(parent)
   local t = CreateFrame("Frame", nil, parent)
   t:SetHeight(20)
   t.boxes = {}
   t.fs = U.Text(t, "sansB", 11, U.C.bg)
-  t.fs:SetPoint("CENTER", 0, U.DY(t.fs))
+  t.fs:SetPoint("CENTER", U.DX(), U.DY(t.fs))
   function t:Set(kind, label)
     local k = TAG[kind] or TAG.ok
     if not self.boxes[kind] then
@@ -464,7 +477,7 @@ function U.Tab(parent, label, onClick)
   local b = frame(parent, nil, 34)
   b.box = U.Box(b, { r = 8, top = true, fill = U.C.epic })
   b.fs = U.Text(b, "sc", 17, U.C.muted)
-  U.Moves(b, b.fs, "CENTER", b, "CENTER", 0, U.DY(b.fs))
+  U.Moves(b, b.fs, "CENTER", b, "CENTER", U.DX(), U.DY(b.fs))
   b.fs:SetText(label)
   b:SetWidth(U.BoxW(b.fs, label, 15))
   b.isTab = true

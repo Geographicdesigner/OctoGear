@@ -89,16 +89,25 @@ local function build(page)
   end
   put(sp, 28, 12)
   put(note(c2, "Items per second"), U.LH.nt, 12 + 10)
-  put(cardTitle(c2, "Status strip"), U.LH.ct, 12)
-  local sb = CreateFrame("Frame", nil, c2); sb:SetWidth(COLW)
-  P.move = U.Button(sb, "button", "Move", function()
+  -- 6.1.3 (spec S3, Geo 4 Dec): two blocks, Minimap strip and Site upload
+  local function wrapNote(text) local n = note(c2, text); n:SetWidth(COLW); n:SetJustifyH("LEFT"); n:SetJustifyV("TOP"); return n end
+  put(cardTitle(c2, "Minimap strip"), U.LH.ct, 8)
+  put(wrapNote("The small box under the minimap: recording, uploads and updates."), 2 * U.LH.nt, 10)
+  local mb = CreateFrame("Frame", nil, c2); mb:SetWidth(COLW)
+  P.move = U.Button(mb, "button", "Move strip", function()
     U.stripUnlocked = not U.stripUnlocked
+    P.move:SetLabel(U.stripUnlocked and "Done" or "Move strip")
     P.move.lit = U.stripUnlocked; P.move:Paint()
+    if U.RefreshStrip then U.RefreshStrip() end
   end)
   P.move:SetPoint("LEFT", 0, 0)
-  local save = U.Button(sb, "button", "Save gear", function() if U.InCombat() then return end if OG_SaveAll then OG_SaveAll() end end)
-  save:SetPoint("LEFT", P.move, "RIGHT", 8, 0)
-  put(sb, 30, 12)
+  put(mb, 30, 12)
+  put(cardTitle(c2, "Site upload"), U.LH.ct, 8)
+  put(wrapNote("Saves your gear, bags, bank and talents for the OctoGear site."), 2 * U.LH.nt, 10)
+  local sb = CreateFrame("Frame", nil, c2); sb:SetWidth(COLW)
+  P.save = U.Button(sb, "button", "Save now", function() if U.InCombat() then return end if OG_SaveAll then OG_SaveAll() end end)
+  P.save:SetPoint("LEFT", 0, 0)
+  put(sb, 30, 10)
   P.lastUp = note(c2, "")
   put(P.lastUp, U.LH.nt, 0)
 
@@ -257,6 +266,18 @@ local function about(page)
   ln:SetPoint("BOTTOMLEFT", t, "TOPLEFT", 0, 12); ln:SetPoint("RIGHT", page, "RIGHT", 0, 0)
   P.aboutText = txt
 end
+-- 6.1.3 (spec O-2): what is WIP for the player's class and spec, in plain words (nothing for Druids)
+function U.AboutWip()
+  local cls, me = UnitClass("player")
+  if me == "DRUID" or not (U.HasGear and U.HasGear()) then return nil end
+  local spec = U.SpecName and U.SpecName() or ""
+  local who = (spec ~= "" and (cls .. " " .. spec) or cls)
+  local s = "Work in progress for " .. who .. ": "
+  if U.SpecNoW and U.SpecNoW() then
+    s = s .. "the site has no stat weights for this spec yet, so its gear is listed in the site's order with no scores, swaps or enchant advice. "
+  end
+  return s .. "Consumables follow the class rules until the site has a list researched for " .. cls .. "s."
+end
 function U.AboutLine()
   return "OctoGear " .. U.Version() .. " · by Geomaster" .. (OG_DATA_DATE and (" · Data: " .. U.Day(OG_DATA_DATE)) or "")
 end
@@ -264,4 +285,9 @@ end
 U.AddTab("set", "Settings", function(pg) build(pg); about(pg) end, function()
   U.RefreshSettings()
   if P.aboutNote then P.aboutNote:SetText(U.AboutLine()) end
+  if P.aboutText then
+    local w = U.AboutWip()
+    P.aboutText:SetText(U.ABOUT .. (w and (" " .. w) or ""))
+    P.aboutText:SetHeight(w and (4 * 20 + 2) or (2 * 20 + 2))
+  end
 end)

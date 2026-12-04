@@ -41,7 +41,9 @@ function U.ConsList()
     for _, it in ipairs(card.items or {}) do
       local tag = it.tag and it.tag[spec]
       -- "n": not for this spec. Rank cards (food) have no tags; every item there is shown, none marked best
-      if tag ~= "n" then table.insert(into.items, { n = it.n, id = it.id, best = tag == "b" }) end
+      -- 6.1.3: other classes' rank cards carry "@<spec>" = "n" for items whose stats the spec doesn't use (consClass)
+      local at = it.tag and it.tag["@" .. spec]
+      if tag ~= "n" and at ~= "n" then table.insert(into.items, { n = it.n, id = it.id, best = tag == "b" }) end
     end
   end
   table.insert(groups, other)
@@ -144,6 +146,8 @@ end
 local function build(page)
   P.title = U.Text(page, "sc", 17, U.C.fg); P.title:SetPoint("TOPLEFT", 0, 0)
   P.note = U.Text(page, "sans", 12.5, U.C.muted); P.note:SetPoint("BOTTOMLEFT", P.title, "BOTTOMRIGHT", 12, 1)
+  -- 6.1.3 (spec O-3): other classes' lists are the Druid lists with the class rules: a yellow WIP pill after the title
+  P.wip = U.Tag(page); P.wip:Set("wip", "WIP"); P.wip:SetPoint("LEFT", P.title, "RIGHT", 8, 0); P.wip:Hide()
   P.none = U.Text(page, "sans", 14, U.C.fg); P.none:SetWidth(640); P.none:SetJustifyH("LEFT"); P.none:SetJustifyV("TOP")
   if P.none.SetSpacing then P.none:SetSpacing(6) end
   P.none:SetHeight(2 * 20 + 2); P.none:SetPoint("TOPLEFT", P.title, "BOTTOMLEFT", 0, -10); P.none:Hide()
@@ -183,13 +187,17 @@ function U.RefreshCons()
   for _, r in ipairs(P.rows) do r:Hide() end
   if not groups then
     local cls = UnitClass("player") or "your class"
-    P.title:SetText("Consumables"); P.note:SetText("")
+    P.title:SetText("Consumables"); P.note:SetText(""); P.wip:Hide()
     P.none:SetText("The Consumables list for " .. cls .. " isn't on the OctoGear site yet. It shows here, with your bag counts, as soon as the site has it.")
     P.none:Show()
     return
   end
   P.none:Hide()
   P.title:SetText("Consumables for " .. (U.SpecName and U.SpecName() or ""))
+  local _, me = UnitClass("player")
+  P.note:ClearAllPoints()
+  if me ~= "DRUID" then P.wip:Show(); P.note:SetPoint("BOTTOMLEFT", P.title, "BOTTOMRIGHT", 12 + P.wip:GetWidth() + 8, 1)
+  else P.wip:Hide(); P.note:SetPoint("BOTTOMLEFT", P.title, "BOTTOMRIGHT", 12, 1) end
   local have, icons = U.ConsCounts()
   local best, got = 0, 0
   for _, g in ipairs(groups) do for _, it in ipairs(g.items) do

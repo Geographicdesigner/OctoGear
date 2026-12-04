@@ -307,6 +307,10 @@ local function isGear(id)
   return false
 end
 M.IsGear = isGear
+-- 6.1.3 (spec G3, Geo 4 Dec): New loot shows green (uncommon) or better only, at every level; grey and white
+-- items are skipped, and so is an item whose quality the game doesn't know
+local function greenPlus(id) local q = M.Info(id).q; return q ~= nil and q >= 2 end
+M.GreenPlus = greenPlus
 local function nameOf(id)
   local i = M.Info(id)
   if i.name then return i.name end
@@ -331,7 +335,7 @@ function M.LogLoot(L)
       if not a then break end
       i = b + 1
       local t = (L.t0 or 0) + (tonumber(ts) or 0)
-      if (not best or t >= best.t) and isGear(id) then best = { id = tonumber(id), t = t } end
+      if (not best or t >= best.t) and isGear(id) and greenPlus(id) then best = { id = tonumber(id), t = t } end
     end
   end
   if L.full and not L.trimmed then for _, ch in ipairs(L.full) do scan(ch); S.step() end
@@ -349,7 +353,7 @@ function M.NewestLoot(c)
   local logs = U.FightLogs and U.FightLogs() or {}
   if logs[1] then pick = M.LogLoot(logs[1]) end
   for _, l in ipairs(c.loot or {}) do
-    if isGear(l.id) then
+    if isGear(l.id) and greenPlus(l.id) then
       if not pick or (l.t or 0) > pick.t then pick = { id = l.id, t = l.t or 0, z = l.z } end
       break
     end
@@ -429,12 +433,39 @@ end
 
 -- ---------- everything for one spec ----------
 -- c = the saved character, D = U.Data(). Returns the model the tab draws.
+-- 6.1.3: a spec without weights (spec O-2): its whole list in the site's order, unranked; what you own is left out
+local LISTWORD = { Rings = "Ring", Trinkets = "Trinket", ["2H Weapon"] = "Weapon (two-hand)", ["1H Weapon"] = "Weapon" }
+local function fullList(X, R)
+  local own = {}
+  for _, sl in ipairs(R) do for _, x in ipairs(sl.items) do if x.owned then own[x.ownedId or x.id] = true end end end
+  local rows = {}
+  for _, sl in ipairs(S.prepSheet(X)) do
+    S.step()
+    for _, x in ipairs(sl.items) do
+      if x.id and not own[x.id] and (x.cat == nil or X.SRC[x.cat]) then
+        local src, place, how = nil, nil, nil
+        if U.SourceOf then src, place, how = U.SourceOf(x.id) end
+        table.insert(rows, { s = sl.slot, item = x, eff = nil, slot = LISTWORD[sl.slot] or sl.slot, src = src, source = place, srcHow = how, cat = x.cat })
+      end
+    end
+  end
+  return rows
+end
+
 function M.Build(mode, c, D)
   local CHAR = M.Char(c)
-  local TAL = S.TalentsFrom(c)
+  -- the talent hit and the Druid tree split are read from Druid talents; other classes have none (as on the site)
+  local TAL = D.cls and {} or S.TalentsFrom(c)
   local X = S.newCtx(mode, D, CHAR, TAL)
   local R = S.compute(X)
   S.step()
+  if D.noW then
+    local m = { mode = mode, X = X, noW = true, swaps = {}, ench = { line1 = "", rows = {} } }
+    m.ups = fullList(X, R)
+    m.loot = M.Loot(X, R, {}, {}, c, D)
+    m.unscanned = X.unscannedN or 0
+    return m
+  end
   local P = S.buildPools(X, R)
   local cur = S.currentPlan(X, P)
   local groups = S.Enchants(X)

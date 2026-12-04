@@ -135,6 +135,10 @@ function U.StripLines()
   if U.NewerVersion and U.NewerVersion() then
     table.insert(out, { dot = U.C.next, left = "Update " .. U.NewerVersion(), leftColor = U.C.next, right = "you " .. U.Version() })
   end
+  -- 6.1.3 (spec S3): while Settings › Move strip is on, a sample row keeps the strip on screen so it can be dragged
+  if U.stripUnlocked and table.getn(out) == 0 then
+    table.insert(out, { dot = U.C.epic, left = "Drag to move", right = date("%H:%M") })
+  end
   local sc = OG_ScanInfo and OG_ScanInfo()
   if sc and sc.running and sc.total > 0 then
     local p = sc.pos / sc.total
