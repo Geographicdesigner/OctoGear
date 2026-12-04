@@ -116,11 +116,20 @@ function U.Box(f, o)
   local round = r > 0
   -- corners first: if their texture is missing, everything is drawn square instead
   local cf, cl = {}, {}
+  -- 6.1.1 (addendum 8 §2): the border sits on its own frame above the box (like the portrait ring), so a picture or
+  -- a child frame never covers it
+  local ef = f
+  if o.line and CreateFrame then
+    ef = CreateFrame("Frame", nil, f)
+    ef:SetAllPoints(f)
+    if f.GetFrameLevel and ef.SetFrameLevel then ef:SetFrameLevel((f:GetFrameLevel() or 1) + 2) end
+    h.edgeFrame = ef
+  end
   if round then
     local qs = o.top and { "TL", "TR" } or { "TL", "TR", "BL", "BR" }
     for _, q in ipairs(qs) do
       if o.fill then local t = corner(f, "BACKGROUND", "fill" .. r .. ".tga", r, q, o.fill, o.fillA); if not t then round = false else cf[q] = t end end
-      if o.line then local t = corner(f, "OVERLAY", (o.dashed and "ringdash" or "ring") .. r .. ".tga", r, q, o.line, o.lineA); if not t then round = false else cl[q] = t end end
+      if o.line then local t = corner(ef, "OVERLAY", (o.dashed and "ringdash" or "ring") .. r .. ".tga", r, q, o.line, o.lineA); if not t then round = false else cl[q] = t end end
     end
     if not round then
       U.texFailed = true
@@ -148,25 +157,40 @@ function U.Box(f, o)
     for _, t in pairs(cf) do table.insert(h.fills, t) end
   end
   if o.line then
-    local function edge(p1, x1, y1, p2, x2, y2, w, hh)
+    -- 6.1.1 (addendum 8 §2): a solid 1 px edge is drawn as a 3 px strip of tex\\edgeh / edgev with the line in its
+    -- middle row. At 1:1 it's the same sharp 1 px line inside the box; when the screen scales the game window a
+    -- little (a Mac window that doesn't fit), the texture is filtered instead of a pixel row being dropped.
+    -- side: "T", "B", "L", "R"
+    local function edge(side, a, b)
       local t
-      if o.dashed and (w == nil) then
-        t = f:CreateTexture(nil, "OVERLAY")
+      local horiz = side == "T" or side == "B"
+      if o.dashed and horiz then
+        t = ef:CreateTexture(nil, "OVERLAY")
         if t:SetTexture(DIR .. "tex\\dash.tga") then t:SetTexCoord(0, 1, 0, 0.25) else t:SetTexture(WHITE) end
         t:SetVertexColor(hex(o.line)); t:SetAlpha(o.lineA or 1)
+        if side == "T" then t:SetPoint("TOPLEFT", a, 0); t:SetPoint("TOPRIGHT", -a, 0)
+        else t:SetPoint("BOTTOMLEFT", a, 0); t:SetPoint("BOTTOMRIGHT", -a, 0) end
+        t:SetHeight(1)
       else
-        t = tex(f, "OVERLAY", o.line, o.lineA)
+        t = ef:CreateTexture(nil, "OVERLAY")
+        local strip = t:SetTexture(DIR .. "tex\\" .. (horiz and "edgeh.tga" or "edgev.tga"))
+        if not strip then t:SetTexture(WHITE) end
+        t:SetVertexColor(hex(o.line)); t:SetAlpha(o.lineA or 1)
+        local th = strip and 3 or 1
+        if strip then if horiz then t:SetTexCoord(0, 1, 0, 0.375) else t:SetTexCoord(0, 0.375, 0, 1) end end
+        local d = strip and 1 or 0   -- the strip starts 1 px outside the box, so its middle row is the box's edge row
+        if side == "T" then t:SetPoint("TOPLEFT", a, d); t:SetPoint("TOPRIGHT", -a, d); t:SetHeight(th)
+        elseif side == "B" then t:SetPoint("BOTTOMLEFT", a, -d); t:SetPoint("BOTTOMRIGHT", -a, -d); t:SetHeight(th)
+        elseif side == "L" then t:SetPoint("TOPLEFT", -d, -a); t:SetPoint("BOTTOMLEFT", -d, b); t:SetWidth(th)
+        else t:SetPoint("TOPRIGHT", d, -a); t:SetPoint("BOTTOMRIGHT", d, b); t:SetWidth(th) end
       end
-      t:SetPoint(p1, x1, y1); t:SetPoint(p2, x2, y2)
-      if w then t:SetWidth(w) end
-      if hh then t:SetHeight(hh) end
       table.insert(h.lines, t)
     end
-    edge("TOPLEFT", R, 0, "TOPRIGHT", -R, 0, nil, 1)
-    if not o.top then edge("BOTTOMLEFT", RB, 0, "BOTTOMRIGHT", -RB, 0, nil, 1) end
+    edge("T", R)
+    if not o.top then edge("B", RB) end
     if not o.noSides then
-      edge("TOPLEFT", 0, -R, "BOTTOMLEFT", 0, RB, 1, nil)
-      edge("TOPRIGHT", 0, -R, "BOTTOMRIGHT", 0, RB, 1, nil)
+      edge("L", R, RB)
+      edge("R", R, RB)
     end
     for _, t in pairs(cl) do table.insert(h.lines, t) end
   end
@@ -403,7 +427,7 @@ end
 function U.NumBox(parent, w, h, numFont, numSize, padX, padY)
   local f = CreateFrame("Frame", nil, parent)
   f:SetWidth(w); f:SetHeight(h)
-  U.Box(f, { r = 8, fill = U.C.panel, line = U.C.line })
+  f.box = U.Box(f, { r = 8, fill = U.C.panel, line = U.C.line })
   f.num = U.Text(f, numFont or "monoM", numSize or 18, U.C.fg)
   f.num:SetPoint("TOPLEFT", (padX or 12) + 1, -((padY or 7) + 1))
   f.lbl = U.Text(f, "sans", 12, U.C.muted)

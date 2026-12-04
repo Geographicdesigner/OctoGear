@@ -129,7 +129,7 @@ local function items()
     end
   end
 end
-function U.SpellIconReset() bookOf, itemOf = nil, nil end
+function U.SpellIconReset() bookOf, itemOf = nil, nil; if U.TLIconReset then U.TLIconReset() end end
 function U.SpellIcon(name)
   if not name then return nil end
   if name == "Auto attack" and GetInventoryItemTexture then

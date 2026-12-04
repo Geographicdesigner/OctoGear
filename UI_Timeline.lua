@@ -275,7 +275,8 @@ local function drawLine(color, i, x0, x1, yAt, shift, into, base)
   end
 end
 
-local function iconFor(n) return (U.ItemIcon and U.ItemIcon(n)) or U.SpellIcon(n) end
+-- 6.1.1 (addendum 8 §1): by spell id first, then the name (UI_Icons.lua)
+local function iconFor(n, id, players) return U.TLIcon(n, id, players) end
 
 function U.RefreshTimeline()
   local F = P.F
@@ -465,9 +466,9 @@ function U.RefreshTimeline()
           local x = X(c.t)
           if c.t >= 0 and x >= 0 and x <= TW then
             local ic = P.icons.get()
-            local tex = iconFor(c.n)
+            local tex = iconFor(c.n, c.id, { o })
             if tex then ic.tex:SetTexture(tex); ic.tex:Show(); ic.back:SetVertexColor(U.hex(U.C.panel))
-            else ic.tex:Hide(); ic.back:SetVertexColor(U.hex("3a4560")); U.MissingIcon(c.n) end
+            else ic.tex:Hide(); ic.back:SetVertexColor(U.hex("3a4560")); U.MissingIcon(c.n, c.id, T.key) end
             local ix = math.max(0, math.min(TW - 14, x - 7))
             ic:ClearAllPoints(); ic:SetPoint("TOPLEFT", TR, "TOPLEFT", ix, -(top + 5))
             table.insert(P.hits, { x1 = ix, x2 = ix + 14, y1 = top + 5, y2 = top + 19, kind = r.kind, who = r.n, c = c })
@@ -482,8 +483,10 @@ function U.RefreshTimeline()
         if r.n > 0 then P.othBtn:Show() end
       elseif r.kind == "buff" then
         local ic = P.nIcons.get()
-        local tex = iconFor(r.b)
-        if tex then ic.tex:SetTexture(tex); ic.tex:Show() else ic.tex:Hide(); U.MissingIcon(r.b) end
+        local who = {}
+        for _, n in ipairs(sel) do table.insert(who, D[n]) end
+        local tex = iconFor(r.b, nil, who)
+        if tex then ic.tex:SetTexture(tex); ic.tex:Show() else ic.tex:Hide(); U.MissingIcon(r.b, nil, T.key) end
         ic:ClearAllPoints(); ic:SetPoint("LEFT", NC, "TOPLEFT", 0, -mid)
         local upW = 0
         if lanes == 1 then

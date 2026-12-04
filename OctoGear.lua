@@ -437,6 +437,8 @@ SlashCmdList["OCTOGEAR"] = function(msg)
     if OG_Status then OG_Status() end
   elseif cmd == "talents" or cmd == "save" then
     OG_SaveAll()
+  elseif cmd == "report" then
+    if OG_Report then OG_Report() end
   elseif OG_UI and OG_UI.Toggle then
     -- 6.0: /og (or anything it doesn't know) opens the window; the command list is no longer printed (addendum 1)
     OG_UI.Toggle()

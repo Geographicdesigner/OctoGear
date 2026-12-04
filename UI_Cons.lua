@@ -59,14 +59,14 @@ local function nameOf(link) local _, _, n = string.find(link or "", "%[(.-)%]");
 local BANKBAGS = { -1, 5, 6, 7, 8, 9, 10 }
 function U.BagshuiBank()
   if not (IsAddOnLoaded and IsAddOnLoaded("Bagshui")) or type(BagshuiData) ~= "table" then return nil end
-  local out
+  local out, ids
   local ok = pcall(function()
     if BagshuiData.dataVersion ~= 1 then return end
     local key = (UnitName("player") or "") .. " - " .. (GetRealmName() or "")
     local ch = type(BagshuiData.characters) == "table" and BagshuiData.characters[key]
     local inv = type(ch) == "table" and type(ch.bank) == "table" and ch.bank.inventory
     if type(inv) ~= "table" then return end
-    local o, n = {}, 0
+    local o, n, d = {}, 0, {}
     for _, b in ipairs(BANKBAGS) do
       local bag = inv[b]
       if bag ~= nil and type(bag) ~= "table" then return end
@@ -76,14 +76,14 @@ function U.BagshuiBank()
           -- every item must have the fields this was checked with; one that doesn't means another layout
           if type(e.id) ~= "number" or type(e.count) ~= "number" then return end
           local nm = nameOf(e.itemLink) or (type(e.name) == "string" and e.name ~= "" and e.name) or nil
-          if nm and e.id > 0 and e.count > 0 then o[nm] = (o[nm] or 0) + e.count; n = n + 1 end
+          if nm and e.id > 0 and e.count > 0 then o[nm] = (o[nm] or 0) + e.count; n = n + 1; d[e.id] = true end
         end
       end
     end
-    if n > 0 then out = o end
+    if n > 0 then out, ids = o, d end
   end)
   if not ok then return nil end
-  return out
+  return out, ids   -- 6.1.1: the item ids too, for /og report
 end
 -- name -> count in bags (live) and bank; also the icons seen, by name
 function U.ConsCounts()
@@ -215,7 +215,7 @@ function U.RefreshCons()
       tex = tex or icons[it.n]
       r.icon:SetIcon(tex)
       if not tex and it.id then U.AskItem(it.id, function() if U.cur == "cons" then U.RefreshCons() end end) end
-      if not tex then U.MissingIcon(it.n) end
+      if not tex then U.MissingIcon(it.n, nil, "cons") end
       r.name:SetText(it.n)
       r.name:SetTextColor(U.hex(k > 0 and U.C.fg or U.C.muted))
       U.Num(r.count, tostring(k))
@@ -231,8 +231,6 @@ function U.RefreshCons()
   end
 end
 
--- icons the game, the bags and the save don't have: kept in a list for the report (addendum 6 section 10)
-U.missingIcons = U.missingIcons or {}
-function U.MissingIcon(name) if name then U.missingIcons[name] = true end end
+-- icons the game, the bags and the save don't have: U.MissingIcon (UI_Icons.lua) keeps them for the report
 
 U.AddTab("cons", "Consumables", build, function() U.RefreshCons() end)

@@ -24,6 +24,8 @@ Item facts (6.1)
 
 Item scan (once per patch)
   /og scan        start, or continue where it stopped
+  /og report      (6.1.1) writes one small report file for testers to send to Geomaster: spells, items and icons
+                  OctoGear saw, icons it couldn't show, its own errors, and which fallbacks it used
   /og stop        pause
   /og speed N     items per second, 1 to 10 (default 4). Lower it if you ever get disconnected.
   /og rescan      throw away the saved items and start over

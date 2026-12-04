@@ -1,0 +1,354 @@
+-- OctoGear 6.1.1: /og report (spec: handover-6.0/og-report.md; addendum 8 §3). One small text file a tester sends to
+-- Geomaster: every spell and item OctoGear saw, with the icon the game gives it, and the icons it couldn't show.
+-- Merged in on Geo's OK (4 Dec): E (OctoGear's own Lua errors), P (which fallback each part used) and N (spec list
+-- items not scanned yet). No damage numbers, no chat, no gear scores, no account name.
+-- Out of combat only, in small steps per frame (a coroutine that yields), so the game never freezes. Every call into
+-- SuperWoW / Nampower / other add-ons is checked first and runs in pcall (addendum 7 §3).
+--
+-- File (tab between fields):
+--   OGREPORT 1
+--   who    <name> <realm> <class> <guild>
+--   addon  <version> <date time> superwow=<y/n> nampower=<y/n> atlas=<name version>
+--   S      <spellId or -> <name> <rank> <icon>        (spells in the saved logs' CAST lines and the spellbook)
+--   I      <itemId> <name or ?> <quality> <icon>       (gear, bags, bank, consumables used in the logs)
+--   M      <name> <spellId or -> <count>                (OctoGearDB.missingIcons)
+--   E      <count> <file:line> <message>                (OctoGearDB.errors)
+--   P      <part> <path used>                           (sources, bank, files)
+--   N      <spec> <not scanned count>
+--   end    <S count> <I count> <M count> <E count> <P count> <N count>
+
+local PREFIX = "|cff9f7aea[OctoGear]|r "
+local function say(msg) DEFAULT_CHAT_FRAME:AddMessage(PREFIX .. msg) end
+
+-- ---------- E: OctoGear's own Lua errors, caught while playing ----------
+-- Only errors from OctoGear's files are kept (at most 50 different ones, with a count). The game's error handler
+-- (or another add-on's) still gets every error, as before.
+local MAXERR = 50
+local function keepError(msg)
+  if type(msg) ~= "string" or not string.find(msg, "OctoGear", 1, true) then return end
+  if type(OctoGearDB) ~= "table" then return end
+  if type(OctoGearDB.errors) ~= "table" then OctoGearDB.errors = {} end
+  local E = OctoGearDB.errors
+  local _, _, where, text = string.find(msg, "OctoGear\\([^:\\]+:%d+):%s*(.*)$")
+  local key = (where or "?") .. "\t" .. string.sub(text or msg, 1, 200)
+  local e = E[key]
+  if not e then
+    local n = 0
+    for _ in pairs(E) do n = n + 1 end
+    if n >= MAXERR then return end
+    e = { w = where or "?", m = string.sub(text or msg, 1, 200), n = 0 }
+    E[key] = e
+  end
+  e.n = e.n + 1
+  e.t = time and time() or nil
+end
+do
+  local prev = (type(geterrorhandler) == "function" and geterrorhandler()) or _ERRORMESSAGE
+  if type(seterrorhandler) == "function" then
+    seterrorhandler(function(msg)
+      pcall(keepError, msg)
+      if type(prev) == "function" then return prev(msg) end
+    end)
+  end
+end
+OG_ReportKeepError = keepError   -- tests
+
+-- ---------- helpers ----------
+local function clean(s)
+  s = tostring(s == nil and "" or s)
+  s = string.gsub(s, "[\t\r\n]", " ")
+  return s
+end
+local function iconShort(t)
+  if type(t) ~= "string" or t == "" then return "" end
+  local _, _, s = string.find(t, "[Ii]nterface\\[Ii]cons\\(.+)$")
+  return s or t
+end
+local function yn(v) return v and "y" or "n" end
+local function itemIdOf(link)
+  local _, _, id = string.find(link or "", "item:(%d+)")
+  return tonumber(id)
+end
+local function atlasName()
+  if not GetAddOnMetadata then return "none" end
+  for _, a in ipairs({ "Atlas-CFM", "AtlasLoot", "Atlas" }) do
+    local loaded = IsAddOnLoaded and IsAddOnLoaded(a)
+    if loaded then
+      local ok, v = pcall(GetAddOnMetadata, a, "Version")
+      return a .. " " .. ((ok and v and v ~= "") and v or "?")
+    end
+  end
+  return "none"
+end
+
+-- ---------- the report, step by step ----------
+local CHUNK = 20000   -- characters of log text scanned per step
+local PERSTEP = 40    -- spells / items looked up per step
+
+local function build()
+  local U = OG_UI
+  local c = U and U.Char and U.Char()
+  local lines = {}
+  local function add(...) local t = {}; for i = 1, arg.n do t[i] = clean(arg[i]) end; table.insert(lines, table.concat(t, "\t")) end
+  local name, realm = UnitName("player") or "?", GetRealmName and GetRealmName() or "?"
+  local _, cls = UnitClass("player")
+  local guild = GetGuildInfo and GetGuildInfo("player") or ""
+  add("OGREPORT", 1)
+  add("who", name, realm, cls or "?", guild or "")
+  add("addon", GetAddOnMetadata and GetAddOnMetadata("OctoGear", "Version") or "?", date and date("%Y-%m-%d %H:%M") or "?",
+    "superwow=" .. yn(SpellInfo or ExportFile or SUPERWOW_VERSION),
+    "nampower=" .. yn(GetNampowerVersion or QueueSpellByName or GetSpellIdForName or WriteCustomFile),
+    "atlas=" .. atlasName())
+  coroutine.yield()
+
+  -- spells: every CAST line in the saved logs (all players), then the spellbook (and the pet's)
+  local spellIds, spellName = {}, {}
+  local order = {}
+  local function addSpell(id, nm, rk)
+    id = tonumber(id)
+    if not id or id <= 0 or spellIds[id] then return end
+    spellIds[id] = { n = nm, r = rk }
+    table.insert(order, id)
+  end
+  local useNames = {}   -- names cast in the logs, for the consumables used (item lines)
+  -- the same record pieces the Fights tab reads (UI_Players sources), but one file per step, so a big raid log
+  -- is never read in one frame
+  local function pieces(L)
+    local out = {}
+    if L.full then for _, s in ipairs(L.full) do local x = s; table.insert(out, function() return x end) end
+    elseif L.file and type(ReadCustomFile) == "function" then
+      table.insert(out, function() local ok, s = pcall(ReadCustomFile, L.file); return ok and s or nil end)
+    elseif L.files and type(ImportFile) == "function" then
+      for _, n in ipairs(L.files) do local nm = n; table.insert(out, function() local ok, s = pcall(ImportFile, nm); return ok and s or nil end) end
+    end
+    if type(L.ev) == "table" and table.getn(L.ev) > 0 then table.insert(out, function() return L.ev end) end
+    return out
+  end
+  for _, L in ipairs(c and c.logs or {}) do
+    for _, get in ipairs(pieces(L)) do
+      coroutine.yield()
+      local s = get()
+      if type(s) == "table" then s = table.concat(s, "\n") end
+      if type(s) == "string" then
+        local len, pos = string.len(s), 1
+        while pos <= len do
+          -- a chunk ends at a line break, so no CAST line is cut in two
+          local stop = math.min(len, pos + CHUNK)
+          local nl = string.find(s, "\n", stop, true)
+          stop = nl or len
+          local part = string.sub(s, pos, stop)
+          for nm, rk, id in string.gfind(part, "CAST|[^|\n]*|[^|\n]*|([^|\n]*)|([^|\n]*)|(%d+)|") do
+            addSpell(id, nm, rk)
+            useNames[nm] = true
+          end
+          pos = stop + 1
+          coroutine.yield()
+        end
+      end
+    end
+  end
+  -- the spellbook: Nampower can name a spell's id; otherwise the id the logs or the scan gave that name and rank
+  local byNameRank = {}
+  for id, x in pairs(spellIds) do byNameRank[(x.n or "") .. "|" .. (x.r or "")] = id end
+  for id, s in pairs(type(OctoGearDB) == "table" and type(OctoGearDB.spells) == "table" and OctoGearDB.spells or {}) do
+    if type(s) == "table" and s.n then byNameRank[s.n .. "|" .. (s.r or "")] = byNameRank[s.n .. "|" .. (s.r or "")] or tonumber(id) end
+  end
+  local book = {}
+  for _, kind in ipairs({ "spell", "pet" }) do
+    local i = 1
+    while GetSpellName do
+      local ok, nm, rk = pcall(GetSpellName, i, kind)
+      if not ok or not nm then break end
+      local id = byNameRank[nm .. "|" .. (rk or "")]
+      if not id and type(GetSpellIdForName) == "function" then
+        local ok2, v = pcall(GetSpellIdForName, nm)
+        if ok2 and tonumber(v) and tonumber(v) > 0 then id = tonumber(v) end
+      end
+      local tex = GetSpellTexture and GetSpellTexture(i, kind)
+      table.insert(book, { id = id, n = nm, r = rk or "", i = tex })
+      i = i + 1
+      if math.mod(i, PERSTEP) == 0 then coroutine.yield() end
+    end
+  end
+  for _, b in ipairs(book) do if b.id then addSpell(b.id, b.n, b.r) end end
+  table.sort(order)
+  local nS, done = 0, 0
+  for _, id in ipairs(order) do
+    if type(SpellInfo) == "function" then
+      local ok, nm, rk, tex = pcall(SpellInfo, id)
+      if ok and nm then add("S", id, nm, rk or "", iconShort(tex)); nS = nS + 1 end
+    end
+    done = done + 1
+    if math.mod(done, PERSTEP) == 0 then coroutine.yield() end
+  end
+  -- spellbook spells with no id: still listed with their icon (the name and rank are what the icon lists need)
+  for _, b in ipairs(book) do
+    if not b.id then add("S", "-", b.n, b.r, iconShort(b.i)); nS = nS + 1 end
+  end
+  coroutine.yield()
+
+  -- items: gear, bags, bank (Bagshui or OctoGear's own save), consumables used in the logs
+  local items, iorder = {}, {}
+  local function addItem(id) id = tonumber(id); if id and id > 0 and not items[id] then items[id] = true; table.insert(iorder, id) end end
+  for slot = 1, 19 do if GetInventoryItemLink then addItem(itemIdOf(GetInventoryItemLink("player", slot))) end end
+  for bag = 0, 4 do
+    for slot = 1, (GetContainerNumSlots and GetContainerNumSlots(bag) or 0) do addItem(itemIdOf(GetContainerItemLink(bag, slot))) end
+  end
+  local bankPath = "own"
+  local _, bIds = nil, nil
+  if U.BagshuiBank then _, bIds = U.BagshuiBank() end
+  if type(bIds) == "table" then bankPath = "bagshui"; for id in pairs(bIds) do addItem(id) end
+  else for _, e in ipairs(c and c.bank or {}) do addItem(itemIdOf(e.link)) end end
+  pcall(function()
+    for _, C in pairs(type(OG_CONS) == "table" and OG_CONS or {}) do
+      for _, list in pairs(type(C) == "table" and type(C.lists) == "table" and C.lists or {}) do
+        for _, grp in ipairs(list) do
+          for _, it in ipairs(type(grp) == "table" and grp.items or {}) do if it.n and useNames[it.n] then addItem(it.id) end end
+        end
+      end
+    end
+  end)
+  table.sort(iorder)
+  coroutine.yield()
+  local nI = 0
+  for k, id in ipairs(iorder) do
+    -- GetItemInfo only answers from the game's cache: no server question, no retries
+    local nm, q, tex
+    if GetItemInfo then
+      local ok, a, _, cq, _, _, _, _, _, t = pcall(GetItemInfo, id)
+      if ok and a then nm, q, tex = a, cq, t end
+    end
+    if nm then add("I", id, nm, q or "", iconShort(tex)) else add("I", id, "?", "", "") end
+    nI = nI + 1
+    if math.mod(k, PERSTEP) == 0 then coroutine.yield() end
+  end
+
+  -- missing icons
+  local nM = 0
+  local M = type(OctoGearDB) == "table" and type(OctoGearDB.missingIcons) == "table" and OctoGearDB.missingIcons or {}
+  local mk = {}
+  for nm in pairs(M) do table.insert(mk, nm) end
+  table.sort(mk)
+  for _, nm in ipairs(mk) do
+    local m = M[nm]
+    add("M", nm, (type(m) == "table" and m.id) or "-", (type(m) == "table" and m.n) or 1)
+    nM = nM + 1
+  end
+
+  -- E: errors
+  local nE = 0
+  local E = type(OctoGearDB) == "table" and type(OctoGearDB.errors) == "table" and OctoGearDB.errors or {}
+  local ek = {}
+  for k in pairs(E) do table.insert(ek, k) end
+  table.sort(ek)
+  for _, k in ipairs(ek) do local e = E[k]; if type(e) == "table" then add("E", e.n or 1, e.w or "?", e.m or ""); nE = nE + 1 end end
+  coroutine.yield()
+
+  -- P: which path each part used
+  local nP = 0
+  local srcPath = "shipped"
+  if U.AtlasOK and U.AtlasOK() then srcPath = "atlas" elseif U.AtlasLootOK and U.AtlasLootOK() then srcPath = "atlasloot" end
+  add("P", "sources", srcPath); nP = nP + 1
+  add("P", "bank", bankPath); nP = nP + 1
+  local filesPath = (type(ExportFile) == "function" and "superwow") or (type(WriteCustomFile) == "function" and "nampower") or "saved"
+  add("P", "files", filesPath); nP = nP + 1
+  add("P", "spellinfo", type(SpellInfo) == "function" and "yes" or "no"); nP = nP + 1
+  coroutine.yield()
+
+  -- N: spec list items not scanned yet. The same rule as the Upgrades title (UI_Score hydrate: no item facts and not
+  -- an item you have with its tooltip), counted straight from the list in small steps, without the score engine.
+  local nN = 0
+  local specs = U.Specs and U.Specs() or {}
+  if table.getn(specs) > 0 then
+    coroutine.yield()
+    local D = U.Data and U.Data()
+    coroutine.yield()
+    local own = {}
+    pcall(function()
+      for _, it in ipairs(U.GearModel.Char(c).items or {}) do if it.id and it.tooltip and it.tooltip ~= "" then own[it.id] = true end end
+    end)
+    coroutine.yield()
+    for _, sp in ipairs(specs) do
+      local SH = type(D) == "table" and type(D.sheet) == "table" and D.sheet[sp[2]]
+      local miss, k = {}, 0
+      local n = 0
+      for _, sl in ipairs(type(SH) == "table" and SH.slots or {}) do
+        for _, key in ipairs({ "items", "removed" }) do
+          for _, x in ipairs(sl[key] or {}) do
+            if x.id and not x.name and not miss[x.id] and not own[x.id] and not (U.ItemFacts and U.ItemFacts(x.id)) then
+              miss[x.id] = true; n = n + 1
+            end
+            k = k + 1
+            if math.mod(k, 150) == 0 then coroutine.yield() end
+          end
+        end
+      end
+      add("N", sp[1], SH and n or "?")
+      nN = nN + 1
+      coroutine.yield()
+    end
+  end
+
+  add("end", nS, nI, nM, nE, nP, nN)
+  return table.concat(lines, "\n") .. "\n", filesPath
+end
+
+-- ---------- run it ----------
+local co, waiting
+local runner = CreateFrame("Frame")
+runner:Hide()
+local function save(text, path)
+  local name = UnitName("player") or "player"
+  local file = "OctoGear-report-" .. name .. ".txt"
+  if path == "superwow" then
+    local ok = pcall(ExportFile, file, text)
+    if ok then say("Report saved to Imports/" .. file .. " — send this file to Geomaster."); return "superwow" end
+  end
+  if path == "superwow" or path == "nampower" then
+    if type(WriteCustomFile) == "function" then
+      local ok, r = pcall(WriteCustomFile, file, text, "w")
+      if ok and r ~= false then say("Report saved to CustomData/" .. file .. " — send this file to Geomaster."); return "nampower" end
+    end
+  end
+  OctoGearDB.report = text
+  say("Report saved. Type /reload, then send WTF/Account/<account>/SavedVariables/OctoGear.lua to Geomaster.")
+  return "saved"
+end
+runner:SetScript("OnUpdate", function()
+  if not co then this:Hide(); return end
+  if OG_UI and OG_UI.InCombat and OG_UI.InCombat() then
+    if not waiting then waiting = true; say("Report waits until combat ends.") end
+    return
+  end
+  waiting = false
+  local ok, text, path = coroutine.resume(co)
+  if not ok then
+    co = nil; this:Hide()
+    pcall(keepError, "Interface\\AddOns\\OctoGear\\Report.lua:0: " .. tostring(text))
+    say("The report stopped with an error. /og report tries again.")
+    return
+  end
+  if coroutine.status(co) == "dead" then
+    co = nil; this:Hide()
+    OG_ReportLast = { text = text, path = save(text, path) }
+  end
+end)
+
+function OG_Report()
+  if co then say("Your report is still being made."); return end
+  say("Making your report…")
+  co = coroutine.create(build)
+  waiting = false
+  runner:Show()
+end
+-- tests: run every step now (no combat check)
+function OG_ReportRunAll()
+  OG_Report()
+  local guard = 0
+  while co and guard < 100000 do
+    local ok, text, path = coroutine.resume(co)
+    guard = guard + 1
+    if not ok then co = nil; runner:Hide(); return nil, text end
+    if coroutine.status(co) == "dead" then co = nil; runner:Hide(); OG_ReportLast = { text = text, path = save(text, path) }; return OG_ReportLast end
+  end
+end
