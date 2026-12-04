@@ -25,10 +25,14 @@ local function key(r) return r and r.key or "" end
 -- ---------- numbers as the boards write them: 1,774.1 · +202 · +19.55 ----------
 function M.Num(v, dec)
   if v == nil then return "—" end
-  local m = 10 ^ (dec or 1)
+  -- 6.1.4: whole-number steps only. In game x / m and math.mod could leave a tiny remainder on a whole number,
+  -- which printed as "84." (a "0" stripped down to nothing after the dot)
+  local m = math.floor(10 ^ (dec or 1) + 0.5)
   local neg = v < 0
   local x = math.floor(math.abs(v) * m + 0.5)
-  local int, frac = math.floor(x / m), math.mod(x, m)
+  local int = math.floor((x + 0.5) / m)
+  local frac = math.floor(x - int * m + 0.5)
+  if frac < 0 then frac = 0 elseif frac >= m then int = int + 1; frac = frac - m end
   local s = string.format("%d", int)
   local out = ""
   while string.len(s) > 3 do out = "," .. string.sub(s, -3) .. out; s = string.sub(s, 1, -4) end
@@ -36,7 +40,7 @@ function M.Num(v, dec)
   if frac > 0 then
     local f = string.format("%0" .. (dec or 1) .. "d", frac)
     f = string.gsub(f, "0+$", "")
-    out = out .. "." .. f
+    if f ~= "" then out = out .. "." .. f end
   end
   return (neg and "-" or "") .. out
 end
@@ -266,7 +270,10 @@ end
 function M.Gain1(v)
   if v == nil then return "—" end
   local x = math.floor(math.abs(v) * 10 + 0.5)
-  local s = M.Num(math.floor(x / 10), 0) .. "." .. math.mod(x, 10)
+  local int = math.floor((x + 0.5) / 10)
+  local d = math.floor(x - int * 10 + 0.5)
+  if d < 0 then d = 0 elseif d > 9 then int = int + 1; d = d - 10 end
+  local s = M.Num(int, 0) .. "." .. string.format("%d", d)
   return (v < 0 and "-" or "+") .. s
 end
 
