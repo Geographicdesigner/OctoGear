@@ -18,6 +18,7 @@ local function shout(msg)
 end
 local function since(t) return t and date("%H:%M", t) or "?" end
 local MAX_LOGS = 20   -- 6.1.2: was 10; whole records are capped apart from this (KEEP_FULL in Raw.lua)
+local PAUSE_STOP = 300   -- 6.1.2 (Geo): a paused log stops by itself after 5 minutes outside
 local SHORT_EMPTY = 60   -- 6.1.2: a log with no fights that lasted under a minute isn't kept
 local MAX_FIGHTS = 400
 local MAX_NAMES = 200
@@ -465,12 +466,14 @@ local function pause()
   if not LOG or LOG.paused then return end
   endFight()
   LOG.paused = time()
+  LOG.pauseAlive = nil
   if OG_LogFlush and not UnitAffectingCombat("player") then OG_LogFlush(true) end
   if OG_RunNote then OG_RunNote(LOG) end
   say("Left " .. (LOG.inst or "the instance") .. ": recording paused.")
 end
 local function resume()
   LOG.paused = nil
+  LOG.pauseAlive = nil
   if OG_RunNote then OG_RunNote(LOG) end
   say("Back in " .. (LOG.inst or "the instance") .. ": recording resumed.")
 end
@@ -497,6 +500,19 @@ wbTick:SetScript("OnUpdate", function()
   local t = GetTime()
   if t < wbNext then return end
   wbNext = t + 1
+  -- 6.1.2 (Geo): a paused log stops by itself after 5 minutes outside, so you never have to type /og log stop.
+  -- Time dead or as a ghost doesn't count (a corpse run after a wipe): it counts again from when you're alive.
+  -- Time with the game closed counts, so a log paused before you logged out stops 5 minutes after the pause.
+  if LOG and LOG.paused then
+    if UnitIsDeadOrGhost and UnitIsDeadOrGhost("player") then
+      LOG.pauseAlive = time()
+    elseif time() - (LOG.pauseAlive or LOG.paused) >= PAUSE_STOP then
+      local place = LOG.inst or LOG.label or "the instance"
+      endAuto()
+      if not LOG then say("Outside " .. place .. " for 5 minutes: recording stopped.") end
+      return
+    end
+  end
   if LOG and LOG.kind == "wb" then
     if LOG.wbDead then
       if time() - LOG.wbDead >= WB_WAIT then endAuto() end

@@ -51,7 +51,9 @@ end
 
 -- each line: { dot = hex or nil, bold = "REC", left = text, leftColor = hex, right = text, bar = 0..1 }
 local lines = {}
+local cut = {}      -- full texts of the rows that were cut, for the hover
 local function draw()
+  cut = {}
   local y = 6        -- 1 px border + 5 px padding
   local n = 0
   for i, L in ipairs(lines) do
@@ -68,6 +70,14 @@ local function draw()
     r.left:SetText(L.left or "")
     r.left:SetTextColor(U.hex(L.leftColor or U.C.fg))
     r.right:SetText(L.right or "")
+    -- 6.1.2 (addendum 9 §2): the text ends 6 px before the right text and is cut with "…"; the full text shows
+    -- when you hover the strip. The right text always gets its full width.
+    local rw = (L.right and L.right ~= "") and (U.TextFits(r.right, L.right) + 6) or 0
+    local avail = WIDTH - 16 - lx - rw
+    r.left:SetWidth(avail); r.left:SetJustifyH("LEFT")
+    if U.LabelW(r.left, L.left or "") > avail then
+      table.insert(cut, (L.bold and (L.bold .. " ") or "") .. (L.left or "") .. ((L.right and L.right ~= "") and ("  " .. L.right) or ""))
+    end
     if L.bar then
       r.bar:Show()
       local w = (WIDTH - 16 - 13) * math.max(0, math.min(1, L.bar))
@@ -92,6 +102,14 @@ local function readStatus()
   if now - lastRead >= 30 then lastRead = now; lastStatus = OG_StatusRead and OG_StatusRead() or nil end
   return lastStatus
 end
+s:SetScript("OnEnter", function()
+  if table.getn(cut) == 0 then return end
+  GameTooltip:SetOwner(this, "ANCHOR_BOTTOMLEFT")
+  for i, t in ipairs(cut) do if i == 1 then GameTooltip:SetText(t, 1, 1, 1) else GameTooltip:AddLine(t, 1, 1, 1) end end
+  GameTooltip:Show()
+end)
+s:SetScript("OnLeave", function() GameTooltip:Hide() end)
+U.StripCut = function() return cut end   -- tests
 function U.StripStatusNow() lastRead = -100 end
 
 function U.StripLines()
