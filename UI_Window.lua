@@ -65,6 +65,25 @@ local nameFs = U.Text(hd, "sc", 22, U.classHex())
 nameFs:SetPoint("TOPLEFT", port, "TOPRIGHT", 14, -1)
 local specBtn = U.Button(hd, "button", "—", function() U.SpecMenu(this) end, true)
 specBtn:SetPoint("LEFT", nameFs, "RIGHT", 10, 0)
+-- 6.1.4 (W12a): a yellow warning sign 10 px right of the spec button when the spec's weights are estimated;
+-- hover: the game tooltip, "Estimated weights" in yellow over the S6a sentence
+local estSign = CreateFrame("Frame", nil, hd)
+estSign:SetWidth(18); estSign:SetHeight(16)
+estSign:SetPoint("LEFT", specBtn, "RIGHT", 10, 0)
+estSign.tex = estSign:CreateTexture(nil, "ARTWORK"); estSign.tex:SetAllPoints(estSign)
+estSign.tex:SetTexture(U.DIR .. "tex\\warn18.tga"); estSign.tex:SetTexCoord(0, 18 / 32, 0, 1)
+estSign.tex:SetVertexColor(U.hex(U.C.check))
+estSign:EnableMouse(true)
+estSign:SetScript("OnEnter", function()
+  GameTooltip:SetOwner(this, "ANCHOR_RIGHT")
+  GameTooltip:SetText("Estimated weights", U.hex(U.C.check))
+  local l = U.EstLine and U.EstLine()
+  if l then GameTooltip:AddLine(l, 0.59, 0.63, 0.71, 1) end
+  GameTooltip:Show()
+end)
+estSign:SetScript("OnLeave", function() GameTooltip:Hide() end)
+estSign:Hide()
+U.estSign = estSign
 local who = U.Text(hd, "sans", 12.5, U.C.muted)
 who:SetPoint("TOPLEFT", nameFs, "BOTTOMLEFT", 0, -7)
 -- four number boxes, 150 px each, 8 px apart, right edge; plain labels and a hover (addendum 2 §6)
@@ -141,6 +160,7 @@ function U.RefreshHeader()
   table.insert(parts, GetRealmName() or "")
   who:SetText(table.concat(parts, " · "))
   specBtn:SetLabel(U.SpecName and U.SpecName() or "—")
+  if U.SpecEst and U.HasGear and U.HasGear() and U.SpecEst() then estSign:Show() else estSign:Hide() end
   -- 6.1 (addendum 6 §1): a class the site has no gear list for shows "—" in muted grey in all four boxes
   for i, b in ipairs(U.kpi) do b.num:SetTextColor(U.hex(U.HasGear and not U.HasGear() and U.C.muted or U.C[U.KPI[i][2]])) end
   if U.HeaderNumbers then U.HeaderNumbers() end

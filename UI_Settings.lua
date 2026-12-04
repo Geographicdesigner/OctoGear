@@ -61,7 +61,7 @@ local function build(page)
     local off = U.Chip(rowF, "Off", function() if U.InCombat() then return end SWITCHES[idx][4](false); U.RefreshSettings() end)
     off:SetPoint("LEFT", on, "RIGHT", 6, 0)
     put(rowF, 28, 6)
-    put(note(c1, sw[2]), U.LH.nt, i < table.getn(SWITCHES) and 12 or 0)
+    P.recBottom = put(note(c1, sw[2]), U.LH.nt, i < table.getn(SWITCHES) and 12 or 0)
     P.sw[i] = { on = on, off = off }
   end
 
@@ -91,8 +91,10 @@ local function build(page)
   put(note(c2, "Items per second"), U.LH.nt, 12 + 10)
   -- 6.1.3 (spec S3, Geo 4 Dec): two blocks, Minimap strip and Site upload
   local function wrapNote(text) local n = note(c2, text); n:SetWidth(COLW); n:SetJustifyH("LEFT"); n:SetJustifyV("TOP"); return n end
+  -- 6.1.4 (W27): a note takes the height of its real wrapped lines (both fit one line; they reserved two before)
+  local function noteH(n) return math.max(1, U.TextLines(n, n:GetText(), COLW)) * U.LH.nt end
   put(cardTitle(c2, "Minimap strip"), U.LH.ct, 8)
-  put(wrapNote("The small box under the minimap: recording, uploads and updates."), 2 * U.LH.nt, 10)
+  local n1 = wrapNote("The small box under the minimap: recording, uploads and updates."); put(n1, noteH(n1), 10)
   local mb = CreateFrame("Frame", nil, c2); mb:SetWidth(COLW)
   P.move = U.Button(mb, "button", "Move strip", function()
     U.stripUnlocked = not U.stripUnlocked
@@ -103,13 +105,13 @@ local function build(page)
   P.move:SetPoint("LEFT", 0, 0)
   put(mb, 30, 12)
   put(cardTitle(c2, "Site upload"), U.LH.ct, 8)
-  put(wrapNote("Saves your gear, bags, bank and talents for the OctoGear site."), 2 * U.LH.nt, 10)
+  local n2 = wrapNote("Saves your gear, bags, bank and talents for the OctoGear site."); put(n2, noteH(n2), 10)
   local sb = CreateFrame("Frame", nil, c2); sb:SetWidth(COLW)
   P.save = U.Button(sb, "button", "Save now", function() if U.InCombat() then return end if OG_SaveAll then OG_SaveAll() end end)
   P.save:SetPoint("LEFT", 0, 0)
   put(sb, 30, 10)
   P.lastUp = note(c2, "")
-  put(P.lastUp, U.LH.nt, 0)
+  P.col2Bottom = put(P.lastUp, U.LH.nt, 0)
 
   -- column 3: DLL
   put = stack(c3)
@@ -125,24 +127,30 @@ local function build(page)
     P.dll[i] = r
   end
 
-  -- 6.1.2 (addendum 9 §4): Report, under the DLL list (12 px below its last shown row, placed in refresh)
-  local W3 = c3:GetWidth()
-  local R = CreateFrame("Frame", nil, c3); R:SetWidth(W3); R:SetHeight(200)
+  -- 6.1.4 (spec S5, Geo 5 Dec): Report in the left column under Recording: a section line 12 px under the
+  -- last switch note, 10 px under the line, 6 px between its rows (it was under the DLL list)
+  local W3 = COLW
+  P.repLine = U.Rect(c1, "BORDER", U.C.line); P.repLine:SetHeight(1); P.repLine:SetWidth(COLW)
+  P.repLine:SetPoint("TOPLEFT", c1, "TOPLEFT", 0, -(P.recBottom + 12))
+  local R = CreateFrame("Frame", nil, c1); R:SetWidth(W3); R:SetHeight(200)
   P.rep = R
+  R.top = P.recBottom + 12 + 1 + 10
+  R:SetPoint("TOPLEFT", c1, "TOPLEFT", 0, -R.top)
   local rput = stack(R)
   rput(cardTitle(R, "Report"), U.LH.ct, 6)
   R.note = note(R, "A file of the spells and items OctoGear has seen, for Geomaster.")
   R.note:SetWidth(W3); R.note:SetJustifyH("LEFT"); R.note:SetJustifyV("TOP")
-  R.noteH = (U.TextFits(R.note, R.note:GetText()) > W3) and 2 * U.LH.nt or U.LH.nt
+  -- W27: the note's real wrapped height
+  R.noteH = math.max(1, U.TextLines(R.note, R.note:GetText(), W3)) * U.LH.nt
   rput(R.note, R.noteH, 6)
   R.btn = U.Button(R, "small", "Make report", function()
     if U.InCombat() then return end
     if OG_Report then OG_Report() end
     U.RefreshReportBlock()
   end)
-  rput(R.btn, 24, 8)
+  rput(R.btn, 24, 6)
   R.lbl = label(R, "Saved to · game folder")
-  rput(R.lbl, U.LH.lbl, 4)
+  rput(R.lbl, U.LH.lbl, 6)
   R.box = CreateFrame("Frame", nil, R); R.box:SetWidth(W3)
   U.Box(R.box, { r = 6, fill = U.C.panel, line = U.C.line })
   R.path = U.Text(R.box, "mono", 12, U.C.fg); R.path:SetJustifyH("LEFT")
@@ -161,6 +169,8 @@ local function build(page)
   R.last = note(R, "")
   R.last:SetWidth(W3); R.last:SetJustifyH("LEFT")
   R.y = rput(R.last, U.LH.nt, 0)
+  R:SetHeight(R.y)
+  P.col1Bottom = R.top + R.y
   -- while a report runs: "Making… 40%", a few times a second
   R.tick = 0
   R:SetScript("OnUpdate", function()
@@ -243,51 +253,70 @@ function U.RefreshSettings()
       shown = i
     else r:Hide() end
   end
-  -- the Report block: 12 px under the last DLL row
-  if P.rep then
-    P.rep.top = U.LH.ct + 8 + shown * 36 + 12
-    P.rep:ClearAllPoints(); P.rep:SetPoint("TOPLEFT", P.cols[3], "TOPLEFT", 0, -P.rep.top)
-    U.RefreshReportBlock()
-  end
+  P.col3Bottom = U.LH.ct + 8 + shown * 36
+  if P.rep then U.RefreshReportBlock() end
 end
 
 -- ---------- About (addendum 6 §7): at the bottom, full width, a section line above ----------
-U.ABOUT = "A gear coach for Octo WoW. It shows how good your gear is for your spec, what to swap now, and what to get next and where. It also shows your fights and records your raids."
+-- 6.1.4 (S6, Geo 5 Dec): one line. (S6a) the estimated-weights line is its own block under it.
+-- (W27) every text takes its measured height and the block grows upward from the bottom.
+U.ABOUT = "A gear coach for Octo WoW: see how good your gear is, what to swap now, what to get next and where, and review your fights and raids."
+local ABOUT_LH, EST_LH = 20, 20
 local function about(page)
+  local W = U.BODY_W
   local txt = U.Text(page, "sans", 14, U.C.fg)
-  txt:SetWidth(760); txt:SetJustifyH("LEFT"); txt:SetJustifyV("TOP")
-  if txt.SetSpacing then txt:SetSpacing(6) end   -- line height 1.45
-  txt:SetHeight(2 * 20 + 2)
-  txt:SetPoint("BOTTOMLEFT", page, "BOTTOMLEFT", 0, 0)
+  txt:SetWidth(W); txt:SetJustifyH("LEFT"); txt:SetJustifyV("TOP")
+  P.aboutLH = U.SetLineHeight(txt, ABOUT_LH)   -- line height 20 (the font's own line box + spacing)
   txt:SetText(U.ABOUT)
   local t = cardTitle(page, "About"); t:SetPoint("BOTTOMLEFT", txt, "TOPLEFT", 0, 6)
   P.aboutNote = note(page, ""); P.aboutNote:SetPoint("BOTTOMLEFT", t, "BOTTOMRIGHT", 12, 2)
   local ln = U.Rect(page, "BORDER", U.C.line); ln:SetHeight(1)
   ln:SetPoint("BOTTOMLEFT", t, "TOPLEFT", 0, 12); ln:SetPoint("RIGHT", page, "RIGHT", 0, 0)
-  P.aboutText = txt
+  P.aboutText, P.aboutTitle, P.aboutLine = txt, t, ln
+  -- S6a: a 16 x 14 warning sign, 6 px, then the yellow text (Alegreya Sans Medium 14, line height 20), full width
+  local E = CreateFrame("Frame", nil, page); E:SetWidth(W); E:SetHeight(EST_LH)
+  E.sign = E:CreateTexture(nil, "ARTWORK"); E.sign:SetWidth(16); E.sign:SetHeight(14)
+  E.sign:SetTexture(U.DIR .. "tex\\warn16.tga"); E.sign:SetTexCoord(0, 1, 0, 14 / 16)
+  E.sign:SetVertexColor(U.hex(U.C.check))
+  E.sign:SetPoint("TOPLEFT", E, "TOPLEFT", 0, -3)
+  E.text = U.Text(E, "sansM", 14, U.C.check)
+  E.text:SetWidth(W - 16 - 6); E.text:SetJustifyH("LEFT"); E.text:SetJustifyV("TOP")
+  P.estLH = U.SetLineHeight(E.text, EST_LH)
+  E.text:SetPoint("TOPLEFT", E, "TOPLEFT", 16 + 6, 0)
+  E:Hide()
+  P.est = E
 end
--- 6.1.3 (spec O-2): what is WIP for the player's class and spec, in plain words (nothing for Druids)
-function U.AboutWip()
-  local cls, me = UnitClass("player")
-  if me == "DRUID" or not (U.HasGear and U.HasGear()) then return nil end
-  local spec = U.SpecName and U.SpecName() or ""
-  local who = (spec ~= "" and (cls .. " " .. spec) or cls)
-  local s = "Work in progress for " .. who .. ": "
-  if U.SpecNoW and U.SpecNoW() then
-    s = s .. "the site has no stat weights for this spec yet, so its gear is listed in the site's order with no scores, swaps or enchant advice. "
-  end
-  return s .. "Consumables follow the class rules until the site has a list researched for " .. cls .. "s."
+-- lays the About block out from the bottom up with measured heights; returns the y (from the top) of its section line
+function U.LayoutAbout(page)
+  if not P.aboutText then return nil end
+  local E, txt = P.est, P.aboutText
+  local l = U.EstLine and U.HasGear and U.HasGear() and U.EstLine() or nil
+  local estH = 0
+  if l then
+    E.text:SetText(l)
+    estH = math.max(1, U.TextLines(E.text, l, E.text:GetWidth())) * P.estLH
+    E.text:SetHeight(estH); E:SetHeight(estH)
+    E:ClearAllPoints(); E:SetPoint("BOTTOMLEFT", page, "BOTTOMLEFT", 0, 0)
+    E:Show()
+  else E:Hide() end
+  local aH = math.max(1, U.TextLines(txt, U.ABOUT, txt:GetWidth())) * P.aboutLH
+  txt:SetHeight(aH)
+  txt:ClearAllPoints(); txt:SetPoint("BOTTOMLEFT", page, "BOTTOMLEFT", 0, l and (estH + 10) or 0)
+  -- from the top of the page: section line, 12, title (21), 6, text, [10, estimated line]
+  P.aboutTop = U.BODY_H - ((l and (estH + 10) or 0) + aH + 6 + U.LH.ct + 12 + 1)
+  return P.aboutTop
 end
 function U.AboutLine()
-  return "OctoGear " .. U.Version() .. " · by Geomaster" .. (OG_DATA_DATE and (" · Data: " .. U.Day(OG_DATA_DATE)) or "")
+  -- the data date: the player's class file for other classes (its site version starts with the build time), else Druid's
+  local d = OG_DATA_DATE
+  local _, me = UnitClass("player")
+  local cd = me and me ~= "DRUID" and type(OG_CLASSDATA) == "table" and OG_CLASSDATA[me]
+  if cd and cd.version then local _, _, n = string.find(cd.version, "^(%d+)"); if n then d = tonumber(n) end end
+  return "OctoGear " .. U.Version() .. " · by Geomaster" .. (d and (" · Data: " .. U.Day(d)) or "")
 end
 
 U.AddTab("set", "Settings", function(pg) build(pg); about(pg) end, function()
   U.RefreshSettings()
   if P.aboutNote then P.aboutNote:SetText(U.AboutLine()) end
-  if P.aboutText then
-    local w = U.AboutWip()
-    P.aboutText:SetText(U.ABOUT .. (w and (" " .. w) or ""))
-    P.aboutText:SetHeight(w and (4 * 20 + 2) or (2 * 20 + 2))
-  end
+  if P.aboutText then U.LayoutAbout(P.aboutText:GetParent()) end
 end)

@@ -107,6 +107,20 @@ local function sheetIndex(D, mode)
   return o
 end
 
+-- ---------- hit floor (G28) ----------
+-- "Hit drops to 6% (cap 8%)" when going from plan a to plan b leaves you under the hit cap and lowers your hit.
+-- Same hit as the score: talent hit + gear hit (S.planHit). Healers (cap 0) never get it.
+function M.HitNote(X, a, b)
+  local cap = S.CAP(X)
+  if not X.HK or not cap or cap <= 0 then return nil end
+  local ha, hb = S.planHit(X, a), S.planHit(X, b)
+  if not ha or not hb then return nil end
+  if hb < cap - 0.001 and hb < ha - 0.001 then
+    return "Hit drops to " .. M.Num(math.max(0, hb), 1) .. "% (cap " .. M.Num(cap, 1) .. "%)"
+  end
+  return nil
+end
+
 -- ---------- Swap now ----------
 function M.Swaps(X, cur, plan)
   local score = S.score
@@ -122,8 +136,11 @@ function M.Swaps(X, cur, plan)
       else rev[s] = cur[s] end
       local n = plan[s]
       local w = n.owned and whereWord(n.owned)
+      -- the hit note: this one swap made on what you wear now
+      local one = copy(cur)
+      if s == "Weapon" or s == "Off-hand" then one.Weapon = plan.Weapon; one["Off-hand"] = plan["Off-hand"] else one[s] = plan[s] end
       table.insert(rows, { s = s, item = n, eff = r1(sPlan - score(X, rev)),
-        slot = (s == "Weapon" and n.twoH) and "Weapon (two-hand)" or (SLOTWORD[s] or s), where = w })
+        slot = (s == "Weapon" and n.twoH) and "Weapon (two-hand)" or (SLOTWORD[s] or s), where = w, hit = M.HitNote(X, cur, one) })
     end
   end
   S.ssort(rows, function(a, b) return b.eff < a.eff end)
@@ -154,7 +171,7 @@ function M.Upgrades(X, P, cur, plan, idx)
         local alt = copy(plan); alt[s] = o
         if s == "Weapon" and o.twoH then alt["Off-hand"] = nil end
         local eff = r1(score(X, alt) - sB)
-        if not best or eff > best.eff then best = { o = o, eff = eff } end
+        if not best or eff > best.eff then best = { o = o, eff = eff, alt = alt } end
       end
       if best and best.eff > 0 and not (seen[best.o.key] and seen[best.o.key].eff >= best.eff) then
         local o = best.o
@@ -169,7 +186,8 @@ function M.Upgrades(X, P, cur, plan, idx)
         -- 6.1 (addendum 7 §3): where it drops, from Atlas-CFM, else AtlasLoot, else the shipped list (UI_Sources.lua)
         local src, place, how = nil, nil, nil
         if U.SourceOf then src, place, how = U.SourceOf(o.id) end
-        local row = { s = s, item = o, eff = best.eff, slot = slot, src = src, source = place, srcHow = how, cat = x and x.cat or nil }
+        local row = { s = s, item = o, eff = best.eff, slot = slot, src = src, source = place, srcHow = how, cat = x and x.cat or nil,
+          hit = M.HitNote(X, base, best.alt) }
         if seen[o.key] then for i, r in ipairs(rows) do if r.item.key == o.key then table.remove(rows, i); break end end end
         seen[o.key] = row
         table.insert(rows, row)
@@ -454,8 +472,12 @@ end
 
 function M.Build(mode, c, D)
   local CHAR = M.Char(c)
-  -- the talent hit and the Druid tree split are read from Druid talents; other classes have none (as on the site)
-  local TAL = D.cls and {} or S.TalentsFrom(c)
+  -- the talent hit and the Druid tree split are read from Druid talents; other classes: their own hit talents (G26)
+  local TAL
+  if D.cls then
+    local sr = U.SpecRec and U.SpecRec(D.key)
+    TAL = { [mode] = { hit = S.ClassTalHit(c, D.cls, sr and sr.name) } }
+  else TAL = S.TalentsFrom(c) end
   local X = S.newCtx(mode, D, CHAR, TAL)
   local R = S.compute(X)
   S.step()
@@ -474,6 +496,7 @@ function M.Build(mode, c, D)
   local m = { mode = mode, X = X, P = P, cur = cur, own = own, all = all }
   m.curScore, m.ownScore, m.allScore = S.trueScore(X, cur), S.trueScore(X, own), S.trueScore(X, all)
   m.swaps = M.Swaps(X, cur, own)
+  m.hit = M.HitNote(X, cur, own)
   m.ups = M.Upgrades(X, P, cur, all, sheetIndex(D, mode))
   m.ench = M.Enchants(X, groups)
   m.loot = M.Loot(X, R, cur, groups, c, D)

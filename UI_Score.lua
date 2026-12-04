@@ -260,6 +260,34 @@ function S.TalentsFrom(c)
   return o
 end
 
+-- 6.1.4 (G26, Geo 5 Dec "Scores too"): talent hit for the other classes, read from the character's talents by name.
+-- It lowers the gear hit cap in the score and in the hit note, as the Druid rule does. Ranks and % from the All classes
+-- site's talent text (Turtle trees): { talent, % per rank, specs it counts for (nil = every spec) }.
+-- Warrior has no talent that adds hit to every attack (Dual Wield Specialization is off-hand only).
+-- School-only talents count for the spec that casts that school.
+local CLASSHIT = {
+  PALADIN = { { "Precision", 1 } },
+  HUNTER = { { "Surefooted", 1 } },
+  ROGUE = { { "Precision", 1 } },
+  SHAMAN = { { "Elemental Devastation", 1 } },
+  MAGE = { { "Elemental Precision", 2, { Fire = 1, Frost = 1 } }, { "Arcane Focus", 2, { Arcane = 1 } } },
+  PRIEST = { { "Shadow Focus", 2, { Shadow = 1 } } },
+  WARLOCK = { { "Suppression", 2, { Affliction = 1 } } },
+}
+function S.ClassTalHit(c, cls, spec)
+  local L = CLASSHIT[cls or ""]
+  if not L then return 0 end
+  local n = 0
+  for _, x in pairs(c and c.talents or {}) do
+    if type(x) == "table" and x.rank and x.rank > 0 then
+      for _, h in ipairs(L) do
+        if x.name == h[1] and (not h[3] or h[3][spec or ""]) then n = n + math.min(x.rank, x.max or x.rank) * h[2] end
+      end
+    end
+  end
+  return n
+end
+
 -- ---------- one scoring context per spec ----------
 -- ctx = { mode, D (site data), CHAR, TAL (from TalentsFrom), SRC (set of open categories), MAXRANK }
 local function newCtx(mode, D, CHAR, TAL)
@@ -301,6 +329,7 @@ end
 local function CAP(X) local h = X.D.hc[X.mode]; return h and h[1] or 0 end
 local function TAL(X)
   local t = X.TAL[X.mode]
+  if t and t.hit then return t.hit end
   if t then return ({ [0] = 0, 1, 2, 3 })[t.nw or 0] end
   local h = X.D.hc[X.mode]; return h and h[2] or 0
 end
@@ -315,7 +344,7 @@ local function listHit(X)
   if not L or not L.on then return nil end
   local h = X.D.hc[X.mode]
   local cap, tal = h and h[1] or 16, h and h[2] or 3
-  local t = X.TAL[X.mode]; if t then tal = ({ [0] = 0, 1, 2, 3 })[t.nw or 0] end
+  local t = X.TAL[X.mode]; if t then tal = t.hit or ({ [0] = 0, 1, 2, 3 })[t.nw or 0] end
   local by, gear = {}, 0
   for _, it in ipairs(X.equipped) do
     local pt = parseTooltip(it.tooltip or "")
@@ -663,6 +692,15 @@ function S.score(X, plan)
 end
 local score = S.score
 
+-- 6.1.4 (G28): the player's hit with a plan = talent hit + the same gear hit the score counts (items and set bonuses)
+function S.planHit(X, plan)
+  if not X.HK then return nil end
+  local h = 0
+  for _, s in ipairs(BS) do local r = plan[s]; if r and active(plan, s) then h = h + (r.hit or 0) end end
+  h = h + ((setBonusTotals(X, plan))[X.HK] or 0)
+  return TAL(X) + h
+end
+
 function S.trueScore(X, plan)
   local v = score(X, plan)
   for _, s in ipairs({ "Trinket1", "Trinket2" }) do
@@ -911,6 +949,7 @@ function S.optimiseBest(X, P, cur, onlyOwned)
 end
 
 -- for the Gear tab
+S.CAP, S.TAL, S.gearCap = CAP, TAL, gearCap
 S.active, S.planSets, S.poolFor, S.newCtx, S.setIdOf, S.ttSlot = active, planSets, poolFor, newCtx, setIdOf, ttSlot
 S.ENCHGROUP, S.SKMAP, S.SLOTKEY = ENCHGROUP, SKMAP, SLOTKEY
 

@@ -8,6 +8,7 @@ OG_UI = OG_UI or {}
 local U = OG_UI
 
 local DIR = "Interface\\AddOns\\OctoGear\\"
+U.DIR = DIR
 local WHITE = "Interface\\Buttons\\WHITE8X8"
 
 -- ---------- colours (design export §2) ----------
@@ -105,6 +106,62 @@ function U.LabelW(fs, text)
   local em = 0
   for _, cp in ipairs(utf8(text)) do em = em + (Wt[cp] or 0.62) end
   return math.ceil(em * (fs.ogSize or 13) * 1.05) + 1
+end
+-- 6.1.4 (W27): how many lines a text takes in a box w px wide (word wrap, from the fonts' own sign widths), or the
+-- game's own unwrapped width / w when that says more. Used to give each block the height of its real text.
+function U.TextLines(fs, text, w)
+  text = string.gsub(string.gsub(text or "", "|c%x%x%x%x%x%x%x%x", ""), "|r", "")
+  if text == "" or not w or w <= 0 then return 0 end
+  -- exact sign widths (no padding: a padded measure wraps lines the game keeps on one)
+  local Wt = type(OG_FONT_W) == "table" and OG_FONT_W[fs.ogFont or "sans"]
+  local size = fs.ogSize or 13
+  local function width(t)
+    if not Wt then return U.LabelW(fs, t) end
+    local em = 0
+    for _, cp in ipairs(utf8(t)) do em = em + (Wt[cp] or 0.62) end
+    return em * size
+  end
+  local sp = width(" ")
+  local n = 0
+  for para in string.gfind(text .. "\n", "([^\n]*)\n") do
+    n = n + 1
+    local cur = 0
+    for word in string.gfind(para, "%S+") do
+      local ww = width(word)
+      if cur == 0 then cur = ww
+      elseif cur + sp + ww <= w then cur = cur + sp + ww
+      else n = n + 1; cur = ww end
+    end
+  end
+  local g = 0
+  if fs.GetStringWidth then
+    local old = fs:GetText()
+    fs:SetText(text)
+    local sw = fs:GetStringWidth() or 0
+    g = math.ceil(sw / w)
+    fs:SetText(old)
+  end
+  return math.max(n, g)
+end
+-- 6.1.4 (W27): a multi-line text with a set line height (S6/S6a: 20 px). The game draws each line at the font's own
+-- line box (Alegreya Sans: 1.2 em = 16.8 px at 14) plus the spacing, so "spacing 6" made 23 px lines and the
+-- 6.1.3 About text ran out of its box. Measured once per font and size on a probe; returns the line pitch used.
+local LINEBOX = {}
+function U.SetLineHeight(fs, lh)
+  local key = (fs.ogFont or "sans") .. ":" .. (fs.ogSize or 13)
+  local h = LINEBOX[key]
+  if not h then
+    local p = (fs.GetParent and fs:GetParent() or UIParent):CreateFontString(nil, "OVERLAY")
+    local font, size = fs:GetFont()
+    if font then p:SetFont(font, size or fs.ogSize or 13) end
+    p:SetText("Ag")
+    h = p:GetHeight() or 0
+    if h <= 0 or h > 3 * (fs.ogSize or 13) then h = 1.2 * (fs.ogSize or 13) end
+    p:SetText(""); p:Hide()
+    LINEBOX[key] = h
+  end
+  if fs.SetSpacing then fs:SetSpacing(math.max(0, lh - h)) end
+  return math.max(lh, h)
 end
 -- the width of a box around a label: the label + padding on both sides + the 1 px border on both sides
 function U.BoxW(fs, text, pad) return U.LabelW(fs, text) + 2 * pad + 2 end

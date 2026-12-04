@@ -1,1490 +1,1586 @@
--- OctoGear class data: Rogue. Built by ~/octo-logs/tools/build_classdata.py from the All classes site, version 1796403989-58ae. Do not edit.
+-- OctoGear class data: Rogue. Built by ~/octo-logs/tools/build_classdata.py from the All classes site, version 1796413593-af33. Do not edit.
 -- Item ids, values and tags only (spec O-2); names, stats and tooltips come from the game. UI_Data.lua keeps the player's class only.
 OG_CLASSDATA = OG_CLASSDATA or {}
-OG_CLASSDATA.ROGUE = { version = "1796403989-58ae", specs = {
-  { key = "c1", name = "Assassination", host = "cat", w = nil, sheet = [[
+OG_CLASSDATA.ROGUE = { version = "1796413593-af33", specs = {
+  { key = "c1", name = "Assassination", host = "cat", w = { ["AP"] = 1, ["Agility"] = 2.38, ["Strength"] = 1.26, ["Crit"] = 17.92, ["Hit"] = 29.44, ["Haste"] = 18.56, ["WSkill"] = 10.8 }, wsrc = "Same as Combat (wowsims-turtle rogue defaults) (estimated, pinned for review)", sheet = [[
 #S	Head	1
-55522			ok		crafted										
-16908			ok		ony										
-22759			ok		rep										
-22718			ok		zg										
-83436			pvp		pvp	p									
-16821			ok		mc										
-61060			ok		dungeon										
-61260			ok		kara10										
-65026			ok		crafted										
-19945			ok		zg										
-19998			ok		rep										
-33128			ok		rep										
-60414			ok		dungeon										
-81223			ok	H	rep										
-12587			ok		dungeon										
-16983			ok		rep										
-60436			ok		dungeon										
-14539			ok		dungeon										
-16707			ok		dungeon										
-16720			ok		dungeon										
-83265			ok		rare										
-22005			ok		dungeon										
-18325			ok		dungeon										
-11735			ok		dungeon										
-11925			ok		dungeon										
-13404			ok		dungeon										
-18698			ok		dungeon										
+22718		111.24	ok		zg										
+16908		106.12	ok		ony										
+65026		98.32	ok		crafted										
+22005		96.18	ok		dungeon										
+16821		91.0	ok		mc										
+60436		87.82	ok		dungeon										
+61260		84.42	ok		kara10										
+19945		79.84	ok		zg										
+13404		76.8	ok		dungeon										
+83436		72.94	pvp		pvp	p									
+55522		72.84	ok		crafted										
+83265		71.16	ok		rare										
+61060		66.26	ok		dungeon										
+82951		66.22	ok		dungeon										
+16707		63.98	ok		dungeon										
+11925		60.34	ok		dungeon										
+16983		54.74	ok		rep										
+33128		53.48	ok		rep										
+18698		53.24	ok		dungeon										
+12587		52.22	ok		dungeon										
+18325		49.98	ok		dungeon										
+11735		43.4	ok		dungeon										
+60414		39.34	ok		dungeon										
+19998		35.84	ok		rep										
+22759		28.56	ok		rep										
+14539		19.46	ok		dungeon										
+81223		16.66	ok	H	rep										
+16720		7.56	ok		dungeon										
 #R
 #S	Neck	1
-19377			ok		bwl										
-17782			ok		mc										
-18205			ok		ony										
-17065			ok		mc										
-17111			ok		world										
-19534			pvp		pvp	p									
-19538			pvp	A	pvp	p									
-19856			ok		zg										
-61029			ok		dungeon										
-19491			ok		rep										
-61012			ok		rep										
-20695			ok		rare										
-22340			ok		dungeon										
-22659			ok		rep										
-18381			ok		dungeon										
-11933			ok		dungeon										
-13177			ok		dungeon										
-19095			ok	H	rep										
-19097			ok	A	rep										
-33143			ok		rep										
-81374			ok		rare										
-11755			ok		dungeon										
+19377		100.84	ok		bwl										
+18404		75.92	ok		ony										
+22340		65.14	ok		dungeon										
+19856		57.92	ok		zg										
+19491		57.82	ok		rep										
+22659		47.92	ok		rep										
+60348		39.52	ok		dungeon										
+19534		38.08	pvp		pvp	p									
+19538		38.08	pvp	A	pvp	p									
+56072		37.12	ok		crafted										
+61029		36.6	ok		dungeon										
+60997		36.48	ok		dungeon										
+18381		35.7	ok		dungeon										
+19383		33.32	ok		bwl										
+11933		32.0	ok		dungeon										
+17111		30.94	ok		world										
+13177		30.94	ok		dungeon										
+81374		30.94	ok		rare										
+17044		30.0	ok		dungeon										
+61012		29.12	ok		rep										
+17782		28.28	ok		mc										
+12059		22.12	ok		dungeon										
+20695		20.0	ok		rare										
+33143		18.2	ok		rep										
+19095		18.0	ok	H	rep										
+19097		18.0	ok	A	rep										
+18205		17.92	ok		ony										
+60460		15.12	ok		dungeon										
+17065		11.34	ok		mc										
+11755		7.56	ok		dungeon										
 #R
 #S	Shoulders	1
-55523			ok		crafted										
-19389			ok		bwl										
-16832			ok		bwl										
-20059			ok	A	pvp										
-20194			ok	H	rep										
-20689			ok		rep										
-83435			pvp		pvp	p									
-16823			ok		mc										
-61045			ok		dungeon										
-19689			ok		rep										
-50193			ok		dungeon										
-13358			ok		dungeon										
-81167			ok	H	rep										
-14503			ok		dungeon										
-18374			ok		dungeon										
-12927			ok		dungeon										
-13116			ok		rare										
-19835			ok		zg										
-81361			ok		rare										
-16708			ok		dungeon										
-22008			ok		dungeon										
-13257			ok		dungeon										
-15058			ok		crafted										
-18699			ok		dungeon										
-22241			ok		dungeon										
-11685			ok		dungeon										
+19389		135.7	ok		bwl										
+16823		95.1	ok		mc										
+19835		92.16	ok		zg										
+83435		91.32	pvp		pvp	p									
+22008		86.56	ok		dungeon										
+16832		84.98	ok		bwl										
+12927		82.88	ok		dungeon										
+15058		62.36	ok		crafted										
+60346		55.22	ok		dungeon										
+13358		54.74	ok		dungeon										
+22241		54.32	ok		dungeon										
+20059		53.42	ok	A	pvp										
+20194		53.42	ok	H	rep										
+13116		52.36	ok		rare										
+16708		52.36	ok		dungeon										
+19689		44.94	ok		rep										
+18374		43.68	ok		dungeon										
+61045		40.46	ok		dungeon										
+14503		36.4	ok		dungeon										
+55523		29.44	ok		crafted										
+20689		29.44	ok		rep										
+18699		26.18	ok		dungeon										
+50193		23.8	ok		dungeon										
+13257		15.12	ok		dungeon										
+11685		13.86	ok		dungeon										
+81361		9.52	ok		rare										
+81167		7.56	ok	H	rep										
 #R
 #S	Cloak	1
-17102			ok		mc										
-17107			ok		mc										
-19398			ok		bwl										
-20068			ok	H	pvp										
-20073			ok	A	pvp										
-18541			ok		world										
-19436			ok		bwl										
-55040			ok		rep										
-19907			ok		zg										
-20691			ok		rep										
-22712			ok		zg										
-18204			ok		world										
-61249			ok		kara10										
-61010			ok		rep										
-80506			ok		rep										
-80606			ok		rep										
-13340			ok		dungeon										
-22269			ok		dungeon										
-22337			ok		dungeon										
-23127			ok		dungeon										
-58258			ok		rep										
-60804			ok		dungeon										
-18511			ok		dungeon										
-18689			ok		dungeon										
-18734			ok		dungeon										
-21187			ok		rep										
-13397			ok		dungeon										
-81122			ok		dungeon										
-11930			ok		dungeon										
-13203			ok		dungeon										
-19083			ok	H	rep										
-19084			ok	A	rep										
-18328			ok		dungeon										
-81373			ok		rare										
-12552			ok		dungeon										
-13122			ok		rare										
+17102		80.44	ok		mc										
+18541		69.44	ok		world										
+20691		66.86	ok		rep										
+21187		65.14	ok		rep										
+58258		62.08	ok		rep										
+19907		60.38	ok		zg										
+19436		58.24	ok		bwl										
+61249		57.16	ok		kara10										
+13340		55.7	ok		dungeon										
+20068		55.42	ok	H	pvp										
+20073		55.42	ok	A	pvp										
+61010		54.96	ok		rep										
+55040		51.88	ok		rep										
+19398		50.0	ok		bwl										
+22269		40.46	ok		dungeon										
+18511		40.46	ok		dungeon										
+23127		36.4	ok		dungeon										
+12552		35.7	ok		dungeon										
+13122		35.7	ok		rare										
+80506		32.76	ok		rep										
+80606		32.76	ok		rep										
+22712		28.0	ok		zg										
+13397		27.86	ok		dungeon										
+20219		25.48	ok		dungeon										
+19083		24.0	ok	H	rep										
+19084		24.0	ok	A	rep										
+60804		23.8	ok		dungeon										
+22337		21.42	ok		dungeon										
+18204		17.92	ok		world										
+11930		16.66	ok		dungeon										
+81373		16.66	ok		rare										
+18328		16.38	ok		dungeon										
+81122		16.0	ok		dungeon										
+13203		16.0	ok		dungeon										
+18689		15.12	ok		dungeon										
+17107		11.34	ok		mc										
+18734		10.08	ok		dungeon										
 #R
 #S	Chest	1
-22661			ok		crafted										
-55524			ok		crafted										
-16905			ok		bwl										
-19405			ok		bwl										
-19439			ok		bwl										
-83434			pvp		pvp	p									
-16820			ok		mc										
-50427			ok		dungeon										
-60390			ok		rare										
-61023			ok		dungeon										
-65024			ok		crafted										
-19685			ok		rep										
-19688			ok		rep										
-19834			ok		zg										
-60421			ok		dungeon										
-60910			ok		rep										
-80517			ok		rep										
-80617			ok		rep										
-16721			ok		dungeon										
-13944			ok		dungeon										
-12603			ok		dungeon										
-14637			ok		dungeon										
-80758			ok		dungeon										
-22009			ok		dungeon										
-13378			ok		dungeon										
-15056			ok		crafted										
-61543			ok		rare										
-12793			ok		dungeon										
-15064			ok		rep										
+16905		153.8	ok		bwl										
+22009		132.66	ok		dungeon										
+19685		105.6	ok		rep										
+16820		99.54	ok		mc										
+60390		96.18	ok		rare										
+50427		95.92	ok		dungeon										
+60910		92.86	ok		rep										
+14637		89.12	ok		dungeon										
+19834		79.84	ok		zg										
+83434		79.52	pvp		pvp	p									
+80517		77.42	ok		rep										
+80617		77.42	ok		rep										
+55524		64.84	ok		crafted										
+60421		61.92	ok		dungeon										
+12603		61.9	ok		dungeon										
+16721		61.88	ok		dungeon										
+65024		60.8	ok		crafted										
+19688		59.5	ok		rep										
+15056		54.4	ok		crafted										
+19405		50.4	ok		bwl										
+12793		48.86	ok		dungeon										
+13944		48.44	ok		dungeon										
+13378		47.32	ok		dungeon										
+61543		43.12	ok		rare										
+22661		42.84	ok		crafted										
+61023		36.4	ok		dungeon										
+80758		32.62	ok		dungeon										
+19439		28.0	ok		bwl										
+15064		13.86	ok		rep										
 #R
 #S	Wrists	1
-22663			ok		crafted										
-16911			ok		bwl										
-19587			pvp		pvp	p									
-61449			ok		kara10										
-83433			pvp		pvp	p									
-16825			ok		mc										
-19146			ok		mc										
-61357			ok		crafted										
-19687			ok		rep										
-61188			ok		kara10										
-83263			ok		rare										
-12966			ok		dungeon										
-22668			ok		rep										
-61565			ok		dungeon										
-18375			ok		dungeon										
-19836			ok		zg										
-58251			ok		rep										
-22004			ok		dungeon										
-22204			ok		dungeon										
-18700			ok		dungeon										
-16710			ok		dungeon										
-16714			ok		dungeon										
-13120			ok		rare										
-19589			pvp		pvp	p									
+16911		84.18	ok		bwl										
+19687		62.76	ok		rep										
+19587		61.6	pvp		pvp	p									
+22668		52.08	ok		rep										
+19589		51.8	pvp		pvp	p									
+22004		48.3	ok		dungeon										
+18375		47.8	ok		dungeon										
+16825		47.6	ok		mc										
+19836		44.66	ok		zg										
+13120		40.74	ok		rare										
+61449		38.78	ok		kara10										
+12966		35.74	ok		dungeon										
+16710		35.7	ok		dungeon										
+22204		35.14	ok		dungeon										
+58251		33.32	ok		rep										
+83433		32.76	pvp		pvp	p									
+61357		32.2	ok		crafted										
+83263		32.06	ok		rare										
+19146		30.24	ok		mc										
+61565		29.44	ok		dungeon										
+22663		28.56	ok		crafted										
+61188		24.0	ok		kara10										
+18700		16.66	ok		dungeon										
+16714		8.82	ok		dungeon										
 #R
 #S	Gloves	1
-22662			ok		crafted										
-16907			ok		bwl										
-18544			ok		world										
-19869			ok		zg										
-18823			ok		mc										
-61267			ok		kara10										
-16826			ok		mc										
-61057			ok		dungeon										
-83430			pvp		pvp	p									
-19686			ok		rep										
-20259			ok		zg										
-60504			ok		dungeon										
-60729			ok		rep										
-80520			ok		rep										
-80620			ok		rep										
-83463			ok		dungeon										
-19049			ok		rep										
-81378			ok		rare										
-18377			ok		dungeon										
-21278			ok		crafted										
-13957			ok		dungeon										
-14640			ok		dungeon										
-22006			ok		dungeon										
-13395			ok		dungeon										
-16712			ok		dungeon										
-18344			ok		dungeon										
-15063			ok		crafted										
-18744			ok		dungeon										
-60541			ok		dungeon										
-51023			ok		rare										
+60729		91.68	ok		rep										
+18823		90.82	ok		mc										
+16826		87.4	ok		mc										
+19686		82.68	ok		rep										
+18544		75.32	ok		world										
+83463		73.82	ok		dungeon										
+80520		71.7	ok		rep										
+80620		71.7	ok		rep										
+16907		71.54	ok		bwl										
+22006		68.74	ok		dungeon										
+21278		68.0	ok		crafted										
+83430		65.84	pvp		pvp	p									
+61267		61.6	ok		kara10										
+19869		51.92	ok		zg										
+15063		45.92	ok		crafted										
+16712		44.66	ok		dungeon										
+51023		44.36	ok		rare										
+14640		44.0	ok		dungeon										
+22662		42.84	ok		crafted										
+13957		42.42	ok		dungeon										
+13395		40.0	ok		dungeon										
+60541		38.5	ok		dungeon										
+20259		36.82	ok		zg										
+18744		30.94	ok		dungeon										
+81378		29.04	ok		rare										
+19049		28.98	ok		rep										
+18377		27.86	ok		dungeon										
+60504		23.8	ok		dungeon										
+18344		23.8	ok		dungeon										
+61057		20.0	ok		dungeon										
 #R
 #S	Waist	1
-16910			ok		bwl										
-19396			ok		bwl										
-19163			ok		rep										
-22761			ok		rep										
-20045			ok	A	pvp										
-20190			ok	H	rep										
-16827			ok		mc										
-61359			ok		crafted										
-83429			pvp		pvp	p									
-20261			ok		zg										
-80519			ok		rep										
-80619			ok		rep										
-81265			ok		mc										
-83447			ok		dungeon										
-14502			ok		dungeon										
-18505			ok		dungeon										
-14636			ok		dungeon										
-22325			ok		dungeon										
-13252			ok		dungeon										
-19089			ok	H	rep										
-19093			ok	A	rep										
-22002			ok		dungeon										
-60550			ok		dungeon										
-16713			ok		dungeon										
-19044			ok		rep										
-13118			ok		rare										
-11686			ok		dungeon										
+81265		108.32	ok		mc										
+20216		82.78	ok		zg										
+16910		81.9	ok		bwl										
+83447		79.22	ok		dungeon										
+61359		78.2	ok		crafted										
+18505		71.92	ok		dungeon										
+19396		70.0	ok		bwl										
+16827		69.72	ok		mc										
+80519		66.84	ok		rep										
+80619		66.84	ok		rep										
+19163		66.64	ok		rep										
+60550		61.24	ok		dungeon										
+22002		59.36	ok		dungeon										
+20045		55.92	ok	A	pvp										
+20190		55.92	ok	H	rep										
+13252		53.34	ok		dungeon										
+22325		52.36	ok		dungeon										
+20261		48.16	ok		zg										
+83429		44.8	pvp		pvp	p									
+16713		44.66	ok		dungeon										
+13118		44.66	ok		rare										
+14502		42.0	ok		dungeon										
+11686		40.08	ok		dungeon										
+14636		40.0	ok		dungeon										
+19089		37.66	ok	H	rep										
+19093		37.66	ok	A	rep										
+13962		29.26	ok		dungeon										
+19044		26.46	ok		rep										
+22761		23.8	ok		rep										
+11866		10.08	ok		dungeon										
 #R
 #S	Legs	1
-55525			ok		crafted										
-16909			ok		mc										
-19889			ok		zg										
-22740			pvp	H	pvp	p									
-22749			pvp	A	pvp	p									
-61265			ok		kara10										
-65037			ok		dungeon										
-83431			pvp		pvp	p									
-16822			ok		mc										
-55502			ok		world										
-61358			ok		crafted										
-65025			ok		crafted										
-80521			ok		rep										
-80621			ok		rep										
-83454			ok		dungeon										
-81365			ok		rare										
-12963			ok		dungeon										
-18736			ok		dungeon										
-20665			ok		rep										
-14638			ok		dungeon										
-16709			ok		dungeon										
-16719			ok		dungeon										
-15062			ok		crafted										
-22007			ok		dungeon										
-11821			ok		dungeon										
-15065			ok		rep										
-18298			ok		dungeon										
-15057			ok		crafted										
+16909		119.84	ok		mc										
+61358		117.56	ok		crafted										
+65025		111.62	ok		crafted										
+16822		109.06	ok		mc										
+18736		100.84	ok		dungeon										
+22007		97.58	ok		dungeon										
+22740		91.7	pvp	H	pvp	p									
+22749		91.7	pvp	A	pvp	p									
+80521		90.76	ok		rep										
+80621		90.76	ok		rep										
+65037		90.44	ok		dungeon										
+55502		85.98	ok		world										
+61265		85.68	ok		kara10										
+19889		83.3	ok		zg										
+83431		81.52	pvp		pvp	p									
+16709		74.62	ok		dungeon										
+81365		66.96	ok		rare										
+15062		63.92	ok		crafted										
+12963		59.26	ok		dungeon										
+15057		55.04	ok		crafted										
+55525		54.6	ok		crafted										
+83454		54.32	ok		dungeon										
+14638		52.0	ok		dungeon										
+16719		44.94	ok		dungeon										
+15065		35.28	ok		rep										
+11821		21.84	ok		dungeon										
+20665		17.92	ok		rep										
+18298		13.86	ok		dungeon										
 #R
 #S	Boots	1
-19381			ok		bwl										
-16906			ok		bwl										
-33074			ok		bwl										
-20052			ok	A	pvp										
-20053			ok	A	pvp										
-20167			ok	H	pvp										
-20186			ok	H	pvp										
-22760			ok		rep										
-19906			ok		zg										
-61271			ok		kara10										
-83432			pvp		pvp	p									
-16824			ok		mc										
-58212			ok		mc										
-65027			ok		crafted										
-61005			ok		rep										
-80518			ok		rep										
-80618			ok		rep										
-83442			ok		dungeon										
-16982			ok		rep										
-58230			ok		rep										
-60807			ok		dungeon										
-18506			ok		dungeon										
-14641			ok		dungeon										
-18716			ok		dungeon										
-22472			ok		dungeon										
-13210			ok		dungeon										
-22003			ok		dungeon										
-12553			ok		dungeon										
-16711			ok		dungeon										
-18043			ok		dungeon										
-60568			ok		dungeon										
-11675			ok		dungeon										
+33074		116.68	ok		bwl										
+19381		102.88	ok		bwl										
+16906		96.5	ok		bwl										
+65027		89.48	ok		crafted										
+19906		79.42	ok		zg										
+61271		69.52	ok		kara10										
+83442		68.46	ok		dungeon										
+80518		67.6	ok		rep										
+80618		67.6	ok		rep										
+58230		65.88	ok		rep										
+61005		62.76	ok		rep										
+16824		61.88	ok		mc										
+60666		60.08	ok		dungeon										
+22003		57.12	ok		dungeon										
+20052		55.7	ok	A	pvp										
+20186		55.7	ok	H	pvp										
+12553		55.02	ok		dungeon										
+18506		54.74	ok		dungeon										
+16711		49.98	ok		dungeon										
+22472		47.32	ok		dungeon										
+83432		43.54	pvp		pvp	p									
+58212		43.12	ok		mc										
+60807		42.04	ok		dungeon										
+13210		40.0	ok		dungeon										
+11675		38.78	ok		dungeon										
+16982		33.32	ok		rep										
+60568		32.0	ok		dungeon										
+18716		30.94	ok		dungeon										
+14641		24.0	ok		dungeon										
+20053		21.42	ok	A	pvp										
+20167		21.42	ok	H	pvp										
+22760		14.28	ok		rep										
+18043		11.34	ok		dungeon										
 #R
 #S	Rings	2
-19376			ok		bwl										
-17063			ok		mc										
-19432			ok		bwl										
-56062			ok		bwl										
-19873			ok		zg										
-19510			pvp	H	pvp	p									
-19514			pvp		pvp	p									
-19898			ok		zg										
-19925			ok		zg										
-60006			pvp		pvp	p									
-18821			ok		mc										
-21182			ok		rep										
-61034			ok		dungeon										
-61262			ok		kara10										
-19325			ok		rep										
-20721			ok		rare										
-22722			ok		zg										
-50189			ok		dungeon										
-60366			pvp		pvp	p									
-60793			ok		dungeon										
-81367			ok		rare										
-13098			ok		dungeon										
-18399			ok		rep										
-18522			ok		dungeon										
-55263			ok		crafted										
-61545			ok		rare										
-21189			ok		rep										
-22331			ok		dungeon										
-18500			ok		dungeon										
-41062			ok		rare										
-55259			ok		dungeon										
-56065			ok		crafted										
-80760			ok		dungeon										
-83268			ok		rare										
-13373			ok		dungeon										
-33123			ok		rep										
-56094			ok		dungeon										
-60547			ok		dungeon										
-18701			ok		dungeon										
-2246			ok		rare										
-22255			ok		dungeon										
-60561			ok		dungeon										
-61533			ok		rare										
+17063		96.96	ok		mc										
+19384		77.44	ok		bwl										
+19432		71.26	ok		bwl										
+18500		65.14	ok		dungeon										
+19325		63.36	ok		rep										
+19925		62.76	ok		zg										
+61545		59.44	ok		rare										
+21182		54.92	ok		rep										
+18821		54.22	ok		mc										
+80760		53.94	ok		dungeon										
+56094		48.94	ok		dungeon										
+19510		43.68	pvp	H	pvp	p									
+19514		43.68	pvp		pvp	p									
+60499		42.84	ok		dungeon										
+55259		41.02	ok		dungeon										
+22722		40.0	ok		zg										
+61533		40.0	ok		rare										
+19898		37.92	ok		zg										
+20721		37.38	ok		rare										
+22255		37.38	ok		dungeon										
+18701		35.7	ok		dungeon										
+61262		35.14	ok		kara10										
+13098		33.92	ok		dungeon										
+19376		33.32	ok		bwl										
+60739		32.68	ok		dungeon										
+60006		31.92	pvp		pvp	p									
+60366		31.34	pvp		pvp	p									
+19873		30.38	ok		zg										
+56065		30.38	ok		crafted										
+21189		29.44	ok		rep										
+41062		29.44	ok		rare										
+83268		29.44	ok		rare										
+2246		29.26	ok		rare										
+61034		28.56	ok		dungeon										
+55263		28.56	ok		crafted										
+60793		26.74	ok		dungeon										
+12548		25.48	ok		dungeon										
+81367		25.2	ok		rare										
+60561		22.68	ok		dungeon										
+56062		21.84	ok		bwl										
+18399		21.7	ok		rep										
+18522		17.64	ok		dungeon										
+60334		17.22	ok		dungeon										
+60465		15.12	ok		dungeon										
+13373		14.7	ok		dungeon										
+33123		12.6	ok		rep										
+22331		8.82	ok		dungeon										
+50189		7.14	ok		dungeon										
+12544		5.04	ok		dungeon										
+60547		0.0	ok		dungeon										
 #R
 #S	Trinkets	2
-19406			ok		bwl										
-61263			ok		kara10										
-55364			ok		crafted										
-18537			ok		dungeon										
-11815			ok		dungeon										
-60570			ok		dungeon										
+19406		114.88	ok		bwl										
+60501		55.68	ok		dungeon										
+61299		37.12	ok		kara10										
+13965		35.84	ok		dungeon										
+18537		34.0	ok		dungeon										
+55364		26.0	ok		crafted										
+11815		20.0	ok		dungeon										
+55363		18.56	ok		crafted										
+60559		18.56	ok		dungeon										
+60570		11.9	ok		dungeon										
+61263		0.0	ok		kara10										
 #R
 #S	1H Weapon	1
-18816			ok		mc										
-19352			ok		bwl										
-19335			ok		bwl										
-19346			ok		bwl										
-19351			ok		bwl										
-19365			ok		bwl										
-33157			ok		ony										
-18805			ok		mc										
-19542			pvp		pvp	p									
-19546			pvp	A	pvp	p									
-19550			pvp	H	pvp	p									
-19554			pvp		pvp	p									
-18832			ok		mc										
-55041			ok		rep										
-61453			ok		kara10										
-19859			ok		zg										
-19865			ok		zg										
-19901			ok		zg										
-19968			ok		zg										
-61001			ok		rep										
-61278			ok		kara10										
-81003			ok		zg										
-83564			ok		rep										
-18203			ok		mc										
-55494			ok		world										
-61063			ok		dungeon										
-19099			ok		rep										
-19100			ok		rep										
-19104			ok		rep										
-19896			ok		zg										
-19908			ok		zg										
-60410			ok		dungeon										
-60416			ok		dungeon										
-80528			ok		rep										
-80530			ok		rep										
-80536			ok		rep										
-80628			ok		rep										
-80630			ok		rep										
-80636			ok		rep										
-83445			ok		dungeon										
-83446			ok		dungeon										
-84600			ok		rep										
-5267			ok		rare										
-12783			ok		dungeon										
-12940			ok		dungeon										
-22384			ok		crafted										
-58257			ok		rep										
-60806			ok		dungeon										
-83269			ok		rare										
-13006			ok		rare										
-13368			ok		dungeon										
-18376			ok		dungeon										
-18484			ok		dungeon										
-18683			ok		dungeon										
-22317			ok		dungeon										
-22322			ok		dungeon										
-22404			ok		dungeon										
-13204			ok		dungeon										
-20657			ok		rep										
-18310			ok		dungeon										
-18671			ok		rep										
-58216			ok		rep										
-81372			ok		rare										
-13036			ok		rare										
-13182			ok		dungeon										
-18044			ok		dungeon										
-24222			ok		rare										
-61541			ok		rare										
-2244			ok		rare										
-11805			ok		dungeon										
-60543			ok		dungeon										
+19346		84.94	ok		bwl										
+33157		77.8	ok		ony										
+19335		65.34	ok		bwl										
+61453		64.62	ok		kara10										
+19351		54.0	ok		bwl										
+19352		50.96	ok		bwl										
+18832		50.68	ok		mc										
+61001		50.16	ok		rep										
+22384		47.36	ok		crafted										
+19859		45.92	ok		zg										
+19865		45.92	ok		zg										
+84600		44.56	ok		rep										
+58257		44.1	ok		rep										
+81003		43.2	ok		zg										
+83564		43.2	ok		rep										
+83445		42.14	ok		dungeon										
+18805		39.92	ok		mc										
+17015		37.12	ok		dungeon										
+22317		34.86	ok		dungeon										
+19365		34.3	ok		bwl										
+19542		33.32	pvp		pvp	p									
+19546		33.32	pvp	A	pvp	p									
+15806		32.76	ok		dungeon										
+60543		32.4	ok		dungeon										
+60410		32.18	ok		dungeon										
+83446		31.08	ok		dungeon										
+13368		30.0	ok		dungeon										
+80528		29.12	ok		rep										
+80530		29.12	ok		rep										
+80536		29.12	ok		rep										
+80628		29.12	ok		rep										
+80630		29.12	ok		rep										
+80636		29.12	ok		rep										
+18484		28.0	ok		dungeon										
+55041		26.74	ok		rep										
+2244		26.74	ok		rare										
+20657		24.0	ok		rep										
+19099		23.8	ok		rep										
+19100		23.8	ok		rep										
+5267		23.8	ok		rare										
+55494		22.96	ok		world										
+12783		22.96	ok		dungeon										
+12940		22.96	ok		dungeon										
+60536		22.26	ok		dungeon										
+13036		21.7	ok		rare										
+19908		21.6	ok		zg										
+81372		21.42	ok		rare										
+58216		20.16	ok		rep										
+61063		20.0	ok		dungeon										
+19104		18.9	ok		rep										
+24222		18.0	ok		rare										
+19896		17.92	ok		zg										
+83269		17.92	ok		rare										
+22322		17.92	ok		dungeon										
+19550		17.64	pvp	H	pvp	p									
+19554		17.64	pvp		pvp	p									
+61278		16.66	ok		kara10										
+61541		16.0	ok		rare										
+60416		12.6	ok		dungeon										
+13006		12.6	ok		rare										
+19901		12.0	ok		zg										
+18310		11.9	ok		dungeon										
+18044		11.9	ok		dungeon										
+13204		11.34	ok		dungeon										
+22404		10.0	ok		dungeon										
+18203		9.52	ok		mc										
+19968		8.82	ok		zg										
+18376		8.82	ok		dungeon										
+18683		8.82	ok		dungeon										
+13182		8.82	ok		dungeon										
+18671		6.3	ok		rep										
+11805		6.3	ok		dungeon										
+18816		0.0	ok		mc										
+60806		0.0	ok		dungeon										
 #R
 #S	Off-hand	1
-18202			ok		world										
-19866			ok		zg										
-58207			ok		mc										
-60431			ok		dungeon										
-61571			ok		dungeon										
-18392			ok		dungeon										
-13385			ok		dungeon										
-55244			ok		crafted										
+18392		64.8	ok		dungeon										
+60431		57.7	ok		dungeon										
+55133		47.92	ok		dungeon										
+19866		40.0	ok		zg										
+58207		38.08	ok		mc										
+13385		29.12	ok		dungeon										
+55244		22.82	ok		crafted										
+61571		14.28	ok		dungeon										
+18202		9.52	ok		world										
 #R
 #S	Ranged	1
-19350			ok		bwl										
-33078			ok		bwl										
-33156			ok		ony										
-19558			pvp	H	pvp	p									
-19562			pvp		pvp	p									
-17069			ok		mc										
-19993			ok		zg										
-20038			ok		zg										
-80546			ok		rep										
-80646			ok		rep										
-83452			ok		dungeon										
-61569			ok		dungeon										
-13023			ok		rare										
-16007			ok		crafted										
-18680			ok		dungeon										
-22318			ok		dungeon										
-13173			ok		dungeon										
-20663			ok		rep										
-12653			ok		dungeon										
-18323			ok		dungeon										
-13022			ok		rare										
+17069		51.44	ok		mc										
+61569		48.0	ok		dungeon										
+18323		36.58	ok		dungeon										
+33156		29.26	ok		ony										
+83452		28.56	ok		dungeon										
+20038		26.18	ok		zg										
+18680		26.18	ok		dungeon										
+13173		25.48	ok		dungeon										
+19350		24.0	ok		bwl										
+19993		23.8	ok		zg										
+13023		23.8	ok		rare										
+80546		22.0	ok		rep										
+80646		22.0	ok		rep										
+12653		22.0	ok		dungeon										
+22318		20.0	ok		dungeon										
+13022		19.04	ok		rare										
+58239		18.56	ok		mc										
+20663		14.28	ok		rep										
+19558		11.9	pvp	H	pvp	p									
+19562		11.9	pvp		pvp	p									
+33078		10.08	ok		bwl										
+16007		0.0	ok		crafted										
 #R
 ]], ench = [[
 #G	Head
-	+1% Haste		ok			Haste:1
-	Attack Power +28/Dodge +1%		ok			AP:28|Dodge:1
+	+1% Haste	18.56	ok			Haste:1
+	Attack Power +28/Dodge +1%	28.0	ok			AP:28|Dodge:1
 #G	Neck/Ring
-	+6 Agility		ok			Agility:6
+	+6 Agility	14.28	ok			Agility:6
 #G	Shoulders
-	+2% Haste		ok			Haste:2
+	+2% Haste	37.12	ok			Haste:2
 #G	Cloak
-	Agility +3		ok			Agility:3
+	Agility +3	7.14	ok			Agility:3
 #G	Chest
-	All Stats +3		ok			Strength:3|Agility:3|Stamina:3|Intellect:3|Spirit:3
+	All Stats +3	10.92	ok			Strength:3|Agility:3|Stamina:3|Intellect:3|Spirit:3
 #G	Wrists
-	Agility +5		ok			Agility:5
-	Agility +7		ok			Agility:7
+	Agility +5	11.9	ok			Agility:5
+	Agility +7	16.66	ok			Agility:7
 	Stamina +7		ok			Stamina:7
 #G	Gloves
-	Agility +7		ok			Agility:7
+	Agility +7	16.66	ok			Agility:7
 #G	Waist
-	+6 Agility		ok			Agility:6
+	+6 Agility	14.28	ok			Agility:6
 #G	Legs
-	Attack Power +28/Dodge +1%		ok			AP:28|Dodge:1
+	Attack Power +28/Dodge +1%	28.0	ok			AP:28|Dodge:1
 	Reinforced Armor +40/+5 Stamina		ok			Armor:40|Stamina:5
 #G	Boots
-	Agility +7		ok			Agility:7
+	Agility +7	16.66	ok			Agility:7
 	Minor Speed Increase		ok			
 #G	2H Weapon
 	Crusader		ok			
 #G	1H Weapon
 	Crusader		ok			
 #G	Off-hand
-	Agility +15		ok			Agility:15
+	Agility +15	35.7	ok			Agility:15
 	Crusader		ok			
 ]] },
-  { key = "c2", name = "Combat", host = "cat", w = nil, sheet = [[
+  { key = "c2", name = "Combat", host = "cat", w = { ["AP"] = 1, ["Agility"] = 2.38, ["Strength"] = 1.26, ["Crit"] = 17.92, ["Hit"] = 29.44, ["Haste"] = 18.56, ["WSkill"] = 10.8 }, wsrc = "wowsims-turtle rogue default weights (Classic values); weapon skill from the warrior sim (estimated, pinned for review)", sheet = [[
 #S	Head	1
-55522			ok		crafted										
-16908			ok		ony										
-22759			ok		rep										
-22718			ok		zg										
-83436			pvp		pvp	p									
-16821			ok		mc										
-61060			ok		dungeon										
-61260			ok		kara10										
-65026			ok		crafted										
-19945			ok		zg										
-19998			ok		rep										
-33128			ok		rep										
-60414			ok		dungeon										
-81223			ok	H	rep										
-12587			ok		dungeon										
-16983			ok		rep										
-60436			ok		dungeon										
-14539			ok		dungeon										
-16707			ok		dungeon										
-16720			ok		dungeon										
-83265			ok		rare										
-22005			ok		dungeon										
-18325			ok		dungeon										
-11735			ok		dungeon										
-11925			ok		dungeon										
-13404			ok		dungeon										
-18698			ok		dungeon										
+22718		111.24	ok		zg										
+16908		106.12	ok		ony										
+65026		98.32	ok		crafted										
+22005		96.18	ok		dungeon										
+16821		91.0	ok		mc										
+60436		87.82	ok		dungeon										
+61260		84.42	ok		kara10										
+19945		79.84	ok		zg										
+13404		76.8	ok		dungeon										
+83436		72.94	pvp		pvp	p									
+55522		72.84	ok		crafted										
+83265		71.16	ok		rare										
+61060		66.26	ok		dungeon										
+82951		66.22	ok		dungeon										
+16707		63.98	ok		dungeon										
+11925		60.34	ok		dungeon										
+16983		54.74	ok		rep										
+33128		53.48	ok		rep										
+18698		53.24	ok		dungeon										
+12587		52.22	ok		dungeon										
+18325		49.98	ok		dungeon										
+11735		43.4	ok		dungeon										
+60414		39.34	ok		dungeon										
+19998		35.84	ok		rep										
+22759		28.56	ok		rep										
+14539		19.46	ok		dungeon										
+81223		16.66	ok	H	rep										
+16720		7.56	ok		dungeon										
 #R
 #S	Neck	1
-19377			ok		bwl										
-17782			ok		mc										
-18205			ok		ony										
-17065			ok		mc										
-17111			ok		world										
-19534			pvp		pvp	p									
-19538			pvp	A	pvp	p									
-19856			ok		zg										
-61029			ok		dungeon										
-19491			ok		rep										
-61012			ok		rep										
-20695			ok		rare										
-22340			ok		dungeon										
-22659			ok		rep										
-18381			ok		dungeon										
-11933			ok		dungeon										
-13177			ok		dungeon										
-19095			ok	H	rep										
-19097			ok	A	rep										
-33143			ok		rep										
-81374			ok		rare										
-11755			ok		dungeon										
+19377		100.84	ok		bwl										
+18404		75.92	ok		ony										
+22340		65.14	ok		dungeon										
+19856		57.92	ok		zg										
+19491		57.82	ok		rep										
+22659		47.92	ok		rep										
+60348		39.52	ok		dungeon										
+19534		38.08	pvp		pvp	p									
+19538		38.08	pvp	A	pvp	p									
+56072		37.12	ok		crafted										
+61029		36.6	ok		dungeon										
+60997		36.48	ok		dungeon										
+18381		35.7	ok		dungeon										
+19383		33.32	ok		bwl										
+11933		32.0	ok		dungeon										
+17111		30.94	ok		world										
+13177		30.94	ok		dungeon										
+81374		30.94	ok		rare										
+17044		30.0	ok		dungeon										
+61012		29.12	ok		rep										
+17782		28.28	ok		mc										
+12059		22.12	ok		dungeon										
+20695		20.0	ok		rare										
+33143		18.2	ok		rep										
+19095		18.0	ok	H	rep										
+19097		18.0	ok	A	rep										
+18205		17.92	ok		ony										
+60460		15.12	ok		dungeon										
+17065		11.34	ok		mc										
+11755		7.56	ok		dungeon										
 #R
 #S	Shoulders	1
-55523			ok		crafted										
-19389			ok		bwl										
-16832			ok		bwl										
-20059			ok	A	pvp										
-20194			ok	H	rep										
-20689			ok		rep										
-83435			pvp		pvp	p									
-16823			ok		mc										
-61045			ok		dungeon										
-19689			ok		rep										
-50193			ok		dungeon										
-13358			ok		dungeon										
-81167			ok	H	rep										
-14503			ok		dungeon										
-18374			ok		dungeon										
-12927			ok		dungeon										
-13116			ok		rare										
-19835			ok		zg										
-81361			ok		rare										
-16708			ok		dungeon										
-22008			ok		dungeon										
-13257			ok		dungeon										
-15058			ok		crafted										
-18699			ok		dungeon										
-22241			ok		dungeon										
-11685			ok		dungeon										
+19389		135.7	ok		bwl										
+16823		95.1	ok		mc										
+19835		92.16	ok		zg										
+83435		91.32	pvp		pvp	p									
+22008		86.56	ok		dungeon										
+16832		84.98	ok		bwl										
+12927		82.88	ok		dungeon										
+15058		62.36	ok		crafted										
+60346		55.22	ok		dungeon										
+13358		54.74	ok		dungeon										
+22241		54.32	ok		dungeon										
+20059		53.42	ok	A	pvp										
+20194		53.42	ok	H	rep										
+13116		52.36	ok		rare										
+16708		52.36	ok		dungeon										
+19689		44.94	ok		rep										
+18374		43.68	ok		dungeon										
+61045		40.46	ok		dungeon										
+14503		36.4	ok		dungeon										
+55523		29.44	ok		crafted										
+20689		29.44	ok		rep										
+18699		26.18	ok		dungeon										
+50193		23.8	ok		dungeon										
+13257		15.12	ok		dungeon										
+11685		13.86	ok		dungeon										
+81361		9.52	ok		rare										
+81167		7.56	ok	H	rep										
 #R
 #S	Cloak	1
-17102			ok		mc										
-17107			ok		mc										
-19398			ok		bwl										
-20068			ok	H	pvp										
-20073			ok	A	pvp										
-18541			ok		world										
-19436			ok		bwl										
-55040			ok		rep										
-19907			ok		zg										
-20691			ok		rep										
-22712			ok		zg										
-18204			ok		world										
-61249			ok		kara10										
-61010			ok		rep										
-80506			ok		rep										
-80606			ok		rep										
-13340			ok		dungeon										
-22269			ok		dungeon										
-22337			ok		dungeon										
-23127			ok		dungeon										
-58258			ok		rep										
-60804			ok		dungeon										
-18511			ok		dungeon										
-18689			ok		dungeon										
-18734			ok		dungeon										
-21187			ok		rep										
-13397			ok		dungeon										
-81122			ok		dungeon										
-11930			ok		dungeon										
-13203			ok		dungeon										
-19083			ok	H	rep										
-19084			ok	A	rep										
-18328			ok		dungeon										
-81373			ok		rare										
-12552			ok		dungeon										
-13122			ok		rare										
+17102		80.44	ok		mc										
+18541		69.44	ok		world										
+20691		66.86	ok		rep										
+21187		65.14	ok		rep										
+58258		62.08	ok		rep										
+19907		60.38	ok		zg										
+19436		58.24	ok		bwl										
+61249		57.16	ok		kara10										
+13340		55.7	ok		dungeon										
+20068		55.42	ok	H	pvp										
+20073		55.42	ok	A	pvp										
+61010		54.96	ok		rep										
+55040		51.88	ok		rep										
+19398		50.0	ok		bwl										
+22269		40.46	ok		dungeon										
+18511		40.46	ok		dungeon										
+23127		36.4	ok		dungeon										
+12552		35.7	ok		dungeon										
+13122		35.7	ok		rare										
+80506		32.76	ok		rep										
+80606		32.76	ok		rep										
+22712		28.0	ok		zg										
+13397		27.86	ok		dungeon										
+20219		25.48	ok		dungeon										
+19083		24.0	ok	H	rep										
+19084		24.0	ok	A	rep										
+60804		23.8	ok		dungeon										
+22337		21.42	ok		dungeon										
+18204		17.92	ok		world										
+11930		16.66	ok		dungeon										
+81373		16.66	ok		rare										
+18328		16.38	ok		dungeon										
+81122		16.0	ok		dungeon										
+13203		16.0	ok		dungeon										
+18689		15.12	ok		dungeon										
+17107		11.34	ok		mc										
+18734		10.08	ok		dungeon										
 #R
 #S	Chest	1
-22661			ok		crafted										
-55524			ok		crafted										
-16905			ok		bwl										
-19405			ok		bwl										
-19439			ok		bwl										
-83434			pvp		pvp	p									
-16820			ok		mc										
-50427			ok		dungeon										
-60390			ok		rare										
-61023			ok		dungeon										
-65024			ok		crafted										
-19685			ok		rep										
-19688			ok		rep										
-19834			ok		zg										
-60421			ok		dungeon										
-60910			ok		rep										
-80517			ok		rep										
-80617			ok		rep										
-16721			ok		dungeon										
-13944			ok		dungeon										
-12603			ok		dungeon										
-14637			ok		dungeon										
-80758			ok		dungeon										
-22009			ok		dungeon										
-13378			ok		dungeon										
-15056			ok		crafted										
-61543			ok		rare										
-12793			ok		dungeon										
-15064			ok		rep										
+16905		153.8	ok		bwl										
+22009		132.66	ok		dungeon										
+19685		105.6	ok		rep										
+16820		99.54	ok		mc										
+60390		96.18	ok		rare										
+50427		95.92	ok		dungeon										
+60910		92.86	ok		rep										
+14637		89.12	ok		dungeon										
+19834		79.84	ok		zg										
+83434		79.52	pvp		pvp	p									
+80517		77.42	ok		rep										
+80617		77.42	ok		rep										
+55524		64.84	ok		crafted										
+60421		61.92	ok		dungeon										
+12603		61.9	ok		dungeon										
+16721		61.88	ok		dungeon										
+65024		60.8	ok		crafted										
+19688		59.5	ok		rep										
+15056		54.4	ok		crafted										
+19405		50.4	ok		bwl										
+12793		48.86	ok		dungeon										
+13944		48.44	ok		dungeon										
+13378		47.32	ok		dungeon										
+61543		43.12	ok		rare										
+22661		42.84	ok		crafted										
+61023		36.4	ok		dungeon										
+80758		32.62	ok		dungeon										
+19439		28.0	ok		bwl										
+15064		13.86	ok		rep										
 #R
 #S	Wrists	1
-22663			ok		crafted										
-16911			ok		bwl										
-19587			pvp		pvp	p									
-61449			ok		kara10										
-83433			pvp		pvp	p									
-16825			ok		mc										
-19146			ok		mc										
-61357			ok		crafted										
-19687			ok		rep										
-61188			ok		kara10										
-83263			ok		rare										
-12966			ok		dungeon										
-22668			ok		rep										
-61565			ok		dungeon										
-18375			ok		dungeon										
-19836			ok		zg										
-58251			ok		rep										
-22004			ok		dungeon										
-22204			ok		dungeon										
-18700			ok		dungeon										
-16710			ok		dungeon										
-16714			ok		dungeon										
-13120			ok		rare										
-19589			pvp		pvp	p									
+16911		84.18	ok		bwl										
+19687		62.76	ok		rep										
+19587		61.6	pvp		pvp	p									
+22668		52.08	ok		rep										
+19589		51.8	pvp		pvp	p									
+22004		48.3	ok		dungeon										
+18375		47.8	ok		dungeon										
+16825		47.6	ok		mc										
+19836		44.66	ok		zg										
+13120		40.74	ok		rare										
+61449		38.78	ok		kara10										
+12966		35.74	ok		dungeon										
+16710		35.7	ok		dungeon										
+22204		35.14	ok		dungeon										
+58251		33.32	ok		rep										
+83433		32.76	pvp		pvp	p									
+61357		32.2	ok		crafted										
+83263		32.06	ok		rare										
+19146		30.24	ok		mc										
+61565		29.44	ok		dungeon										
+22663		28.56	ok		crafted										
+61188		24.0	ok		kara10										
+18700		16.66	ok		dungeon										
+16714		8.82	ok		dungeon										
 #R
 #S	Gloves	1
-22662			ok		crafted										
-16907			ok		bwl										
-18544			ok		world										
-19869			ok		zg										
-18823			ok		mc										
-61267			ok		kara10										
-16826			ok		mc										
-61057			ok		dungeon										
-83430			pvp		pvp	p									
-19686			ok		rep										
-20259			ok		zg										
-60504			ok		dungeon										
-60729			ok		rep										
-80520			ok		rep										
-80620			ok		rep										
-83463			ok		dungeon										
-19049			ok		rep										
-81378			ok		rare										
-18377			ok		dungeon										
-21278			ok		crafted										
-13957			ok		dungeon										
-14640			ok		dungeon										
-22006			ok		dungeon										
-13395			ok		dungeon										
-16712			ok		dungeon										
-18344			ok		dungeon										
-15063			ok		crafted										
-18744			ok		dungeon										
-60541			ok		dungeon										
-51023			ok		rare										
+60729		91.68	ok		rep										
+18823		90.82	ok		mc										
+16826		87.4	ok		mc										
+19686		82.68	ok		rep										
+18544		75.32	ok		world										
+83463		73.82	ok		dungeon										
+80520		71.7	ok		rep										
+80620		71.7	ok		rep										
+16907		71.54	ok		bwl										
+22006		68.74	ok		dungeon										
+21278		68.0	ok		crafted										
+83430		65.84	pvp		pvp	p									
+61267		61.6	ok		kara10										
+19869		51.92	ok		zg										
+15063		45.92	ok		crafted										
+16712		44.66	ok		dungeon										
+51023		44.36	ok		rare										
+14640		44.0	ok		dungeon										
+22662		42.84	ok		crafted										
+13957		42.42	ok		dungeon										
+13395		40.0	ok		dungeon										
+60541		38.5	ok		dungeon										
+20259		36.82	ok		zg										
+18744		30.94	ok		dungeon										
+81378		29.04	ok		rare										
+19049		28.98	ok		rep										
+18377		27.86	ok		dungeon										
+60504		23.8	ok		dungeon										
+18344		23.8	ok		dungeon										
+61057		20.0	ok		dungeon										
 #R
 #S	Waist	1
-16910			ok		bwl										
-19396			ok		bwl										
-19163			ok		rep										
-22761			ok		rep										
-20045			ok	A	pvp										
-20190			ok	H	rep										
-16827			ok		mc										
-61359			ok		crafted										
-83429			pvp		pvp	p									
-20261			ok		zg										
-80519			ok		rep										
-80619			ok		rep										
-81265			ok		mc										
-83447			ok		dungeon										
-14502			ok		dungeon										
-18505			ok		dungeon										
-14636			ok		dungeon										
-22325			ok		dungeon										
-13252			ok		dungeon										
-19089			ok	H	rep										
-19093			ok	A	rep										
-22002			ok		dungeon										
-60550			ok		dungeon										
-16713			ok		dungeon										
-19044			ok		rep										
-13118			ok		rare										
-11686			ok		dungeon										
+81265		108.32	ok		mc										
+20216		82.78	ok		zg										
+16910		81.9	ok		bwl										
+83447		79.22	ok		dungeon										
+61359		78.2	ok		crafted										
+18505		71.92	ok		dungeon										
+19396		70.0	ok		bwl										
+16827		69.72	ok		mc										
+80519		66.84	ok		rep										
+80619		66.84	ok		rep										
+19163		66.64	ok		rep										
+60550		61.24	ok		dungeon										
+22002		59.36	ok		dungeon										
+20045		55.92	ok	A	pvp										
+20190		55.92	ok	H	rep										
+13252		53.34	ok		dungeon										
+22325		52.36	ok		dungeon										
+20261		48.16	ok		zg										
+83429		44.8	pvp		pvp	p									
+16713		44.66	ok		dungeon										
+13118		44.66	ok		rare										
+14502		42.0	ok		dungeon										
+11686		40.08	ok		dungeon										
+14636		40.0	ok		dungeon										
+19089		37.66	ok	H	rep										
+19093		37.66	ok	A	rep										
+13962		29.26	ok		dungeon										
+19044		26.46	ok		rep										
+22761		23.8	ok		rep										
+11866		10.08	ok		dungeon										
 #R
 #S	Legs	1
-55525			ok		crafted										
-16909			ok		mc										
-19889			ok		zg										
-22740			pvp	H	pvp	p									
-22749			pvp	A	pvp	p									
-61265			ok		kara10										
-65037			ok		dungeon										
-83431			pvp		pvp	p									
-16822			ok		mc										
-55502			ok		world										
-61358			ok		crafted										
-65025			ok		crafted										
-80521			ok		rep										
-80621			ok		rep										
-83454			ok		dungeon										
-81365			ok		rare										
-12963			ok		dungeon										
-18736			ok		dungeon										
-20665			ok		rep										
-14638			ok		dungeon										
-16709			ok		dungeon										
-16719			ok		dungeon										
-15062			ok		crafted										
-22007			ok		dungeon										
-11821			ok		dungeon										
-15065			ok		rep										
-18298			ok		dungeon										
-15057			ok		crafted										
+16909		119.84	ok		mc										
+61358		117.56	ok		crafted										
+65025		111.62	ok		crafted										
+16822		109.06	ok		mc										
+18736		100.84	ok		dungeon										
+22007		97.58	ok		dungeon										
+22740		91.7	pvp	H	pvp	p									
+22749		91.7	pvp	A	pvp	p									
+80521		90.76	ok		rep										
+80621		90.76	ok		rep										
+65037		90.44	ok		dungeon										
+55502		85.98	ok		world										
+61265		85.68	ok		kara10										
+19889		83.3	ok		zg										
+83431		81.52	pvp		pvp	p									
+16709		74.62	ok		dungeon										
+81365		66.96	ok		rare										
+15062		63.92	ok		crafted										
+12963		59.26	ok		dungeon										
+15057		55.04	ok		crafted										
+55525		54.6	ok		crafted										
+83454		54.32	ok		dungeon										
+14638		52.0	ok		dungeon										
+16719		44.94	ok		dungeon										
+15065		35.28	ok		rep										
+11821		21.84	ok		dungeon										
+20665		17.92	ok		rep										
+18298		13.86	ok		dungeon										
 #R
 #S	Boots	1
-19381			ok		bwl										
-16906			ok		bwl										
-33074			ok		bwl										
-20052			ok	A	pvp										
-20053			ok	A	pvp										
-20167			ok	H	pvp										
-20186			ok	H	pvp										
-22760			ok		rep										
-19906			ok		zg										
-61271			ok		kara10										
-83432			pvp		pvp	p									
-16824			ok		mc										
-58212			ok		mc										
-65027			ok		crafted										
-61005			ok		rep										
-80518			ok		rep										
-80618			ok		rep										
-83442			ok		dungeon										
-16982			ok		rep										
-58230			ok		rep										
-60807			ok		dungeon										
-18506			ok		dungeon										
-14641			ok		dungeon										
-18716			ok		dungeon										
-22472			ok		dungeon										
-13210			ok		dungeon										
-22003			ok		dungeon										
-12553			ok		dungeon										
-16711			ok		dungeon										
-18043			ok		dungeon										
-60568			ok		dungeon										
-11675			ok		dungeon										
+33074		116.68	ok		bwl										
+19381		102.88	ok		bwl										
+16906		96.5	ok		bwl										
+65027		89.48	ok		crafted										
+19906		79.42	ok		zg										
+61271		69.52	ok		kara10										
+83442		68.46	ok		dungeon										
+80518		67.6	ok		rep										
+80618		67.6	ok		rep										
+58230		65.88	ok		rep										
+61005		62.76	ok		rep										
+16824		61.88	ok		mc										
+60666		60.08	ok		dungeon										
+22003		57.12	ok		dungeon										
+20052		55.7	ok	A	pvp										
+20186		55.7	ok	H	pvp										
+12553		55.02	ok		dungeon										
+18506		54.74	ok		dungeon										
+16711		49.98	ok		dungeon										
+22472		47.32	ok		dungeon										
+83432		43.54	pvp		pvp	p									
+58212		43.12	ok		mc										
+60807		42.04	ok		dungeon										
+13210		40.0	ok		dungeon										
+11675		38.78	ok		dungeon										
+16982		33.32	ok		rep										
+60568		32.0	ok		dungeon										
+18716		30.94	ok		dungeon										
+14641		24.0	ok		dungeon										
+20053		21.42	ok	A	pvp										
+20167		21.42	ok	H	pvp										
+22760		14.28	ok		rep										
+18043		11.34	ok		dungeon										
 #R
 #S	Rings	2
-19376			ok		bwl										
-17063			ok		mc										
-19432			ok		bwl										
-56062			ok		bwl										
-19873			ok		zg										
-19510			pvp	H	pvp	p									
-19514			pvp		pvp	p									
-19898			ok		zg										
-19925			ok		zg										
-60006			pvp		pvp	p									
-18821			ok		mc										
-21182			ok		rep										
-61034			ok		dungeon										
-61262			ok		kara10										
-19325			ok		rep										
-20721			ok		rare										
-22722			ok		zg										
-50189			ok		dungeon										
-60366			pvp		pvp	p									
-60793			ok		dungeon										
-81367			ok		rare										
-13098			ok		dungeon										
-18399			ok		rep										
-18522			ok		dungeon										
-55263			ok		crafted										
-61545			ok		rare										
-21189			ok		rep										
-22331			ok		dungeon										
-18500			ok		dungeon										
-41062			ok		rare										
-55259			ok		dungeon										
-56065			ok		crafted										
-80760			ok		dungeon										
-83268			ok		rare										
-13373			ok		dungeon										
-33123			ok		rep										
-56094			ok		dungeon										
-60547			ok		dungeon										
-18701			ok		dungeon										
-2246			ok		rare										
-22255			ok		dungeon										
-60561			ok		dungeon										
-61533			ok		rare										
+17063		96.96	ok		mc										
+19384		77.44	ok		bwl										
+19432		71.26	ok		bwl										
+18500		65.14	ok		dungeon										
+19325		63.36	ok		rep										
+19925		62.76	ok		zg										
+61545		59.44	ok		rare										
+21182		54.92	ok		rep										
+18821		54.22	ok		mc										
+80760		53.94	ok		dungeon										
+56094		48.94	ok		dungeon										
+19510		43.68	pvp	H	pvp	p									
+19514		43.68	pvp		pvp	p									
+60499		42.84	ok		dungeon										
+55259		41.02	ok		dungeon										
+22722		40.0	ok		zg										
+61533		40.0	ok		rare										
+19898		37.92	ok		zg										
+20721		37.38	ok		rare										
+22255		37.38	ok		dungeon										
+18701		35.7	ok		dungeon										
+61262		35.14	ok		kara10										
+13098		33.92	ok		dungeon										
+19376		33.32	ok		bwl										
+60739		32.68	ok		dungeon										
+60006		31.92	pvp		pvp	p									
+60366		31.34	pvp		pvp	p									
+19873		30.38	ok		zg										
+56065		30.38	ok		crafted										
+21189		29.44	ok		rep										
+41062		29.44	ok		rare										
+83268		29.44	ok		rare										
+2246		29.26	ok		rare										
+61034		28.56	ok		dungeon										
+55263		28.56	ok		crafted										
+60793		26.74	ok		dungeon										
+12548		25.48	ok		dungeon										
+81367		25.2	ok		rare										
+60561		22.68	ok		dungeon										
+56062		21.84	ok		bwl										
+18399		21.7	ok		rep										
+18522		17.64	ok		dungeon										
+60334		17.22	ok		dungeon										
+60465		15.12	ok		dungeon										
+13373		14.7	ok		dungeon										
+33123		12.6	ok		rep										
+22331		8.82	ok		dungeon										
+50189		7.14	ok		dungeon										
+12544		5.04	ok		dungeon										
+60547		0.0	ok		dungeon										
 #R
 #S	Trinkets	2
-19406			ok		bwl										
-61263			ok		kara10										
-55364			ok		crafted										
-18537			ok		dungeon										
-11815			ok		dungeon										
-60570			ok		dungeon										
+19406		114.88	ok		bwl										
+60501		55.68	ok		dungeon										
+61299		37.12	ok		kara10										
+13965		35.84	ok		dungeon										
+18537		34.0	ok		dungeon										
+55364		26.0	ok		crafted										
+11815		20.0	ok		dungeon										
+55363		18.56	ok		crafted										
+60559		18.56	ok		dungeon										
+60570		11.9	ok		dungeon										
+61263		0.0	ok		kara10										
 #R
 #S	1H Weapon	1
-18816			ok		mc										
-19352			ok		bwl										
-19335			ok		bwl										
-19346			ok		bwl										
-19351			ok		bwl										
-19365			ok		bwl										
-33157			ok		ony										
-18805			ok		mc										
-19542			pvp		pvp	p									
-19546			pvp	A	pvp	p									
-19550			pvp	H	pvp	p									
-19554			pvp		pvp	p									
-18832			ok		mc										
-55041			ok		rep										
-61453			ok		kara10										
-19859			ok		zg										
-19865			ok		zg										
-19901			ok		zg										
-19968			ok		zg										
-61001			ok		rep										
-61278			ok		kara10										
-81003			ok		zg										
-83564			ok		rep										
-18203			ok		mc										
-55494			ok		world										
-61063			ok		dungeon										
-19099			ok		rep										
-19100			ok		rep										
-19104			ok		rep										
-19896			ok		zg										
-19908			ok		zg										
-60410			ok		dungeon										
-60416			ok		dungeon										
-80528			ok		rep										
-80530			ok		rep										
-80536			ok		rep										
-80628			ok		rep										
-80630			ok		rep										
-80636			ok		rep										
-83445			ok		dungeon										
-83446			ok		dungeon										
-84600			ok		rep										
-5267			ok		rare										
-12783			ok		dungeon										
-12940			ok		dungeon										
-22384			ok		crafted										
-58257			ok		rep										
-60806			ok		dungeon										
-83269			ok		rare										
-13006			ok		rare										
-13368			ok		dungeon										
-18376			ok		dungeon										
-18484			ok		dungeon										
-18683			ok		dungeon										
-22317			ok		dungeon										
-22322			ok		dungeon										
-22404			ok		dungeon										
-13204			ok		dungeon										
-20657			ok		rep										
-18310			ok		dungeon										
-18671			ok		rep										
-58216			ok		rep										
-81372			ok		rare										
-13036			ok		rare										
-13182			ok		dungeon										
-18044			ok		dungeon										
-24222			ok		rare										
-61541			ok		rare										
-2244			ok		rare										
-11805			ok		dungeon										
-60543			ok		dungeon										
+19346		84.94	ok		bwl										
+33157		77.8	ok		ony										
+19335		65.34	ok		bwl										
+61453		64.62	ok		kara10										
+19351		54.0	ok		bwl										
+19352		50.96	ok		bwl										
+18832		50.68	ok		mc										
+61001		50.16	ok		rep										
+22384		47.36	ok		crafted										
+19859		45.92	ok		zg										
+19865		45.92	ok		zg										
+84600		44.56	ok		rep										
+58257		44.1	ok		rep										
+81003		43.2	ok		zg										
+83564		43.2	ok		rep										
+83445		42.14	ok		dungeon										
+18805		39.92	ok		mc										
+17015		37.12	ok		dungeon										
+22317		34.86	ok		dungeon										
+19365		34.3	ok		bwl										
+19542		33.32	pvp		pvp	p									
+19546		33.32	pvp	A	pvp	p									
+15806		32.76	ok		dungeon										
+60543		32.4	ok		dungeon										
+60410		32.18	ok		dungeon										
+83446		31.08	ok		dungeon										
+13368		30.0	ok		dungeon										
+80528		29.12	ok		rep										
+80530		29.12	ok		rep										
+80536		29.12	ok		rep										
+80628		29.12	ok		rep										
+80630		29.12	ok		rep										
+80636		29.12	ok		rep										
+18484		28.0	ok		dungeon										
+55041		26.74	ok		rep										
+2244		26.74	ok		rare										
+20657		24.0	ok		rep										
+19099		23.8	ok		rep										
+19100		23.8	ok		rep										
+5267		23.8	ok		rare										
+55494		22.96	ok		world										
+12783		22.96	ok		dungeon										
+12940		22.96	ok		dungeon										
+60536		22.26	ok		dungeon										
+13036		21.7	ok		rare										
+19908		21.6	ok		zg										
+81372		21.42	ok		rare										
+58216		20.16	ok		rep										
+61063		20.0	ok		dungeon										
+19104		18.9	ok		rep										
+24222		18.0	ok		rare										
+19896		17.92	ok		zg										
+83269		17.92	ok		rare										
+22322		17.92	ok		dungeon										
+19550		17.64	pvp	H	pvp	p									
+19554		17.64	pvp		pvp	p									
+61278		16.66	ok		kara10										
+61541		16.0	ok		rare										
+60416		12.6	ok		dungeon										
+13006		12.6	ok		rare										
+19901		12.0	ok		zg										
+18310		11.9	ok		dungeon										
+18044		11.9	ok		dungeon										
+13204		11.34	ok		dungeon										
+22404		10.0	ok		dungeon										
+18203		9.52	ok		mc										
+19968		8.82	ok		zg										
+18376		8.82	ok		dungeon										
+18683		8.82	ok		dungeon										
+13182		8.82	ok		dungeon										
+18671		6.3	ok		rep										
+11805		6.3	ok		dungeon										
+18816		0.0	ok		mc										
+60806		0.0	ok		dungeon										
 #R
 #S	Off-hand	1
-18202			ok		world										
-19866			ok		zg										
-58207			ok		mc										
-60431			ok		dungeon										
-61571			ok		dungeon										
-18392			ok		dungeon										
-13385			ok		dungeon										
-55244			ok		crafted										
+18392		64.8	ok		dungeon										
+60431		57.7	ok		dungeon										
+55133		47.92	ok		dungeon										
+19866		40.0	ok		zg										
+58207		38.08	ok		mc										
+13385		29.12	ok		dungeon										
+55244		22.82	ok		crafted										
+61571		14.28	ok		dungeon										
+18202		9.52	ok		world										
 #R
 #S	Ranged	1
-19350			ok		bwl										
-33078			ok		bwl										
-33156			ok		ony										
-19558			pvp	H	pvp	p									
-19562			pvp		pvp	p									
-17069			ok		mc										
-19993			ok		zg										
-20038			ok		zg										
-80546			ok		rep										
-80646			ok		rep										
-83452			ok		dungeon										
-61569			ok		dungeon										
-13023			ok		rare										
-16007			ok		crafted										
-18680			ok		dungeon										
-22318			ok		dungeon										
-13173			ok		dungeon										
-20663			ok		rep										
-12653			ok		dungeon										
-18323			ok		dungeon										
-13022			ok		rare										
+17069		51.44	ok		mc										
+61569		48.0	ok		dungeon										
+18323		36.58	ok		dungeon										
+33156		29.26	ok		ony										
+83452		28.56	ok		dungeon										
+20038		26.18	ok		zg										
+18680		26.18	ok		dungeon										
+13173		25.48	ok		dungeon										
+19350		24.0	ok		bwl										
+19993		23.8	ok		zg										
+13023		23.8	ok		rare										
+80546		22.0	ok		rep										
+80646		22.0	ok		rep										
+12653		22.0	ok		dungeon										
+22318		20.0	ok		dungeon										
+13022		19.04	ok		rare										
+58239		18.56	ok		mc										
+20663		14.28	ok		rep										
+19558		11.9	pvp	H	pvp	p									
+19562		11.9	pvp		pvp	p									
+33078		10.08	ok		bwl										
+16007		0.0	ok		crafted										
 #R
 ]], ench = [[
 #G	Head
-	+1% Haste		ok			Haste:1
-	Attack Power +28/Dodge +1%		ok			AP:28|Dodge:1
+	+1% Haste	18.56	ok			Haste:1
+	Attack Power +28/Dodge +1%	28.0	ok			AP:28|Dodge:1
 #G	Neck/Ring
-	+6 Agility		ok			Agility:6
+	+6 Agility	14.28	ok			Agility:6
 #G	Shoulders
-	+2% Haste		ok			Haste:2
+	+2% Haste	37.12	ok			Haste:2
 #G	Cloak
-	Agility +3		ok			Agility:3
+	Agility +3	7.14	ok			Agility:3
 #G	Chest
-	All Stats +3		ok			Strength:3|Agility:3|Stamina:3|Intellect:3|Spirit:3
+	All Stats +3	10.92	ok			Strength:3|Agility:3|Stamina:3|Intellect:3|Spirit:3
 #G	Wrists
-	Agility +5		ok			Agility:5
-	Agility +7		ok			Agility:7
+	Agility +5	11.9	ok			Agility:5
+	Agility +7	16.66	ok			Agility:7
 	Stamina +7		ok			Stamina:7
 #G	Gloves
-	Agility +7		ok			Agility:7
+	Agility +7	16.66	ok			Agility:7
 #G	Waist
-	+6 Agility		ok			Agility:6
+	+6 Agility	14.28	ok			Agility:6
 #G	Legs
-	Attack Power +28/Dodge +1%		ok			AP:28|Dodge:1
+	Attack Power +28/Dodge +1%	28.0	ok			AP:28|Dodge:1
 	Reinforced Armor +40/+5 Stamina		ok			Armor:40|Stamina:5
 #G	Boots
-	Agility +7		ok			Agility:7
+	Agility +7	16.66	ok			Agility:7
 	Minor Speed Increase		ok			
 #G	2H Weapon
 	Crusader		ok			
 #G	1H Weapon
 	Crusader		ok			
 #G	Off-hand
-	Agility +15		ok			Agility:15
+	Agility +15	35.7	ok			Agility:15
 	Crusader		ok			
 ]] },
-  { key = "c3", name = "Subtlety", host = "cat", w = nil, sheet = [[
+  { key = "c3", name = "Subtlety", host = "cat", w = { ["AP"] = 1, ["Agility"] = 2.38, ["Strength"] = 1.26, ["Crit"] = 17.92, ["Hit"] = 29.44, ["Haste"] = 18.56, ["WSkill"] = 10.8 }, wsrc = "Same as Combat (wowsims-turtle rogue defaults) (estimated, pinned for review)", sheet = [[
 #S	Head	1
-55522			ok		crafted										
-16908			ok		ony										
-22759			ok		rep										
-22718			ok		zg										
-83436			pvp		pvp	p									
-16821			ok		mc										
-61060			ok		dungeon										
-61260			ok		kara10										
-65026			ok		crafted										
-19945			ok		zg										
-19998			ok		rep										
-33128			ok		rep										
-60414			ok		dungeon										
-81223			ok	H	rep										
-12587			ok		dungeon										
-16983			ok		rep										
-60436			ok		dungeon										
-14539			ok		dungeon										
-16707			ok		dungeon										
-16720			ok		dungeon										
-83265			ok		rare										
-22005			ok		dungeon										
-18325			ok		dungeon										
-11735			ok		dungeon										
-11925			ok		dungeon										
-13404			ok		dungeon										
-18698			ok		dungeon										
+22718		111.24	ok		zg										
+16908		106.12	ok		ony										
+65026		98.32	ok		crafted										
+22005		96.18	ok		dungeon										
+16821		91.0	ok		mc										
+60436		87.82	ok		dungeon										
+61260		84.42	ok		kara10										
+19945		79.84	ok		zg										
+13404		76.8	ok		dungeon										
+83436		72.94	pvp		pvp	p									
+55522		72.84	ok		crafted										
+83265		71.16	ok		rare										
+61060		66.26	ok		dungeon										
+82951		66.22	ok		dungeon										
+16707		63.98	ok		dungeon										
+11925		60.34	ok		dungeon										
+16983		54.74	ok		rep										
+33128		53.48	ok		rep										
+18698		53.24	ok		dungeon										
+12587		52.22	ok		dungeon										
+18325		49.98	ok		dungeon										
+11735		43.4	ok		dungeon										
+60414		39.34	ok		dungeon										
+19998		35.84	ok		rep										
+22759		28.56	ok		rep										
+14539		19.46	ok		dungeon										
+81223		16.66	ok	H	rep										
+16720		7.56	ok		dungeon										
 #R
 #S	Neck	1
-19377			ok		bwl										
-17782			ok		mc										
-18205			ok		ony										
-17065			ok		mc										
-17111			ok		world										
-19534			pvp		pvp	p									
-19538			pvp	A	pvp	p									
-19856			ok		zg										
-61029			ok		dungeon										
-19491			ok		rep										
-61012			ok		rep										
-20695			ok		rare										
-22340			ok		dungeon										
-22659			ok		rep										
-18381			ok		dungeon										
-11933			ok		dungeon										
-13177			ok		dungeon										
-19095			ok	H	rep										
-19097			ok	A	rep										
-33143			ok		rep										
-81374			ok		rare										
-11755			ok		dungeon										
+19377		100.84	ok		bwl										
+18404		75.92	ok		ony										
+22340		65.14	ok		dungeon										
+19856		57.92	ok		zg										
+19491		57.82	ok		rep										
+22659		47.92	ok		rep										
+60348		39.52	ok		dungeon										
+19534		38.08	pvp		pvp	p									
+19538		38.08	pvp	A	pvp	p									
+56072		37.12	ok		crafted										
+61029		36.6	ok		dungeon										
+60997		36.48	ok		dungeon										
+18381		35.7	ok		dungeon										
+19383		33.32	ok		bwl										
+11933		32.0	ok		dungeon										
+17111		30.94	ok		world										
+13177		30.94	ok		dungeon										
+81374		30.94	ok		rare										
+17044		30.0	ok		dungeon										
+61012		29.12	ok		rep										
+17782		28.28	ok		mc										
+12059		22.12	ok		dungeon										
+20695		20.0	ok		rare										
+33143		18.2	ok		rep										
+19095		18.0	ok	H	rep										
+19097		18.0	ok	A	rep										
+18205		17.92	ok		ony										
+60460		15.12	ok		dungeon										
+17065		11.34	ok		mc										
+11755		7.56	ok		dungeon										
 #R
 #S	Shoulders	1
-55523			ok		crafted										
-19389			ok		bwl										
-16832			ok		bwl										
-20059			ok	A	pvp										
-20194			ok	H	rep										
-20689			ok		rep										
-83435			pvp		pvp	p									
-16823			ok		mc										
-61045			ok		dungeon										
-19689			ok		rep										
-50193			ok		dungeon										
-13358			ok		dungeon										
-81167			ok	H	rep										
-14503			ok		dungeon										
-18374			ok		dungeon										
-12927			ok		dungeon										
-13116			ok		rare										
-19835			ok		zg										
-81361			ok		rare										
-16708			ok		dungeon										
-22008			ok		dungeon										
-13257			ok		dungeon										
-15058			ok		crafted										
-18699			ok		dungeon										
-22241			ok		dungeon										
-11685			ok		dungeon										
+19389		135.7	ok		bwl										
+16823		95.1	ok		mc										
+19835		92.16	ok		zg										
+83435		91.32	pvp		pvp	p									
+22008		86.56	ok		dungeon										
+16832		84.98	ok		bwl										
+12927		82.88	ok		dungeon										
+15058		62.36	ok		crafted										
+60346		55.22	ok		dungeon										
+13358		54.74	ok		dungeon										
+22241		54.32	ok		dungeon										
+20059		53.42	ok	A	pvp										
+20194		53.42	ok	H	rep										
+13116		52.36	ok		rare										
+16708		52.36	ok		dungeon										
+19689		44.94	ok		rep										
+18374		43.68	ok		dungeon										
+61045		40.46	ok		dungeon										
+14503		36.4	ok		dungeon										
+55523		29.44	ok		crafted										
+20689		29.44	ok		rep										
+18699		26.18	ok		dungeon										
+50193		23.8	ok		dungeon										
+13257		15.12	ok		dungeon										
+11685		13.86	ok		dungeon										
+81361		9.52	ok		rare										
+81167		7.56	ok	H	rep										
 #R
 #S	Cloak	1
-17102			ok		mc										
-17107			ok		mc										
-19398			ok		bwl										
-20068			ok	H	pvp										
-20073			ok	A	pvp										
-18541			ok		world										
-19436			ok		bwl										
-55040			ok		rep										
-19907			ok		zg										
-20691			ok		rep										
-22712			ok		zg										
-18204			ok		world										
-61249			ok		kara10										
-61010			ok		rep										
-80506			ok		rep										
-80606			ok		rep										
-13340			ok		dungeon										
-22269			ok		dungeon										
-22337			ok		dungeon										
-23127			ok		dungeon										
-58258			ok		rep										
-60804			ok		dungeon										
-18511			ok		dungeon										
-18689			ok		dungeon										
-18734			ok		dungeon										
-21187			ok		rep										
-13397			ok		dungeon										
-81122			ok		dungeon										
-11930			ok		dungeon										
-13203			ok		dungeon										
-19083			ok	H	rep										
-19084			ok	A	rep										
-18328			ok		dungeon										
-81373			ok		rare										
-12552			ok		dungeon										
-13122			ok		rare										
+17102		80.44	ok		mc										
+18541		69.44	ok		world										
+20691		66.86	ok		rep										
+21187		65.14	ok		rep										
+58258		62.08	ok		rep										
+19907		60.38	ok		zg										
+19436		58.24	ok		bwl										
+61249		57.16	ok		kara10										
+13340		55.7	ok		dungeon										
+20068		55.42	ok	H	pvp										
+20073		55.42	ok	A	pvp										
+61010		54.96	ok		rep										
+55040		51.88	ok		rep										
+19398		50.0	ok		bwl										
+22269		40.46	ok		dungeon										
+18511		40.46	ok		dungeon										
+23127		36.4	ok		dungeon										
+12552		35.7	ok		dungeon										
+13122		35.7	ok		rare										
+80506		32.76	ok		rep										
+80606		32.76	ok		rep										
+22712		28.0	ok		zg										
+13397		27.86	ok		dungeon										
+20219		25.48	ok		dungeon										
+19083		24.0	ok	H	rep										
+19084		24.0	ok	A	rep										
+60804		23.8	ok		dungeon										
+22337		21.42	ok		dungeon										
+18204		17.92	ok		world										
+11930		16.66	ok		dungeon										
+81373		16.66	ok		rare										
+18328		16.38	ok		dungeon										
+81122		16.0	ok		dungeon										
+13203		16.0	ok		dungeon										
+18689		15.12	ok		dungeon										
+17107		11.34	ok		mc										
+18734		10.08	ok		dungeon										
 #R
 #S	Chest	1
-22661			ok		crafted										
-55524			ok		crafted										
-16905			ok		bwl										
-19405			ok		bwl										
-19439			ok		bwl										
-83434			pvp		pvp	p									
-16820			ok		mc										
-50427			ok		dungeon										
-60390			ok		rare										
-61023			ok		dungeon										
-65024			ok		crafted										
-19685			ok		rep										
-19688			ok		rep										
-19834			ok		zg										
-60421			ok		dungeon										
-60910			ok		rep										
-80517			ok		rep										
-80617			ok		rep										
-16721			ok		dungeon										
-13944			ok		dungeon										
-12603			ok		dungeon										
-14637			ok		dungeon										
-80758			ok		dungeon										
-22009			ok		dungeon										
-13378			ok		dungeon										
-15056			ok		crafted										
-61543			ok		rare										
-12793			ok		dungeon										
-15064			ok		rep										
+16905		153.8	ok		bwl										
+22009		132.66	ok		dungeon										
+19685		105.6	ok		rep										
+16820		99.54	ok		mc										
+60390		96.18	ok		rare										
+50427		95.92	ok		dungeon										
+60910		92.86	ok		rep										
+14637		89.12	ok		dungeon										
+19834		79.84	ok		zg										
+83434		79.52	pvp		pvp	p									
+80517		77.42	ok		rep										
+80617		77.42	ok		rep										
+55524		64.84	ok		crafted										
+60421		61.92	ok		dungeon										
+12603		61.9	ok		dungeon										
+16721		61.88	ok		dungeon										
+65024		60.8	ok		crafted										
+19688		59.5	ok		rep										
+15056		54.4	ok		crafted										
+19405		50.4	ok		bwl										
+12793		48.86	ok		dungeon										
+13944		48.44	ok		dungeon										
+13378		47.32	ok		dungeon										
+61543		43.12	ok		rare										
+22661		42.84	ok		crafted										
+61023		36.4	ok		dungeon										
+80758		32.62	ok		dungeon										
+19439		28.0	ok		bwl										
+15064		13.86	ok		rep										
 #R
 #S	Wrists	1
-22663			ok		crafted										
-16911			ok		bwl										
-19587			pvp		pvp	p									
-61449			ok		kara10										
-83433			pvp		pvp	p									
-16825			ok		mc										
-19146			ok		mc										
-61357			ok		crafted										
-19687			ok		rep										
-61188			ok		kara10										
-83263			ok		rare										
-12966			ok		dungeon										
-22668			ok		rep										
-61565			ok		dungeon										
-18375			ok		dungeon										
-19836			ok		zg										
-58251			ok		rep										
-22004			ok		dungeon										
-22204			ok		dungeon										
-18700			ok		dungeon										
-16710			ok		dungeon										
-16714			ok		dungeon										
-13120			ok		rare										
-19589			pvp		pvp	p									
+16911		84.18	ok		bwl										
+19687		62.76	ok		rep										
+19587		61.6	pvp		pvp	p									
+22668		52.08	ok		rep										
+19589		51.8	pvp		pvp	p									
+22004		48.3	ok		dungeon										
+18375		47.8	ok		dungeon										
+16825		47.6	ok		mc										
+19836		44.66	ok		zg										
+13120		40.74	ok		rare										
+61449		38.78	ok		kara10										
+12966		35.74	ok		dungeon										
+16710		35.7	ok		dungeon										
+22204		35.14	ok		dungeon										
+58251		33.32	ok		rep										
+83433		32.76	pvp		pvp	p									
+61357		32.2	ok		crafted										
+83263		32.06	ok		rare										
+19146		30.24	ok		mc										
+61565		29.44	ok		dungeon										
+22663		28.56	ok		crafted										
+61188		24.0	ok		kara10										
+18700		16.66	ok		dungeon										
+16714		8.82	ok		dungeon										
 #R
 #S	Gloves	1
-22662			ok		crafted										
-16907			ok		bwl										
-18544			ok		world										
-19869			ok		zg										
-18823			ok		mc										
-61267			ok		kara10										
-16826			ok		mc										
-61057			ok		dungeon										
-83430			pvp		pvp	p									
-19686			ok		rep										
-20259			ok		zg										
-60504			ok		dungeon										
-60729			ok		rep										
-80520			ok		rep										
-80620			ok		rep										
-83463			ok		dungeon										
-19049			ok		rep										
-81378			ok		rare										
-18377			ok		dungeon										
-21278			ok		crafted										
-13957			ok		dungeon										
-14640			ok		dungeon										
-22006			ok		dungeon										
-13395			ok		dungeon										
-16712			ok		dungeon										
-18344			ok		dungeon										
-15063			ok		crafted										
-18744			ok		dungeon										
-60541			ok		dungeon										
-51023			ok		rare										
+60729		91.68	ok		rep										
+18823		90.82	ok		mc										
+16826		87.4	ok		mc										
+19686		82.68	ok		rep										
+18544		75.32	ok		world										
+83463		73.82	ok		dungeon										
+80520		71.7	ok		rep										
+80620		71.7	ok		rep										
+16907		71.54	ok		bwl										
+22006		68.74	ok		dungeon										
+21278		68.0	ok		crafted										
+83430		65.84	pvp		pvp	p									
+61267		61.6	ok		kara10										
+19869		51.92	ok		zg										
+15063		45.92	ok		crafted										
+16712		44.66	ok		dungeon										
+51023		44.36	ok		rare										
+14640		44.0	ok		dungeon										
+22662		42.84	ok		crafted										
+13957		42.42	ok		dungeon										
+13395		40.0	ok		dungeon										
+60541		38.5	ok		dungeon										
+20259		36.82	ok		zg										
+18744		30.94	ok		dungeon										
+81378		29.04	ok		rare										
+19049		28.98	ok		rep										
+18377		27.86	ok		dungeon										
+60504		23.8	ok		dungeon										
+18344		23.8	ok		dungeon										
+61057		20.0	ok		dungeon										
 #R
 #S	Waist	1
-16910			ok		bwl										
-19396			ok		bwl										
-19163			ok		rep										
-22761			ok		rep										
-20045			ok	A	pvp										
-20190			ok	H	rep										
-16827			ok		mc										
-61359			ok		crafted										
-83429			pvp		pvp	p									
-20261			ok		zg										
-80519			ok		rep										
-80619			ok		rep										
-81265			ok		mc										
-83447			ok		dungeon										
-14502			ok		dungeon										
-18505			ok		dungeon										
-14636			ok		dungeon										
-22325			ok		dungeon										
-13252			ok		dungeon										
-19089			ok	H	rep										
-19093			ok	A	rep										
-22002			ok		dungeon										
-60550			ok		dungeon										
-16713			ok		dungeon										
-19044			ok		rep										
-13118			ok		rare										
-11686			ok		dungeon										
+81265		108.32	ok		mc										
+20216		82.78	ok		zg										
+16910		81.9	ok		bwl										
+83447		79.22	ok		dungeon										
+61359		78.2	ok		crafted										
+18505		71.92	ok		dungeon										
+19396		70.0	ok		bwl										
+16827		69.72	ok		mc										
+80519		66.84	ok		rep										
+80619		66.84	ok		rep										
+19163		66.64	ok		rep										
+60550		61.24	ok		dungeon										
+22002		59.36	ok		dungeon										
+20045		55.92	ok	A	pvp										
+20190		55.92	ok	H	rep										
+13252		53.34	ok		dungeon										
+22325		52.36	ok		dungeon										
+20261		48.16	ok		zg										
+83429		44.8	pvp		pvp	p									
+16713		44.66	ok		dungeon										
+13118		44.66	ok		rare										
+14502		42.0	ok		dungeon										
+11686		40.08	ok		dungeon										
+14636		40.0	ok		dungeon										
+19089		37.66	ok	H	rep										
+19093		37.66	ok	A	rep										
+13962		29.26	ok		dungeon										
+19044		26.46	ok		rep										
+22761		23.8	ok		rep										
+11866		10.08	ok		dungeon										
 #R
 #S	Legs	1
-55525			ok		crafted										
-16909			ok		mc										
-19889			ok		zg										
-22740			pvp	H	pvp	p									
-22749			pvp	A	pvp	p									
-61265			ok		kara10										
-65037			ok		dungeon										
-83431			pvp		pvp	p									
-16822			ok		mc										
-55502			ok		world										
-61358			ok		crafted										
-65025			ok		crafted										
-80521			ok		rep										
-80621			ok		rep										
-83454			ok		dungeon										
-81365			ok		rare										
-12963			ok		dungeon										
-18736			ok		dungeon										
-20665			ok		rep										
-14638			ok		dungeon										
-16709			ok		dungeon										
-16719			ok		dungeon										
-15062			ok		crafted										
-22007			ok		dungeon										
-11821			ok		dungeon										
-15065			ok		rep										
-18298			ok		dungeon										
-15057			ok		crafted										
+16909		119.84	ok		mc										
+61358		117.56	ok		crafted										
+65025		111.62	ok		crafted										
+16822		109.06	ok		mc										
+18736		100.84	ok		dungeon										
+22007		97.58	ok		dungeon										
+22740		91.7	pvp	H	pvp	p									
+22749		91.7	pvp	A	pvp	p									
+80521		90.76	ok		rep										
+80621		90.76	ok		rep										
+65037		90.44	ok		dungeon										
+55502		85.98	ok		world										
+61265		85.68	ok		kara10										
+19889		83.3	ok		zg										
+83431		81.52	pvp		pvp	p									
+16709		74.62	ok		dungeon										
+81365		66.96	ok		rare										
+15062		63.92	ok		crafted										
+12963		59.26	ok		dungeon										
+15057		55.04	ok		crafted										
+55525		54.6	ok		crafted										
+83454		54.32	ok		dungeon										
+14638		52.0	ok		dungeon										
+16719		44.94	ok		dungeon										
+15065		35.28	ok		rep										
+11821		21.84	ok		dungeon										
+20665		17.92	ok		rep										
+18298		13.86	ok		dungeon										
 #R
 #S	Boots	1
-19381			ok		bwl										
-16906			ok		bwl										
-33074			ok		bwl										
-20052			ok	A	pvp										
-20053			ok	A	pvp										
-20167			ok	H	pvp										
-20186			ok	H	pvp										
-22760			ok		rep										
-19906			ok		zg										
-61271			ok		kara10										
-83432			pvp		pvp	p									
-16824			ok		mc										
-58212			ok		mc										
-65027			ok		crafted										
-61005			ok		rep										
-80518			ok		rep										
-80618			ok		rep										
-83442			ok		dungeon										
-16982			ok		rep										
-58230			ok		rep										
-60807			ok		dungeon										
-18506			ok		dungeon										
-14641			ok		dungeon										
-18716			ok		dungeon										
-22472			ok		dungeon										
-13210			ok		dungeon										
-22003			ok		dungeon										
-12553			ok		dungeon										
-16711			ok		dungeon										
-18043			ok		dungeon										
-60568			ok		dungeon										
-11675			ok		dungeon										
+33074		116.68	ok		bwl										
+19381		102.88	ok		bwl										
+16906		96.5	ok		bwl										
+65027		89.48	ok		crafted										
+19906		79.42	ok		zg										
+61271		69.52	ok		kara10										
+83442		68.46	ok		dungeon										
+80518		67.6	ok		rep										
+80618		67.6	ok		rep										
+58230		65.88	ok		rep										
+61005		62.76	ok		rep										
+16824		61.88	ok		mc										
+60666		60.08	ok		dungeon										
+22003		57.12	ok		dungeon										
+20052		55.7	ok	A	pvp										
+20186		55.7	ok	H	pvp										
+12553		55.02	ok		dungeon										
+18506		54.74	ok		dungeon										
+16711		49.98	ok		dungeon										
+22472		47.32	ok		dungeon										
+83432		43.54	pvp		pvp	p									
+58212		43.12	ok		mc										
+60807		42.04	ok		dungeon										
+13210		40.0	ok		dungeon										
+11675		38.78	ok		dungeon										
+16982		33.32	ok		rep										
+60568		32.0	ok		dungeon										
+18716		30.94	ok		dungeon										
+14641		24.0	ok		dungeon										
+20053		21.42	ok	A	pvp										
+20167		21.42	ok	H	pvp										
+22760		14.28	ok		rep										
+18043		11.34	ok		dungeon										
 #R
 #S	Rings	2
-19376			ok		bwl										
-17063			ok		mc										
-19432			ok		bwl										
-56062			ok		bwl										
-19873			ok		zg										
-19510			pvp	H	pvp	p									
-19514			pvp		pvp	p									
-19898			ok		zg										
-19925			ok		zg										
-60006			pvp		pvp	p									
-18821			ok		mc										
-21182			ok		rep										
-61034			ok		dungeon										
-61262			ok		kara10										
-19325			ok		rep										
-20721			ok		rare										
-22722			ok		zg										
-50189			ok		dungeon										
-60366			pvp		pvp	p									
-60793			ok		dungeon										
-81367			ok		rare										
-13098			ok		dungeon										
-18399			ok		rep										
-18522			ok		dungeon										
-55263			ok		crafted										
-61545			ok		rare										
-21189			ok		rep										
-22331			ok		dungeon										
-18500			ok		dungeon										
-41062			ok		rare										
-55259			ok		dungeon										
-56065			ok		crafted										
-80760			ok		dungeon										
-83268			ok		rare										
-13373			ok		dungeon										
-33123			ok		rep										
-56094			ok		dungeon										
-60547			ok		dungeon										
-18701			ok		dungeon										
-2246			ok		rare										
-22255			ok		dungeon										
-60561			ok		dungeon										
-61533			ok		rare										
+17063		96.96	ok		mc										
+19384		77.44	ok		bwl										
+19432		71.26	ok		bwl										
+18500		65.14	ok		dungeon										
+19325		63.36	ok		rep										
+19925		62.76	ok		zg										
+61545		59.44	ok		rare										
+21182		54.92	ok		rep										
+18821		54.22	ok		mc										
+80760		53.94	ok		dungeon										
+56094		48.94	ok		dungeon										
+19510		43.68	pvp	H	pvp	p									
+19514		43.68	pvp		pvp	p									
+60499		42.84	ok		dungeon										
+55259		41.02	ok		dungeon										
+22722		40.0	ok		zg										
+61533		40.0	ok		rare										
+19898		37.92	ok		zg										
+20721		37.38	ok		rare										
+22255		37.38	ok		dungeon										
+18701		35.7	ok		dungeon										
+61262		35.14	ok		kara10										
+13098		33.92	ok		dungeon										
+19376		33.32	ok		bwl										
+60739		32.68	ok		dungeon										
+60006		31.92	pvp		pvp	p									
+60366		31.34	pvp		pvp	p									
+19873		30.38	ok		zg										
+56065		30.38	ok		crafted										
+21189		29.44	ok		rep										
+41062		29.44	ok		rare										
+83268		29.44	ok		rare										
+2246		29.26	ok		rare										
+61034		28.56	ok		dungeon										
+55263		28.56	ok		crafted										
+60793		26.74	ok		dungeon										
+12548		25.48	ok		dungeon										
+81367		25.2	ok		rare										
+60561		22.68	ok		dungeon										
+56062		21.84	ok		bwl										
+18399		21.7	ok		rep										
+18522		17.64	ok		dungeon										
+60334		17.22	ok		dungeon										
+60465		15.12	ok		dungeon										
+13373		14.7	ok		dungeon										
+33123		12.6	ok		rep										
+22331		8.82	ok		dungeon										
+50189		7.14	ok		dungeon										
+12544		5.04	ok		dungeon										
+60547		0.0	ok		dungeon										
 #R
 #S	Trinkets	2
-19406			ok		bwl										
-61263			ok		kara10										
-55364			ok		crafted										
-18537			ok		dungeon										
-11815			ok		dungeon										
-60570			ok		dungeon										
+19406		114.88	ok		bwl										
+60501		55.68	ok		dungeon										
+61299		37.12	ok		kara10										
+13965		35.84	ok		dungeon										
+18537		34.0	ok		dungeon										
+55364		26.0	ok		crafted										
+11815		20.0	ok		dungeon										
+55363		18.56	ok		crafted										
+60559		18.56	ok		dungeon										
+60570		11.9	ok		dungeon										
+61263		0.0	ok		kara10										
 #R
 #S	1H Weapon	1
-18816			ok		mc										
-19352			ok		bwl										
-19335			ok		bwl										
-19346			ok		bwl										
-19351			ok		bwl										
-19365			ok		bwl										
-33157			ok		ony										
-18805			ok		mc										
-19542			pvp		pvp	p									
-19546			pvp	A	pvp	p									
-19550			pvp	H	pvp	p									
-19554			pvp		pvp	p									
-18832			ok		mc										
-55041			ok		rep										
-61453			ok		kara10										
-19859			ok		zg										
-19865			ok		zg										
-19901			ok		zg										
-19968			ok		zg										
-61001			ok		rep										
-61278			ok		kara10										
-81003			ok		zg										
-83564			ok		rep										
-18203			ok		mc										
-55494			ok		world										
-61063			ok		dungeon										
-19099			ok		rep										
-19100			ok		rep										
-19104			ok		rep										
-19896			ok		zg										
-19908			ok		zg										
-60410			ok		dungeon										
-60416			ok		dungeon										
-80528			ok		rep										
-80530			ok		rep										
-80536			ok		rep										
-80628			ok		rep										
-80630			ok		rep										
-80636			ok		rep										
-83445			ok		dungeon										
-83446			ok		dungeon										
-84600			ok		rep										
-5267			ok		rare										
-12783			ok		dungeon										
-12940			ok		dungeon										
-22384			ok		crafted										
-58257			ok		rep										
-60806			ok		dungeon										
-83269			ok		rare										
-13006			ok		rare										
-13368			ok		dungeon										
-18376			ok		dungeon										
-18484			ok		dungeon										
-18683			ok		dungeon										
-22317			ok		dungeon										
-22322			ok		dungeon										
-22404			ok		dungeon										
-13204			ok		dungeon										
-20657			ok		rep										
-18310			ok		dungeon										
-18671			ok		rep										
-58216			ok		rep										
-81372			ok		rare										
-13036			ok		rare										
-13182			ok		dungeon										
-18044			ok		dungeon										
-24222			ok		rare										
-61541			ok		rare										
-2244			ok		rare										
-11805			ok		dungeon										
-60543			ok		dungeon										
+19346		84.94	ok		bwl										
+33157		77.8	ok		ony										
+19335		65.34	ok		bwl										
+61453		64.62	ok		kara10										
+19351		54.0	ok		bwl										
+19352		50.96	ok		bwl										
+18832		50.68	ok		mc										
+61001		50.16	ok		rep										
+22384		47.36	ok		crafted										
+19859		45.92	ok		zg										
+19865		45.92	ok		zg										
+84600		44.56	ok		rep										
+58257		44.1	ok		rep										
+81003		43.2	ok		zg										
+83564		43.2	ok		rep										
+83445		42.14	ok		dungeon										
+18805		39.92	ok		mc										
+17015		37.12	ok		dungeon										
+22317		34.86	ok		dungeon										
+19365		34.3	ok		bwl										
+19542		33.32	pvp		pvp	p									
+19546		33.32	pvp	A	pvp	p									
+15806		32.76	ok		dungeon										
+60543		32.4	ok		dungeon										
+60410		32.18	ok		dungeon										
+83446		31.08	ok		dungeon										
+13368		30.0	ok		dungeon										
+80528		29.12	ok		rep										
+80530		29.12	ok		rep										
+80536		29.12	ok		rep										
+80628		29.12	ok		rep										
+80630		29.12	ok		rep										
+80636		29.12	ok		rep										
+18484		28.0	ok		dungeon										
+55041		26.74	ok		rep										
+2244		26.74	ok		rare										
+20657		24.0	ok		rep										
+19099		23.8	ok		rep										
+19100		23.8	ok		rep										
+5267		23.8	ok		rare										
+55494		22.96	ok		world										
+12783		22.96	ok		dungeon										
+12940		22.96	ok		dungeon										
+60536		22.26	ok		dungeon										
+13036		21.7	ok		rare										
+19908		21.6	ok		zg										
+81372		21.42	ok		rare										
+58216		20.16	ok		rep										
+61063		20.0	ok		dungeon										
+19104		18.9	ok		rep										
+24222		18.0	ok		rare										
+19896		17.92	ok		zg										
+83269		17.92	ok		rare										
+22322		17.92	ok		dungeon										
+19550		17.64	pvp	H	pvp	p									
+19554		17.64	pvp		pvp	p									
+61278		16.66	ok		kara10										
+61541		16.0	ok		rare										
+60416		12.6	ok		dungeon										
+13006		12.6	ok		rare										
+19901		12.0	ok		zg										
+18310		11.9	ok		dungeon										
+18044		11.9	ok		dungeon										
+13204		11.34	ok		dungeon										
+22404		10.0	ok		dungeon										
+18203		9.52	ok		mc										
+19968		8.82	ok		zg										
+18376		8.82	ok		dungeon										
+18683		8.82	ok		dungeon										
+13182		8.82	ok		dungeon										
+18671		6.3	ok		rep										
+11805		6.3	ok		dungeon										
+18816		0.0	ok		mc										
+60806		0.0	ok		dungeon										
 #R
 #S	Off-hand	1
-18202			ok		world										
-19866			ok		zg										
-58207			ok		mc										
-60431			ok		dungeon										
-61571			ok		dungeon										
-18392			ok		dungeon										
-13385			ok		dungeon										
-55244			ok		crafted										
+18392		64.8	ok		dungeon										
+60431		57.7	ok		dungeon										
+55133		47.92	ok		dungeon										
+19866		40.0	ok		zg										
+58207		38.08	ok		mc										
+13385		29.12	ok		dungeon										
+55244		22.82	ok		crafted										
+61571		14.28	ok		dungeon										
+18202		9.52	ok		world										
 #R
 #S	Ranged	1
-19350			ok		bwl										
-33078			ok		bwl										
-33156			ok		ony										
-19558			pvp	H	pvp	p									
-19562			pvp		pvp	p									
-17069			ok		mc										
-19993			ok		zg										
-20038			ok		zg										
-80546			ok		rep										
-80646			ok		rep										
-83452			ok		dungeon										
-61569			ok		dungeon										
-13023			ok		rare										
-16007			ok		crafted										
-18680			ok		dungeon										
-22318			ok		dungeon										
-13173			ok		dungeon										
-20663			ok		rep										
-12653			ok		dungeon										
-18323			ok		dungeon										
-13022			ok		rare										
+17069		51.44	ok		mc										
+61569		48.0	ok		dungeon										
+18323		36.58	ok		dungeon										
+33156		29.26	ok		ony										
+83452		28.56	ok		dungeon										
+20038		26.18	ok		zg										
+18680		26.18	ok		dungeon										
+13173		25.48	ok		dungeon										
+19350		24.0	ok		bwl										
+19993		23.8	ok		zg										
+13023		23.8	ok		rare										
+80546		22.0	ok		rep										
+80646		22.0	ok		rep										
+12653		22.0	ok		dungeon										
+22318		20.0	ok		dungeon										
+13022		19.04	ok		rare										
+58239		18.56	ok		mc										
+20663		14.28	ok		rep										
+19558		11.9	pvp	H	pvp	p									
+19562		11.9	pvp		pvp	p									
+33078		10.08	ok		bwl										
+16007		0.0	ok		crafted										
 #R
 ]], ench = [[
 #G	Head
-	+1% Haste		ok			Haste:1
-	Attack Power +28/Dodge +1%		ok			AP:28|Dodge:1
+	+1% Haste	18.56	ok			Haste:1
+	Attack Power +28/Dodge +1%	28.0	ok			AP:28|Dodge:1
 #G	Neck/Ring
-	+6 Agility		ok			Agility:6
+	+6 Agility	14.28	ok			Agility:6
 #G	Shoulders
-	+2% Haste		ok			Haste:2
+	+2% Haste	37.12	ok			Haste:2
 #G	Cloak
-	Agility +3		ok			Agility:3
+	Agility +3	7.14	ok			Agility:3
 #G	Chest
-	All Stats +3		ok			Strength:3|Agility:3|Stamina:3|Intellect:3|Spirit:3
+	All Stats +3	10.92	ok			Strength:3|Agility:3|Stamina:3|Intellect:3|Spirit:3
 #G	Wrists
-	Agility +5		ok			Agility:5
-	Agility +7		ok			Agility:7
+	Agility +5	11.9	ok			Agility:5
+	Agility +7	16.66	ok			Agility:7
 	Stamina +7		ok			Stamina:7
 #G	Gloves
-	Agility +7		ok			Agility:7
+	Agility +7	16.66	ok			Agility:7
 #G	Waist
-	+6 Agility		ok			Agility:6
+	+6 Agility	14.28	ok			Agility:6
 #G	Legs
-	Attack Power +28/Dodge +1%		ok			AP:28|Dodge:1
+	Attack Power +28/Dodge +1%	28.0	ok			AP:28|Dodge:1
 	Reinforced Armor +40/+5 Stamina		ok			Armor:40|Stamina:5
 #G	Boots
-	Agility +7		ok			Agility:7
+	Agility +7	16.66	ok			Agility:7
 	Minor Speed Increase		ok			
 #G	2H Weapon
 	Crusader		ok			
 #G	1H Weapon
 	Crusader		ok			
 #G	Off-hand
-	Agility +15		ok			Agility:15
+	Agility +15	35.7	ok			Agility:15
 	Crusader		ok			
 ]] },
 }, sets = [[
@@ -1606,9 +1702,13 @@ OG_CLASSDATA.ROGUE = { version = "1796403989-58ae", specs = {
 11805	Blackrock Depths	Blackrock Depths
 11815	Blackrock Depths	Blackrock Depths
 11821	Blackrock Depths	Blackrock Depths
+11866	Quest	Quest
 11925	Blackrock Depths	Blackrock Depths
 11930	Blackrock Depths	Blackrock Depths
 11933	Blackrock Depths	Blackrock Depths
+12059	Quest	Quest
+12544	Quest	Quest
+12548	Quest	Quest
 12552	Blackrock Depths	Blackrock Depths
 12553	Blackrock Depths	Blackrock Depths
 12587	UBRS	Upper Blackrock Spire
@@ -1648,6 +1748,8 @@ OG_CLASSDATA.ROGUE = { version = "1796403989-58ae", specs = {
 13404	Stratholme	Stratholme
 13944	Scholomance	Scholomance
 13957	Scholomance	Scholomance
+13962	Quest	Quest
+13965	Quest	Quest
 14502	Scholomance	Scholomance
 14503	Scholomance	Scholomance
 14539	Scholomance	Scholomance
@@ -1663,6 +1765,7 @@ OG_CLASSDATA.ROGUE = { version = "1796403989-58ae", specs = {
 15063	Crafted	Crafted
 15064	Crafted	Crafted
 15065	Crafted	Crafted
+15806	Quest	Quest
 16007	Crafted	Crafted
 16707	Scholomance	Scholomance
 16708	Stratholme	Stratholme
@@ -1693,6 +1796,8 @@ OG_CLASSDATA.ROGUE = { version = "1796403989-58ae", specs = {
 16911	BWL	Blackwing Lair
 16982	Crafted	Crafted
 16983	Crafted	Crafted
+17015	Crafted	Crafted
+17044	Quest	Quest
 17063	MC	Molten Core
 17065	MC	Molten Core
 17069	MC	Molten Core
@@ -1719,6 +1824,7 @@ OG_CLASSDATA.ROGUE = { version = "1796403989-58ae", specs = {
 18381	Dire Maul (West)	Dire Maul (West)
 18392	Dire Maul (West)	Dire Maul (West)
 18399	Hydraxian Waterlords	Reputation
+18404	Ony	Quest
 18484	Dire Maul (North)	Dire Maul (North)
 18500	Dire Maul (North)	Dire Maul (North)
 18505	Dire Maul (North)	Dire Maul (North)
@@ -1768,6 +1874,8 @@ OG_CLASSDATA.ROGUE = { version = "1796403989-58ae", specs = {
 19376	BWL	Blackwing Lair
 19377	BWL	Blackwing Lair
 19381	BWL	Blackwing Lair
+19383	BWL	Quest
+19384	BWL	Quest
 19389	BWL	Blackwing Lair
 19396	BWL	Blackwing Lair
 19398	BWL	Blackwing Lair
@@ -1826,6 +1934,8 @@ OG_CLASSDATA.ROGUE = { version = "1796403989-58ae", specs = {
 20186	Honor	PvP
 20190	The League of Arathor	Reputation
 20194	The League of Arathor	Reputation
+20216	ZG	Quest
+20219	Quest	Quest
 20259	ZG	Zul'Gurub
 20261	ZG	Zul'Gurub
 20657	Abyssal Council	Event
@@ -1890,9 +2000,11 @@ OG_CLASSDATA.ROGUE = { version = "1796403989-58ae", specs = {
 51023	Rare spawn	Rare spawn
 55040	Wildhammer Clan	Reputation
 55041	Wildhammer Clan	Reputation
+55133	Quest	Quest
 55244	Crafted	Crafted
 55259	Crafted	Crafted
 55263	Crafted	Crafted
+55363	Crafted	Crafted
 55364	Crafted	Crafted
 55494	Cla'ckora	World boss
 55502	Cla'ckora	World boss
@@ -1902,15 +2014,20 @@ OG_CLASSDATA.ROGUE = { version = "1796403989-58ae", specs = {
 55525	Crafted	Crafted
 56062	BWL	Crafted
 56065	Crafted	Crafted
+56072	Crafted	Crafted
 56094	Crafted	Crafted
 58207	MC	Molten Core
 58212	MC	Molten Core
 58216	Thorium Brotherhood	Reputation
 58230	Argent Dawn	Reputation
+58239	MC	Molten Core
 58251	Shen'dralar	Reputation
 58257	Shen'dralar	Reputation
 58258	Shen'dralar	Reputation
 60006	Honor	PvP
+60334	Quest	Quest
+60346	Quest	Quest
+60348	Quest	Quest
 60366	Honor	PvP
 60390	Rare spawn	Rare spawn
 60410	Stormwind Vault	Stormwind Vault
@@ -1919,20 +2036,29 @@ OG_CLASSDATA.ROGUE = { version = "1796403989-58ae", specs = {
 60421	Stormwind Vault	Stormwind Vault
 60431	Stormwind Vault	Stormwind Vault
 60436	Stormwind Vault	Stormwind Vault
+60460	Quest	Quest
+60465	Quest	Quest
+60499	Quest	Quest
+60501	Stormwind Vault	Stormwind Vault
 60504	Stormwind Vault	Stormwind Vault
+60536	Quest	Quest
 60541	Hateforge Quarry	Hateforge Quarry
 60543	Hateforge Quarry	Hateforge Quarry
 60547	Hateforge Quarry	Hateforge Quarry
 60550	Hateforge Quarry	Hateforge Quarry
+60559	Hateforge Quarry	Hateforge Quarry
 60561	Hateforge Quarry	Hateforge Quarry
 60568	Hateforge Quarry	Hateforge Quarry
 60570	Hateforge Quarry	Hateforge Quarry
+60666	Quest	Quest
 60729	Dalaran	Reputation
+60739	Quest	Quest
 60793	Karazhan Crypt	Karazhan Crypt
 60804	Karazhan Crypt	Karazhan Crypt
 60806	Karazhan Crypt	Karazhan Crypt
 60807	Karazhan Crypt	Karazhan Crypt
 60910	Crafted	Crafted
+60997	Quest	Quest
 61001	Wardens of Time	Reputation
 61005	Wardens of Time	Reputation
 61010	Wardens of Time	Reputation
@@ -1953,6 +2079,7 @@ OG_CLASSDATA.ROGUE = { version = "1796403989-58ae", specs = {
 61267	K10	Lower Karazhan Halls
 61271	K10	Lower Karazhan Halls
 61278	K10	Lower Karazhan Halls
+61299	K10	Lower Karazhan Halls
 61357	Crafted	Crafted
 61358	Crafted	Crafted
 61359	Crafted	Crafted
@@ -2004,6 +2131,7 @@ OG_CLASSDATA.ROGUE = { version = "1796403989-58ae", specs = {
 81373	Rare spawn	Rare spawn
 81374	Rare spawn	Rare spawn
 81378	Rare spawn	Rare spawn
+82951	Quest	Quest
 83263	Rare spawn	Rare spawn
 83265	Rare spawn	Rare spawn
 83268	Rare spawn	Rare spawn
@@ -2030,14 +2158,14 @@ OG_CONS = OG_CONS or {}
 OG_CONS.ROGUE = { specs = { c1 = "c1", c2 = "c2", c3 = "c3" }, lists = {
       c1 = {
         { id = "flask", rule = "cOne", items = {
-          { n = "Flask of the Titans", id = 13510, tag = { c1 = "o" } },
+          { n = "Flask of the Titans", id = 13510, tag = { c1 = "n", ["@c1"] = "n" } },
         } },
         { id = "zanza", rule = "cOne", items = {
           { n = "Spirit of Zanza", id = 20079, tag = { c1 = "b" } },
         } },
         { id = "blasted", rule = "cOne", rank = true, items = {
-          { n = "Ground Scorpok Assay", id = 8412, tag = { ["@c1"] = "a" } },
-          { n = "R.O.I.D.S.", id = 8410, tag = { ["@c1"] = "a" } },
+          { n = "Ground Scorpok Assay", id = 8412, tag = {  } },
+          { n = "R.O.I.D.S.", id = 8410, tag = {  } },
         } },
         { id = "elix", rule = "cStack", items = {
           { n = "Elixir of the Mongoose", id = 13452, tag = { c1 = "b" } },
@@ -2045,7 +2173,7 @@ OG_CONS.ROGUE = { specs = { c1 = "c1", c2 = "c2", c3 = "c3" }, lists = {
           { n = "Winterfall Firewater", id = 12820, tag = { c1 = "b" } },
           { n = "Juju Power", id = 12451, tag = { c1 = "a" } },
           { n = "Juju Might", id = 12460, tag = { c1 = "a" } },
-          { n = "Elixir of Superior Defense", id = 13445, tag = { c1 = "n" } },
+          { n = "Elixir of Superior Defense", id = 13445, tag = { c1 = "n", ["@c1"] = "n" } },
         } },
         { id = "conc", rule = "cConc", items = {
           { n = "Concoction of the Emerald Mongoose", id = 47410, tag = { c1 = "a" } },
@@ -2053,15 +2181,15 @@ OG_CONS.ROGUE = { specs = { c1 = "c1", c2 = "c2", c3 = "c3" }, lists = {
           { n = "Concoction of the Dreamwater", id = 47414, tag = { c1 = "a" } },
         } },
         { id = "food", rule = "cOne", rank = true, items = {
-          { n = "Smoked Desert Dumplings", id = 20452, tag = { ["@c1"] = "a" } },
-          { n = "Power Mushroom", id = 51720, tag = { ["@c1"] = "a" } },
-          { n = "Mightfish Steak", id = 13934, tag = { ["@c1"] = "a" } },
-          { n = "Danonzo's Tel'Abim Medley", id = 60978, tag = { ["@c1"] = "a" } },
-          { n = "Hardened Mushroom", id = 51717, tag = { ["@c1"] = "a" } },
-          { n = "Dirge's Kickin' Chimaerok Chops", tag = { ["@c1"] = "a" } },
+          { n = "Smoked Desert Dumplings", id = 20452, tag = {  } },
+          { n = "Power Mushroom", id = 51720, tag = {  } },
+          { n = "Mightfish Steak", id = 13934, tag = {  } },
+          { n = "Danonzo's Tel'Abim Medley", id = 60978, tag = {  } },
+          { n = "Hardened Mushroom", id = 51717, tag = {  } },
+          { n = "Dirge's Kickin' Chimaerok Chops", tag = {  } },
           { n = "Le Fishe Au Chocolat", id = 84040, tag = { ["@c1"] = "n" } },
-          { n = "Gurubashi Gumbo", id = 53015, tag = { ["@c1"] = "a" } },
-          { n = "Squid Eel Skewer", id = 42163, tag = { ["@c1"] = "a" } },
+          { n = "Gurubashi Gumbo", id = 53015, tag = {  } },
+          { n = "Squid Eel Skewer", id = 42163, tag = {  } },
           { n = "Danonzo's Tel'Abim Delight", id = 60977, tag = { c1 = "n", ["@c1"] = "n" } },
           { n = "Empowering Herbal Salad", id = 83309, tag = { c1 = "n", ["@c1"] = "n" } },
           { n = "Danonzo's Tel'Abim Surprise", id = 60976, tag = { c1 = "n" } },
@@ -2084,16 +2212,17 @@ OG_CONS.ROGUE = { specs = { c1 = "c1", c2 = "c2", c3 = "c3" }, lists = {
           { n = "Thistle Tea", id = 7676, tag = { c1 = "u" } },
         } },
         { id = "weap", rule = "cOne", items = {
-          { n = "Elemental Sharpening Stone", id = 18262, tag = { c1 = "b" } },
+          { n = "Elemental Sharpening Stone", id = 18262, tag = { c1 = "a" } },
         } },
         { id = "pot", rule = "cShared", items = {
           { n = "Major Mana Potion", id = 13444, tag = { c1 = "n" } },
           { n = "Major Healing Potion", id = 13446, tag = { c1 = "s" } },
           { n = "Major Rejuvenation Potion", id = 18253, tag = { c1 = "u" } },
-          { n = "Greater Stoneshield Potion", id = 13455, tag = { c1 = "n" } },
-          { n = "Mighty Rage Potion", id = 13442, tag = { c1 = "n" } },
+          { n = "Greater Stoneshield Potion", id = 13455, tag = { c1 = "n", ["@c1"] = "n" } },
+          { n = "Mighty Rage Potion", id = 13442, tag = { c1 = "n", ["@c1"] = "n" } },
           { n = "Potion of Quickness", id = 61181, tag = { c1 = "b" } },
           { n = "Nordanaar Herbal Tea", id = 61675, tag = { c1 = "u" } },
+          { n = "Limited Invulnerability Potion", id = 3387, tag = { c1 = "u" } },
         } },
         { id = "rune", rule = "cShared", items = {
           { n = "Demonic Rune", id = 12662, tag = { c1 = "n" } },
@@ -2116,17 +2245,27 @@ OG_CONS.ROGUE = { specs = { c1 = "c1", c2 = "c2", c3 = "c3" }, lists = {
         { id = "salve", rule = "cStack", items = {
           { n = "Major Healing Salve", id = 42129, tag = { c1 = "s" } },
         } },
+        { id = "poison", rule = "cOne", items = {
+          { n = "Instant Poison VI", id = 8928, tag = { c1 = "a" } },
+          { n = "Deadly Poison V", id = 20844, tag = { c1 = "a" } },
+          { n = "Agitating Poison", id = 65032, tag = { c1 = "a" } },
+          { n = "Dissolvent Poison II", id = 54010, tag = { c1 = "a" } },
+          { n = "Corrosive Poison II", id = 47409, tag = { c1 = "a" } },
+          { n = "Crippling Poison II", id = 3776, tag = { c1 = "u" } },
+          { n = "Mind-numbing Poison III", id = 9186, tag = { c1 = "u" } },
+          { n = "Wound Poison", id = 10918, tag = { c1 = "u" } },
+        } },
       },
       c2 = {
         { id = "flask", rule = "cOne", items = {
-          { n = "Flask of the Titans", id = 13510, tag = { c2 = "o" } },
+          { n = "Flask of the Titans", id = 13510, tag = { c2 = "n", ["@c2"] = "n" } },
         } },
         { id = "zanza", rule = "cOne", items = {
           { n = "Spirit of Zanza", id = 20079, tag = { c2 = "b" } },
         } },
         { id = "blasted", rule = "cOne", rank = true, items = {
-          { n = "Ground Scorpok Assay", id = 8412, tag = { ["@c2"] = "a" } },
-          { n = "R.O.I.D.S.", id = 8410, tag = { ["@c2"] = "a" } },
+          { n = "Ground Scorpok Assay", id = 8412, tag = {  } },
+          { n = "R.O.I.D.S.", id = 8410, tag = {  } },
         } },
         { id = "elix", rule = "cStack", items = {
           { n = "Elixir of the Mongoose", id = 13452, tag = { c2 = "b" } },
@@ -2134,7 +2273,7 @@ OG_CONS.ROGUE = { specs = { c1 = "c1", c2 = "c2", c3 = "c3" }, lists = {
           { n = "Winterfall Firewater", id = 12820, tag = { c2 = "b" } },
           { n = "Juju Power", id = 12451, tag = { c2 = "a" } },
           { n = "Juju Might", id = 12460, tag = { c2 = "a" } },
-          { n = "Elixir of Superior Defense", id = 13445, tag = { c2 = "n" } },
+          { n = "Elixir of Superior Defense", id = 13445, tag = { c2 = "n", ["@c2"] = "n" } },
         } },
         { id = "conc", rule = "cConc", items = {
           { n = "Concoction of the Emerald Mongoose", id = 47410, tag = { c2 = "a" } },
@@ -2142,15 +2281,15 @@ OG_CONS.ROGUE = { specs = { c1 = "c1", c2 = "c2", c3 = "c3" }, lists = {
           { n = "Concoction of the Dreamwater", id = 47414, tag = { c2 = "a" } },
         } },
         { id = "food", rule = "cOne", rank = true, items = {
-          { n = "Smoked Desert Dumplings", id = 20452, tag = { ["@c2"] = "a" } },
-          { n = "Power Mushroom", id = 51720, tag = { ["@c2"] = "a" } },
-          { n = "Mightfish Steak", id = 13934, tag = { ["@c2"] = "a" } },
-          { n = "Danonzo's Tel'Abim Medley", id = 60978, tag = { ["@c2"] = "a" } },
-          { n = "Hardened Mushroom", id = 51717, tag = { ["@c2"] = "a" } },
-          { n = "Dirge's Kickin' Chimaerok Chops", tag = { ["@c2"] = "a" } },
+          { n = "Smoked Desert Dumplings", id = 20452, tag = {  } },
+          { n = "Power Mushroom", id = 51720, tag = {  } },
+          { n = "Mightfish Steak", id = 13934, tag = {  } },
+          { n = "Danonzo's Tel'Abim Medley", id = 60978, tag = {  } },
+          { n = "Hardened Mushroom", id = 51717, tag = {  } },
+          { n = "Dirge's Kickin' Chimaerok Chops", tag = {  } },
           { n = "Le Fishe Au Chocolat", id = 84040, tag = { ["@c2"] = "n" } },
-          { n = "Gurubashi Gumbo", id = 53015, tag = { ["@c2"] = "a" } },
-          { n = "Squid Eel Skewer", id = 42163, tag = { ["@c2"] = "a" } },
+          { n = "Gurubashi Gumbo", id = 53015, tag = {  } },
+          { n = "Squid Eel Skewer", id = 42163, tag = {  } },
           { n = "Danonzo's Tel'Abim Delight", id = 60977, tag = { c2 = "n", ["@c2"] = "n" } },
           { n = "Empowering Herbal Salad", id = 83309, tag = { c2 = "n", ["@c2"] = "n" } },
           { n = "Danonzo's Tel'Abim Surprise", id = 60976, tag = { c2 = "n" } },
@@ -2173,16 +2312,17 @@ OG_CONS.ROGUE = { specs = { c1 = "c1", c2 = "c2", c3 = "c3" }, lists = {
           { n = "Thistle Tea", id = 7676, tag = { c2 = "u" } },
         } },
         { id = "weap", rule = "cOne", items = {
-          { n = "Elemental Sharpening Stone", id = 18262, tag = { c2 = "b" } },
+          { n = "Elemental Sharpening Stone", id = 18262, tag = { c2 = "a" } },
         } },
         { id = "pot", rule = "cShared", items = {
           { n = "Major Mana Potion", id = 13444, tag = { c2 = "n" } },
           { n = "Major Healing Potion", id = 13446, tag = { c2 = "s" } },
           { n = "Major Rejuvenation Potion", id = 18253, tag = { c2 = "u" } },
-          { n = "Greater Stoneshield Potion", id = 13455, tag = { c2 = "n" } },
-          { n = "Mighty Rage Potion", id = 13442, tag = { c2 = "n" } },
+          { n = "Greater Stoneshield Potion", id = 13455, tag = { c2 = "n", ["@c2"] = "n" } },
+          { n = "Mighty Rage Potion", id = 13442, tag = { c2 = "n", ["@c2"] = "n" } },
           { n = "Potion of Quickness", id = 61181, tag = { c2 = "b" } },
           { n = "Nordanaar Herbal Tea", id = 61675, tag = { c2 = "u" } },
+          { n = "Limited Invulnerability Potion", id = 3387, tag = { c2 = "u" } },
         } },
         { id = "rune", rule = "cShared", items = {
           { n = "Demonic Rune", id = 12662, tag = { c2 = "n" } },
@@ -2205,17 +2345,27 @@ OG_CONS.ROGUE = { specs = { c1 = "c1", c2 = "c2", c3 = "c3" }, lists = {
         { id = "salve", rule = "cStack", items = {
           { n = "Major Healing Salve", id = 42129, tag = { c2 = "s" } },
         } },
+        { id = "poison", rule = "cOne", items = {
+          { n = "Instant Poison VI", id = 8928, tag = { c2 = "a" } },
+          { n = "Deadly Poison V", id = 20844, tag = { c2 = "a" } },
+          { n = "Agitating Poison", id = 65032, tag = { c2 = "a" } },
+          { n = "Dissolvent Poison II", id = 54010, tag = { c2 = "a" } },
+          { n = "Corrosive Poison II", id = 47409, tag = { c2 = "a" } },
+          { n = "Crippling Poison II", id = 3776, tag = { c2 = "u" } },
+          { n = "Mind-numbing Poison III", id = 9186, tag = { c2 = "u" } },
+          { n = "Wound Poison", id = 10918, tag = { c2 = "u" } },
+        } },
       },
       c3 = {
         { id = "flask", rule = "cOne", items = {
-          { n = "Flask of the Titans", id = 13510, tag = { c3 = "o" } },
+          { n = "Flask of the Titans", id = 13510, tag = { c3 = "n", ["@c3"] = "n" } },
         } },
         { id = "zanza", rule = "cOne", items = {
           { n = "Spirit of Zanza", id = 20079, tag = { c3 = "b" } },
         } },
         { id = "blasted", rule = "cOne", rank = true, items = {
-          { n = "Ground Scorpok Assay", id = 8412, tag = { ["@c3"] = "a" } },
-          { n = "R.O.I.D.S.", id = 8410, tag = { ["@c3"] = "a" } },
+          { n = "Ground Scorpok Assay", id = 8412, tag = {  } },
+          { n = "R.O.I.D.S.", id = 8410, tag = {  } },
         } },
         { id = "elix", rule = "cStack", items = {
           { n = "Elixir of the Mongoose", id = 13452, tag = { c3 = "b" } },
@@ -2223,7 +2373,7 @@ OG_CONS.ROGUE = { specs = { c1 = "c1", c2 = "c2", c3 = "c3" }, lists = {
           { n = "Winterfall Firewater", id = 12820, tag = { c3 = "b" } },
           { n = "Juju Power", id = 12451, tag = { c3 = "a" } },
           { n = "Juju Might", id = 12460, tag = { c3 = "a" } },
-          { n = "Elixir of Superior Defense", id = 13445, tag = { c3 = "n" } },
+          { n = "Elixir of Superior Defense", id = 13445, tag = { c3 = "n", ["@c3"] = "n" } },
         } },
         { id = "conc", rule = "cConc", items = {
           { n = "Concoction of the Emerald Mongoose", id = 47410, tag = { c3 = "a" } },
@@ -2231,15 +2381,15 @@ OG_CONS.ROGUE = { specs = { c1 = "c1", c2 = "c2", c3 = "c3" }, lists = {
           { n = "Concoction of the Dreamwater", id = 47414, tag = { c3 = "a" } },
         } },
         { id = "food", rule = "cOne", rank = true, items = {
-          { n = "Smoked Desert Dumplings", id = 20452, tag = { ["@c3"] = "a" } },
-          { n = "Power Mushroom", id = 51720, tag = { ["@c3"] = "a" } },
-          { n = "Mightfish Steak", id = 13934, tag = { ["@c3"] = "a" } },
-          { n = "Danonzo's Tel'Abim Medley", id = 60978, tag = { ["@c3"] = "a" } },
-          { n = "Hardened Mushroom", id = 51717, tag = { ["@c3"] = "a" } },
-          { n = "Dirge's Kickin' Chimaerok Chops", tag = { ["@c3"] = "a" } },
+          { n = "Smoked Desert Dumplings", id = 20452, tag = {  } },
+          { n = "Power Mushroom", id = 51720, tag = {  } },
+          { n = "Mightfish Steak", id = 13934, tag = {  } },
+          { n = "Danonzo's Tel'Abim Medley", id = 60978, tag = {  } },
+          { n = "Hardened Mushroom", id = 51717, tag = {  } },
+          { n = "Dirge's Kickin' Chimaerok Chops", tag = {  } },
           { n = "Le Fishe Au Chocolat", id = 84040, tag = { ["@c3"] = "n" } },
-          { n = "Gurubashi Gumbo", id = 53015, tag = { ["@c3"] = "a" } },
-          { n = "Squid Eel Skewer", id = 42163, tag = { ["@c3"] = "a" } },
+          { n = "Gurubashi Gumbo", id = 53015, tag = {  } },
+          { n = "Squid Eel Skewer", id = 42163, tag = {  } },
           { n = "Danonzo's Tel'Abim Delight", id = 60977, tag = { c3 = "n", ["@c3"] = "n" } },
           { n = "Empowering Herbal Salad", id = 83309, tag = { c3 = "n", ["@c3"] = "n" } },
           { n = "Danonzo's Tel'Abim Surprise", id = 60976, tag = { c3 = "n" } },
@@ -2262,16 +2412,17 @@ OG_CONS.ROGUE = { specs = { c1 = "c1", c2 = "c2", c3 = "c3" }, lists = {
           { n = "Thistle Tea", id = 7676, tag = { c3 = "u" } },
         } },
         { id = "weap", rule = "cOne", items = {
-          { n = "Elemental Sharpening Stone", id = 18262, tag = { c3 = "b" } },
+          { n = "Elemental Sharpening Stone", id = 18262, tag = { c3 = "a" } },
         } },
         { id = "pot", rule = "cShared", items = {
           { n = "Major Mana Potion", id = 13444, tag = { c3 = "n" } },
           { n = "Major Healing Potion", id = 13446, tag = { c3 = "s" } },
           { n = "Major Rejuvenation Potion", id = 18253, tag = { c3 = "u" } },
-          { n = "Greater Stoneshield Potion", id = 13455, tag = { c3 = "n" } },
-          { n = "Mighty Rage Potion", id = 13442, tag = { c3 = "n" } },
+          { n = "Greater Stoneshield Potion", id = 13455, tag = { c3 = "n", ["@c3"] = "n" } },
+          { n = "Mighty Rage Potion", id = 13442, tag = { c3 = "n", ["@c3"] = "n" } },
           { n = "Potion of Quickness", id = 61181, tag = { c3 = "b" } },
           { n = "Nordanaar Herbal Tea", id = 61675, tag = { c3 = "u" } },
+          { n = "Limited Invulnerability Potion", id = 3387, tag = { c3 = "u" } },
         } },
         { id = "rune", rule = "cShared", items = {
           { n = "Demonic Rune", id = 12662, tag = { c3 = "n" } },
@@ -2293,6 +2444,16 @@ OG_CONS.ROGUE = { specs = { c1 = "c1", c2 = "c2", c3 = "c3" }, lists = {
         } },
         { id = "salve", rule = "cStack", items = {
           { n = "Major Healing Salve", id = 42129, tag = { c3 = "s" } },
+        } },
+        { id = "poison", rule = "cOne", items = {
+          { n = "Instant Poison VI", id = 8928, tag = { c3 = "a" } },
+          { n = "Deadly Poison V", id = 20844, tag = { c3 = "a" } },
+          { n = "Agitating Poison", id = 65032, tag = { c3 = "a" } },
+          { n = "Dissolvent Poison II", id = 54010, tag = { c3 = "a" } },
+          { n = "Corrosive Poison II", id = 47409, tag = { c3 = "a" } },
+          { n = "Crippling Poison II", id = 3776, tag = { c3 = "u" } },
+          { n = "Mind-numbing Poison III", id = 9186, tag = { c3 = "u" } },
+          { n = "Wound Poison", id = 10918, tag = { c3 = "u" } },
         } },
       },
 } }

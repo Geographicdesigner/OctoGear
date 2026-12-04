@@ -52,6 +52,21 @@ function U.SpecNoW(key)
   local s = U.SpecRec and U.SpecRec(key or U.Spec())
   return s and not s.w or false
 end
+-- 6.1.4 (W12a, S6a): weights the site marks "(estimated, pinned for review)": their source label, else nil
+local EST = " (estimated, pinned for review)"
+function U.SpecEst(key)
+  local s = U.SpecRec and U.SpecRec(key or U.Spec())
+  local w = s and s.w and s.wsrc
+  if type(w) ~= "string" or string.len(w) <= string.len(EST) or string.sub(w, -string.len(EST)) ~= EST then return nil end
+  return string.sub(w, 1, string.len(w) - string.len(EST))
+end
+-- the S6a sentence for a spec with estimated weights, else nil
+function U.EstLine(key)
+  local src = U.SpecEst(key)
+  if not src then return nil end
+  local cls = UnitClass("player") or ""
+  return "Weights for " .. cls .. " " .. (U.SpecName and U.SpecName() or "") .. " are estimated and not yet reviewed, so scores and best picks may change. Source: " .. src .. "."
+end
 function U.HasGear() return table.getn(U.Specs()) > 0 end
 function U.SpecName()
   if not U.HasGear() then return (UnitClass("player")) or "—" end
@@ -220,7 +235,7 @@ local function itemRow(parent, w, h, withAtlas)
   r.nameLink = U.NameLink(r, r.name, function() return r.link end)
   return r
 end
-local function fillRow(r, it, slotText, gain, reset)
+local function fillRow(r, it, slotText, gain, reset, hit)
   if not it then r:Hide() return end
   local info = M.Info(it.id)
   r.item = it
@@ -229,8 +244,9 @@ local function fillRow(r, it, slotText, gain, reset)
   if not info.tex and it.id then U.AskItem(it.id, function() if U.cur == "gear" then U.RefreshGear() end end) end
   r.name:SetText(it.name)
   r.name:SetTextColor(U.hex(info.q and U.QUALITY[info.q] or U.C.fg))
-  r.sub:SetText(slotText .. (reset and ("|cffe0a066 · reset " .. reset .. "|r") or ""))
-  r.subFull = slotText .. (reset and (" · reset " .. reset) or "")
+  -- 6.1.4 (G28): the hit floor note in yellow at the end of the line
+  r.sub:SetText(slotText .. (reset and ("|cffe0a066 · reset " .. reset .. "|r") or "") .. (hit and ("|cff" .. U.C.check .. " · " .. hit .. "|r") or ""))
+  r.subFull = slotText .. (reset and (" · reset " .. reset) or "") .. (hit and (" · " .. hit) or "")
   U.Num(r.gain, gain)
   if r.atlas then if U.AtlasOK and U.AtlasOK() then r.atlas:Show() else r.atlas:Hide() end end
   r:Layout()
@@ -276,7 +292,6 @@ local function build(page)
   P.enchSec = CreateFrame("Frame", nil, c1); P.enchSec:SetWidth(C1); P.enchSec:SetHeight(1); U.HLine(P.enchSec, 0, U.C.line)
   P.enchLbl = label(c1, "Enchants")
   P.ench1 = note(c1); P.ench1:SetJustifyH("RIGHT")
-  P.enchWip = U.Tag(c1); P.enchWip:Set("wip", "WIP"); P.enchWip:SetPoint("LEFT", P.enchLbl, "RIGHT", 8, 0); P.enchWip:Hide()
   P.enchRows = {}
   for i = 1, 12 do
     local r = CreateFrame("Button", nil, c1); r:SetWidth(C1); r:SetHeight(40)
@@ -297,8 +312,6 @@ local function build(page)
   -- "Open your bank first" next to it when a swap is in the bank
   local y = 0
   local t2 = cardTitle(c2, "Swap now"); t2:SetPoint("LEFT", c2, "TOPLEFT", 0, -12)
-  -- 6.1.3 (spec O-2): a yellow WIP pill next to the title of each part that is WIP for this class spec
-  P.swapWip = U.Tag(c2); P.swapWip:Set("wip", "WIP"); P.swapWip:SetPoint("LEFT", t2, "RIGHT", 8, 0); P.swapWip:Hide()
   -- Equip is the main button (addendum 4 §1-2); faded in combat with "Not in combat" on hover
   P.equip = U.Button(c2, "primary", "Equip", function() U.GearEquip() end)
   P.equipNote = note(c2, 12)
@@ -306,6 +319,9 @@ local function build(page)
   y = 24 + 10
   P.from = U.Text(c2, "mono", 16, U.C.fg); P.from:SetPoint("TOPLEFT", 0, -y)
   P.gain = U.Text(c2, "mono", 16, U.C.eq); P.gain:SetPoint("LEFT", P.from, "RIGHT", 10, 0)
+  -- 6.1.4 (G28): "Hit drops to 6% (cap 8%)" under the score line when the whole swap set leaves you under the cap
+  P.hitLine = U.Text(c2, "sans", 12, U.C.check); P.hitLine:SetJustifyH("LEFT"); P.hitLine:SetWidth(C2)
+  P.hitLine:SetPoint("TOPLEFT", 0, -(y + 21 + 6)); P.hitLine:Hide()
   y = y + 21 + 10
   P.swapRows = {}
   for i = 1, 6 do
@@ -320,7 +336,6 @@ local function build(page)
   P.src:SetPoint("TOPRIGHT", 0, 0)
   -- 6.1 (addendum 7 §2): list items the game hasn't shown yet get no score and stay out of Swap now; their count here
   P.upTitle = t3
-  P.upWip = U.Tag(c3); P.upWip:Set("wip", "WIP"); P.upWip:SetPoint("LEFT", t3, "RIGHT", 8, 0); P.upWip:Hide()
   P.upScan = note(c3); P.upScan:SetPoint("LEFT", t3, "RIGHT", 10, 0)
   P.upRows = {}
   for i = 1, 7 do
@@ -479,23 +494,24 @@ function U.RefreshGear()
   U.HeaderNumbers()
   drawLoot(m)
   -- Swap now
-  local wip = m and m.noW or (U.SpecNoW and U.SpecNoW(mode))
-  for _, w in ipairs({ P.swapWip, P.upWip, P.enchWip }) do if wip then w:Show() else w:Hide() end end
-  P.upScan:ClearAllPoints()
-  if wip then P.upScan:SetPoint("LEFT", P.upWip, "RIGHT", 10, 0) else P.upScan:SetPoint("LEFT", P.upTitle, "RIGHT", 10, 0) end
+  -- 6.1.4: the no-weights WIP pills are gone (every spec in the data has weights)
   if m and not m.noW then
     U.Num(P.from, M.Num(m.curScore, 1) .. " → " .. M.Num(m.ownScore, 1))
     local g = math.floor((m.ownScore - m.curScore) * 10 + 0.5) / 10
     U.Num(P.gain, g ~= 0 and M.Gain(g, 1) or "")
   else U.Num(P.from, "—"); U.Num(P.gain, "") end
   local swaps = m and m.swaps or {}
+  -- the hit line takes its own 16 px row (+6 above) and the rows move down with it
+  local hitH = 0
+  if m and m.hit then P.hitLine:SetText(m.hit); P.hitLine:Show(); hitH = 16 + 6 else P.hitLine:SetText(""); P.hitLine:Hide() end
   local off, moreN = page(swaps, swapOff, 6); swapOff = off
   for i = 1, 6 do
     local r = swaps[off + i]
-    if r then fillRow(P.swapRows[i], r.item, r.slot .. (r.where and (" · " .. r.where) or ""), M.Gain(r.eff, 1)) else P.swapRows[i]:Hide() end
+    P.swapRows[i]:ClearAllPoints(); P.swapRows[i]:SetPoint("TOPLEFT", 0, -(P.swapY + hitH + (i - 1) * 40))
+    if r then fillRow(P.swapRows[i], r.item, r.slot .. (r.where and (" · " .. r.where) or ""), M.Gain(r.eff, 1), nil, r.hit) else P.swapRows[i]:Hide() end
   end
   local shown = math.max(0, math.min(6, table.getn(swaps) - off))
-  local y = P.swapY + shown * 40 + 10
+  local y = P.swapY + hitH + shown * 40 + 10
   if moreN > 0 then P.swapMore:SetLabel(moreN .. " more"); P.swapMore:ClearAllPoints(); P.swapMore:SetPoint("TOPLEFT", 0, -y); P.swapMore:Show(); y = y + 24 + 10
   else P.swapMore:Hide() end
   -- Equip right under the list
@@ -554,7 +570,7 @@ function U.RefreshGear()
     local r = ups[uoff + i]
     if r then
       local reset = U.ResetFor and r.source and U.ResetFor(r.source) or nil
-      fillRow(P.upRows[i], r.item, r.slot .. (r.src and (" · " .. r.src) or ""), M.Gain(r.eff, 1), reset)
+      fillRow(P.upRows[i], r.item, r.slot .. (r.src and (" · " .. r.src) or ""), M.Gain(r.eff, 1), reset, r.hit)
     else P.upRows[i]:Hide() end
   end
   local ushown = math.max(0, math.min(7, table.getn(ups) - uoff))

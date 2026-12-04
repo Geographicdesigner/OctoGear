@@ -1,8 +1,8 @@
--- OctoGear class data: Warlock. Built by ~/octo-logs/tools/build_classdata.py from the All classes site, version 1796403989-58ae. Do not edit.
+-- OctoGear class data: Warlock. Built by ~/octo-logs/tools/build_classdata.py from the All classes site, version 1796413593-af33. Do not edit.
 -- Item ids, values and tags only (spec O-2); names, stats and tooltips come from the game. UI_Data.lua keeps the player's class only.
 OG_CLASSDATA = OG_CLASSDATA or {}
-OG_CLASSDATA.WARLOCK = { version = "1796403989-58ae", specs = {
-  { key = "c1", name = "Affliction", host = "bal", w = { ["SpellPower"] = 1, ["SpellDmg"] = 1, ["Shadow"] = 1, ["SpellHit"] = 15.425, ["Haste"] = 13.18, ["SpellCrit"] = 0.464, ["Intellect"] = 0.008 }, sheet = [[
+OG_CLASSDATA.WARLOCK = { version = "1796413593-af33", specs = {
+  { key = "c1", name = "Affliction", host = "bal", w = { ["SpellPower"] = 1, ["SpellDmg"] = 1, ["Shadow"] = 1, ["SpellHit"] = 15.425, ["Haste"] = 13.18, ["SpellCrit"] = 0.464, ["Intellect"] = 0.008 }, wsrc = "Clown's Warlock OctoWoW sheet, Affliction sim", sheet = [[
 #S	Head	1
 61187		51.48	ok		kara10										
 56060		50.45	ok		mc										
@@ -31,12 +31,14 @@ OG_CLASSDATA.WARLOCK = { version = "1796403989-58ae", specs = {
 18526		0.61	ok		dungeon										
 80850		0.61	ok		rep										
 60408		0.58	ok		dungeon										
+82950		0.58	ok		dungeon										
 16686		0.24	ok		dungeon										
 12604		0.22	ok		dungeon										
 11839		0.22	ok		dungeon										
 16693		0.19	ok		dungeon										
 14140		0.18	ok		crafted										
 16698		0.18	ok		dungeon										
+13986		0.16	ok		dungeon										
 58226		0.14	ok		rep										
 22720		0.12	ok		zg										
 83451		0.12	ok		dungeon										
@@ -56,10 +58,14 @@ OG_CLASSDATA.WARLOCK = { version = "1796403989-58ae", specs = {
 22657		20.09	ok		rep										
 55496		20.08	ok		world										
 18691		20.06	ok		dungeon										
+61703		16.06	ok		dungeon										
 12103		15.5	ok		dungeon										
+60996		13.64	ok		dungeon										
+60997		13.18	ok		dungeon										
 61043		13.0	ok		dungeon										
 18728		13.0	ok		dungeon										
 1443		11.14	ok		rare										
+60735		11.06	ok		dungeon										
 81374		8.1	ok		rare										
 61012		8.06	ok		rep										
 58221		0.58	ok		rep										
@@ -68,6 +74,7 @@ OG_CLASSDATA.WARLOCK = { version = "1796403989-58ae", specs = {
 19371		0.14	ok		bwl										
 14558		0.11	ok		rare										
 13141		0.11	ok		dungeon										
+60463		0.1	ok		dungeon										
 19885		0.09	ok		zg										
 61015		0.08	ok		dungeon										
 61029		0.08	ok		dungeon										
@@ -76,6 +83,7 @@ OG_CLASSDATA.WARLOCK = { version = "1796403989-58ae", specs = {
 19098		0.08	ok	A	rep										
 22327		0.07	ok		dungeon										
 51045		0.07	ok		dungeon										
+60497		0.06	ok		dungeon										
 83274		0.06	ok		rare										
 20685		0.05	ok		rep										
 18289		0.05	ok		dungeon										
@@ -146,6 +154,7 @@ OG_CLASSDATA.WARLOCK = { version = "1796403989-58ae", specs = {
 80606		12.07	ok		rep										
 83456		0.54	ok		dungeon										
 18496		0.54	ok		dungeon										
+20218		0.53	ok		dungeon										
 60549		0.46	ok		dungeon										
 13376		0.13	ok		dungeon										
 19430		0.1	ok		bwl										
@@ -231,6 +240,7 @@ OG_CLASSDATA.WARLOCK = { version = "1796403989-58ae", specs = {
 19135		0.57	ok		world										
 13107		0.14	ok		rare										
 16683		0.12	ok		dungeon										
+11962		0.12	ok		dungeon										
 12626		0.11	ok		dungeon										
 22667		0.09	ok		rep										
 14629		0.09	ok		dungeon										
@@ -268,6 +278,7 @@ OG_CLASSDATA.WARLOCK = { version = "1796403989-58ae", specs = {
 16805		14.58	ok		mc										
 14146		13.01	ok		crafted										
 18387		0.58	ok		dungeon										
+18369		0.54	ok		dungeon										
 19369		0.16	ok		bwl										
 18409		0.14	ok		dungeon										
 18730		0.12	ok		dungeon										
@@ -292,6 +303,7 @@ OG_CLASSDATA.WARLOCK = { version = "1796403989-58ae", specs = {
 22716		29.06	ok		zg										
 16933		28.56	ok		bwl										
 19136		25.59	ok		mc										
+60626		23.07	ok		dungeon										
 16806		20.58	ok		mc										
 20047		18.51	ok	A	pvp										
 20163		18.51	ok	H	pvp										
@@ -310,6 +322,7 @@ OG_CLASSDATA.WARLOCK = { version = "1796403989-58ae", specs = {
 16685		0.17	ok		dungeon										
 16696		0.16	ok		dungeon										
 60386		0.15	ok		rare										
+20217		0.14	ok		zg										
 13403		0.14	ok		dungeon										
 16702		0.14	ok		dungeon										
 19047		0.14	ok		rep										
@@ -348,6 +361,7 @@ OG_CLASSDATA.WARLOCK = { version = "1796403989-58ae", specs = {
 19385		0.56	ok		bwl										
 20674		0.46	ok		rep										
 18545		0.19	ok		world										
+60667		0.19	ok		dungeon										
 13389		0.16	ok		dungeon										
 14577		0.16	ok		dungeon										
 16687		0.16	ok		dungeon										
@@ -417,6 +431,7 @@ OG_CLASSDATA.WARLOCK = { version = "1796403989-58ae", specs = {
 19434		33.05	ok		bwl										
 19147		33.0	ok		mc										
 19397		32.18	ok		bwl										
+60622		31.51	ok		dungeon										
 22339		31.43	ok		dungeon										
 61004		31.22	ok		rep										
 61588		29.43	ok		rare										
@@ -427,9 +442,12 @@ OG_CLASSDATA.WARLOCK = { version = "1796403989-58ae", specs = {
 56031		20.46	ok		kara10										
 17110		19.09	ok		mc										
 22721		18.54	ok		zg										
+18403		18.53	ok		ony										
 56059		18.13	ok		crafted										
 61032		18.06	ok		dungeon										
 13001		18.06	ok		rare										
+12543		18.06	ok		dungeon										
+12545		18.06	ok		dungeon										
 19518		16.0	pvp		pvp	p									
 19522		16.0	pvp		pvp	p									
 19905		15.53	ok		zg										
@@ -442,6 +460,7 @@ OG_CLASSDATA.WARLOCK = { version = "1796403989-58ae", specs = {
 13392		12.02	ok		dungeon										
 61294		12.0	ok		kara10										
 22433		11.46	ok		dungeon										
+60665		11.06	ok		dungeon										
 60415		11.0	ok		dungeon										
 60005		9.0	pvp		pvp	p									
 18543		0.57	ok		world										
@@ -452,6 +471,7 @@ OG_CLASSDATA.WARLOCK = { version = "1796403989-58ae", specs = {
 56066		0.13	ok		dungeon										
 19140		0.1	ok		mc										
 19863		0.1	ok		zg										
+60459		0.1	ok		dungeon										
 18395		0.1	ok		dungeon										
 13283		0.1	ok		dungeon										
 60505		0.09	ok		dungeon										
@@ -461,6 +481,8 @@ OG_CLASSDATA.WARLOCK = { version = "1796403989-58ae", specs = {
 19920		0.08	ok		zg										
 22681		0.08	ok		rep										
 61262		0.08	ok		kara10										
+18022		0.08	ok		dungeon										
+17045		0.08	ok		dungeon										
 13096		0.08	ok		rare										
 18314		0.08	ok		dungeon										
 60793		0.06	ok		dungeon										
@@ -475,6 +497,7 @@ OG_CLASSDATA.WARLOCK = { version = "1796403989-58ae", specs = {
 #R
 #S	Trinkets	2
 19379		74.85	ok		bwl										
+60464		43.61	ok		dungeon										
 61450		41.43	ok		kara10										
 60501		39.54	ok		dungeon										
 61014		38.42	ok		dungeon										
@@ -483,6 +506,7 @@ OG_CLASSDATA.WARLOCK = { version = "1796403989-58ae", specs = {
 55501		30.0	ok		world										
 61700		30.0	ok		dungeon										
 12930		29.0	ok		dungeon										
+60461		28.64	ok		dungeon										
 61299		26.36	ok		kara10										
 60551		16.35	ok		dungeon										
 81364		16.08	ok		rare										
@@ -490,10 +514,14 @@ OG_CLASSDATA.WARLOCK = { version = "1796403989-58ae", specs = {
 55363		13.18	ok		crafted										
 60559		13.18	ok		dungeon										
 11832		12.0	ok		dungeon										
+13968		0.93	ok		dungeon										
 17064		0.13	ok		ony										
 33081		0.0	ok		bwl										
+19950		0.0	ok		zg										
 #R
 #S	2H Weapon	1
+22589		181.11	ok		dungeon										
+22630		151.16	ok		dungeon										
 19355		95.68	ok		bwl										
 19356		85.16	ok		bwl										
 33152		80.69	ok		ony										
@@ -513,16 +541,21 @@ OG_CLASSDATA.WARLOCK = { version = "1796403989-58ae", specs = {
 19570		32.08	pvp		pvp	p									
 61264		30.0	ok		kara10										
 23124		29.54	ok		dungeon										
+60347		24.32	ok		dungeon										
 60418		24.11	ok		dungeon										
 18534		23.58	ok		dungeon										
 19101		15.13	ok		rep										
 19102		15.13	ok		rep										
 13161		14.2	ok		dungeon										
 55366		0.59	ok		crafted										
+13249		0.24	ok		dungeon										
+22631		0.22	ok		dungeon										
+22632		0.22	ok		dungeon										
 60383		0.22	ok		rare										
 13000		0.2	ok		rare										
 61454		0.18	ok		kara10										
 33148		0.16	ok		rep										
+60333		0.16	ok		dungeon										
 19909		0.15	ok		zg										
 33075		0.14	ok		bwl										
 83471		0.14	ok		dungeon										
@@ -534,6 +567,7 @@ OG_CLASSDATA.WARLOCK = { version = "1796403989-58ae", specs = {
 22394		0.12	ok		dungeon										
 80542		0.1	ok		rep										
 80642		0.1	ok		rep										
+15854		0.1	ok		dungeon										
 60546		0.09	ok		dungeon										
 #R
 #S	1H Weapon	1
@@ -566,9 +600,11 @@ OG_CLASSDATA.WARLOCK = { version = "1796403989-58ae", specs = {
 81360		0.46	ok		rare										
 61566		0.05	ok		dungeon										
 58225		0.05	ok		rep										
+18491		0.05	ok		dungeon										
 22266		0.04	ok		dungeon										
 #R
 #S	Off-hand	1
+19366		34.1	ok		bwl										
 19309		34.0	ok		rep										
 19891		33.51	ok		zg										
 19315		33.0	ok		rep										
@@ -592,12 +628,14 @@ OG_CLASSDATA.WARLOCK = { version = "1796403989-58ae", specs = {
 80540		0.1	ok		rep										
 80640		0.1	ok		rep										
 83453		0.1	ok		dungeon										
+15805		0.09	ok		dungeon										
 83261		0.08	ok		rare										
 21185		0.08	ok		rep										
 19310		0.07	ok		rep										
 55038		0.07	ok		rep										
 13385		0.06	ok		dungeon										
 81125		0.06	ok		dungeon										
+18536		0.06	ok		dungeon										
 55362		0.05	ok		rep										
 22319		0.04	ok		dungeon										
 11928		0.04	ok		dungeon										
@@ -634,7 +672,7 @@ OG_CLASSDATA.WARLOCK = { version = "1796403989-58ae", specs = {
 #G	1H Weapon
 	Spell Damage +30	30.0	ok			SpellPower:30
 ]] },
-  { key = "c2", name = "Demonology", host = "bal", w = { ["SpellPower"] = 1, ["SpellDmg"] = 1, ["Shadow"] = 1, ["SpellHit"] = 13.325, ["Haste"] = 11.873, ["SpellCrit"] = 7.611, ["Intellect"] = 0.127 }, sheet = [[
+  { key = "c2", name = "Demonology", host = "bal", w = { ["SpellPower"] = 1, ["SpellDmg"] = 1, ["Shadow"] = 1, ["SpellHit"] = 13.325, ["Haste"] = 11.873, ["SpellCrit"] = 7.611, ["Intellect"] = 0.127 }, wsrc = "Clown's Warlock OctoWoW sheet, SM/Ruin sim (Destruction weights, no Demonology weights yet)", sheet = [[
 #S	Head	1
 19375		53.27	ok		bwl										
 61187		50.65	ok		kara10										
@@ -663,12 +701,14 @@ OG_CLASSDATA.WARLOCK = { version = "1796403989-58ae", specs = {
 18526		9.9	ok		dungeon										
 80850		9.9	ok		rep										
 60408		9.52	ok		dungeon										
+82950		9.52	ok		dungeon										
 16686		3.81	ok		dungeon										
 12604		3.56	ok		dungeon										
 11839		3.43	ok		dungeon										
 16693		3.05	ok		dungeon										
 14140		2.92	ok		crafted										
 16698		2.92	ok		dungeon										
+13986		2.54	ok		dungeon										
 58226		2.29	ok		rep										
 22720		1.91	ok		zg										
 83451		1.91	ok		dungeon										
@@ -688,10 +728,14 @@ OG_CLASSDATA.WARLOCK = { version = "1796403989-58ae", specs = {
 22657		21.4	ok		rep										
 55496		21.27	ok		world										
 18691		20.89	ok		dungeon										
+60996		19.48	ok		dungeon										
+61703		17.02	ok		dungeon										
 12103		14.47	ok		dungeon										
 1443		13.29	ok		rare										
 61043		13.0	ok		dungeon										
 18728		13.0	ok		dungeon										
+60735		11.89	ok		dungeon										
+60997		11.87	ok		dungeon										
 81374		9.65	ok		rare										
 58221		9.39	ok		rep										
 60412		9.14	ok		dungeon										
@@ -700,6 +744,7 @@ OG_CLASSDATA.WARLOCK = { version = "1796403989-58ae", specs = {
 19371		2.29	ok		bwl										
 14558		1.78	ok		rare										
 13141		1.78	ok		dungeon										
+60463		1.52	ok		dungeon										
 19885		1.4	ok		zg										
 61015		1.27	ok		dungeon										
 61029		1.27	ok		dungeon										
@@ -708,6 +753,7 @@ OG_CLASSDATA.WARLOCK = { version = "1796403989-58ae", specs = {
 19098		1.27	ok	A	rep										
 22327		1.14	ok		dungeon										
 51045		1.14	ok		dungeon										
+60497		1.02	ok		dungeon										
 83274		1.02	ok		rare										
 20685		0.76	ok		rep										
 18289		0.76	ok		dungeon										
@@ -778,6 +824,7 @@ OG_CLASSDATA.WARLOCK = { version = "1796403989-58ae", specs = {
 20691		12.76	ok		rep										
 83456		8.88	ok		dungeon										
 18496		8.88	ok		dungeon										
+20218		8.63	ok		dungeon										
 60549		7.61	ok		dungeon										
 13376		2.03	ok		dungeon										
 19430		1.65	ok		bwl										
@@ -863,6 +910,7 @@ OG_CLASSDATA.WARLOCK = { version = "1796403989-58ae", specs = {
 19135		9.26	ok		world										
 13107		2.16	ok		rare										
 16683		1.91	ok		dungeon										
+11962		1.91	ok		dungeon										
 12626		1.78	ok		dungeon										
 22667		1.4	ok		rep										
 14629		1.4	ok		dungeon										
@@ -900,6 +948,7 @@ OG_CLASSDATA.WARLOCK = { version = "1796403989-58ae", specs = {
 16979		16.0	ok		rep										
 22654		15.0	ok		crafted										
 18387		9.52	ok		dungeon										
+18369		8.88	ok		dungeon										
 19369		2.54	ok		bwl										
 18409		2.29	ok		dungeon										
 18730		1.91	ok		dungeon										
@@ -927,6 +976,7 @@ OG_CLASSDATA.WARLOCK = { version = "1796403989-58ae", specs = {
 16806		29.52	ok		mc										
 20047		26.37	ok	A	pvp										
 20163		26.37	ok	H	pvp										
+60626		24.14	ok		dungeon										
 18405		22.79	ok		dungeon										
 22070		21.64	ok		dungeon										
 80514		20.03	ok		rep										
@@ -942,6 +992,7 @@ OG_CLASSDATA.WARLOCK = { version = "1796403989-58ae", specs = {
 16685		2.67	ok		dungeon										
 16696		2.54	ok		dungeon										
 60386		2.41	ok		rare										
+20217		2.16	ok		zg										
 13403		2.16	ok		dungeon										
 16702		2.16	ok		dungeon										
 19047		2.16	ok		rep										
@@ -980,6 +1031,7 @@ OG_CLASSDATA.WARLOCK = { version = "1796403989-58ae", specs = {
 19385		9.14	ok		bwl										
 20674		7.61	ok		rep										
 18545		3.05	ok		world										
+60667		3.05	ok		dungeon										
 13389		2.54	ok		dungeon										
 14577		2.54	ok		dungeon										
 16687		2.54	ok		dungeon										
@@ -1049,12 +1101,14 @@ OG_CLASSDATA.WARLOCK = { version = "1796403989-58ae", specs = {
 19434		33.76	ok		bwl										
 19147		33.0	ok		mc										
 19397		30.87	ok		bwl										
+60622		30.6	ok		dungeon										
 61004		30.51	ok		rep										
 22339		29.33	ok		dungeon										
 61251		28.64	ok		kara10										
 56031		27.61	ok		kara10										
 61588		27.33	ok		rare										
 22721		26.75	ok		zg										
+18403		26.63	ok		ony										
 19893		25.6	ok		zg										
 20682		25.4	ok		rep										
 83468		21.88	ok		dungeon										
@@ -1064,6 +1118,8 @@ OG_CLASSDATA.WARLOCK = { version = "1796403989-58ae", specs = {
 56059		20.03	ok		crafted										
 61032		19.02	ok		dungeon										
 13001		18.89	ok		rare										
+12543		18.89	ok		dungeon										
+12545		18.89	ok		dungeon										
 22433		18.61	ok		dungeon										
 19518		16.0	pvp		pvp	p									
 19522		16.0	pvp		pvp	p									
@@ -1074,6 +1130,7 @@ OG_CLASSDATA.WARLOCK = { version = "1796403989-58ae", specs = {
 60367		13.64	pvp		pvp	p									
 13392		12.38	ok		dungeon										
 61294		12.0	ok		kara10										
+60665		11.89	ok		dungeon										
 60415		11.0	ok		dungeon										
 18543		9.26	ok		world										
 60005		9.0	pvp		pvp	p									
@@ -1084,6 +1141,7 @@ OG_CLASSDATA.WARLOCK = { version = "1796403989-58ae", specs = {
 56066		2.03	ok		dungeon										
 19140		1.52	ok		mc										
 19863		1.52	ok		zg										
+60459		1.52	ok		dungeon										
 18395		1.52	ok		dungeon										
 13283		1.52	ok		dungeon										
 60505		1.4	ok		dungeon										
@@ -1093,6 +1151,8 @@ OG_CLASSDATA.WARLOCK = { version = "1796403989-58ae", specs = {
 19920		1.27	ok		zg										
 22681		1.27	ok		rep										
 61262		1.27	ok		kara10										
+18022		1.27	ok		dungeon										
+17045		1.27	ok		dungeon										
 13096		1.27	ok		rare										
 18314		1.27	ok		dungeon										
 60793		1.02	ok		dungeon										
@@ -1107,9 +1167,11 @@ OG_CLASSDATA.WARLOCK = { version = "1796403989-58ae", specs = {
 #R
 #S	Trinkets	2
 19379		70.65	ok		bwl										
+60464		40.2	ok		dungeon										
 61450		39.33	ok		kara10										
 61014		36.33	ok		dungeon										
 60501		35.62	ok		dungeon										
+60461		34.48	ok		dungeon										
 83563		32.0	ok		rep										
 55501		30.0	ok		world										
 61700		30.0	ok		dungeon										
@@ -1118,14 +1180,18 @@ OG_CLASSDATA.WARLOCK = { version = "1796403989-58ae", specs = {
 61564		27.92	ok		dungeon										
 61299		23.75	ok		kara10										
 81364		17.27	ok		rare										
+13968		15.22	ok		dungeon										
 61563		13.33	ok		dungeon										
 11832		12.0	ok		dungeon										
 55363		11.87	ok		crafted										
 60559		11.87	ok		dungeon										
 17064		2.03	ok		ony										
 33081		0.0	ok		bwl										
+19950		0.0	ok		zg										
 #R
 #S	2H Weapon	1
+22589		180.71	ok		dungeon										
+22630		168.91	ok		dungeon										
 19356		102.91	ok		bwl										
 19355		97.39	ok		bwl										
 33152		91.17	ok		ony										
@@ -1147,14 +1213,19 @@ OG_CLASSDATA.WARLOCK = { version = "1796403989-58ae", specs = {
 18534		32.39	ok		dungeon										
 61264		30.0	ok		kara10										
 60418		25.78	ok		dungeon										
+60347		25.03	ok		dungeon										
 13161		17.18	ok		dungeon										
 19101		17.03	ok		rep										
 19102		17.03	ok		rep										
 55366		9.64	ok		crafted										
+13249		3.81	ok		dungeon										
+22631		3.56	ok		dungeon										
+22632		3.56	ok		dungeon										
 60383		3.43	ok		rare										
 13000		3.18	ok		rare										
 61454		2.92	ok		kara10										
 33148		2.54	ok		rep										
+60333		2.54	ok		dungeon										
 19909		2.41	ok		zg										
 33075		2.29	ok		bwl										
 83471		2.29	ok		dungeon										
@@ -1166,6 +1237,7 @@ OG_CLASSDATA.WARLOCK = { version = "1796403989-58ae", specs = {
 22394		1.91	ok		dungeon										
 80542		1.52	ok		rep										
 80642		1.52	ok		rep										
+15854		1.52	ok		dungeon										
 60546		1.4	ok		dungeon										
 #R
 #S	1H Weapon	1
@@ -1198,9 +1270,11 @@ OG_CLASSDATA.WARLOCK = { version = "1796403989-58ae", specs = {
 11922		6.0	ok		dungeon										
 61566		0.76	ok		dungeon										
 58225		0.76	ok		rep										
+18491		0.76	ok		dungeon										
 22266		0.64	ok		dungeon										
 #R
 #S	Off-hand	1
+19366		35.52	ok		bwl										
 19309		34.0	ok		rep										
 19315		33.0	ok		rep										
 19891		32.72	ok		zg										
@@ -1224,12 +1298,14 @@ OG_CLASSDATA.WARLOCK = { version = "1796403989-58ae", specs = {
 80540		1.52	ok		rep										
 80640		1.52	ok		rep										
 83453		1.52	ok		dungeon										
+15805		1.4	ok		dungeon										
 83261		1.27	ok		rare										
 21185		1.27	ok		rep										
 19310		1.14	ok		rep										
 55038		1.14	ok		rep										
 13385		1.02	ok		dungeon										
 81125		1.02	ok		dungeon										
+18536		0.89	ok		dungeon										
 55362		0.76	ok		rep										
 22319		0.64	ok		dungeon										
 11928		0.64	ok		dungeon										
@@ -1266,7 +1342,7 @@ OG_CLASSDATA.WARLOCK = { version = "1796403989-58ae", specs = {
 #G	1H Weapon
 	Spell Damage +30	30.0	ok			SpellPower:30
 ]] },
-  { key = "c3", name = "Destruction", host = "bal", w = { ["SpellPower"] = 1, ["SpellDmg"] = 1, ["Shadow"] = 1, ["SpellHit"] = 13.325, ["Haste"] = 11.873, ["SpellCrit"] = 7.611, ["Intellect"] = 0.127 }, sheet = [[
+  { key = "c3", name = "Destruction", host = "bal", w = { ["SpellPower"] = 1, ["SpellDmg"] = 1, ["Shadow"] = 1, ["SpellHit"] = 13.325, ["Haste"] = 11.873, ["SpellCrit"] = 7.611, ["Intellect"] = 0.127 }, wsrc = "Clown's Warlock OctoWoW sheet, SM/Ruin sim", sheet = [[
 #S	Head	1
 19375		53.27	ok		bwl										
 61187		50.65	ok		kara10										
@@ -1295,12 +1371,14 @@ OG_CLASSDATA.WARLOCK = { version = "1796403989-58ae", specs = {
 18526		9.9	ok		dungeon										
 80850		9.9	ok		rep										
 60408		9.52	ok		dungeon										
+82950		9.52	ok		dungeon										
 16686		3.81	ok		dungeon										
 12604		3.56	ok		dungeon										
 11839		3.43	ok		dungeon										
 16693		3.05	ok		dungeon										
 14140		2.92	ok		crafted										
 16698		2.92	ok		dungeon										
+13986		2.54	ok		dungeon										
 58226		2.29	ok		rep										
 22720		1.91	ok		zg										
 83451		1.91	ok		dungeon										
@@ -1320,10 +1398,14 @@ OG_CLASSDATA.WARLOCK = { version = "1796403989-58ae", specs = {
 22657		21.4	ok		rep										
 55496		21.27	ok		world										
 18691		20.89	ok		dungeon										
+60996		19.48	ok		dungeon										
+61703		17.02	ok		dungeon										
 12103		14.47	ok		dungeon										
 1443		13.29	ok		rare										
 61043		13.0	ok		dungeon										
 18728		13.0	ok		dungeon										
+60735		11.89	ok		dungeon										
+60997		11.87	ok		dungeon										
 81374		9.65	ok		rare										
 58221		9.39	ok		rep										
 60412		9.14	ok		dungeon										
@@ -1332,6 +1414,7 @@ OG_CLASSDATA.WARLOCK = { version = "1796403989-58ae", specs = {
 19371		2.29	ok		bwl										
 14558		1.78	ok		rare										
 13141		1.78	ok		dungeon										
+60463		1.52	ok		dungeon										
 19885		1.4	ok		zg										
 61015		1.27	ok		dungeon										
 61029		1.27	ok		dungeon										
@@ -1340,6 +1423,7 @@ OG_CLASSDATA.WARLOCK = { version = "1796403989-58ae", specs = {
 19098		1.27	ok	A	rep										
 22327		1.14	ok		dungeon										
 51045		1.14	ok		dungeon										
+60497		1.02	ok		dungeon										
 83274		1.02	ok		rare										
 20685		0.76	ok		rep										
 18289		0.76	ok		dungeon										
@@ -1410,6 +1494,7 @@ OG_CLASSDATA.WARLOCK = { version = "1796403989-58ae", specs = {
 20691		12.76	ok		rep										
 83456		8.88	ok		dungeon										
 18496		8.88	ok		dungeon										
+20218		8.63	ok		dungeon										
 60549		7.61	ok		dungeon										
 13376		2.03	ok		dungeon										
 19430		1.65	ok		bwl										
@@ -1495,6 +1580,7 @@ OG_CLASSDATA.WARLOCK = { version = "1796403989-58ae", specs = {
 19135		9.26	ok		world										
 13107		2.16	ok		rare										
 16683		1.91	ok		dungeon										
+11962		1.91	ok		dungeon										
 12626		1.78	ok		dungeon										
 22667		1.4	ok		rep										
 14629		1.4	ok		dungeon										
@@ -1532,6 +1618,7 @@ OG_CLASSDATA.WARLOCK = { version = "1796403989-58ae", specs = {
 16979		16.0	ok		rep										
 22654		15.0	ok		crafted										
 18387		9.52	ok		dungeon										
+18369		8.88	ok		dungeon										
 19369		2.54	ok		bwl										
 18409		2.29	ok		dungeon										
 18730		1.91	ok		dungeon										
@@ -1559,6 +1646,7 @@ OG_CLASSDATA.WARLOCK = { version = "1796403989-58ae", specs = {
 16806		29.52	ok		mc										
 20047		26.37	ok	A	pvp										
 20163		26.37	ok	H	pvp										
+60626		24.14	ok		dungeon										
 18405		22.79	ok		dungeon										
 22070		21.64	ok		dungeon										
 80514		20.03	ok		rep										
@@ -1574,6 +1662,7 @@ OG_CLASSDATA.WARLOCK = { version = "1796403989-58ae", specs = {
 16685		2.67	ok		dungeon										
 16696		2.54	ok		dungeon										
 60386		2.41	ok		rare										
+20217		2.16	ok		zg										
 13403		2.16	ok		dungeon										
 16702		2.16	ok		dungeon										
 19047		2.16	ok		rep										
@@ -1612,6 +1701,7 @@ OG_CLASSDATA.WARLOCK = { version = "1796403989-58ae", specs = {
 19385		9.14	ok		bwl										
 20674		7.61	ok		rep										
 18545		3.05	ok		world										
+60667		3.05	ok		dungeon										
 13389		2.54	ok		dungeon										
 14577		2.54	ok		dungeon										
 16687		2.54	ok		dungeon										
@@ -1681,12 +1771,14 @@ OG_CLASSDATA.WARLOCK = { version = "1796403989-58ae", specs = {
 19434		33.76	ok		bwl										
 19147		33.0	ok		mc										
 19397		30.87	ok		bwl										
+60622		30.6	ok		dungeon										
 61004		30.51	ok		rep										
 22339		29.33	ok		dungeon										
 61251		28.64	ok		kara10										
 56031		27.61	ok		kara10										
 61588		27.33	ok		rare										
 22721		26.75	ok		zg										
+18403		26.63	ok		ony										
 19893		25.6	ok		zg										
 20682		25.4	ok		rep										
 83468		21.88	ok		dungeon										
@@ -1696,6 +1788,8 @@ OG_CLASSDATA.WARLOCK = { version = "1796403989-58ae", specs = {
 56059		20.03	ok		crafted										
 61032		19.02	ok		dungeon										
 13001		18.89	ok		rare										
+12543		18.89	ok		dungeon										
+12545		18.89	ok		dungeon										
 22433		18.61	ok		dungeon										
 19518		16.0	pvp		pvp	p									
 19522		16.0	pvp		pvp	p									
@@ -1706,6 +1800,7 @@ OG_CLASSDATA.WARLOCK = { version = "1796403989-58ae", specs = {
 60367		13.64	pvp		pvp	p									
 13392		12.38	ok		dungeon										
 61294		12.0	ok		kara10										
+60665		11.89	ok		dungeon										
 60415		11.0	ok		dungeon										
 18543		9.26	ok		world										
 60005		9.0	pvp		pvp	p									
@@ -1716,6 +1811,7 @@ OG_CLASSDATA.WARLOCK = { version = "1796403989-58ae", specs = {
 56066		2.03	ok		dungeon										
 19140		1.52	ok		mc										
 19863		1.52	ok		zg										
+60459		1.52	ok		dungeon										
 18395		1.52	ok		dungeon										
 13283		1.52	ok		dungeon										
 60505		1.4	ok		dungeon										
@@ -1725,6 +1821,8 @@ OG_CLASSDATA.WARLOCK = { version = "1796403989-58ae", specs = {
 19920		1.27	ok		zg										
 22681		1.27	ok		rep										
 61262		1.27	ok		kara10										
+18022		1.27	ok		dungeon										
+17045		1.27	ok		dungeon										
 13096		1.27	ok		rare										
 18314		1.27	ok		dungeon										
 60793		1.02	ok		dungeon										
@@ -1739,9 +1837,11 @@ OG_CLASSDATA.WARLOCK = { version = "1796403989-58ae", specs = {
 #R
 #S	Trinkets	2
 19379		70.65	ok		bwl										
+60464		40.2	ok		dungeon										
 61450		39.33	ok		kara10										
 61014		36.33	ok		dungeon										
 60501		35.62	ok		dungeon										
+60461		34.48	ok		dungeon										
 83563		32.0	ok		rep										
 55501		30.0	ok		world										
 61700		30.0	ok		dungeon										
@@ -1750,14 +1850,18 @@ OG_CLASSDATA.WARLOCK = { version = "1796403989-58ae", specs = {
 61564		27.92	ok		dungeon										
 61299		23.75	ok		kara10										
 81364		17.27	ok		rare										
+13968		15.22	ok		dungeon										
 61563		13.33	ok		dungeon										
 11832		12.0	ok		dungeon										
 55363		11.87	ok		crafted										
 60559		11.87	ok		dungeon										
 17064		2.03	ok		ony										
 33081		0.0	ok		bwl										
+19950		0.0	ok		zg										
 #R
 #S	2H Weapon	1
+22589		180.71	ok		dungeon										
+22630		168.91	ok		dungeon										
 19356		102.91	ok		bwl										
 19355		97.39	ok		bwl										
 33152		91.17	ok		ony										
@@ -1779,14 +1883,19 @@ OG_CLASSDATA.WARLOCK = { version = "1796403989-58ae", specs = {
 18534		32.39	ok		dungeon										
 61264		30.0	ok		kara10										
 60418		25.78	ok		dungeon										
+60347		25.03	ok		dungeon										
 13161		17.18	ok		dungeon										
 19101		17.03	ok		rep										
 19102		17.03	ok		rep										
 55366		9.64	ok		crafted										
+13249		3.81	ok		dungeon										
+22631		3.56	ok		dungeon										
+22632		3.56	ok		dungeon										
 60383		3.43	ok		rare										
 13000		3.18	ok		rare										
 61454		2.92	ok		kara10										
 33148		2.54	ok		rep										
+60333		2.54	ok		dungeon										
 19909		2.41	ok		zg										
 33075		2.29	ok		bwl										
 83471		2.29	ok		dungeon										
@@ -1798,6 +1907,7 @@ OG_CLASSDATA.WARLOCK = { version = "1796403989-58ae", specs = {
 22394		1.91	ok		dungeon										
 80542		1.52	ok		rep										
 80642		1.52	ok		rep										
+15854		1.52	ok		dungeon										
 60546		1.4	ok		dungeon										
 #R
 #S	1H Weapon	1
@@ -1830,9 +1940,11 @@ OG_CLASSDATA.WARLOCK = { version = "1796403989-58ae", specs = {
 11922		6.0	ok		dungeon										
 61566		0.76	ok		dungeon										
 58225		0.76	ok		rep										
+18491		0.76	ok		dungeon										
 22266		0.64	ok		dungeon										
 #R
 #S	Off-hand	1
+19366		35.52	ok		bwl										
 19309		34.0	ok		rep										
 19315		33.0	ok		rep										
 19891		32.72	ok		zg										
@@ -1856,12 +1968,14 @@ OG_CLASSDATA.WARLOCK = { version = "1796403989-58ae", specs = {
 80540		1.52	ok		rep										
 80640		1.52	ok		rep										
 83453		1.52	ok		dungeon										
+15805		1.4	ok		dungeon										
 83261		1.27	ok		rare										
 21185		1.27	ok		rep										
 19310		1.14	ok		rep										
 55038		1.14	ok		rep										
 13385		1.02	ok		dungeon										
 81125		1.02	ok		dungeon										
+18536		0.89	ok		dungeon										
 55362		0.76	ok		rep										
 22319		0.64	ok		dungeon										
 11928		0.64	ok		dungeon										
@@ -2043,9 +2157,12 @@ OG_CLASSDATA.WARLOCK = { version = "1796403989-58ae", specs = {
 11924	Blackrock Depths	Blackrock Depths
 11928	Blackrock Depths	Blackrock Depths
 11929	Blackrock Depths	Blackrock Depths
+11962	Quest	Quest
 12103	Stratholme	Stratholme
 12462	Sunken Temple	Sunken Temple
 12532	Blackrock Depths	Blackrock Depths
+12543	Quest	Quest
+12545	Quest	Quest
 12554	Blackrock Depths	Blackrock Depths
 12589	UBRS	Upper Blackrock Spire
 12604	UBRS	Upper Blackrock Spire
@@ -2064,6 +2181,7 @@ OG_CLASSDATA.WARLOCK = { version = "1796403989-58ae", specs = {
 13170	LBRS	Lower Blackrock Spire
 13181	LBRS	Lower Blackrock Spire
 13185	LBRS	Lower Blackrock Spire
+13249	Quest	Quest
 13253	LBRS	Lower Blackrock Spire
 13261	LBRS	Lower Blackrock Spire
 13282	LBRS	Lower Blackrock Spire
@@ -2086,6 +2204,8 @@ OG_CLASSDATA.WARLOCK = { version = "1796403989-58ae", specs = {
 13958	Scholomance	Scholomance
 13960	Scholomance	Scholomance
 13964	Scholomance	Scholomance
+13968	Quest	Quest
+13986	Quest	Quest
 14136	Crafted	Crafted
 14137	Crafted	Crafted
 14138	Crafted	Crafted
@@ -2102,6 +2222,8 @@ OG_CLASSDATA.WARLOCK = { version = "1796403989-58ae", specs = {
 14632	Scholomance	Scholomance
 14633	Scholomance	Scholomance
 15802	Crafted	Crafted
+15805	Quest	Quest
+15854	Quest	Quest
 16682	Stratholme	Stratholme
 16683	UBRS	Upper Blackrock Spire
 16684	Scholomance	Scholomance
@@ -2145,6 +2267,7 @@ OG_CLASSDATA.WARLOCK = { version = "1796403989-58ae", specs = {
 16979	Crafted	Crafted
 16980	Crafted	Crafted
 17015	Crafted	Crafted
+17045	Quest	Quest
 17061	Stratholme	Stratholme
 17064	Ony	Onyxia's Lair
 17067	Ony	Onyxia's Lair
@@ -2154,6 +2277,7 @@ OG_CLASSDATA.WARLOCK = { version = "1796403989-58ae", specs = {
 17109	MC	Molten Core
 17110	MC	Molten Core
 17113	Lord Kazzak	World boss
+18022	Quest	Quest
 18102	UBRS	Upper Blackrock Spire
 18103	UBRS	Upper Blackrock Spire
 18208	Azuregos	World boss
@@ -2164,6 +2288,7 @@ OG_CLASSDATA.WARLOCK = { version = "1796403989-58ae", specs = {
 18314	Dire Maul (East)	Dire Maul (East)
 18317	Dire Maul (East)	Dire Maul (East)
 18327	Dire Maul (East)	Dire Maul (East)
+18369	Quest	Quest
 18372	Dire Maul (West)	Dire Maul (West)
 18385	Dire Maul (West)	Dire Maul (West)
 18386	Dire Maul (West)	Dire Maul (West)
@@ -2173,11 +2298,13 @@ OG_CLASSDATA.WARLOCK = { version = "1796403989-58ae", specs = {
 18396	Dire Maul (West)	Dire Maul (West)
 18397	Dire Maul (West)	Dire Maul (West)
 18398	Hydraxian Waterlords	Reputation
+18403	Ony	Quest
 18405	Crafted	Crafted
 18407	Crafted	Crafted
 18408	Crafted	Crafted
 18409	Crafted	Crafted
 18486	Crafted	Crafted
+18491	Quest	Quest
 18496	Dire Maul (North)	Dire Maul (North)
 18497	Dire Maul (North)	Dire Maul (North)
 18507	Dire Maul (North)	Dire Maul (North)
@@ -2186,6 +2313,7 @@ OG_CLASSDATA.WARLOCK = { version = "1796403989-58ae", specs = {
 18526	Dire Maul (North)	Dire Maul (North)
 18532	Dire Maul (North)	Dire Maul (North)
 18534	Dire Maul (North)	Dire Maul (North)
+18536	Quest	Quest
 18543	Lord Kazzak	World boss
 18545	Azuregos	World boss
 18678	Elemental Invasion	Event
@@ -2240,6 +2368,7 @@ OG_CLASSDATA.WARLOCK = { version = "1796403989-58ae", specs = {
 19347	BWL	Blackwing Lair
 19355	BWL	Blackwing Lair
 19356	BWL	Blackwing Lair
+19366	BWL	Quest
 19369	BWL	Blackwing Lair
 19370	BWL	Blackwing Lair
 19371	BWL	Blackwing Lair
@@ -2292,6 +2421,7 @@ OG_CLASSDATA.WARLOCK = { version = "1796403989-58ae", specs = {
 19922	ZG	Zul'Gurub
 19923	ZG	Zul'Gurub
 19929	ZG	Zul'Gurub
+19950	ZG	Quest
 19964	ZG	Zul'Gurub
 19999	Crafted	Crafted
 20032	ZG	Zul'Gurub
@@ -2305,6 +2435,8 @@ OG_CLASSDATA.WARLOCK = { version = "1796403989-58ae", specs = {
 20163	Honor	PvP
 20176	Honor	PvP
 20214	Honor	PvP
+20217	ZG	Quest
+20218	Quest	Quest
 20220	Honor	PvP
 20258	ZG	Zul'Gurub
 20654	Abyssal Council	Event
@@ -2361,6 +2493,10 @@ OG_CLASSDATA.WARLOCK = { version = "1796403989-58ae", specs = {
 22405	Stratholme	Stratholme
 22412	Stratholme	Stratholme
 22433	Scholomance	Scholomance
+22589	Quest	Quest
+22630	Quest	Quest
+22631	Quest	Quest
+22632	Quest	Quest
 22652	Crafted	Crafted
 22654	Crafted	Crafted
 22655	Crafted	Crafted
@@ -2452,6 +2588,8 @@ OG_CLASSDATA.WARLOCK = { version = "1796403989-58ae", specs = {
 58226	Argent Dawn	Reputation
 58237	MC	Molten Core
 60005	Honor	PvP
+60333	Quest	Quest
+60347	Quest	Quest
 60367	Honor	PvP
 60368	Honor	PvP
 60383	Rare spawn	Rare spawn
@@ -2469,6 +2607,11 @@ OG_CLASSDATA.WARLOCK = { version = "1796403989-58ae", specs = {
 60424	Stormwind Vault	Stormwind Vault
 60425	Stormwind Vault	Stormwind Vault
 60430	Stormwind Vault	Stormwind Vault
+60459	Quest	Quest
+60461	Quest	Quest
+60463	Quest	Quest
+60464	Quest	Quest
+60497	Quest	Quest
 60500	Stormwind Vault	Stormwind Vault
 60501	Stormwind Vault	Stormwind Vault
 60505	Stormwind Vault	Stormwind Vault
@@ -2479,14 +2622,21 @@ OG_CLASSDATA.WARLOCK = { version = "1796403989-58ae", specs = {
 60549	Hateforge Quarry	Hateforge Quarry
 60551	Hateforge Quarry	Hateforge Quarry
 60559	Hateforge Quarry	Hateforge Quarry
+60622	Quest	Quest
+60626	Quest	Quest
+60665	Quest	Quest
+60667	Quest	Quest
 60724	Dalaran	Reputation
 60725	Dalaran	Reputation
 60728	Dalaran	Reputation
+60735	Quest	Quest
 60793	Karazhan Crypt	Karazhan Crypt
 60794	Karazhan Crypt	Karazhan Crypt
 60803	Karazhan Crypt	Karazhan Crypt
 60907	Crafted	Crafted
 60909	Crafted	Crafted
+60996	Quest	Quest
+60997	Quest	Quest
 61002	Wardens of Time	Reputation
 61004	Wardens of Time	Reputation
 61006	Wardens of Time	Reputation
@@ -2538,6 +2688,7 @@ OG_CLASSDATA.WARLOCK = { version = "1796403989-58ae", specs = {
 61593	Stormwind Vault	Stormwind Vault
 61700	The Black Morass	The Black Morass
 61701	The Black Morass	The Black Morass
+61703	Quest	Quest
 65003	Crafted	Crafted
 65035	Crafted	Crafted
 80506	Silvermoon Remnant	Reputation
@@ -2575,6 +2726,7 @@ OG_CLASSDATA.WARLOCK = { version = "1796403989-58ae", specs = {
 81374	Rare spawn	Rare spawn
 81375	Rare spawn	Rare spawn
 81379	Rare spawn	Rare spawn
+82950	Quest	Quest
 83259	Rare spawn	Rare spawn
 83261	Rare spawn	Rare spawn
 83266	Rare spawn	Rare spawn
@@ -2618,8 +2770,8 @@ OG_CONS.WARLOCK = { specs = { c1 = "c1", c2 = "c2", c3 = "c3" }, lists = {
           { n = "Elixir of Greater Nature Power", id = 50237, tag = { c1 = "n" } },
           { n = "Dreamtonic", id = 61423, tag = { c1 = "a" } },
           { n = "Arcane Elixir", id = 9155, tag = { c1 = "a" } },
-          { n = "Mageblood Potion", id = 20007, tag = { c1 = "n" } },
-          { n = "Elixir of Greater Intellect", id = 9179, tag = { c1 = "a" } },
+          { n = "Mageblood Potion", id = 20007, tag = { c1 = "o" } },
+          { n = "Elixir of Greater Intellect", id = 9179, tag = { c1 = "o" } },
           { n = "Juju Guile", id = 12458, tag = { c1 = "o" } },
           { n = "Scroll of Intellect IV", id = 10308, tag = { c1 = "o" } },
           { n = "Elixir of Greater Firepower", id = 21546, tag = { c1 = "n" } },
@@ -2633,8 +2785,8 @@ OG_CONS.WARLOCK = { specs = { c1 = "c1", c2 = "c2", c3 = "c3" }, lists = {
           { n = "Concoction of the Emerald Mongoose", id = 47410, tag = { c1 = "a" } },
         } },
         { id = "food", rule = "cOne", rank = true, items = {
-          { n = "Danonzo's Tel'Abim Medley", id = 60978, tag = {  } },
-          { n = "Danonzo's Tel'Abim Delight", id = 60977, tag = {  } },
+          { n = "Danonzo's Tel'Abim Medley", id = 60978, tag = { c1 = "b" } },
+          { n = "Danonzo's Tel'Abim Delight", id = 60977, tag = { c1 = "a" } },
           { n = "Runn Tum Tuber Surprise", id = 18254, tag = {  } },
           { n = "Juicy Striped Melon", tag = {  } },
           { n = "Nightfin Soup", id = 13931, tag = { ["@c1"] = "n" } },
@@ -2650,6 +2802,7 @@ OG_CONS.WARLOCK = { specs = { c1 = "c1", c2 = "c2", c3 = "c3" }, lists = {
           { n = "Superior Mana Potion", id = 13443, tag = { c1 = "u" } },
           { n = "Nordanaar Herbal Tea", id = 61675, tag = { c1 = "u" } },
           { n = "Limited Invulnerability Potion", id = 3387, tag = { c1 = "s" } },
+          { n = "Potion of Quickness", id = 61181, tag = { c1 = "a" } },
         } },
         { id = "drink", rule = "cStack", items = {
           { n = "Blessed Sunfruit Juice", id = 13813, tag = { c1 = "u" } },
@@ -2686,8 +2839,8 @@ OG_CONS.WARLOCK = { specs = { c1 = "c1", c2 = "c2", c3 = "c3" }, lists = {
           { n = "Elixir of Greater Nature Power", id = 50237, tag = { c2 = "n" } },
           { n = "Dreamtonic", id = 61423, tag = { c2 = "a" } },
           { n = "Arcane Elixir", id = 9155, tag = { c2 = "a" } },
-          { n = "Mageblood Potion", id = 20007, tag = { c2 = "n" } },
-          { n = "Elixir of Greater Intellect", id = 9179, tag = { c2 = "a" } },
+          { n = "Mageblood Potion", id = 20007, tag = { c2 = "o" } },
+          { n = "Elixir of Greater Intellect", id = 9179, tag = { c2 = "o" } },
           { n = "Juju Guile", id = 12458, tag = { c2 = "o" } },
           { n = "Scroll of Intellect IV", id = 10308, tag = { c2 = "o" } },
           { n = "Elixir of Greater Firepower", id = 21546, tag = { c2 = "n" } },
@@ -2701,8 +2854,8 @@ OG_CONS.WARLOCK = { specs = { c1 = "c1", c2 = "c2", c3 = "c3" }, lists = {
           { n = "Concoction of the Emerald Mongoose", id = 47410, tag = { c2 = "a" } },
         } },
         { id = "food", rule = "cOne", rank = true, items = {
-          { n = "Danonzo's Tel'Abim Medley", id = 60978, tag = {  } },
-          { n = "Danonzo's Tel'Abim Delight", id = 60977, tag = {  } },
+          { n = "Danonzo's Tel'Abim Medley", id = 60978, tag = { c2 = "b" } },
+          { n = "Danonzo's Tel'Abim Delight", id = 60977, tag = { c2 = "a" } },
           { n = "Runn Tum Tuber Surprise", id = 18254, tag = {  } },
           { n = "Juicy Striped Melon", tag = {  } },
           { n = "Nightfin Soup", id = 13931, tag = { ["@c2"] = "n" } },
@@ -2718,6 +2871,7 @@ OG_CONS.WARLOCK = { specs = { c1 = "c1", c2 = "c2", c3 = "c3" }, lists = {
           { n = "Superior Mana Potion", id = 13443, tag = { c2 = "u" } },
           { n = "Nordanaar Herbal Tea", id = 61675, tag = { c2 = "u" } },
           { n = "Limited Invulnerability Potion", id = 3387, tag = { c2 = "s" } },
+          { n = "Potion of Quickness", id = 61181, tag = { c2 = "a" } },
         } },
         { id = "drink", rule = "cStack", items = {
           { n = "Blessed Sunfruit Juice", id = 13813, tag = { c2 = "u" } },
@@ -2754,8 +2908,8 @@ OG_CONS.WARLOCK = { specs = { c1 = "c1", c2 = "c2", c3 = "c3" }, lists = {
           { n = "Elixir of Greater Nature Power", id = 50237, tag = { c3 = "n" } },
           { n = "Dreamtonic", id = 61423, tag = { c3 = "a" } },
           { n = "Arcane Elixir", id = 9155, tag = { c3 = "a" } },
-          { n = "Mageblood Potion", id = 20007, tag = { c3 = "n" } },
-          { n = "Elixir of Greater Intellect", id = 9179, tag = { c3 = "a" } },
+          { n = "Mageblood Potion", id = 20007, tag = { c3 = "o" } },
+          { n = "Elixir of Greater Intellect", id = 9179, tag = { c3 = "o" } },
           { n = "Juju Guile", id = 12458, tag = { c3 = "o" } },
           { n = "Scroll of Intellect IV", id = 10308, tag = { c3 = "o" } },
           { n = "Elixir of Greater Firepower", id = 21546, tag = { c3 = "a" } },
@@ -2769,8 +2923,8 @@ OG_CONS.WARLOCK = { specs = { c1 = "c1", c2 = "c2", c3 = "c3" }, lists = {
           { n = "Concoction of the Emerald Mongoose", id = 47410, tag = { c3 = "a" } },
         } },
         { id = "food", rule = "cOne", rank = true, items = {
-          { n = "Danonzo's Tel'Abim Medley", id = 60978, tag = {  } },
-          { n = "Danonzo's Tel'Abim Delight", id = 60977, tag = {  } },
+          { n = "Danonzo's Tel'Abim Medley", id = 60978, tag = { c3 = "b" } },
+          { n = "Danonzo's Tel'Abim Delight", id = 60977, tag = { c3 = "a" } },
           { n = "Runn Tum Tuber Surprise", id = 18254, tag = {  } },
           { n = "Juicy Striped Melon", tag = {  } },
           { n = "Nightfin Soup", id = 13931, tag = { ["@c3"] = "n" } },
@@ -2786,6 +2940,7 @@ OG_CONS.WARLOCK = { specs = { c1 = "c1", c2 = "c2", c3 = "c3" }, lists = {
           { n = "Superior Mana Potion", id = 13443, tag = { c3 = "u" } },
           { n = "Nordanaar Herbal Tea", id = 61675, tag = { c3 = "u" } },
           { n = "Limited Invulnerability Potion", id = 3387, tag = { c3 = "s" } },
+          { n = "Potion of Quickness", id = 61181, tag = { c3 = "a" } },
         } },
         { id = "drink", rule = "cStack", items = {
           { n = "Blessed Sunfruit Juice", id = 13813, tag = { c3 = "u" } },

@@ -1,8 +1,8 @@
--- OctoGear class data: Hunter. Built by ~/octo-logs/tools/build_classdata.py from the All classes site, version 1796403989-58ae. Do not edit.
+-- OctoGear class data: Hunter. Built by ~/octo-logs/tools/build_classdata.py from the All classes site, version 1796413593-af33. Do not edit.
 -- Item ids, values and tags only (spec O-2); names, stats and tooltips come from the game. UI_Data.lua keeps the player's class only.
 OG_CLASSDATA = OG_CLASSDATA or {}
-OG_CLASSDATA.HUNTER = { version = "1796403989-58ae", specs = {
-  { key = "c1", name = "Beast Mastery", host = "cat", w = { ["Agility"] = 2.7, ["Crit"] = 32, ["Haste"] = 14, ["Hit"] = 30, ["AP"] = 1, ["RAP"] = 1 }, sheet = [[
+OG_CLASSDATA.HUNTER = { version = "1796413593-af33", specs = {
+  { key = "c1", name = "Beast Mastery", host = "cat", w = { ["Agility"] = 2.7, ["Crit"] = 32, ["Haste"] = 14, ["Hit"] = 30, ["AP"] = 1, ["RAP"] = 1 }, wsrc = "Clown's MM Hunter sheet (OctoWoW Hub) (Marksmanship weights, no Beast Mastery weights yet)", sheet = [[
 #S	Head	1
 18817		108.0	ok		mc										
 16939		104.9	ok		ony										
@@ -10,6 +10,7 @@ OG_CLASSDATA.HUNTER = { version = "1796403989-58ae", specs = {
 19875		92.0	ok		zg										
 22013		89.4	ok		dungeon										
 13359		72.0	ok		dungeon										
+82952		70.5	ok		dungeon										
 16677		54.0	ok		dungeon										
 83565		40.5	ok		rep										
 12953		38.0	ok		dungeon										
@@ -20,18 +21,22 @@ OG_CLASSDATA.HUNTER = { version = "1796403989-58ae", specs = {
 #R
 #S	Neck	1
 19377		111.0	ok		bwl										
+18404		94.4	ok		ony										
 19856		72.0	ok		zg										
 22340		70.5	ok		dungeon										
 22659		62.0	ok		rep										
 19491		51.3	ok		rep										
+60997		46.0	ok		dungeon										
 19534		43.2	pvp		pvp	p									
 19538		43.2	pvp	A	pvp	p									
 18381		40.5	ok		dungeon										
+19383		37.8	ok		bwl										
 17111		35.1	ok		world										
 13177		35.1	ok		dungeon										
 81374		35.1	ok		rare										
 18205		32.0	ok		ony										
 11933		32.0	ok		dungeon										
+17044		30.0	ok		dungeon										
 56072		28.0	ok		crafted										
 61029		24.0	ok		dungeon										
 61012		21.6	ok		rep										
@@ -40,6 +45,7 @@ OG_CLASSDATA.HUNTER = { version = "1796403989-58ae", specs = {
 19097		18.0	ok	A	rep										
 17782		13.5	ok		mc										
 33143		13.5	ok		rep										
+12059		10.8	ok		dungeon										
 #R
 #S	Shoulders	1
 16848		94.8	ok		mc										
@@ -253,6 +259,7 @@ OG_CLASSDATA.HUNTER = { version = "1796403989-58ae", specs = {
 #R
 #S	Rings	2
 17063		103.2	ok		mc										
+19384		78.0	ok		bwl										
 19325		78.0	ok		rep										
 18500		70.5	ok		dungeon										
 19925		67.8	ok		zg										
@@ -260,7 +267,9 @@ OG_CLASSDATA.HUNTER = { version = "1796403989-58ae", specs = {
 61545		60.0	ok		rare										
 19432		59.4	ok		bwl										
 19898		52.0	ok		zg										
+60499		48.6	ok		dungeon										
 13098		48.0	ok		dungeon										
+60739		47.4	ok		dungeon										
 60006		46.0	pvp		pvp	p									
 80760		43.5	ok		dungeon										
 18701		40.5	ok		dungeon										
@@ -287,11 +296,13 @@ OG_CLASSDATA.HUNTER = { version = "1796403989-58ae", specs = {
 2246		18.9	ok		rare										
 56062		16.2	ok		bwl										
 50189		8.1	ok		dungeon										
+60334		8.1	ok		dungeon										
 13373		8.1	ok		dungeon										
 60547		0.0	ok		dungeon										
 #R
 #S	Trinkets	2
 19406		116.0	ok		bwl										
+13965		64.0	ok		dungeon										
 60501		42.0	ok		dungeon										
 18537		34.0	ok		dungeon										
 61299		28.0	ok		kara10										
@@ -341,6 +352,7 @@ OG_CLASSDATA.HUNTER = { version = "1796403989-58ae", specs = {
 61030		27.0	ok		dungeon										
 18759		26.0	ok		dungeon										
 60383		24.3	ok		rare										
+60498		21.6	ok		dungeon										
 60808		0.0	ok		dungeon										
 #R
 #S	1H Weapon	1
@@ -375,6 +387,7 @@ OG_CLASSDATA.HUNTER = { version = "1796403989-58ae", specs = {
 19100		27.0	ok		rep										
 5267		27.0	ok		rare										
 61453		24.3	ok		kara10										
+15806		24.3	ok		dungeon										
 81372		24.3	ok		rare										
 20657		24.0	ok		rep										
 80528		21.6	ok		rep										
@@ -393,10 +406,12 @@ OG_CLASSDATA.HUNTER = { version = "1796403989-58ae", specs = {
 19901		12.0	ok		zg										
 18203		10.8	ok		mc										
 22404		10.0	ok		dungeon										
+60536		8.1	ok		dungeon										
 17016		0.0	ok		dungeon										
 60806		0.0	ok		dungeon										
 #R
 #S	Off-hand	1
+55133		62.0	ok		dungeon										
 60431		44.2	ok		dungeon										
 58207		43.2	ok		mc										
 19866		40.0	ok		zg										
@@ -469,7 +484,7 @@ OG_CLASSDATA.HUNTER = { version = "1796403989-58ae", specs = {
 	Scope (+2% Ranged Crit)		ok			
 	Scope (+7 Damage)		ok			
 ]] },
-  { key = "c2", name = "Marksmanship", host = "cat", w = { ["Agility"] = 2.7, ["Crit"] = 32, ["Haste"] = 14, ["Hit"] = 30, ["AP"] = 1, ["RAP"] = 1 }, sheet = [[
+  { key = "c2", name = "Marksmanship", host = "cat", w = { ["Agility"] = 2.7, ["Crit"] = 32, ["Haste"] = 14, ["Hit"] = 30, ["AP"] = 1, ["RAP"] = 1 }, wsrc = "Clown's MM Hunter sheet (OctoWoW Hub)", sheet = [[
 #S	Head	1
 18817		108.0	ok		mc										
 16939		104.9	ok		ony										
@@ -477,6 +492,7 @@ OG_CLASSDATA.HUNTER = { version = "1796403989-58ae", specs = {
 19875		92.0	ok		zg										
 22013		89.4	ok		dungeon										
 13359		72.0	ok		dungeon										
+82952		70.5	ok		dungeon										
 16677		54.0	ok		dungeon										
 83565		40.5	ok		rep										
 12953		38.0	ok		dungeon										
@@ -487,18 +503,22 @@ OG_CLASSDATA.HUNTER = { version = "1796403989-58ae", specs = {
 #R
 #S	Neck	1
 19377		111.0	ok		bwl										
+18404		94.4	ok		ony										
 19856		72.0	ok		zg										
 22340		70.5	ok		dungeon										
 22659		62.0	ok		rep										
 19491		51.3	ok		rep										
+60997		46.0	ok		dungeon										
 19534		43.2	pvp		pvp	p									
 19538		43.2	pvp	A	pvp	p									
 18381		40.5	ok		dungeon										
+19383		37.8	ok		bwl										
 17111		35.1	ok		world										
 13177		35.1	ok		dungeon										
 81374		35.1	ok		rare										
 18205		32.0	ok		ony										
 11933		32.0	ok		dungeon										
+17044		30.0	ok		dungeon										
 56072		28.0	ok		crafted										
 61029		24.0	ok		dungeon										
 61012		21.6	ok		rep										
@@ -507,6 +527,7 @@ OG_CLASSDATA.HUNTER = { version = "1796403989-58ae", specs = {
 19097		18.0	ok	A	rep										
 17782		13.5	ok		mc										
 33143		13.5	ok		rep										
+12059		10.8	ok		dungeon										
 #R
 #S	Shoulders	1
 16848		94.8	ok		mc										
@@ -720,6 +741,7 @@ OG_CLASSDATA.HUNTER = { version = "1796403989-58ae", specs = {
 #R
 #S	Rings	2
 17063		103.2	ok		mc										
+19384		78.0	ok		bwl										
 19325		78.0	ok		rep										
 18500		70.5	ok		dungeon										
 19925		67.8	ok		zg										
@@ -727,7 +749,9 @@ OG_CLASSDATA.HUNTER = { version = "1796403989-58ae", specs = {
 61545		60.0	ok		rare										
 19432		59.4	ok		bwl										
 19898		52.0	ok		zg										
+60499		48.6	ok		dungeon										
 13098		48.0	ok		dungeon										
+60739		47.4	ok		dungeon										
 60006		46.0	pvp		pvp	p									
 80760		43.5	ok		dungeon										
 18701		40.5	ok		dungeon										
@@ -754,11 +778,13 @@ OG_CLASSDATA.HUNTER = { version = "1796403989-58ae", specs = {
 2246		18.9	ok		rare										
 56062		16.2	ok		bwl										
 50189		8.1	ok		dungeon										
+60334		8.1	ok		dungeon										
 13373		8.1	ok		dungeon										
 60547		0.0	ok		dungeon										
 #R
 #S	Trinkets	2
 19406		116.0	ok		bwl										
+13965		64.0	ok		dungeon										
 60501		42.0	ok		dungeon										
 18537		34.0	ok		dungeon										
 61299		28.0	ok		kara10										
@@ -808,6 +834,7 @@ OG_CLASSDATA.HUNTER = { version = "1796403989-58ae", specs = {
 61030		27.0	ok		dungeon										
 18759		26.0	ok		dungeon										
 60383		24.3	ok		rare										
+60498		21.6	ok		dungeon										
 60808		0.0	ok		dungeon										
 #R
 #S	1H Weapon	1
@@ -842,6 +869,7 @@ OG_CLASSDATA.HUNTER = { version = "1796403989-58ae", specs = {
 19100		27.0	ok		rep										
 5267		27.0	ok		rare										
 61453		24.3	ok		kara10										
+15806		24.3	ok		dungeon										
 81372		24.3	ok		rare										
 20657		24.0	ok		rep										
 80528		21.6	ok		rep										
@@ -860,10 +888,12 @@ OG_CLASSDATA.HUNTER = { version = "1796403989-58ae", specs = {
 19901		12.0	ok		zg										
 18203		10.8	ok		mc										
 22404		10.0	ok		dungeon										
+60536		8.1	ok		dungeon										
 17016		0.0	ok		dungeon										
 60806		0.0	ok		dungeon										
 #R
 #S	Off-hand	1
+55133		62.0	ok		dungeon										
 60431		44.2	ok		dungeon										
 58207		43.2	ok		mc										
 19866		40.0	ok		zg										
@@ -936,7 +966,7 @@ OG_CLASSDATA.HUNTER = { version = "1796403989-58ae", specs = {
 	Scope (+2% Ranged Crit)		ok			
 	Scope (+7 Damage)		ok			
 ]] },
-  { key = "c3", name = "Survival", host = "cat", w = { ["Agility"] = 2.7, ["Crit"] = 32, ["Haste"] = 14, ["Hit"] = 30, ["AP"] = 1, ["RAP"] = 1 }, sheet = [[
+  { key = "c3", name = "Survival", host = "cat", w = { ["Agility"] = 2.7, ["Crit"] = 32, ["Haste"] = 14, ["Hit"] = 30, ["AP"] = 1, ["RAP"] = 1 }, wsrc = "Clown's MM Hunter sheet (OctoWoW Hub) (Marksmanship weights, no Survival weights yet)", sheet = [[
 #S	Head	1
 18817		108.0	ok		mc										
 16939		104.9	ok		ony										
@@ -944,6 +974,7 @@ OG_CLASSDATA.HUNTER = { version = "1796403989-58ae", specs = {
 19875		92.0	ok		zg										
 22013		89.4	ok		dungeon										
 13359		72.0	ok		dungeon										
+82952		70.5	ok		dungeon										
 16677		54.0	ok		dungeon										
 83565		40.5	ok		rep										
 12953		38.0	ok		dungeon										
@@ -954,18 +985,22 @@ OG_CLASSDATA.HUNTER = { version = "1796403989-58ae", specs = {
 #R
 #S	Neck	1
 19377		111.0	ok		bwl										
+18404		94.4	ok		ony										
 19856		72.0	ok		zg										
 22340		70.5	ok		dungeon										
 22659		62.0	ok		rep										
 19491		51.3	ok		rep										
+60997		46.0	ok		dungeon										
 19534		43.2	pvp		pvp	p									
 19538		43.2	pvp	A	pvp	p									
 18381		40.5	ok		dungeon										
+19383		37.8	ok		bwl										
 17111		35.1	ok		world										
 13177		35.1	ok		dungeon										
 81374		35.1	ok		rare										
 18205		32.0	ok		ony										
 11933		32.0	ok		dungeon										
+17044		30.0	ok		dungeon										
 56072		28.0	ok		crafted										
 61029		24.0	ok		dungeon										
 61012		21.6	ok		rep										
@@ -974,6 +1009,7 @@ OG_CLASSDATA.HUNTER = { version = "1796403989-58ae", specs = {
 19097		18.0	ok	A	rep										
 17782		13.5	ok		mc										
 33143		13.5	ok		rep										
+12059		10.8	ok		dungeon										
 #R
 #S	Shoulders	1
 16848		94.8	ok		mc										
@@ -1187,6 +1223,7 @@ OG_CLASSDATA.HUNTER = { version = "1796403989-58ae", specs = {
 #R
 #S	Rings	2
 17063		103.2	ok		mc										
+19384		78.0	ok		bwl										
 19325		78.0	ok		rep										
 18500		70.5	ok		dungeon										
 19925		67.8	ok		zg										
@@ -1194,7 +1231,9 @@ OG_CLASSDATA.HUNTER = { version = "1796403989-58ae", specs = {
 61545		60.0	ok		rare										
 19432		59.4	ok		bwl										
 19898		52.0	ok		zg										
+60499		48.6	ok		dungeon										
 13098		48.0	ok		dungeon										
+60739		47.4	ok		dungeon										
 60006		46.0	pvp		pvp	p									
 80760		43.5	ok		dungeon										
 18701		40.5	ok		dungeon										
@@ -1221,11 +1260,13 @@ OG_CLASSDATA.HUNTER = { version = "1796403989-58ae", specs = {
 2246		18.9	ok		rare										
 56062		16.2	ok		bwl										
 50189		8.1	ok		dungeon										
+60334		8.1	ok		dungeon										
 13373		8.1	ok		dungeon										
 60547		0.0	ok		dungeon										
 #R
 #S	Trinkets	2
 19406		116.0	ok		bwl										
+13965		64.0	ok		dungeon										
 60501		42.0	ok		dungeon										
 18537		34.0	ok		dungeon										
 61299		28.0	ok		kara10										
@@ -1275,6 +1316,7 @@ OG_CLASSDATA.HUNTER = { version = "1796403989-58ae", specs = {
 61030		27.0	ok		dungeon										
 18759		26.0	ok		dungeon										
 60383		24.3	ok		rare										
+60498		21.6	ok		dungeon										
 60808		0.0	ok		dungeon										
 #R
 #S	1H Weapon	1
@@ -1309,6 +1351,7 @@ OG_CLASSDATA.HUNTER = { version = "1796403989-58ae", specs = {
 19100		27.0	ok		rep										
 5267		27.0	ok		rare										
 61453		24.3	ok		kara10										
+15806		24.3	ok		dungeon										
 81372		24.3	ok		rare										
 20657		24.0	ok		rep										
 80528		21.6	ok		rep										
@@ -1327,10 +1370,12 @@ OG_CLASSDATA.HUNTER = { version = "1796403989-58ae", specs = {
 19901		12.0	ok		zg										
 18203		10.8	ok		mc										
 22404		10.0	ok		dungeon										
+60536		8.1	ok		dungeon										
 17016		0.0	ok		dungeon										
 60806		0.0	ok		dungeon										
 #R
 #S	Off-hand	1
+55133		62.0	ok		dungeon										
 60431		44.2	ok		dungeon										
 58207		43.2	ok		mc										
 19866		40.0	ok		zg										
@@ -1512,6 +1557,7 @@ OG_CLASSDATA.HUNTER = { version = "1796403989-58ae", specs = {
 11930	Blackrock Depths	Blackrock Depths
 11931	Blackrock Depths	Blackrock Depths
 11933	Blackrock Depths	Blackrock Depths
+12059	Quest	Quest
 12552	Blackrock Depths	Blackrock Depths
 12634	LBRS	Lower Blackrock Spire
 12636	Crafted	Crafted
@@ -1544,6 +1590,7 @@ OG_CLASSDATA.HUNTER = { version = "1796403989-58ae", specs = {
 13385	Stratholme	Stratholme
 13397	Stratholme	Stratholme
 13402	Stratholme	Stratholme
+13965	Quest	Quest
 13967	Scholomance	Scholomance
 14536	Karazhan Crypt	Karazhan Crypt
 14611	Scholomance	Scholomance
@@ -1553,6 +1600,7 @@ OG_CLASSDATA.HUNTER = { version = "1796403989-58ae", specs = {
 15050	Crafted	Crafted
 15051	Crafted	Crafted
 15052	Crafted	Crafted
+15806	Quest	Quest
 16007	Crafted	Crafted
 16668	Stratholme	Stratholme
 16670	LBRS	Lower Blackrock Spire
@@ -1583,6 +1631,7 @@ OG_CLASSDATA.HUNTER = { version = "1796403989-58ae", specs = {
 16984	Crafted	Crafted
 17015	Crafted	Crafted
 17016	Crafted	Crafted
+17044	Quest	Quest
 17063	MC	Molten Core
 17067	Ony	Onyxia's Lair
 17069	MC	Molten Core
@@ -1604,6 +1653,7 @@ OG_CLASSDATA.HUNTER = { version = "1796403989-58ae", specs = {
 18393	Dire Maul (West)	Dire Maul (West)
 18394	Dire Maul (West)	Dire Maul (West)
 18399	Hydraxian Waterlords	Reputation
+18404	Ony	Quest
 18484	Dire Maul (North)	Dire Maul (North)
 18500	Dire Maul (North)	Dire Maul (North)
 18508	Crafted	Crafted
@@ -1649,6 +1699,8 @@ OG_CLASSDATA.HUNTER = { version = "1796403989-58ae", specs = {
 19376	BWL	Blackwing Lair
 19377	BWL	Blackwing Lair
 19380	BWL	Blackwing Lair
+19383	BWL	Quest
+19384	BWL	Quest
 19393	BWL	Blackwing Lair
 19398	BWL	Blackwing Lair
 19406	BWL	Blackwing Lair
@@ -1763,6 +1815,7 @@ OG_CLASSDATA.HUNTER = { version = "1796403989-58ae", specs = {
 55037	Wildhammer Clan	Reputation
 55039	Wildhammer Clan	Reputation
 55040	Wildhammer Clan	Reputation
+55133	Quest	Quest
 55244	Crafted	Crafted
 55259	Crafted	Crafted
 55263	Crafted	Crafted
@@ -1781,6 +1834,7 @@ OG_CLASSDATA.HUNTER = { version = "1796403989-58ae", specs = {
 58257	Shen'dralar	Reputation
 58258	Shen'dralar	Reputation
 60006	Honor	PvP
+60334	Quest	Quest
 60350	Honor	PvP
 60351	Honor	PvP
 60355	Honor	PvP
@@ -1791,18 +1845,23 @@ OG_CLASSDATA.HUNTER = { version = "1796403989-58ae", specs = {
 60410	Stormwind Vault	Stormwind Vault
 60413	Stormwind Vault	Stormwind Vault
 60431	Stormwind Vault	Stormwind Vault
+60498	Quest	Quest
+60499	Quest	Quest
 60501	Stormwind Vault	Stormwind Vault
 60503	Stormwind Vault	Stormwind Vault
+60536	Quest	Quest
 60547	Hateforge Quarry	Hateforge Quarry
 60559	Hateforge Quarry	Hateforge Quarry
 60563	Hateforge Quarry	Hateforge Quarry
 60570	Hateforge Quarry	Hateforge Quarry
+60739	Quest	Quest
 60784	Rare spawn	World drop
 60792	Karazhan Crypt	Karazhan Crypt
 60793	Karazhan Crypt	Karazhan Crypt
 60804	Karazhan Crypt	Karazhan Crypt
 60806	Karazhan Crypt	Karazhan Crypt
 60808	Karazhan Crypt	Karazhan Crypt
+60997	Quest	Quest
 61001	Wardens of Time	Reputation
 61010	Wardens of Time	Reputation
 61012	Wardens of Time	Reputation
@@ -1875,6 +1934,7 @@ OG_CLASSDATA.HUNTER = { version = "1796403989-58ae", specs = {
 81372	Rare spawn	Rare spawn
 81373	Rare spawn	Rare spawn
 81374	Rare spawn	Rare spawn
+82952	Quest	Quest
 83258	Rare spawn	Rare spawn
 83267	Rare spawn	Rare spawn
 83268	Rare spawn	Rare spawn
@@ -1908,7 +1968,8 @@ OG_CONS.HUNTER = { specs = { c1 = "c1", c2 = "c2", c3 = "c3" }, lists = {
           { n = "Winterfall Firewater", id = 12820, tag = { c1 = "n" } },
           { n = "Juju Power", id = 12451, tag = { c1 = "n" } },
           { n = "Juju Might", id = 12460, tag = { c1 = "b" } },
-          { n = "Elixir of Superior Defense", id = 13445, tag = { c1 = "n" } },
+          { n = "Elixir of Superior Defense", id = 13445, tag = { c1 = "n", ["@c1"] = "n" } },
+          { n = "Mageblood Potion", id = 20007, tag = { c1 = "a" } },
         } },
         { id = "conc", rule = "cConc", items = {
           { n = "Concoction of the Emerald Mongoose", id = 47410, tag = { c1 = "a" } },
@@ -1927,7 +1988,8 @@ OG_CONS.HUNTER = { specs = { c1 = "c1", c2 = "c2", c3 = "c3" }, lists = {
           { n = "Squid Eel Skewer", id = 42163, tag = {  } },
           { n = "Danonzo's Tel'Abim Delight", id = 60977, tag = { ["@c1"] = "n" } },
           { n = "Empowering Herbal Salad", id = 83309, tag = { ["@c1"] = "n" } },
-          { n = "Danonzo's Tel'Abim Surprise", id = 60976, tag = {  } },
+          { n = "Danonzo's Tel'Abim Surprise", id = 60976, tag = { c1 = "a" } },
+          { n = "Sour Mountain Berry", id = 51711, tag = { c1 = "a" } },
         } },
         { id = "alc", rule = "cOne", items = {
           { n = "Medivh's Merlot", tag = { c1 = "o" } },
@@ -1947,19 +2009,20 @@ OG_CONS.HUNTER = { specs = { c1 = "c1", c2 = "c2", c3 = "c3" }, lists = {
         } },
         { id = "weap", rule = "cOne", items = {
           { n = "Elemental Sharpening Stone", id = 18262, tag = { c1 = "n" } },
+          { n = "Consecrated Sharpening Stone", id = 23122, tag = { c1 = "n", ["@c1"] = "n" } },
         } },
         { id = "pot", rule = "cShared", items = {
-          { n = "Major Mana Potion", id = 13444, tag = { c1 = "u" } },
+          { n = "Major Mana Potion", id = 13444, tag = { c1 = "a" } },
           { n = "Major Healing Potion", id = 13446, tag = { c1 = "s" } },
           { n = "Major Rejuvenation Potion", id = 18253, tag = { c1 = "u" } },
-          { n = "Greater Stoneshield Potion", id = 13455, tag = { c1 = "n" } },
-          { n = "Mighty Rage Potion", id = 13442, tag = { c1 = "n" } },
+          { n = "Greater Stoneshield Potion", id = 13455, tag = { c1 = "n", ["@c1"] = "n" } },
+          { n = "Mighty Rage Potion", id = 13442, tag = { c1 = "n", ["@c1"] = "n" } },
           { n = "Potion of Quickness", id = 61181, tag = { c1 = "b" } },
           { n = "Nordanaar Herbal Tea", id = 61675, tag = { c1 = "u" } },
         } },
         { id = "rune", rule = "cShared", items = {
-          { n = "Demonic Rune", id = 12662, tag = { c1 = "u" } },
-          { n = "Dark Rune", id = 20520, tag = { c1 = "u" } },
+          { n = "Demonic Rune", id = 12662, tag = { c1 = "a" } },
+          { n = "Dark Rune", id = 20520, tag = { c1 = "a" } },
         } },
         { id = "extra", rule = "cShared", items = {
           { n = "Night Dragon's Breath", id = 11952, tag = { c1 = "s" } },
@@ -1996,7 +2059,8 @@ OG_CONS.HUNTER = { specs = { c1 = "c1", c2 = "c2", c3 = "c3" }, lists = {
           { n = "Winterfall Firewater", id = 12820, tag = { c2 = "n" } },
           { n = "Juju Power", id = 12451, tag = { c2 = "n" } },
           { n = "Juju Might", id = 12460, tag = { c2 = "b" } },
-          { n = "Elixir of Superior Defense", id = 13445, tag = { c2 = "n" } },
+          { n = "Elixir of Superior Defense", id = 13445, tag = { c2 = "n", ["@c2"] = "n" } },
+          { n = "Mageblood Potion", id = 20007, tag = { c2 = "a" } },
         } },
         { id = "conc", rule = "cConc", items = {
           { n = "Concoction of the Emerald Mongoose", id = 47410, tag = { c2 = "a" } },
@@ -2015,7 +2079,8 @@ OG_CONS.HUNTER = { specs = { c1 = "c1", c2 = "c2", c3 = "c3" }, lists = {
           { n = "Squid Eel Skewer", id = 42163, tag = {  } },
           { n = "Danonzo's Tel'Abim Delight", id = 60977, tag = { ["@c2"] = "n" } },
           { n = "Empowering Herbal Salad", id = 83309, tag = { ["@c2"] = "n" } },
-          { n = "Danonzo's Tel'Abim Surprise", id = 60976, tag = {  } },
+          { n = "Danonzo's Tel'Abim Surprise", id = 60976, tag = { c2 = "a" } },
+          { n = "Sour Mountain Berry", id = 51711, tag = { c2 = "a" } },
         } },
         { id = "alc", rule = "cOne", items = {
           { n = "Medivh's Merlot", tag = { c2 = "o" } },
@@ -2035,19 +2100,20 @@ OG_CONS.HUNTER = { specs = { c1 = "c1", c2 = "c2", c3 = "c3" }, lists = {
         } },
         { id = "weap", rule = "cOne", items = {
           { n = "Elemental Sharpening Stone", id = 18262, tag = { c2 = "n" } },
+          { n = "Consecrated Sharpening Stone", id = 23122, tag = { c2 = "n", ["@c2"] = "n" } },
         } },
         { id = "pot", rule = "cShared", items = {
-          { n = "Major Mana Potion", id = 13444, tag = { c2 = "u" } },
+          { n = "Major Mana Potion", id = 13444, tag = { c2 = "a" } },
           { n = "Major Healing Potion", id = 13446, tag = { c2 = "s" } },
           { n = "Major Rejuvenation Potion", id = 18253, tag = { c2 = "u" } },
-          { n = "Greater Stoneshield Potion", id = 13455, tag = { c2 = "n" } },
-          { n = "Mighty Rage Potion", id = 13442, tag = { c2 = "n" } },
+          { n = "Greater Stoneshield Potion", id = 13455, tag = { c2 = "n", ["@c2"] = "n" } },
+          { n = "Mighty Rage Potion", id = 13442, tag = { c2 = "n", ["@c2"] = "n" } },
           { n = "Potion of Quickness", id = 61181, tag = { c2 = "b" } },
           { n = "Nordanaar Herbal Tea", id = 61675, tag = { c2 = "u" } },
         } },
         { id = "rune", rule = "cShared", items = {
-          { n = "Demonic Rune", id = 12662, tag = { c2 = "u" } },
-          { n = "Dark Rune", id = 20520, tag = { c2 = "u" } },
+          { n = "Demonic Rune", id = 12662, tag = { c2 = "a" } },
+          { n = "Dark Rune", id = 20520, tag = { c2 = "a" } },
         } },
         { id = "extra", rule = "cShared", items = {
           { n = "Night Dragon's Breath", id = 11952, tag = { c2 = "s" } },
@@ -2084,7 +2150,8 @@ OG_CONS.HUNTER = { specs = { c1 = "c1", c2 = "c2", c3 = "c3" }, lists = {
           { n = "Winterfall Firewater", id = 12820, tag = { c3 = "a" } },
           { n = "Juju Power", id = 12451, tag = { c3 = "n" } },
           { n = "Juju Might", id = 12460, tag = { c3 = "a" } },
-          { n = "Elixir of Superior Defense", id = 13445, tag = { c3 = "n" } },
+          { n = "Elixir of Superior Defense", id = 13445, tag = { c3 = "n", ["@c3"] = "n" } },
+          { n = "Mageblood Potion", id = 20007, tag = { c3 = "a" } },
         } },
         { id = "conc", rule = "cConc", items = {
           { n = "Concoction of the Emerald Mongoose", id = 47410, tag = { c3 = "a" } },
@@ -2103,7 +2170,8 @@ OG_CONS.HUNTER = { specs = { c1 = "c1", c2 = "c2", c3 = "c3" }, lists = {
           { n = "Squid Eel Skewer", id = 42163, tag = {  } },
           { n = "Danonzo's Tel'Abim Delight", id = 60977, tag = { ["@c3"] = "n" } },
           { n = "Empowering Herbal Salad", id = 83309, tag = { ["@c3"] = "n" } },
-          { n = "Danonzo's Tel'Abim Surprise", id = 60976, tag = {  } },
+          { n = "Danonzo's Tel'Abim Surprise", id = 60976, tag = { c3 = "a" } },
+          { n = "Sour Mountain Berry", id = 51711, tag = { c3 = "a" } },
         } },
         { id = "alc", rule = "cOne", items = {
           { n = "Medivh's Merlot", tag = { c3 = "o" } },
@@ -2123,19 +2191,20 @@ OG_CONS.HUNTER = { specs = { c1 = "c1", c2 = "c2", c3 = "c3" }, lists = {
         } },
         { id = "weap", rule = "cOne", items = {
           { n = "Elemental Sharpening Stone", id = 18262, tag = { c3 = "a" } },
+          { n = "Consecrated Sharpening Stone", id = 23122, tag = { c3 = "u" } },
         } },
         { id = "pot", rule = "cShared", items = {
-          { n = "Major Mana Potion", id = 13444, tag = { c3 = "u" } },
+          { n = "Major Mana Potion", id = 13444, tag = { c3 = "a" } },
           { n = "Major Healing Potion", id = 13446, tag = { c3 = "s" } },
           { n = "Major Rejuvenation Potion", id = 18253, tag = { c3 = "u" } },
-          { n = "Greater Stoneshield Potion", id = 13455, tag = { c3 = "n" } },
-          { n = "Mighty Rage Potion", id = 13442, tag = { c3 = "n" } },
+          { n = "Greater Stoneshield Potion", id = 13455, tag = { c3 = "n", ["@c3"] = "n" } },
+          { n = "Mighty Rage Potion", id = 13442, tag = { c3 = "n", ["@c3"] = "n" } },
           { n = "Potion of Quickness", id = 61181, tag = { c3 = "b" } },
           { n = "Nordanaar Herbal Tea", id = 61675, tag = { c3 = "u" } },
         } },
         { id = "rune", rule = "cShared", items = {
-          { n = "Demonic Rune", id = 12662, tag = { c3 = "u" } },
-          { n = "Dark Rune", id = 20520, tag = { c3 = "u" } },
+          { n = "Demonic Rune", id = 12662, tag = { c3 = "a" } },
+          { n = "Dark Rune", id = 20520, tag = { c3 = "a" } },
         } },
         { id = "extra", rule = "cShared", items = {
           { n = "Night Dragon's Breath", id = 11952, tag = { c3 = "s" } },

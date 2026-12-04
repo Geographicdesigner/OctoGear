@@ -18,6 +18,7 @@ local GROUPS = {
   { "Weapon and buffs", { weap = 1, spec = 1, hp = 1 } },
   { "Potions and runes", { pot = 1, rune = 1, stone = 1, salve = 1, extra = 1 } },
   { "Protection", { prot = 1 } },
+  { "Poisons", { poison = 1 } },
 }
 
 local P = {}
