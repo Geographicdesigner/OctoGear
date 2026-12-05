@@ -1,6 +1,6 @@
 # OctoGear patch notes
 
-## 6.1.5
+## 6.1.5 (6 Dec 2026)
 
 **English**
 
