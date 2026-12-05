@@ -24,6 +24,8 @@ local function say(msg) DEFAULT_CHAT_FRAME:AddMessage(PREFIX .. msg) end
 -- Only errors from OctoGear's files are kept (at most 50 different ones, with a count). The game's error handler
 -- (or another add-on's) still gets every error, as before.
 local MAXERR = 50
+-- 6.1.5: the version, read once at load (no game call may run inside the report's coroutine, see below)
+local VER = GetAddOnMetadata and GetAddOnMetadata("OctoGear", "Version") or nil
 local function keepError(msg)
   if type(msg) ~= "string" or not string.find(msg, "OctoGear", 1, true) then return end
   if type(OctoGearDB) ~= "table" then return end
@@ -41,6 +43,7 @@ local function keepError(msg)
   end
   e.n = e.n + 1
   e.t = time and time() or nil
+  e.v = VER   -- 6.1.5: the version that hit it
 end
 -- 6.1.2: pfUI (and ShaguError, ShaguTweaks) load after OctoGear and put in their own error handler without passing
 -- errors on, so this one was dropped and OctoGear kept only its report errors. It's now put in again once every
@@ -329,6 +332,9 @@ local function build()
   local nE = 0
   local E = type(OctoGearDB) == "table" and type(OctoGearDB.errors) == "table" and OctoGearDB.errors or {}
   local ek = {}
+  -- 6.1.5: only errors this version hit. Older ones (no version, or another one) were fixed or are stale: dropped
+  -- (the two /og report errors of 4 Dec stayed in every report since, fixed in 6.1.2)
+  for k, e in pairs(E) do if type(e) ~= "table" or e.v ~= VER then E[k] = nil end end
   for k in pairs(E) do table.insert(ek, k) end
   table.sort(ek)
   for _, k in ipairs(ek) do local e = E[k]; if type(e) == "table" then add("E", e.n or 1, e.w or "?", e.m or ""); nE = nE + 1 end end

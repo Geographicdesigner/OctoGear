@@ -461,6 +461,8 @@ function U.SizeSlider(parent, w)
   s.fill = CreateFrame("Frame", nil, s.track); s.fill:SetPoint("LEFT", 0, 0); s.fill:SetHeight(6); s.fill:SetWidth(6)
   s.fillBox = U.Box(s.fill, { r = 3, fill = U.classHex() })
   s.thumb = CreateFrame("Frame", nil, s); s.thumb:SetWidth(12); s.thumb:SetHeight(12)
+  -- above the track and its fill (the fill is the track's child, one level up): the handle sits on top of the bar
+  if s.thumb.SetFrameLevel and s.track.GetFrameLevel then s.thumb:SetFrameLevel((s.track:GetFrameLevel() or 1) + 3) end
   U.Box(s.thumb, { r = 6, fill = U.C.fg })
   s.val = U.Text(s, "mono", 13, U.C.fg); s.val:SetJustifyH("RIGHT")
   s.val:SetPoint("RIGHT", 0, 0)
