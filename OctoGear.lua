@@ -54,8 +54,15 @@ local function saveTalents()
   db.chars[key] = e
   e.name = name; e.realm = realm; e.class = classToken; e.race = UnitRace("player"); e.time = time()
   local lvl = UnitLevel("player"); if lvl and lvl > 0 then e.level = lvl end
-  e.tabs = c.tabs; e.talents = c.talents
+  -- 6.1.5 (O26): the talents are kept with the character; the scores are built again only when a rank really changed
+  -- (a new talent point alone, or a login with the same talents, changes nothing)
+  local sig = {}
+  for _, x in ipairs(c.talents) do if x.rank > 0 then table.insert(sig, x.tab .. "." .. x.index .. "=" .. x.rank) end end
+  sig = table.concat(sig, ",")
+  local was = e.talSig
+  e.tabs = c.tabs; e.talents = c.talents; e.talSig = sig
   OG_SaveIdentity(e); OG_SaveZone(e)
+  return was ~= sig
 end
 -- 5.14.1: where the character was when its data was saved, so the site never takes gear saved in a
 -- battleground (zone = the zone name, ztype = "pvp" in a battleground, "raid"/"party" in a dungeon, "none" outside)
@@ -157,12 +164,13 @@ function OG_BankClosed()
 end
 local function saveSkills()
   local c = charEntry(); if not c then return end
-  local out, n = {}, 0
+  local out, mod, n = {}, {}, 0
   for i = 1, (GetNumSkillLines() or 0) do
-    local sname, header, _, rank = GetSkillLineInfo(i)
-    if sname and not header and rank then out[sname] = rank; n = n + 1 end
+    -- 6.1.5 (O23): the bonus too (race, talents and worn items: "Swords 300 +5"), for the weapon skill hit cap
+    local sname, header, _, rank, _, modifier = GetSkillLineInfo(i)
+    if sname and not header and rank then out[sname] = rank; n = n + 1; if modifier and modifier ~= 0 then mod[sname] = modifier end end
   end
-  if n > 0 then c.skills = out end
+  if n > 0 then c.skills = out; c.skillMod = mod end
 end
 -- spellbook: highest rank of every spell with its in-game tooltip (Octo's own numbers and extra ranks)
 local function saveSpells()
@@ -365,10 +373,11 @@ saver:SetScript("OnUpdate", function()
   for what, t in pairs(due) do
     if now >= t then
       due[what] = nil
-      if what == "talents" then saveTalents()
-      elseif what == "equipped" then saveEquipped()
-      elseif what == "bags" then saveBags({ 0, 1, 2, 3, 4 }, "bags")
-      elseif what == "skills" then saveSkills()
+      -- 6.1.5 (O26): a real talent change, or gear and bags saved 2 s after the last change, tell the Gear tab once
+      if what == "talents" then if saveTalents() and OG_CharChanged then OG_CharChanged("talents") end
+      elseif what == "equipped" then saveEquipped(); if OG_CharChanged then OG_CharChanged("gear") end
+      elseif what == "bags" then saveBags({ 0, 1, 2, 3, 4 }, "bags"); if OG_CharChanged then OG_CharChanged("gear") end
+      elseif what == "skills" then saveSkills(); if OG_CharChanged then OG_CharChanged("skills") end
       elseif what == "spells" then saveSpells() end
     else left = true end
   end
@@ -439,6 +448,11 @@ SlashCmdList["OCTOGEAR"] = function(msg)
     OG_SaveAll()
   elseif cmd == "report" then
     if OG_Report then OG_Report() end
+  elseif cmd == "size" then
+    -- 6.1.5 (O24): /og size 150 (80-200, steps of 10); /og size alone says the size now
+    local v = OG_UI and OG_UI.SetSize and arg ~= "" and OG_UI.SetSize((string.gsub(arg, "%%", "")))
+    if v then say("Window size " .. v .. "%.")
+    elseif OG_UI and OG_UI.SizePct then say("Window size " .. OG_UI.SizePct() .. "%. Type /og size 80 to 200, in steps of 10.") end
   elseif OG_UI and OG_UI.Toggle then
     -- 6.0: /og (or anything it doesn't know) opens the window; the command list is no longer printed (addendum 1)
     OG_UI.Toggle()

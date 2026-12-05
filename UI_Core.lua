@@ -80,10 +80,15 @@ function U.WinMode()
   local ok, v = pcall(GetCVar, "gxMaximize")
   return (ok and tostring(v) == "1") and "max" or "win"
 end
-local function px(v) return math.floor(v + 0.5) end
-function U.DY(fs) return px((U.FONT_DY[fs.ogFont or "sans"] or 0) * (fs.ogSize or 13) + U.MODE_DXY[U.WinMode()][2]) end
+-- 6.1.5 (O24): at a window size other than 100% one board px is f screen px; the sum is worked out and rounded in
+-- screen px (the C3 offsets are screen px), then turned back into board px. The size read when the window was built.
+local function sf() local f = U.sizeF or 1; if f <= 0 then f = 1 end return f end
+function U.DY(fs)
+  local f = sf()
+  return math.floor((U.FONT_DY[fs.ogFont or "sans"] or 0) * (fs.ogSize or 13) * f + U.MODE_DXY[U.WinMode()][2] + 0.5) / f
+end
 -- left-right, for labels centred in their box (buttons, chips, tags, tabs, Timeline chips)
-function U.DX(base) return px((base or 0) + U.MODE_DXY[U.WinMode()][1]) end
+function U.DX(base) local f = sf(); return math.floor((base or 0) * f + U.MODE_DXY[U.WinMode()][1] + 0.5) / f end
 -- 6.1.2: a word label's width, from the fonts' own sign widths (UI_FontWidths.lua) + 5%: U.TextFits takes the
 -- widest sign for every letter, which is right for numbers (they must never be cut) but makes word boxes ~35% too
 -- wide. A centred label has no width of its own, so the game never cuts it even if it draws a pixel wider.
@@ -402,6 +407,15 @@ LOOK.more = function(b, st)
   b.fs:SetTextColor(hex(st == "normal" and U.C[b.kind.text] or U.C.fg))
 end
 LOOK.smallgrey = LOOK.more
+-- 6.1.5 (O27): the Update button: red, filled, when a newer version was heard; otherwise a plain "Up to date"
+LOOK.update = function(b, st)
+  if b.newer then
+    local c = (st == "hover" and "e6a1ad") or (st == "pressed" and "c97683") or U.C.pvp
+    b.box:SetFill(c); b.box:SetLine(c); b.fs:SetTextColor(hex(U.C.bg))
+  else
+    b.box:SetFill(U.C.panel); b.box:SetLine(U.C.line); b.fs:SetTextColor(hex(U.C.muted))
+  end
+end
 LOOK.chip = function(b, st)
   if b.picked then
     b.box:SetFill(U.C.picked); b.box:SetLine(U.C.epic); b.fs:SetTextColor(hex(U.C.fg))
@@ -435,6 +449,54 @@ function U.RowReact(r)
 end
 
 -- ---------- shared parts (design export §7) ----------
+-- 6.1.5 (O24): the Window size slider, 80-200% in steps of 10. The track is the add-on's progress bar (6 px, 3 px
+-- corners, rowline, class colour fill, as the Fights pull rows and the strip); a 12 px round thumb; the value on the
+-- right. Drag or click to pick, the wheel steps by 10; the size is set when the mouse is let go.
+function U.SizeSlider(parent, w)
+  local s = CreateFrame("Frame", nil, parent); s:SetWidth(w); s:SetHeight(24)
+  local tw = w - 6 - 6 - 44
+  s.tw = tw
+  s.track = CreateFrame("Frame", nil, s); s.track:SetWidth(tw); s.track:SetHeight(6); s.track:SetPoint("LEFT", 6, 0)
+  U.Box(s.track, { r = 3, fill = U.C.rowline })
+  s.fill = CreateFrame("Frame", nil, s.track); s.fill:SetPoint("LEFT", 0, 0); s.fill:SetHeight(6); s.fill:SetWidth(6)
+  s.fillBox = U.Box(s.fill, { r = 3, fill = U.classHex() })
+  s.thumb = CreateFrame("Frame", nil, s); s.thumb:SetWidth(12); s.thumb:SetHeight(12)
+  U.Box(s.thumb, { r = 6, fill = U.C.fg })
+  s.val = U.Text(s, "mono", 13, U.C.fg); s.val:SetJustifyH("RIGHT")
+  s.val:SetPoint("RIGHT", 0, 0)
+  local function at(v) return (v - U.SIZE_MIN) / (U.SIZE_MAX - U.SIZE_MIN) * tw end
+  function s:SetValue(v)
+    v = U.ClampSize(v) or 100
+    self.v = v
+    local x = math.floor(at(v) + 0.5)
+    self.fill:SetWidth(math.max(6, x))
+    self.thumb:ClearAllPoints(); self.thumb:SetPoint("CENTER", self.track, "LEFT", x, 0)
+    U.Num(self.val, v .. "%")
+  end
+  local function fromCursor()
+    local cx = GetCursorPosition()
+    local l = s.track:GetLeft()
+    if not cx or not l then return s.v end
+    local x = cx / s.track:GetEffectiveScale() - l
+    return U.ClampSize(U.SIZE_MIN + x / tw * (U.SIZE_MAX - U.SIZE_MIN))
+  end
+  s:EnableMouse(true)
+  s:SetScript("OnMouseDown", function() this.drag = true; this:SetValue(fromCursor()) end)
+  s:SetScript("OnUpdate", function() if this.drag then local v = fromCursor(); if v ~= this.v then this:SetValue(v) end end end)
+  s:SetScript("OnMouseUp", function() this.drag = nil; if U.SetSize then U.SetSize(this.v) end end)
+  if s.EnableMouseWheel then s:EnableMouseWheel(true) end
+  s:SetScript("OnMouseWheel", function()
+    local v = U.ClampSize((this.v or 100) + (arg1 or 0) * U.SIZE_STEP)
+    this:SetValue(v); if U.SetSize then U.SetSize(v) end
+  end)
+  s:SetScript("OnEnter", function()
+    GameTooltip:SetOwner(this, "ANCHOR_RIGHT"); GameTooltip:SetText("Window size", 1, 1, 1)
+    GameTooltip:AddLine("Also from chat: /og size 80 to 200", 0.59, 0.63, 0.71, 1); GameTooltip:Show()
+  end)
+  s:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  s:SetValue(100)
+  return s
+end
 local function frame(parent, w, h)
   local b = CreateFrame("Button", nil, parent)
   b:SetHeight(h)
@@ -450,6 +512,7 @@ local KIND = {
   small = { h = 24, pad = 10, font = "sans", size = 12.5, fill = "panel", line = "epic", text = "epic" },
   more = { h = 24, pad = 10, font = "sans", size = 12.5, fill = "panel", line = "line", text = "muted" },
   smallgrey = { h = 24, pad = 10, font = "sans", size = 12.5, fill = "panel", line = "line", text = "fg" },
+  update = { h = 30, pad = 14, font = "sansB", size = 14, fill = "panel", line = "line", text = "muted" },
 }
 function U.Button(parent, kind, label, onClick, arrow)
   local k = KIND[kind] or KIND.button
@@ -682,13 +745,39 @@ end
 -- never in combat (vision §6, design export §12)
 function U.InCombat() return UnitAffectingCombat and UnitAffectingCombat("player") end
 
--- 1 board px = 1 screen px (design export §1)
-function U.ScaleFor()
+-- 1 board px = 1 screen px at 100% (design export §1)
+local function screenH()
   local _, _, w, h = string.find(GetCVar("gxResolution") or "", "(%d+)x(%d+)")
-  h = tonumber(h) or 1080
+  return tonumber(h) or 1080
+end
+-- 6.1.5 (O24): window size for big screens. First open picks it from the screen height (1440p 100%, 2160p 150%,
+-- 2880p and up 200%; smaller screens 100%) and keeps it with the character; Settings › Window size and /og size <n>
+-- change it (80-200%, steps of 10%). The layout is the same at every size: the whole window and the strip scale.
+U.SIZE_MIN, U.SIZE_MAX, U.SIZE_STEP = 80, 200, 10
+function U.DefaultSize()
+  local p = math.floor(screenH() / 14.4 / 10 + 0.5) * 10
+  return math.max(100, math.min(200, p))
+end
+function U.ClampSize(v)
+  v = tonumber(v)
+  if not v then return nil end
+  v = math.floor(v / 10 + 0.5) * 10
+  return math.max(U.SIZE_MIN, math.min(U.SIZE_MAX, v))
+end
+function U.SizePct()
+  local c = U.Char()
+  local v = c and c.ui and U.ClampSize(c.ui.size)
+  if v then return v end
+  v = U.DefaultSize()
+  if c then c.ui = c.ui or {}; c.ui.size = v end   -- first open: picked once, then kept per character
+  return v
+end
+function U.ScaleFor()
+  local h = screenH()
   local eff = UIParent:GetEffectiveScale()
   if not eff or eff <= 0 then eff = 1 end
-  return (768 / h) / eff
+  U.sizeF = U.sizeF or (U.SizePct() / 100)
+  return (768 / h) / eff * U.SizePct() / 100
 end
 
 -- the character's saved table (gear, logs, runs, window position)

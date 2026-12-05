@@ -394,7 +394,7 @@ function U.SummaryCard(parent, W, H)
     K.tg[i] = r
   end
 
-  -- 3. Casts (TOTAL · / MIN), top 8 then "N more"; it shows them all (as many as fit), then "Fewer" (6.1, prototype)
+  -- 3. Casts (TOTAL · / MIN), top 8 then "N more" (6.1.5, O8): it opens the rest (as many as fit) and goes away; no "Fewer"
   -- Consumables (icon · name · ×count)
   K.caLbl = lbl(c3, "Casts"); K.caLbl:SetPoint("LEFT", c3, "TOPLEFT", 0, -11)
   K.caH1 = rLbl(c3, "Total", 34); K.caH1:SetPoint("LEFT", c3, "TOPLEFT", CW3 - 40 - 6 - 34, -11)
@@ -412,7 +412,7 @@ function U.SummaryCard(parent, W, H)
     r:Hide()
     K.ca[i] = r
   end
-  K.caMore = U.Button(c3, "more", "", function() K.caAll = not K.caAll; K:Fill(K.sum) end)
+  K.caMore = U.Button(c3, "more", "", function() K.caAll = true; K:Fill(K.sum) end)
   K.coLbl = lbl(c3, "Consumables")
   K.co = {}
   for i = 1, 12 do
@@ -546,8 +546,8 @@ function U.SummaryCard(parent, W, H)
         else r:Hide() end
       end
       y3 = 22 + shown * 26
-      if nc > 8 then
-        self.caMore:SetLabel(self.caAll and "Fewer" or ((nc - 8) .. " more")); self.caMore:ClearAllPoints(); self.caMore:SetPoint("TOPLEFT", 0, -(y3 + 8)); self.caMore:Show()
+      if nc > 8 and not self.caAll then
+        self.caMore:SetLabel((nc - 8) .. " more"); self.caMore:ClearAllPoints(); self.caMore:SetPoint("TOPLEFT", 0, -(y3 + 8)); self.caMore:Show()
         y3 = y3 + 8 + 24
       else self.caMore:Hide() end
       y3 = y3 + 14

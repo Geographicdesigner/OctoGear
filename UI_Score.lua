@@ -121,6 +121,12 @@ function S.parseTooltip(tt)
     if not done then _, _, a = string.find(line, "critical strike by (%d+)%%"); if a and not string.find(line, "spell", 1, true) then add("Crit", tonumber(a)); done = true end end
     if not done then _, _, a = string.find(line, "attack and casting speed by (%d+)%%"); if a then add("Haste", tonumber(a)); done = true end end
     if not done then _, _, a = string.find(line, "Increased Defense %+(%d+)"); if a then add("Defense", tonumber(a)); done = true end end
+    -- 6.1.5 (O25): weapon skill on items and set bonuses, kept as "WS:<skill line>" (no weight of its own; S.score and
+    -- the weapon rows use it, see "weapon skill" below)
+    if not done then
+      _, _, a, b = string.find(line, "Increased ([%a%- ]-) %+(%d+)")
+      if a and S.WSLINE then local k = S.WSLINE[string.lower(a)]; if k then add("WS:" .. k, tonumber(b)); done = true end end
+    end
     if not done then _, _, a = string.find(line, "dodge an attack by (%d+)%%"); if a then add("Dodge", tonumber(a)); done = true end end
     if not done and (string.find(line, "^%a[%a ]* %+%d+%%?$") or string.find(line, "^%+%d+%% [%a ]+$")) then table.insert(ench, line); done = true end
     if not done and idx > 0 and not string.find(line, "[:()]") and not startsAny(line, NOENCH) and not string.find(line, "^%d") and not string.find(line, "^%+%d")
@@ -326,14 +332,24 @@ local function setIdOf(X, name, id)
   return st and st.id or nil
 end
 
-local function CAP(X) local h = X.D.hc[X.mode]; return h and h[1] or 0 end
+local function CAP0(X) local h = X.D.hc[X.mode]; return h and h[1] or 0 end
+-- 6.1.5 (O23): melee and ranged hosts of the other classes: the hit cap drops 0.2% per weapon skill point above 300
+-- (8% at 300, 5% at 315), for the weapon in the plan (no plan: the one you wear). Druids and casters keep the host cap.
+local function CAP(X, plan)
+  local c = CAP0(X)
+  local K = X.WSK
+  if not K then return c end
+  local sk = S.planSkill(X, plan)
+  if not sk then return c end
+  return S.capForSkill(c, sk)
+end
 local function TAL(X)
   local t = X.TAL[X.mode]
   if t and t.hit then return t.hit end
   if t then return ({ [0] = 0, 1, 2, 3 })[t.nw or 0] end
   local h = X.D.hc[X.mode]; return h and h[2] or 0
 end
-local function gearCap(X) return math.max(0, CAP(X) - TAL(X)) end
+local function gearCap(X, plan) return math.max(0, CAP(X, plan) - TAL(X)) end
 local function WH(X) return X.HK and (X.W[X.HK] or 0) or 0 end
 local function wkey(X, k) return (X.mode == "bear" and k == "Crit") and "Crit +" or k end
 local function bW(X, k) return X.W[wkey(X, k)] or 0 end
@@ -688,7 +704,18 @@ function S.score(X, plan)
   for _, id in ipairs(order) do local st = X.D.setById[id]; if st then for k in pairs(setBonusStats(st, (planSets(plan))[id])) do if not has(keys, k) then table.insert(keys, k) end end end end
   for _, k in ipairs(keys) do if k == hk then h = h + sb[k] else v = v + bW(X, k) * sb[k] end end
   for k, q in pairs(setFxTotals(X, plan)) do v = v + bW(X, k) * q end
-  return v + wh * math.min(h, gearCap(X))
+  -- 6.1.5 (O25): weapon skill from the other items and set bonuses counts when the plan's weapon is of that type (the
+  -- weapon's own bonuses are already in its row value, see S.WeaponRows)
+  local K = X.WSK
+  if K and K.w > 0 then
+    local T = S.planType(X, plan)
+    if T then
+      local n = sb["WS:" .. T] or 0
+      for _, sl in ipairs(BS) do local r = plan[sl]; if sl ~= "Weapon" and r and active(plan, sl) and r.stats then n = n + (r.stats["WS:" .. T] or 0) end end
+      v = v + K.w * n
+    end
+  end
+  return v + wh * math.min(h, gearCap(X, plan))
 end
 local score = S.score
 
@@ -710,6 +737,180 @@ function S.trueScore(X, plan)
   return v
 end
 local trueScore = S.trueScore
+
+-- ---------- weapon skill (6.1.5, O23 / O25) ----------
+-- The skill lines of the game, by the words items use ("Increased Two-handed Swords +2").
+S.WSLINE = {}
+for _, k in ipairs({ "Swords", "Axes", "Maces", "Daggers", "Fist Weapons", "Polearms", "Staves", "Bows", "Guns", "Crossbows",
+  "Thrown", "Wands", "Two-Handed Swords", "Two-Handed Axes", "Two-Handed Maces" }) do S.WSLINE[string.lower(k)] = k end
+-- the weapon type on the tooltip's slot line ("Two-Hand   Sword") -> its skill line
+local WTYPE = { Sword = "Swords", Axe = "Axes", Mace = "Maces", Dagger = "Daggers", ["Fist Weapon"] = "Fist Weapons", Polearm = "Polearms",
+  Staff = "Staves", Bow = "Bows", Gun = "Guns", Crossbow = "Crossbows", Thrown = "Thrown", Wand = "Wands" }
+local TWOH = { Swords = "Two-Handed Swords", Axes = "Two-Handed Axes", Maces = "Two-Handed Maces" }
+local WSLOT = { ["One-Hand"] = 1, ["Two-Hand"] = 2, ["Main Hand"] = 1, ["Off Hand"] = 1, ["Ranged"] = 1, ["Thrown"] = 1 }
+function S.weaponLine(tt)
+  for _, l in ipairs(lines(tt or "")) do
+    local _, _, sl, ty = string.find(trim(l), "^(%a[%a%- ]-)%s%s+(%a[%a ]-)$")
+    if not sl then _, _, sl, ty = string.find(trim(l), "^(%a[%a%- ]-)\t(%a[%a ]-)$") end
+    if sl and WSLOT[sl] and WTYPE[ty] then
+      local k = WTYPE[ty]
+      if WSLOT[sl] == 2 and TWOH[k] then k = TWOH[k] end
+      return k
+    end
+  end
+  return nil
+end
+-- 0.2% per point above 300: 8% at 300, 5% at 315 (never under 5%); below 300 the host cap stays
+function S.capForSkill(cap, skill)
+  if not skill or skill <= 300 then return cap end
+  return math.max(5, cap - 0.2 * (skill - 300))
+end
+local WORD = { Swords = "Sword", Axes = "Axe", Maces = "Mace", Daggers = "Dagger", ["Fist Weapons"] = "Fist weapon", Polearms = "Polearm",
+  Staves = "Staff", Bows = "Bow", Guns = "Gun", Crossbows = "Crossbow", Thrown = "Thrown", Wands = "Wand",
+  ["Two-Handed Swords"] = "Two-hand sword", ["Two-Handed Axes"] = "Two-hand axe", ["Two-Handed Maces"] = "Two-hand mace" }
+S.WSWORD = WORD
+local ALL2H = { "Two-Handed Swords", "Two-Handed Axes", "Two-Handed Maces", "Polearms", "Staves" }
+-- talents (Turtle trees, the All classes site's talent text): { name, per-rank values, lines, what }
+--   what = "skill" (scored with WSkill and the cap), "crit" (scored with Crit), "dmg" / "proc" (named on the line only)
+local WTAL = {
+  WARRIOR = {
+    { "Two-Handed Weapon Specialization", { 1, 2, 3 }, ALL2H, "skill" },
+    { "Two-Handed Weapon Specialization", { 2, 4, 6 }, ALL2H, "dmg" },
+    { "One-Handed Weapon Specialization", { 2, 4, 6, 8, 10 }, { "Swords", "Axes", "Maces", "Daggers", "Fist Weapons" }, "dmg" },
+    { "Master of Arms", { 1, 2, 3, 4, 5 }, { "Axes", "Two-Handed Axes" }, "crit" },
+  },
+  PALADIN = {
+    { "Two-Handed Weapon Specialization", { 1, 2, 3 }, { "Two-Handed Swords", "Two-Handed Maces", "Two-Handed Axes" }, "skill" },
+    { "Two-Handed Weapon Specialization", { 2, 4, 6 }, { "Two-Handed Swords", "Two-Handed Maces", "Two-Handed Axes", "Polearms", "Staves" }, "dmg" },
+  },
+  ROGUE = {
+    { "Weapon Expertise", { 3, 5 }, { "Axes", "Daggers", "Fist Weapons", "Maces", "Swords" }, "skill" },
+    { "Close Quarters Combat", { 2, 5 }, { "Maces", "Daggers", "Fist Weapons" }, "crit" },
+    { "Hack and Slash", { 2, 5 }, { "Axes", "Swords" }, "proc" },
+  },
+  HUNTER = {
+    { "Ranged Weapon Specialization", { 2, 4, 6, 8, 10 }, { "Bows", "Guns", "Crossbows" }, "dmg" },
+  },
+}
+-- race bonuses, only used when the save has no live skill bonus yet (the game's own number wins, so Turtle and Octo
+-- racials count as the game shows them)
+local RACEWS = {
+  Human = { Swords = 5, ["Two-Handed Swords"] = 5, Maces = 5, ["Two-Handed Maces"] = 5 },
+  Orc = { Axes = 5, ["Two-Handed Axes"] = 5 },
+  Dwarf = { Guns = 5 },
+  Troll = { Bows = 5, Thrown = 5 },
+}
+local function has1(t, v) for _, x in ipairs(t) do if x == v then return true end end return false end
+
+-- the context: c = the saved character, cls = class token, equipped = X.equipped. Melee and ranged hosts only.
+function S.WeaponSkillCtx(X, c, cls)
+  if not c or not cls or cls == "DRUID" then return nil end
+  if X.HK ~= "Hit" then return nil end
+  local K = { w = X.W.WSkill or 0, crit = X.W.Crit or 0, level = c.level or 60, base = {}, extra = {}, why = {}, critp = {}, named = {} }
+  local skills, mods = c.skills or {}, c.skillMod
+  -- talents
+  local tal = {}
+  for _, x in pairs(c.talents or {}) do if type(x) == "table" and x.rank and x.rank > 0 then tal[x.name or ""] = math.min(x.rank, x.max or x.rank) end end
+  for _, t in ipairs(WTAL[cls] or {}) do
+    local r = tal[t[1]]
+    if r and r > 0 then
+      local v = t[2][r] or t[2][table.getn(t[2])]
+      for _, k in ipairs(t[3]) do
+        if t[4] == "skill" then
+          K.extra[k] = (K.extra[k] or 0) + v
+          K.why[k] = K.why[k] or {}; table.insert(K.why[k], "+" .. v .. " " .. WORD[k] .. " skill (" .. t[1] .. ")")
+        elseif t[4] == "crit" then
+          K.critp[k] = (K.critp[k] or 0) + v
+          K.why[k] = K.why[k] or {}; table.insert(K.why[k], "+" .. v .. "% crit (" .. t[1] .. ")")
+        else
+          K.named[k] = K.named[k] or {}
+          table.insert(K.named[k], t[4] == "dmg" and ("+" .. v .. "% damage (" .. t[1] .. ")") or (t[1] .. " " .. v .. "%"))
+        end
+      end
+    end
+  end
+  -- race: the game's skill bonus minus talents and what you wear; without a saved bonus, the known racials
+  local worn = {}
+  for _, it in ipairs(X.equipped or {}) do
+    for k, v in pairs(parseTooltip(it.tooltip or "").stats) do
+      local _, _, ln = string.find(k, "^WS:(.+)$"); if ln then worn[ln] = (worn[ln] or 0) + v end
+    end
+  end
+  local race = c.race or ""
+  for _, k in pairs(S.WSLINE) do
+    local r
+    if type(mods) == "table" then
+      r = (mods[k] or 0) - (K.extra[k] or 0) - (worn[k] or 0)
+      if r < 0 then r = 0 end
+    else r = (RACEWS[race] or {})[k] or 0 end
+    if r > 0 then
+      K.extra[k] = (K.extra[k] or 0) + r
+      K.why[k] = K.why[k] or {}; table.insert(K.why[k], 1, "+" .. r .. " " .. WORD[k] .. " skill (" .. (race ~= "" and race or "race") .. ")")
+    end
+    local b = tonumber(skills[k])
+    K.base[k] = (b and b > 0) and b or K.level * 5
+  end
+  -- hunters: the hit cap follows the ranged weapon you wear
+  if cls == "HUNTER" then
+    for _, it in ipairs(X.equipped or {}) do
+      local ln = S.weaponLine(it.tooltip)
+      if ln == "Bows" or ln == "Guns" or ln == "Crossbows" then
+        K.fixed = (K.base[ln] or 300) + (K.extra[ln] or 0) + (worn[ln] or 0)
+      end
+    end
+  end
+  return K
+end
+
+-- the weapon type in a plan (from the row's tooltip, kept on the row as wsk)
+function S.planType(X, plan)
+  local r = plan and plan.Weapon
+  return r and r.wsk or nil
+end
+-- the plan's skill with its weapon: trained skill + race + talents + every item and set bonus for that type
+function S.planSkill(X, plan)
+  local K = X.WSK
+  if not K then return nil end
+  if K.fixed then return K.fixed end
+  plan = plan or X.curPlan
+  local T = S.planType(X, plan)
+  if not T then return nil end
+  local n = (K.base[T] or 300) + (K.extra[T] or 0)
+  for _, sl in ipairs(BS) do local r = plan[sl]; if r and active(plan, sl) and r.stats then n = n + (r.stats["WS:" .. T] or 0) end end
+  n = n + ((setBonusTotals(X, plan))["WS:" .. T] or 0)
+  return n
+end
+
+-- after the pools: every main-hand weapon row gets its type, its own bonuses in its value (race, talents, its own
+-- skill line, crit talents) and the reason text for its line ("+5 Axe skill (Orc)")
+function S.WeaponRows(X, P, cur)
+  local K = X.WSK
+  if not K then return end
+  local seen = {}
+  local function one(r)
+    if not r or seen[r] then return end
+    seen[r] = true
+    local f = r.id and U and U.ItemFacts and U.ItemFacts(r.id)
+    local tt = f and f.t
+    if not tt then local it = r.id and X.CHARBYID[r.id]; tt = it and it.tooltip end
+    local T = S.weaponLine(tt)
+    if not T then return end
+    r.wsk = T
+    local own = (r.stats and r.stats["WS:" .. T]) or 0
+    local pts = (K.extra[T] or 0) + own
+    local add = K.w * pts + K.crit * (K.critp[T] or 0)
+    if add ~= 0 and r.value then r.value = r2(r.value + add) end
+    local w = {}
+    for _, x in ipairs(K.why[T] or {}) do table.insert(w, x) end
+    if own > 0 then table.insert(w, "+" .. own .. " " .. WORD[T] .. " skill (item)") end
+    for _, x in ipairs(K.named[T] or {}) do table.insert(w, x) end
+    if table.getn(w) > 0 then r.why = table.concat(w, ", ") end
+  end
+  for _, r in ipairs(P.Weapon or {}) do one(r) end
+  if cur then one(cur.Weapon) end
+  X.curPlan = cur
+end
+
 
 -- ---------- optimizer ----------
 -- insertion-ordered map (JS Map): set on an existing key keeps its place

@@ -115,7 +115,7 @@ end
 -- "Hit drops to 6% (cap 8%)" when going from plan a to plan b leaves you under the hit cap and lowers your hit.
 -- Same hit as the score: talent hit + gear hit (S.planHit). Healers (cap 0) never get it.
 function M.HitNote(X, a, b)
-  local cap = S.CAP(X)
+  local cap = S.CAP(X, b)   -- 6.1.5 (O23): the cap of plan b's weapon skill
   if not X.HK or not cap or cap <= 0 then return nil end
   local ha, hb = S.planHit(X, a), S.planHit(X, b)
   if not ha or not hb then return nil end
@@ -144,7 +144,7 @@ function M.Swaps(X, cur, plan)
       local one = copy(cur)
       if s == "Weapon" or s == "Off-hand" then one.Weapon = plan.Weapon; one["Off-hand"] = plan["Off-hand"] else one[s] = plan[s] end
       table.insert(rows, { s = s, item = n, eff = r1(sPlan - score(X, rev)),
-        slot = (s == "Weapon" and n.twoH) and "Weapon (two-hand)" or (SLOTWORD[s] or s), where = w, hit = M.HitNote(X, cur, one) })
+        slot = (s == "Weapon" and n.twoH) and "Weapon (two-hand)" or (SLOTWORD[s] or s), where = w, hit = M.HitNote(X, cur, one), why = (s == "Weapon") and n.why or nil })
     end
   end
   S.ssort(rows, function(a, b) return b.eff < a.eff end)
@@ -191,7 +191,7 @@ function M.Upgrades(X, P, cur, plan, idx)
         local src, place, how = nil, nil, nil
         if U.SourceOf then src, place, how = U.SourceOf(o.id) end
         local row = { s = s, item = o, eff = best.eff, slot = slot, src = src, source = place, srcHow = how, cat = x and x.cat or nil,
-          hit = M.HitNote(X, base, best.alt) }
+          hit = M.HitNote(X, base, best.alt), why = (s == "Weapon") and o.why or nil }
         if seen[o.key] then for i, r in ipairs(rows) do if r.item.key == o.key then table.remove(rows, i); break end end end
         seen[o.key] = row
         table.insert(rows, row)
@@ -497,6 +497,8 @@ function M.Build(mode, c, D)
   end
   local P = S.buildPools(X, R)
   local cur = S.currentPlan(X, P)
+  -- 6.1.5 (O23, O25): weapon skill for the other classes' melee and ranged specs (race, talents, items, sets)
+  if D.cls then X.WSK = S.WeaponSkillCtx(X, c, D.cls); S.WeaponRows(X, P, cur) end
   local groups = S.Enchants(X)
   local own = S.optimiseBest(X, P, cur, true)
   local all = S.optimiseBest(X, P, cur, false)

@@ -39,11 +39,13 @@ local function row(i)
   r.right:SetPoint("RIGHT", 0, 0)
   r.right:SetJustifyH("RIGHT")
   r.bar = CreateFrame("Frame", nil, r)
-  r.bar:SetHeight(4)
+  -- 6.1.5 (O20): the same bar as the Fights pull rows: 6 px, 3 px corners, rowline track, class colour fill
+  r.bar:SetHeight(6)
   r.bar:SetPoint("TOPLEFT", r, "BOTTOMLEFT", 13, -1); r.bar:SetPoint("TOPRIGHT", r, "BOTTOMRIGHT", 0, -1)
-  U.Box(r.bar, { r = 0, fill = U.C.rowline })
-  r.fill = U.Rect(r.bar, "ARTWORK", U.C.epic)
-  r.fill:SetPoint("TOPLEFT", 0, 0); r.fill:SetPoint("BOTTOMLEFT", 0, 0)
+  U.Box(r.bar, { r = 3, fill = U.C.rowline })
+  r.fill = CreateFrame("Frame", nil, r.bar)
+  r.fill:SetPoint("TOPLEFT", 0, 0); r.fill:SetHeight(6); r.fill:SetWidth(1)
+  r.fillBox = U.Box(r.fill, { r = 3, fill = U.classHex() })
   r.bar:Hide()
   s.rows[i] = r
   return r
@@ -81,8 +83,9 @@ local function draw()
     if L.bar then
       r.bar:Show()
       local w = (WIDTH - 16 - 13) * math.max(0, math.min(1, L.bar))
-      r.fill:SetWidth(math.max(1, w))
-      y = y + 16 + 5 + 3
+      r.fill:SetWidth(math.max(6, math.floor(w + 0.5)))
+      r.fillBox:SetFill(U.classHex())
+      y = y + 16 + 7 + 3
     else
       r.bar:Hide()
       y = y + 16 + 3

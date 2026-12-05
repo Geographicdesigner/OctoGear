@@ -292,6 +292,25 @@ local function place()
     win:SetPoint("CENTER", UIParent, "CENTER", -20, 70)
   end
 end
+-- 6.1.5 (O24): a new window size. The window and the strip keep their top-left corner on the screen (their saved
+-- places are in their own units, so they are turned into the new size's units). Returns the size set.
+function U.SetSize(v)
+  v = U.ClampSize(v)
+  local c = U.Char()
+  if not v or not c then return nil end
+  c.ui = c.ui or {}
+  local old = U.SizePct()
+  c.ui.size = v
+  if old ~= v then
+    local k = old / v
+    for _, f in ipairs({ "x", "y", "sx", "sy" }) do if c.ui[f] then c.ui[f] = math.floor(c.ui[f] * k + 0.5) end end
+  end
+  U.ApplyScale()
+  if win:IsShown() then place(); U.SnapWin() end
+  if U.PlaceStrip then U.PlaceStrip() end
+  if U.RefreshSettings and win:IsShown() and U.cur == "settings" then U.RefreshSettings() end
+  return v
+end
 function U.Toggle(tab)
   if win:IsShown() and not tab then win:Hide() return end
   U.ApplyScale()

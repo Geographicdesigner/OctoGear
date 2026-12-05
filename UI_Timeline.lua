@@ -282,7 +282,9 @@ function U.RefreshTimeline()
   local F = P.F
   if not F or not F:IsShown() then return end
   local T = U.TLGet(P.L, P.f)
-  local W = P.wide and P.FW or P.RW
+  -- 6.1.5 (O9, T5): the track is 646 px, or 970 px with the pull list hidden: 2 px past the column the body gives
+  -- (644 / 968), into the window's 21 px side margin
+  local W = (P.wide and P.FW or P.RW) + 2
   F:SetWidth(W)
   P.TW = W - NW
   P.TR:SetWidth(P.TW)

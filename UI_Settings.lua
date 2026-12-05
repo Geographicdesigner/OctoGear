@@ -127,6 +127,20 @@ local function build(page)
     P.dll[i] = r
   end
 
+  -- 6.1.5 (O27, O24): under the DLL list (placed under its last row in U.RefreshSettings): the Update button, then
+  -- Window size. One frame so it follows the list when it has fewer rows.
+  local X3 = CreateFrame("Frame", nil, c3); X3:SetWidth(c3:GetWidth())
+  P.c3x = X3
+  local xput = stack(X3)
+  local ub = CreateFrame("Frame", nil, X3); ub:SetWidth(c3:GetWidth())
+  P.upd = U.Button(ub, "update", "Up to date", function() if U.ShowUpdateBox then U.ShowUpdateBox() end end)
+  P.upd:SetPoint("LEFT", 0, 0)
+  xput(ub, 30, 12)
+  xput(cardTitle(X3, "Window size"), U.LH.ct, 8)
+  P.size = U.SizeSlider(X3, c3:GetWidth())
+  X3.h = xput(P.size, 24, 0)
+  X3:SetHeight(X3.h)
+
   -- 6.1.4 (spec S5, Geo 5 Dec): Report in the left column under Recording: a section line 12 px under the
   -- last switch note, 10 px under the line, 6 px between its rows (it was under the DLL list)
   local W3 = COLW
@@ -254,6 +268,16 @@ function U.RefreshSettings()
     else r:Hide() end
   end
   P.col3Bottom = U.LH.ct + 8 + shown * 36
+  -- 6.1.5 (O27): "Update to <version>" (red, filled) only when a newer version was heard from other players
+  if P.c3x then
+    P.c3x:ClearAllPoints(); P.c3x:SetPoint("TOPLEFT", P.cols[3], "TOPLEFT", 0, -(P.col3Bottom + 12))
+    local newer = U.NewerVersion and U.NewerVersion()
+    if newer then P.upd:SetLabel("Update to " .. newer); P.upd:SetOff(false)
+    else P.upd:SetLabel("Up to date"); P.upd:SetOff(true, "No newer version heard from other players") end
+    P.upd.newer = newer; P.upd:Paint()
+    P.size:SetValue(U.SizePct())
+    P.col3Bottom = P.col3Bottom + 12 + P.c3x.h
+  end
   if P.rep then U.RefreshReportBlock() end
 end
 

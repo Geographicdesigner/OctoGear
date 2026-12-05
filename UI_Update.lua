@@ -30,6 +30,59 @@ end
 
 local function db() if type(OctoGearDB) == "table" then return OctoGearDB end end
 
+-- 6.1.5 (O27): Settings › Update to <version> opens this box: the GitHub link to copy (selected when you click it)
+-- and the three steps. Escape or Close shuts it.
+U.UPDATE_URL = "https://github.com/Geographicdesigner/OctoGear"
+U.UPDATE_STEPS = { "1. Open the link and download OctoGear.zip.", "2. Replace the OctoGear folder in Interface/AddOns with the one in the zip.",
+  "3. Type /reload in the game." }
+local box
+function U.ShowUpdateBox()
+  if not U.win then return end
+  if not box then
+    local W, PAD = 460, 16
+    box = CreateFrame("Frame", "OctoGear_UpdateBox", U.win)
+    box:SetWidth(W); box:SetFrameStrata("DIALOG"); box:EnableMouse(true)
+    box:SetPoint("CENTER", U.win, "CENTER", 0, 0)
+    U.Box(box, { r = 6, fill = U.C.panel, line = U.C.line })
+    local put = U.Stack(box)
+    local top = CreateFrame("Frame", nil, box); top:SetWidth(1)
+    put(top, PAD, 0)   -- 16 px padding at the top
+    local title = U.Text(box, "sc", 17, U.C.fg); title:SetJustifyH("LEFT")
+    put(title, U.LH.ct, 6, PAD)
+    box.title = title
+    -- the link in a box like the Report path; an edit box so it can be selected and copied (Ctrl+C)
+    local lb = CreateFrame("Frame", nil, box); lb:SetWidth(W - 2 * PAD)
+    U.Box(lb, { r = 6, fill = U.C.bg, line = U.C.line })
+    local e = CreateFrame("EditBox", nil, lb)
+    e:SetPoint("TOPLEFT", 10, 0); e:SetPoint("BOTTOMRIGHT", -10, 0)
+    e:SetAutoFocus(false)
+    U.SetFont(e, "mono", 12); e:SetTextColor(U.hex(U.C.fg))
+    e:SetText(U.UPDATE_URL)
+    e:SetScript("OnEditFocusGained", function() this:HighlightText() end)
+    e:SetScript("OnMouseUp", function() this:SetFocus(); this:HighlightText() end)
+    e:SetScript("OnTextChanged", function() if this:GetText() ~= U.UPDATE_URL then this:SetText(U.UPDATE_URL); this:HighlightText() end end)
+    e:SetScript("OnEscapePressed", function() this:ClearFocus(); box:Hide() end)
+    e:SetScript("OnEnterPressed", function() this:ClearFocus() end)
+    box.edit = e
+    put(lb, 28, 4, PAD)
+    local hint = U.Text(box, "sans", 12.5, U.C.muted); hint:SetJustifyH("LEFT"); hint:SetText("Click the link, then Ctrl+C to copy it.")
+    put(hint, U.LH.nt, 10, PAD)
+    for i, t in ipairs(U.UPDATE_STEPS) do
+      local l = U.Text(box, "sans", 14, U.C.fg); l:SetJustifyH("LEFT"); l:SetWidth(W - 2 * PAD); l:SetText(t)
+      put(l, U.LH.t14 + 2, i == table.getn(U.UPDATE_STEPS) and 12 or 4, PAD)
+    end
+    local bb = CreateFrame("Frame", nil, box); bb:SetWidth(W - 2 * PAD)
+    box.close = U.Button(bb, "button", "Close", function() box:Hide() end)
+    box.close:SetPoint("RIGHT", 0, 0)
+    local y = put(bb, 30, 0, PAD)
+    box:SetHeight(y + PAD)
+    box.pad = PAD
+  end
+  box.title:SetText(U.NewerVersion and U.NewerVersion() and ("Update to " .. U.NewerVersion()) or "Update OctoGear")
+  box.edit:SetText(U.UPDATE_URL)
+  box:Show()
+end
+
 -- the newest version heard that is higher than ours, or nil
 function U.NewerVersion()
   local d = db()

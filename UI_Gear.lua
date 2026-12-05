@@ -94,6 +94,10 @@ local function gearKey(c)
   table.sort(parts)
   for _, f in ipairs({ "bags", "bank" }) do for _, e in ipairs(c[f] or {}) do if e.t then table.insert(parts, f .. ":" .. (e.link or "")) end end end
   for _, x in pairs(c.talents or {}) do if x.rank and x.rank > 0 then table.insert(parts, (x.name or "") .. x.rank) end end
+  -- 6.1.5 (O23): weapon skills and their bonuses change the hit cap
+  local sk = {}
+  for k, v in pairs(c.skills or {}) do table.insert(sk, k .. v .. "+" .. ((c.skillMod or {})[k] or 0)) end
+  table.sort(sk); table.insert(parts, table.concat(sk, ","))
   local l = c.loot and c.loot[1]
   table.insert(parts, l and (l.id .. ":" .. l.t) or "")
   table.insert(parts, OG_DATA_VERSION or "")
@@ -146,22 +150,17 @@ function U.GearRunNow()
   end
 end
 function U.GearModelFor(mode) return model[mode] end
--- while the Gear tab is open, look every 3 s whether your gear changed (cheap; the build itself is spread over frames)
-local watch = CreateFrame("Frame")
-local since = 0
-watch:SetScript("OnUpdate", function()
-  since = since + (arg1 or 0)
-  if since < 3 then return end
-  since = 0
-  if U.win and U.win:IsShown() and U.cur == "gear" and not U.InCombat() and not job then
-    local mode = U.Spec(); local c = U.Char()
-    if c and wantKey[mode] ~= gearKey(c) then start(mode) end
-  end
-end)
 -- gear, bags or loot changed: build again when someone looks
+-- 6.1.5 (O26): no more looking every 3 s. Talents (only on a real change), gear and bags (2 s after the last change,
+-- batched in OctoGear.lua) call this once; in combat it waits for the fight to end. start() builds only when the
+-- gear key changed, and a closed window builds when it opens (U.RefreshGear).
+local pendingGear = false
 function U.GearChanged()
-  if U.win and U.win:IsShown() and not U.InCombat() then start(U.Spec()) end
+  if U.InCombat() then pendingGear = true return end
+  pendingGear = false
+  if U.win and U.win:IsShown() then start(U.Spec()) end
 end
+function OG_CharChanged(what) U.GearChanged() end
 
 -- ---------- header numbers ----------
 function U.HeaderNumbers()
@@ -235,7 +234,7 @@ local function itemRow(parent, w, h, withAtlas)
   r.nameLink = U.NameLink(r, r.name, function() return r.link end)
   return r
 end
-local function fillRow(r, it, slotText, gain, reset, hit)
+local function fillRow(r, it, slotText, gain, reset, hit, why)
   if not it then r:Hide() return end
   local info = M.Info(it.id)
   r.item = it
@@ -245,6 +244,8 @@ local function fillRow(r, it, slotText, gain, reset, hit)
   r.name:SetText(it.name)
   r.name:SetTextColor(U.hex(info.q and U.QUALITY[info.q] or U.C.fg))
   -- 6.1.4 (G28): the hit floor note in yellow at the end of the line
+  -- 6.1.5 (O25): a weapon's own bonuses for you ("+5 Axe skill (Orc)") after the slot words
+  if why then slotText = slotText .. " · " .. why end
   r.sub:SetText(slotText .. (reset and ("|cffe0a066 · reset " .. reset .. "|r") or "") .. (hit and ("|cff" .. U.C.check .. " · " .. hit .. "|r") or ""))
   r.subFull = slotText .. (reset and (" · reset " .. reset) or "") .. (hit and (" · " .. hit) or "")
   U.Num(r.gain, gain)
@@ -296,10 +297,11 @@ local function build(page)
   for i = 1, 12 do
     local r = CreateFrame("Button", nil, c1); r:SetWidth(C1); r:SetHeight(40)
     U.HLine(r, 39, U.C.rowline)
-    r.slot = U.Text(r, "sansB", 11, U.C.muted); line1(r.slot, 72, 15); r.slot:SetPoint("LEFT", 0, 0)
+    -- 6.1.5 (O10, G10): slot label 76 px
+    r.slot = U.Text(r, "sansB", 11, U.C.muted); line1(r.slot, 76, 15); r.slot:SetPoint("LEFT", 0, 0)
     r.gain = U.Text(r, "mono", 13, U.C.eq); r.gain:SetJustifyH("RIGHT"); r.gain:SetPoint("RIGHT", 0, 0)
-    local tw = C1 - 72 - 8 - 56 - 8
-    r.name = U.Text(r, "sans", 13.5, U.C.fg); line1(r.name, tw, 17); r.name:SetPoint("BOTTOMLEFT", r, "LEFT", 72 + 8, 0)
+    local tw = C1 - 76 - 8 - 56 - 8
+    r.name = U.Text(r, "sans", 13.5, U.C.fg); line1(r.name, tw, 17); r.name:SetPoint("BOTTOMLEFT", r, "LEFT", 76 + 8, 0)
     r.now = note(r, 12); line1(r.now, tw, 16); r.now:SetPoint("TOPLEFT", r.name, "BOTTOMLEFT", 0, -1)
     U.RowReact(r)
     r:SetScript("OnClick", function() if this.ench and U.AtlasOK and U.AtlasOK() then U.OpenAtlas({ name = this.ench }) end end)
@@ -508,7 +510,7 @@ function U.RefreshGear()
   for i = 1, 6 do
     local r = swaps[off + i]
     P.swapRows[i]:ClearAllPoints(); P.swapRows[i]:SetPoint("TOPLEFT", 0, -(P.swapY + hitH + (i - 1) * 40))
-    if r then fillRow(P.swapRows[i], r.item, r.slot .. (r.where and (" · " .. r.where) or ""), M.Gain(r.eff, 1), nil, r.hit) else P.swapRows[i]:Hide() end
+    if r then fillRow(P.swapRows[i], r.item, r.slot .. (r.where and (" · " .. r.where) or ""), M.Gain(r.eff, 1), nil, r.hit, r.why) else P.swapRows[i]:Hide() end
   end
   local shown = math.max(0, math.min(6, table.getn(swaps) - off))
   local y = P.swapY + hitH + shown * 40 + 10
@@ -543,7 +545,7 @@ function U.RefreshGear()
       U.Num(row.gain, M.Gain1(e.gain))
       row.gain:SetTextColor(U.hex(e.gain and U.C.eq or U.C.fg))
       -- 6.1.2 (addendum 9 §2): the gain keeps the width it needs; the name and "Now:" line take the rest
-      local tw = math.max(40, C1 - 72 - 8 - (row.gain:GetWidth() or 56) - 8)
+      local tw = math.max(40, C1 - 76 - 8 - (row.gain:GetWidth() or 56) - 8)
       row.name:SetWidth(tw); row.now:SetWidth(tw)
       row.ench = e.name
       row:EnableMouse(atlas and true or false)
@@ -570,7 +572,7 @@ function U.RefreshGear()
     local r = ups[uoff + i]
     if r then
       local reset = U.ResetFor and r.source and U.ResetFor(r.source) or nil
-      fillRow(P.upRows[i], r.item, r.slot .. (r.src and (" · " .. r.src) or ""), M.Gain(r.eff, 1), reset, r.hit)
+      fillRow(P.upRows[i], r.item, r.slot .. (r.src and (" · " .. r.src) or ""), M.Gain(r.eff, 1), reset, r.hit, r.why)
     else P.upRows[i]:Hide() end
   end
   local ushown = math.max(0, math.min(7, table.getn(ups) - uoff))
@@ -646,6 +648,7 @@ ev:SetScript("OnEvent", function()
   -- Equip fades in combat and comes back after
   if event == "PLAYER_REGEN_DISABLED" or event == "PLAYER_REGEN_ENABLED" then
     if P.equip then P.equip:SetOff(event == "PLAYER_REGEN_DISABLED", "Not in combat") end
+    if event == "PLAYER_REGEN_ENABLED" and pendingGear then U.GearChanged() end
     return
   end
   if event == "BANKFRAME_OPENED" then U.atBank = true else U.atBank = false end

@@ -1,5 +1,23 @@
 # OctoGear patch notes
 
+## 6.1.5
+
+**English**
+
+- Window size for big screens: the window picks its size from your screen (bigger on 4K and up). Change it in Settings › Window size, or type /og size 80 to 200.
+- Weapon skill now counts: race, talent, item and set bonuses for your weapon type raise that weapon's score, and the weapon line says why, such as "+5 Axe skill (Orc)". Weapon skill over 300 lowers your hit cap by 0.2% per point.
+- Scores update by themselves 2 seconds after you change gear, and only when your talents really change. Never in combat.
+- Settings shows a red "Update to <version>" button when a newer OctoGear is out, with the download link and the steps.
+- Fights: Casts shows the top 8, then "N more". The timeline is a little wider, and the strip's progress bar looks like the add-on's other bars.
+
+**Français**
+
+- Taille de la fenêtre pour les grands écrans : la fenêtre choisit sa taille selon votre écran (plus grande en 4K et au-delà). Changez-la dans Settings › Window size, ou tapez /og size 80 à 200.
+- La compétence d'arme compte maintenant : les bonus de race, de talent, d'objet et de set pour votre type d'arme augmentent le score de cette arme, et la ligne de l'arme dit pourquoi, par exemple « +5 Axe skill (Orc) ». Au-dessus de 300, chaque point de compétence d'arme baisse votre plafond de toucher de 0,2 %.
+- Les scores se mettent à jour seuls 2 secondes après un changement d'équipement, et seulement quand vos talents changent vraiment. Jamais en combat.
+- Settings affiche un bouton rouge « Update to <version> » quand une nouvelle version d'OctoGear est sortie, avec le lien de téléchargement et les étapes.
+- Fights : Casts montre les 8 premiers, puis « N more ». La frise est un peu plus large, et la barre de progression de la bande ressemble aux autres barres de l'add-on.
+
 ## 6.1.4 (5 Dec 2026)
 
 **English**
