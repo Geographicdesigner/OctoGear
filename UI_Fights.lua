@@ -590,6 +590,9 @@ function U.ItemIcon(name, id)
   if type(have[name]) == "string" then return have[name] end
   local x = id and type(OctoGearDB) == "table" and OctoGearDB.items and OctoGearDB.items[id]
   if x and x.i then return "Interface\\Icons\\" .. x.i end
+  -- 6.1.7: an icon this name got through a spell id earlier (U.LearnIcon)
+  local learned = U.LearnedIcon and U.LearnedIcon(name)
+  if learned then return learned end
   return U.SpellIcon(name)
 end
 

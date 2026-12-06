@@ -296,6 +296,8 @@ local function newSteps()
       if type(SpellInfo) == "function" then
         local nm, rk, tex = G(SpellInfo, id)
         if nm then add("S", id, nm, rk or "", iconShort(tex)); nS = nS + 1 end
+        -- 6.1.7 (item 13): a consumable's icon found by its spell id is remembered by name (Medivh's Merlot)
+        if nm and tex and OG_UI and OG_UI.LearnIcon then pcall(OG_UI.LearnIcon, nm, tex) end
       end
     end
     sj = sj + PERSTEP

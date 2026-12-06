@@ -64,6 +64,25 @@ local function found(name)
 end
 
 U.IconFound = found
+-- 6.1.7 (item 13): an icon a consumable got through a spell id (a cast line: Medivh's Merlot is spell 57106) is
+-- remembered by name for the account (OctoGearDB.iconNames), so the Consumables tab, which has no spell id, can show
+-- it. Only consumables and names on the missing list are kept, so the list stays small.
+function U.LearnIcon(name, tex)
+  if not name or type(tex) ~= "string" or tex == "" or type(OctoGearDB) ~= "table" then return end
+  local M = OctoGearDB.missingIcons
+  if not (consId(name) or (type(M) == "table" and M[name])) then return end
+  local short = string.gsub(tex, "^Interface\\Icons\\", "")
+  if type(OctoGearDB.iconNames) ~= "table" then OctoGearDB.iconNames = {} end
+  OctoGearDB.iconNames[name] = short
+  found(name)
+end
+function U.LearnedIcon(name)
+  local L = type(OctoGearDB) == "table" and OctoGearDB.iconNames
+  local i = type(L) == "table" and name and L[name]
+  if type(i) ~= "string" or i == "" then return nil end
+  if not string.find(i, "\\") then i = "Interface\\Icons\\" .. i end
+  return i
+end
 -- 6.1.7 (item 13): the icon a name has now (item by the consumables lists' id, bags, item scan, spell names), or nil;
 -- /og report asks it for each name on the missing list and leaves out the ones that have one now
 function U.IconKnown(name)
@@ -76,6 +95,7 @@ end
 -- name, the spell id of that line (or nil), and the players whose casts may name the buff's id (a list of players)
 function U.TLIcon(name, id, players)
   local t = spellTex(id)
+  if t and name then U.LearnIcon(name, t) end
   if not t and name and players then
     for _, o in ipairs(players) do
       t = spellTex(o and o.bid and o.bid[name])
