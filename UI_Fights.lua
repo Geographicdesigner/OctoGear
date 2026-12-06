@@ -800,6 +800,10 @@ function U.ItemIcon(name, id)
   if type(have[name]) == "string" then return have[name] end
   local x = id and type(OctoGearDB) == "table" and OctoGearDB.items and OctoGearDB.items[id]
   if x and x.i then return "Interface\\Icons\\" .. x.i end
+  -- 6.1.7 (item 20, tester Neiol): the icon the consumables data ships (ic), for an item the game's cache doesn't have
+  -- yet; after the game's own answers, before the spell names (a consumable's spell can have the "Temp" icon)
+  local shipped = U.ConsListIcon and U.ConsListIcon(name)
+  if shipped then return shipped end
   -- 6.1.7: an icon this name got through a spell id earlier (U.LearnIcon)
   local learned = U.LearnedIcon and U.LearnedIcon(name)
   if learned then return learned end
