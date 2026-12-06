@@ -1,5 +1,43 @@
 # OctoGear patch notes
 
+## 6.1.7 (6 Dec 2026)
+
+**English**
+
+- Long lists like "Add player" now have a search box and scroll.
+- Consumables: "Best" now picks what is best for you, like the site.
+- Timeline: each line shows the player's name and DPS. Hover a name or a chip to highlight that line.
+- The strip under the minimap now only pops up for 10 seconds when something new happens (recording, pause, upload, new version, item scan). Turn it off in Settings to get chat lines instead.
+- Fixed missing icons on the Consumables tab.
+- Fights: long names in Highlights, titles and lists end in "…" and show in full on hover.
+- Highlights follow the site: On bosses counts the whole log, Deaths shows only when you died.
+- Fights: pulls where you died have a small red mark, and a line under the filters counts the deaths in hidden pulls.
+- Buffs like Leader of the Pack, Inspiration and Tricks of the Trade now show their icons.
+- Fights: Casts and Damage by target have "N more" and "Show less" and scroll with the mouse wheel; Consumables always stays in view.
+- If the OctoGear window fails to load, the minimap button and /og say so once instead of showing an error on every click.
+- Hunters: Spirit of Zanza is no longer marked Best, and Swiftness of Zanza is listed as an option.
+- Consumables now show their icons on a fresh install, before the game has loaded the items.
+- /og stop now stops the recording and the item scan, and says in chat what it stopped.
+- Gear and consumable data updated from the site.
+
+**Français**
+
+- Les longues listes comme « Add player » ont maintenant une recherche et défilent.
+- Consommables : « Best » choisit maintenant ce qui est le mieux pour vous, comme sur le site.
+- Chronologie : chaque ligne montre le nom du joueur et ses DPS. Survolez un nom ou une pastille pour mettre cette ligne en avant.
+- La barre sous la minicarte n'apparaît plus que 10 secondes quand il se passe quelque chose de nouveau (enregistrement, pause, envoi, nouvelle version, scan des objets). Coupez-la dans Settings pour avoir des lignes dans le chat à la place.
+- Icônes manquantes corrigées dans l'onglet Consommables.
+- Combats : les noms longs dans Highlights, les titres et les listes finissent par « … » et s'affichent en entier au survol.
+- Highlights suit le site : On bosses compte tout le journal, Deaths n'apparaît que si vous êtes mort.
+- Combats : les combats où vous êtes mort ont une petite marque rouge, et une ligne sous les filtres compte les morts dans les combats masqués.
+- Les buffs comme Leader of the Pack, Inspiration et Tricks of the Trade affichent maintenant leur icône.
+- Combats : Casts et Damage by target ont « N more » et « Show less » et défilent à la molette ; Consumables reste toujours visible.
+- Si la fenêtre OctoGear ne se charge pas, le bouton de la minicarte et /og le disent une fois au lieu d'afficher une erreur à chaque clic.
+- Chasseurs : Spirit of Zanza n'est plus marqué Best, et Swiftness of Zanza apparaît comme option.
+- Les consommables affichent maintenant leur icône sur une installation neuve, avant que le jeu ait chargé les objets.
+- /og stop arrête maintenant l'enregistrement et le scan des objets, et dit dans le chat ce qu'il a arrêté.
+- Données d'équipement et de consommables mises à jour depuis le site.
+
 ## 6.1.6 (6 Dec 2026)
 
 **English**

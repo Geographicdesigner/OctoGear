@@ -546,7 +546,7 @@ function U.SummaryCard(parent, W, H)
     K.co[i] = r
   end
 
-  -- 6.1.7 (item 17, Sultan 6 Dec 18:26): no block grows past the card's bottom edge. Each column holds two lists
+  -- 6.1.7 (item 17, Geo 6 Dec 18:26): no block grows past the card's bottom edge. Each column holds two lists
   -- (abilities over targets; casts over consumables). A list with hidden rows ends in "N more": it opens that list
   -- into the column's room (the other list keeps its first rows), the mouse wheel scrolls it there, and "Show less"
   -- under it goes back. Picking another pull goes back too. Replaces 6.1.5 O8 ("opens the rest, no Fewer").
