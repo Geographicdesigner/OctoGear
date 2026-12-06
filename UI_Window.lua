@@ -177,6 +177,7 @@ end
 -- a small drop-down list under a button: items = { {label, value, off}, ... }; off = shown in grey, not clickable.
 -- opt: { w = width, right = true (lined up with the button's right edge) }
 local menu
+local MENU_ROWS = 12   -- a longer list scrolls, with a search box on top
 function U.Menu(anchor, items, pick, opt)
   if not menu then
     -- a click anywhere outside the list closes it (an invisible cover over the screen, just under the list)
@@ -199,15 +200,103 @@ function U.Menu(anchor, items, pick, opt)
     menu:EnableKeyboard(true)
     menu:SetScript("OnKeyDown", function() menu:Hide() end)
     menu:SetScript("OnShow", function() cover:SetFrameLevel(math.max(0, win:GetFrameLevel() - 1)); cover:Show() end)
-    menu:SetScript("OnHide", function() cover:Hide(); U.menuAnchor = nil end)
+    menu:SetScript("OnHide", function() cover:Hide(); U.menuAnchor = nil; if menu.search then menu.search:ClearFocus() end end)
+    -- 6.1.7 test (urgent fix, 6 Dec): a list longer than MENU_ROWS gets a search box on top and shows MENU_ROWS rows
+    -- at a time, scrolled with the mouse wheel or the bar on the right. Shorter lists look as before.
+    local sb = CreateFrame("Frame", nil, menu)
+    sb:SetPoint("TOPLEFT", 7, -7); sb:SetPoint("TOPRIGHT", -7, -7); sb:SetHeight(28)
+    U.Box(sb, { r = 6, fill = U.C.bg, line = U.C.line })
+    local e = CreateFrame("EditBox", nil, sb)
+    e:SetPoint("TOPLEFT", 10, 0); e:SetPoint("BOTTOMRIGHT", -10, 0)
+    e:SetAutoFocus(false)
+    U.SetFont(e, "sans", 14); e:SetTextColor(U.hex(U.C.fg))
+    e.inMenu = true
+    local ph = U.Text(sb, "sans", 14, U.C.muted); ph:SetPoint("LEFT", sb, "LEFT", 10, U.DY(ph)); ph:SetText("Search")
+    e:SetScript("OnTextChanged", function()
+      local q = this:GetText() or ""
+      if q == "" then ph:Show() else ph:Hide() end
+      if q ~= menu.q then menu.q = q; menu.off = 0; if menu.refill then menu.refill() end end
+    end)
+    e:SetScript("OnEscapePressed", function() menu:Hide() end)
+    e:SetScript("OnEnterPressed", function() this:ClearFocus() end)
+    menu.sbox, menu.search, menu.ph = sb, e, ph
+    -- the scroll bar: a 4 px track and a thumb; a press on it moves the list there, dragging follows the mouse
+    local bar = CreateFrame("Button", nil, menu)
+    bar:SetWidth(10); bar.inMenu = true
+    local tr = U.Rect(bar, "BACKGROUND", U.C.rowline); tr:SetWidth(4)
+    tr:SetPoint("TOP", bar, "TOP", 0, 0); tr:SetPoint("BOTTOM", bar, "BOTTOM", 0, 0)
+    local th = U.Rect(bar, "ARTWORK", U.C.muted); th:SetWidth(4)
+    bar.th = th
+    local function fromCursor()
+      local _, cy = GetCursorPosition()
+      local top, h = bar:GetTop(), bar:GetHeight()
+      if not cy or not top or not h or h <= 0 then return end
+      local max = math.max(0, (menu.nf or 0) - MENU_ROWS)
+      local y = top - cy / bar:GetEffectiveScale() - (bar.thH or 0) / 2
+      local span = h - (bar.thH or 0)
+      local off = span > 0 and math.floor(y / span * max + 0.5) or 0
+      off = math.max(0, math.min(max, off))
+      if off ~= menu.off then menu.off = off; if menu.refill then menu.refill() end end
+    end
+    bar:EnableMouse(true)
+    bar:SetScript("OnMouseDown", function() this.drag = true; fromCursor() end)
+    bar:SetScript("OnMouseUp", function() this.drag = nil end)
+    bar:SetScript("OnUpdate", function() if this.drag then fromCursor() end end)
+    bar:SetScript("OnHide", function() this.drag = nil end)
+    menu.bar = bar
+    menu.wheel = function()
+      local max = math.max(0, (menu.nf or 0) - MENU_ROWS)
+      local off = math.max(0, math.min(max, (menu.off or 0) - (arg1 or 0) * 3))
+      if off ~= menu.off then menu.off = off; if menu.refill then menu.refill() end end
+    end
+    if menu.EnableMouseWheel then menu:EnableMouseWheel(true) end
+    menu:SetScript("OnMouseWheel", menu.wheel)
+    if bar.EnableMouseWheel then bar:EnableMouseWheel(true) end
+    bar:SetScript("OnMouseWheel", menu.wheel)
+    menu.mfs = U.Text(menu, "sans", 14, U.C.fg); menu.mfs:Hide()   -- measures every label, so the width never jumps
+    menu.mrs = U.Text(menu, "mono", 11.5, U.C.muted); menu.mrs:Hide()
   end
+  -- a new list starts with an empty search at the top; opt.keep redraws (Add player) keep both
+  if not (menu:IsShown() and menu.anchor == anchor) then menu.q = ""; menu.off = 0; menu.search:SetText("") end
   -- 6.1: a row may carry a colour (it.c), a value on the right (it.r) and a picked fill (it.on); with opt.keep a pick
   -- leaves the list open and redraws it from opt.items() (Add player on the Timeline)
   local fill
   fill = function(items)
   for _, r in ipairs(menu.rows) do r:Hide() end
   local w = anchor:GetWidth()
-  for i, it in ipairs(items) do
+  local n = table.getn(items)
+  local long = n > MENU_ROWS
+  -- the width from every label (not only the rows on screen)
+  for _, it in ipairs(items) do
+    U.SetFont(menu.mfs, "sans", it.r and 13 or 14); menu.mfs:SetText(it[1])
+    menu.mrs:SetText(it.r or "")
+    w = math.max(w, math.ceil(menu.mfs:GetStringWidth()) + 24 + (it.r and math.ceil(menu.mrs:GetStringWidth()) + 16 or 0))
+  end
+  if long then w = w + 10 end   -- room for the scroll bar
+  -- the rows to show: with a search, only labels that hold the text (any case); then MENU_ROWS from menu.off
+  local shown, top = items, 1
+  if long then
+    menu.sbox:Show(); menu.bar:Show()
+    local q = string.lower(menu.q or "")
+    if q ~= "" then
+      shown = {}
+      for _, it in ipairs(items) do
+        local l = string.lower(string.gsub(tostring(it[1] or ""), "|c%x%x%x%x%x%x%x%x", ""))
+        if string.find(l, q, 1, true) then table.insert(shown, it) end
+      end
+      if table.getn(shown) == 0 then shown = { { "No match", nil, true } } end
+    end
+    menu.nf = table.getn(shown)
+    local max = math.max(0, menu.nf - MENU_ROWS)
+    menu.off = math.max(0, math.min(max, menu.off or 0))
+    local view = {}
+    for i = menu.off + 1, math.min(menu.nf, menu.off + MENU_ROWS) do table.insert(view, shown[i]) end
+    shown, top = view, 42
+  else
+    menu.sbox:Hide(); menu.bar:Hide(); menu.nf = n; menu.off = 0
+  end
+  menu.refill = function() fill(opt and opt.keep and opt.items and opt.items() or items) end
+  for i, it in ipairs(shown) do
     local r = menu.rows[i]
     if not r then
       r = CreateFrame("Button", nil, menu)
@@ -218,10 +307,13 @@ function U.Menu(anchor, items, pick, opt)
       U.RowReact(r)
       r.inMenu = true
       U.Moves(r, r.fs, "LEFT", r, "LEFT", 12, 0)
+      if r.EnableMouseWheel then r:EnableMouseWheel(true) end
+      r:SetScript("OnMouseWheel", function() if menu.wheel and menu.bar:IsShown() then menu.wheel() end end)
       menu.rows[i] = r
     end
+    local y = -(top + (i - 1) * 28)
     r:ClearAllPoints()
-    r:SetPoint("TOPLEFT", 1, -(1 + (i - 1) * 28)); r:SetPoint("TOPRIGHT", -1, -(1 + (i - 1) * 28))
+    r:SetPoint("TOPLEFT", 1, y); r:SetPoint("TOPRIGHT", long and -11 or -1, y)
     r.fs:SetText(it[1])
     r.fs:SetTextColor(U.hex(it[3] and U.C.gone or it.c or U.C.fg))
     U.SetFont(r.fs, "sans", it.r and 13 or 14)
@@ -236,15 +328,29 @@ function U.Menu(anchor, items, pick, opt)
       r:EnableMouse(true); r:SetScript("OnClick", function() pick(val); fill(opt.items and opt.items() or items) end)
     else r:EnableMouse(true); r:SetScript("OnClick", function() menu:Hide(); pick(val) end) end
     r:Show()
-    w = math.max(w, math.ceil(r.fs:GetStringWidth()) + 24 + (it.r and math.ceil(r.rs:GetStringWidth()) + 16 or 0))
   end
   if opt and opt.w then w = math.max(w, opt.w) end
-  menu:SetWidth(w); menu:SetHeight(table.getn(items) * 28 + 2)
+  if long then
+    -- the same height while searching: search box, then MENU_ROWS rows (336 px)
+    menu:SetWidth(w); menu:SetHeight(top + MENU_ROWS * 28 + 1)
+    local bar = menu.bar
+    bar:ClearAllPoints(); bar:SetPoint("TOPRIGHT", menu, "TOPRIGHT", -2, -(top + 2)); bar:SetPoint("BOTTOMRIGHT", menu, "BOTTOMRIGHT", -2, 3)
+    local h = MENU_ROWS * 28 - 4
+    local max = math.max(0, menu.nf - MENU_ROWS)
+    if max == 0 then bar.th:Hide() else
+      bar.thH = math.max(24, math.floor(h * MENU_ROWS / menu.nf + 0.5))
+      bar.th:SetHeight(bar.thH); bar.th:ClearAllPoints()
+      bar.th:SetPoint("TOP", bar, "TOP", 0, -math.floor((h - bar.thH) * menu.off / max + 0.5)); bar.th:Show()
+    end
+  else
+    menu:SetWidth(w); menu:SetHeight(n * 28 + 2)
+  end
   end
   fill(items)
   menu:ClearAllPoints()
   if opt and opt.right then menu:SetPoint("TOPRIGHT", anchor, "BOTTOMRIGHT", 0, -4) else menu:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", 0, -4) end
   if menu:IsShown() and menu.anchor == anchor then menu:Hide() else menu.anchor = anchor; menu:Show() end
+  if menu:IsShown() and menu.sbox:IsShown() then menu.search:SetFocus() end   -- type at once to search
   U.menuAnchor = menu:IsShown() and anchor or nil
 end
 function U.MenuHide() if menu then menu:Hide() end end
