@@ -280,7 +280,7 @@ function U.RefreshCons()
       -- 6.1.7 (item 13): the same icon lookup as the Fights tab: the game's (by id), your bags, the item scan, then
       -- the spell of that name (Medivh's Merlot); an icon found takes the name off the missing list. An item the game
       -- hasn't loaded yet counts as missing only after it was asked for (not on the first frame after login).
-      local tex = (U.ItemIcon and U.ItemIcon(it.n, it.id)) or icons[it.n]
+      local tex = (U.ItemIcon and U.ItemIcon(it.n, it.id)) or icons[it.n] or U.ConsListIcon(it.n)
       r.icon:SetIcon(tex)
       if tex then U.IconFound(it.n)
       elseif it.id then
@@ -297,7 +297,7 @@ function U.RefreshCons()
         r.tag:Set("bis", "BEST"); r.tag:ClearAllPoints(); r.tag:SetPoint("RIGHT", r, "RIGHT", -right, 0); r.tag:Show()
         right = right + r.tag:GetWidth() + 8
       else r.tag:Hide() end
-      r.name:SetWidth(COLW - 20 - 8 - right)
+      U.FitName(r.name, it.n, COLW - 20 - 8 - right)   -- 6.1.7: "…" when long; the name's hover is the item tooltip
       r:Show()
     end
   end

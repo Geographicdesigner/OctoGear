@@ -90,6 +90,25 @@ local function filtered(L)
   end
   return out
 end
+-- 6.1.7 (Geo, 6 Dec): deaths in the pulls the chips hide; and what to turn on to see them all
+U.T_HIDDEN_DEATHS1 = "1 death in hidden pulls"
+U.T_HIDDEN_DEATHS = "%d deaths in hidden pulls"
+U.T_PULL_DEATH1 = "1 death"
+U.T_PULL_DEATHS = "%d deaths"
+local function hiddenDeaths(L)
+  local n, kindHides = 0, false
+  for _, p in ipairs(pulls(L)) do
+    local k = table.getn(p.f.deaths or {})
+    if k > 0 then
+      local isBoss = p.f.boss and true or false
+      local kindOk = (S.kind == "all") or (S.kind == "boss" and isBoss) or (S.kind == "trash" and not isBoss)
+      local ok = kindOk and (S.wipes or not p.wipe)
+      if not ok then n = n + k; if not kindOk then kindHides = true end end
+    end
+  end
+  return n, kindHides
+end
+U.FightHiddenDeaths = function(L) return hiddenDeaths(L) end
 U.FightFiltered = function(L, kind, wipes) local k, w = S.kind, S.wipes; S.kind, S.wipes = kind, wipes; local r = filtered(L); S.kind, S.wipes = k, w; return r end
 
 local function summary(L)
@@ -153,6 +172,8 @@ function U.SpellIcon(name)
   local i = iconOf[name] or (name == "Auto attack" and iconOf["Attack"]) or nil
   -- 6.1: the site's own ability icon list (TLData.lua), for procs, buffs and other players' spells
   if not i and OG_TL and OG_TL.icon then i = OG_TL.icon[name] end
+  -- 6.1.7: buffs with no spell id in the log (Leader of the Pack, Inspiration, Tricks of the Trade...)
+  if not i and U.BUFF_ICONS then i = U.BUFF_ICONS[name] end
   -- 6.0.2 (addendum 5 §7.5): an effect of a spell has the spell's icon (Pounce Bleed -> Pounce)
   if not i then
     local _, _, base = string.find(name, "^(.-) Bleed$")
@@ -228,8 +249,93 @@ function U.CarriedLink(name)
 end
 local function pct(a, b) if not b or b <= 0 then return nil end return math.floor(a * 100 / b + 0.5) end
 
+-- ---------- 6.1.7 (item 16): Highlights follow the site's player card (Fights, 28 Nov) ----------
+-- Most damage: the top ability without Auto attack (Auto attack when it's the only one). On bosses: the whole log,
+-- whatever pull or filter is picked (boss damage ÷ all damage in the log). Over time: tick damage ÷ all damage in
+-- this pull, shown at 10% or more. Deaths: only when you died. The hover texts are the site's (one place each).
+U.T_HL = {
+  dmg = "Damage",
+  onBT = "%d%% of your damage in the whole log went to bosses",
+  onBS = "%s of %s · the rest went to trash",
+  ovtT = "%d%% of the damage came from ticks",
+  ovtS = "Bleeds, poisons and damage over time",
+  ticks = "%s · %d ticks",
+  death1 = "1 death", deathN = "%d deaths",
+  killedBy = "Killed by", notIn = "not in the log",
+}
+-- the whole log's damage to bosses (from your own pull summaries): { db, d, bosses = { {n, d}, ... } }
+local wholeCache = {}
+function U.LogOnBoss(L)
+  if not L then return nil end
+  local n = table.getn(L.fights or {})
+  local c = wholeCache[L]
+  if c and c.n == n then return c end
+  c = { n = n, db = 0, d = 0, bosses = {} }
+  local per = {}
+  for _, f in ipairs(L.fights or {}) do
+    for name, x in pairs(f.tg or {}) do
+      c.d = c.d + (x.d or 0)
+      if x.boss then c.db = c.db + (x.d or 0); per[name] = (per[name] or 0) + (x.d or 0) end
+    end
+  end
+  for name, d in pairs(per) do table.insert(c.bosses, { n = name, d = d }) end
+  table.sort(c.bosses, function(a, b) if a.d ~= b.d then return a.d > b.d end return a.n < b.n end)
+  wholeCache[L] = c
+  return c
+end
+-- the On bosses value and hover from whole-log numbers W = { db, d, bosses }
+function U.OnBossHL(W)
+  if not W or (W.db or 0) <= 0 or (W.d or 0) <= 0 then return nil end
+  local v = pct(W.db, W.d)
+  local rows = {}
+  for _, b in ipairs(W.bosses or {}) do table.insert(rows, { b.n, U.Comma(b.d) .. " · " .. pct(b.d, W.d) .. "%" }) end
+  return v, { string.format(U.T_HL.onBT, v), string.format(U.T_HL.onBS, U.Comma(W.db), U.Comma(W.d)), rows }
+end
+-- Most damage, Over time and their hovers from an ability list (biggest first: { n, d, td, t }) and the damage
+function U.DamageHL(ab, dmg)
+  local most, mostTip, ovt, ovtTip
+  local top
+  for _, a in ipairs(ab) do if a.n ~= "Auto attack" then top = a; break end end
+  top = top or ab[1]
+  if top then most = top.n; mostTip = { top.n, nil, { { U.T_HL.dmg, U.Comma(top.d) .. " (" .. (pct(top.d, dmg) or 0) .. "%)" } } } end
+  -- tick damage per ability (older data without it: an ability that only ticked counts whole)
+  local function tdOf(a)
+    if (a.td or 0) > 0 then return a.td end
+    if (a.t or 0) > 0 and (a.h or 0) == 0 then return a.d or 0 end
+    return 0
+  end
+  local td = 0
+  for _, a in ipairs(ab) do td = td + tdOf(a) end
+  if dmg > 0 and td / dmg >= 0.1 then
+    ovt = pct(td, dmg)
+    local L = {}
+    for _, a in ipairs(ab) do if tdOf(a) > 0 then table.insert(L, { n = a.n, td = tdOf(a), t = a.t }) end end
+    table.sort(L, function(a, b) if a.td ~= b.td then return a.td > b.td end return a.n < b.n end)
+    local rows = {}
+    for i = 1, math.min(6, table.getn(L)) do table.insert(rows, { L[i].n, string.format(U.T_HL.ticks, U.Comma(L[i].td), L[i].t or 0) }) end
+    ovtTip = { string.format(U.T_HL.ovtT, ovt), U.T_HL.ovtS, rows }
+  end
+  return most, mostTip, ovt, ovtTip
+end
+-- Deaths: nil at 0; the hover lists each death's time and killing blow (the last hit saved before it)
+function U.DeathsHL(n, list)
+  if not n or n <= 0 then return nil end
+  local rows = {}
+  for _, d in ipairs(list or {}) do
+    local h = d.last and d.last[table.getn(d.last)]
+    if h then table.insert(rows, { U.Clock(d.t or 0), (h.a or "?") .. " · " .. (h.s or "?") .. " " .. U.Comma(h.d or 0) })
+    else table.insert(rows, { U.T_HL.killedBy, U.T_HL.notIn }) end
+  end
+  return n, { n == 1 and U.T_HL.death1 or string.format(U.T_HL.deathN, n), nil, rows }
+end
+
 -- one saved fight -> what the Summary card shows
-function U.FightSum(f)
+function U.FightSum(f, L)
+  L = L or S.log
+  -- On bosses counts the log the pull is in; a pull asked for on its own counts itself
+  local inL = false
+  for _, x in ipairs(L and L.fights or {}) do if x == f then inL = true; break end end
+  if not inL then L = { fights = { f } } end
   local o = { dur = f.dur or 0 }
   local dur = (f.dur and f.dur > 0) and f.dur or 1
   local dmg = f.dmg or 0
@@ -243,7 +349,7 @@ function U.FightSum(f)
   o.ab, o.total = {}, dmg
   local ticks = 0
   for name, a in pairs(f.ab or {}) do
-    if (a.d or 0) > 0 then table.insert(o.ab, { n = name, h = a.h or 0, c = a.c or 0, t = a.t or 0, d = a.d }) end
+    if (a.d or 0) > 0 then table.insert(o.ab, { n = name, h = a.h or 0, c = a.c or 0, t = a.t or 0, d = a.d, td = a.td or 0 }) end
     ticks = ticks + (a.td or 0)
   end
   table.sort(o.ab, function(a, b) if a.d ~= b.d then return a.d > b.d end return a.n < b.n end)
@@ -256,13 +362,11 @@ function U.FightSum(f)
   end
   table.sort(o.tg, function(a, b) if a.d ~= b.d then return a.d > b.d end return a.n < b.n end)
   -- highlights
-  o.hl = {}
-  for _, a in ipairs(o.ab) do if a.n ~= "Auto attack" then o.hl.most = a.n; break end end
-  if dmg > 0 then
-    o.hl.onBoss = pct(onBoss, dmg)
-    o.hl.overTime = pct(ticks, dmg)
-  end
-  o.hl.deaths = table.getn(f.deaths or {})
+  -- 6.1.7 (item 16): the site's rules (U.DamageHL, U.OnBossHL, U.DeathsHL)
+  o.hl, o.hlTip = {}, {}
+  o.hl.most, o.hlTip.most, o.hl.overTime, o.hlTip.overTime = U.DamageHL(o.ab, dmg)
+  o.hl.onBoss, o.hlTip.onBoss = U.OnBossHL(U.LogOnBoss(L))
+  o.hl.deaths, o.hlTip.deaths = U.DeathsHL(table.getn(f.deaths or {}), f.deaths)
   -- totals
   o.tot = { dmg = dmg, dps = dmg / dur, taken = f.taken or 0, tps = (f.taken or 0) / dur }
   -- casts: your own spells, most first
@@ -318,8 +422,18 @@ local function pill(parent, k)
   p.box = U.Box(p, { r = 13, fill = s[3], line = s[2] })
   p.l = U.Text(p, "sans", 12.5, s[4]); p.l:SetText(s[1]); p.l:SetPoint("LEFT", 11 + 1, U.DY(p.l))
   p.v = U.Text(p, "sansB", 12.5, U.C.fg); p.v:SetPoint("LEFT", p.l, "RIGHT", 4, 0)
-  function p:Set(v)
-    U.Num(self.l, s[1]); U.Num(self.v, v)
+  U.TipOn(p)
+  -- 6.1.7 (item 15): the value gets what is left in the column after the label, 4 px and 11 px padding each side;
+  -- a longer name ends in "…" and the hover names it in full. tip = { title, sub, rows } (the site's hover texts)
+  function p:Set(v, tip)
+    U.Num(self.l, s[1])
+    local avail = CW1 - 2 * 11 - 2 - self.l:GetWidth() - 4
+    local cut = false
+    if string.find(v, "^[%d,%.%%]+$") then U.Num(self.v, v)   -- a number is never cut
+    else _, cut = U.FitText(self.v, v, avail) end
+    self.cut = cut
+    self.tip = tip or (cut and { v }) or nil
+    if cut and tip and tip[1] ~= v then self.tip = { v, tip[2] or tip[1], tip[3] } end
     self:SetWidth(math.min(CW1, self.l:GetWidth() + 4 + self.v:GetWidth() + 2 * 11 + 2))
   end
   return p
@@ -370,6 +484,7 @@ function U.SummaryCard(parent, W, H)
     r.icon = U.Icon(r, 22); r.icon:SetPoint("TOPLEFT", 0, -4)
     U.ItemHover(r.icon, function() return nil end)
     r.name = U.Text(r, "sans", 13, U.C.fg); r.name:SetWidth(K.nameW - 30); r.name:SetHeight(16); r.name:SetPoint("TOPLEFT", 30, -5)
+    r.nameW = K.nameW - 30 - 4; U.TipOn(r)
     r.bar = bar(r, K.nameW - 30); r.bar:SetPoint("TOPLEFT", 30, -23)
     r.cells = {}
     for j = 1, 5 do
@@ -388,6 +503,7 @@ function U.SummaryCard(parent, W, H)
     local r = CreateFrame("Frame", nil, c2); r:SetWidth(CW2); r:SetHeight(28)
     U.HLine(r, 27, U.C.rowline)
     r.name = U.Text(r, "sans", 13, U.C.fg); r.name:SetWidth(tcx[1] - 8); r.name:SetHeight(16); r.name:SetPoint("TOPLEFT", 0, -4)
+    r.nameW = tcx[1] - 8 - 4; U.TipOn(r)
     r.bar = bar(r, tcx[1] - 8); r.bar:SetPoint("TOPLEFT", 0, -22)
     r.d = U.Text(r, "mono", 12.5, U.C.fg); r.d:SetJustifyH("RIGHT"); r.d:SetPoint("RIGHT", r, "LEFT", tcx[1] + 62, 0)
     r.p = U.Text(r, "mono", 12.5, U.C.fg); r.p:SetJustifyH("RIGHT"); r.p:SetPoint("RIGHT", r, "LEFT", tcx[2] + 46, 0)
@@ -408,6 +524,7 @@ function U.SummaryCard(parent, W, H)
     U.HLine(r, 25, U.C.rowline)
     r.icon = U.Icon(r, 22); r.icon:SetPoint("TOPLEFT", 0, -2)
     r.name = U.Text(r, "sans", 12.5, U.C.fg); r.name:SetWidth(CW3 - 28 - 86); r.name:SetPoint("LEFT", 28, 0)
+    r.nameW = CW3 - 28 - 86 - 4; U.TipOn(r)
     r.u = U.Text(r, "mono", 12.5, U.C.fg); r.u:SetJustifyH("RIGHT"); r.u:SetPoint("RIGHT", r, "LEFT", CW3 - 40 - 6, 0)
     r.m = U.Text(r, "mono", 12, U.C.muted); r.m:SetJustifyH("RIGHT"); r.m:SetPoint("RIGHT", 0, 0)
     r:Hide()
@@ -422,6 +539,7 @@ function U.SummaryCard(parent, W, H)
     U.ItemHover(r.icon, function() return r.link end)
     U.ShiftLink(r.icon, function() return r.link end)
     r.name = U.Text(r, "sans", 12.5, U.C.fg); r.name:SetWidth(CW3 - 28 - 40); r.name:SetPoint("LEFT", 28, 0)
+    r.nameW = CW3 - 28 - 40 - 4
     U.NameLink(r, r.name, function() return r.link end)
     r.k = U.Text(r, "mono", 12, U.C.muted); r.k:SetJustifyH("RIGHT"); r.k:SetPoint("RIGHT", 0, 0)
     r:Hide()
@@ -445,7 +563,7 @@ function U.SummaryCard(parent, W, H)
         local v = o.hl[k]
         if v then
           local p = self.pills[k]
-          p:Set((k == "onBoss" or k == "overTime") and (v .. "%") or tostring(v))
+          p:Set((k == "onBoss" or k == "overTime") and (v .. "%") or tostring(v), o.hlTip and o.hlTip[k])
           p:ClearAllPoints(); p:SetPoint("TOPLEFT", 0, -y); p:Show()
           y = y + 26 + 8
         end
@@ -461,8 +579,9 @@ function U.SummaryCard(parent, W, H)
       if n then
         local x = shownT * (math.floor((CW1 - 10) / 2) + 10)
         t.l:ClearAllPoints(); t.l:SetPoint("TOPLEFT", x, -(y + U.LH.lbl + 8)); t.l:Show()
-        U.Num(t.n, n); t.n:ClearAllPoints(); t.n:SetPoint("TOPLEFT", x, -(y + U.LH.lbl + 8 + 17 + 4)); t.n:Show()
-        U.Num(t.s, s); t.s:ClearAllPoints(); t.s:SetPoint("TOPLEFT", x, -(y + U.LH.lbl + 8 + 17 + 4 + 21 + 4)); t.s:Show()
+        local half = math.floor((CW1 - 10) / 2)
+        U.NumIn(t.n, n, half); t.n:ClearAllPoints(); t.n:SetPoint("TOPLEFT", x, -(y + U.LH.lbl + 8 + 17 + 4)); t.n:Show()
+        U.NumIn(t.s, s, half); t.s:ClearAllPoints(); t.s:SetPoint("TOPLEFT", x, -(y + U.LH.lbl + 8 + 17 + 4 + 21 + 4)); t.s:Show()
         shownT = shownT + 1
       else t.l:Hide(); t.n:Hide(); t.s:Hide() end
     end
@@ -493,7 +612,7 @@ function U.SummaryCard(parent, W, H)
       local a = showAb and i <= fitAb and o.ab[i] or nil
       if a then
         r:ClearAllPoints(); r:SetPoint("TOPLEFT", 0, -(22 + (i - 1) * 30))
-        r.name:SetText(a.n)
+        U.FitName(r.name, a.n, r.nameW, r)
         r.icon:SetIcon(U.SpellIcon(a.n))
         r.bar:Set(top > 0 and a.d / top or 0, o.barColor)
         local function dash(v) if v == nil then return "" end if v == 0 then return "–" end return U.Comma(v) end
@@ -519,7 +638,7 @@ function U.SummaryCard(parent, W, H)
       local t = i <= nt and o.tg[i] or nil
       if t then
         r:ClearAllPoints(); r:SetPoint("TOPLEFT", 0, -(ty + 22 + (i - 1) * 28))
-        r.name:SetText(t.n); r.name:SetTextColor(U.hex(t.boss and U.C.boss or U.C.fg))
+        U.FitName(r.name, t.n, r.nameW, r); r.name:SetTextColor(U.hex(t.boss and U.C.boss or U.C.fg))
         r.bar:Set(ttop > 0 and t.d / ttop or 0, o.barColor)
         U.Num(r.d, U.Comma(t.d))
         U.Num(r.p, string.format("%.1f%%", t.d * 100 / ((o.total or 0) > 0 and o.total or tsum)))
@@ -539,7 +658,7 @@ function U.SummaryCard(parent, W, H)
       for i, r in ipairs(self.ca) do
         local a = i <= cap and o.casts[i] or nil
         if a then
-          r.name:SetText(a.n)
+          U.FitName(r.name, a.n, r.nameW, r)
           r.icon:SetIcon(U.SpellIcon(a.n))
           U.Num(r.u, tostring(a.u))
           U.Num(r.m, mins and string.format("%.1f", a.u / mins) or "")
@@ -565,7 +684,7 @@ function U.SummaryCard(parent, W, H)
         local c = i <= fitC and o.cons[i] or nil
         if c then
           r:ClearAllPoints(); r:SetPoint("TOPLEFT", 0, -(y3 + (i - 1) * 26))
-          r.name:SetText(c.n)
+          U.FitName(r.name, c.n, r.nameW)   -- the name's own hover is the item's tooltip (full name)
           r.link = (c.id and ("item:" .. c.id .. ":0:0:0")) or U.CarriedLink(c.n)
           r.icon:SetIcon(U.ItemIcon and U.ItemIcon(c.n, c.id) or nil)
           U.Num(r.k, "×" .. c.k)
@@ -634,6 +753,22 @@ local function build(page)
   end
   P.wipeChip = U.Chip(left, "Include wipes", function() S.wipes = not S.wipes; S.sel = nil; S.picked = false; S.page = 0; U.RefreshFights() end)
   P.wipeChip:SetPoint("LEFT", prev, "RIGHT", 6, 0)
+  -- 6.1.7: "N deaths in hidden pulls · Include wipes" under the chips, only when the chips hide a pull with a death
+  P.hidLine = CreateFrame("Frame", nil, left); P.hidLine:SetWidth(LEFT_W); P.hidLine:SetHeight(18)
+  P.hidLine:SetPoint("TOPLEFT", 0, -(chipY + 28 + 8))
+  P.hidText = U.Text(P.hidLine, "sans", 12.5, U.C.muted); P.hidText:SetPoint("LEFT", 0, 0)
+  P.hidBtn = CreateFrame("Button", nil, P.hidLine); P.hidBtn:SetHeight(18)
+  P.hidBtn:SetPoint("LEFT", P.hidText, "RIGHT", 0, 0)
+  P.hidLink = U.Text(P.hidBtn, "sansM", 12.5, U.C.fg); P.hidLink:SetPoint("LEFT", 0, 0)
+  P.hidBtn:SetScript("OnEnter", function() P.hidLink:SetTextColor(U.hex(U.C.white)) end)
+  P.hidBtn:SetScript("OnLeave", function() P.hidLink:SetTextColor(U.hex(U.C.fg)) end)
+  U.OnClick(P.hidBtn, function()
+    S.wipes = true
+    if P.hidKind then S.kind = "all" end
+    S.sel = nil; S.picked = false; S.page = 0; U.RefreshFights()
+  end)
+  P.hidLine:Hide()
+  P.HID_H = 18 + 8
 
   -- pull rows: name 128 · time 34 · bar · DPS 40, 8 px apart, 8 px in from each side (as many as fit above Dummy tests)
   local DM_H = 1 + 10 + 24
@@ -650,6 +785,9 @@ local function build(page)
     U.HLine(r, ROW_H - 1, U.C.rowline)
     U.RowReact(r)
     r.name = U.Text(r, "sansM", 13, U.C.boss); r.name:SetWidth(128); r.name:SetJustifyH("LEFT")
+    r.onEnter = function() if r.tip then U.TipShow(r, r.tip) end end
+    -- 6.1.7: a small red mark on a pull with a death (3 x 14, in the row's left padding)
+    r.dead = U.Rect(r, "ARTWORK", U.C.pvp); r.dead:SetWidth(3); r.dead:SetHeight(14); r.dead:SetPoint("LEFT", 2, 0); r.dead:Hide()
     U.Moves(r, r.name, "LEFT", r, "LEFT", 8, 0)
     r.time = U.Text(r, "mono", 12, U.C.muted)
     U.Moves(r, r.time, "LEFT", r, "LEFT", 8 + 128 + 8, 0)
@@ -680,6 +818,7 @@ local function build(page)
   -- right: the title row (30 px), then the Summary card
   P.title = U.Text(right, "sc", 17, U.C.boss); P.title:SetPoint("LEFT", right, "TOPLEFT", 0, -15)
   P.stats = U.Text(right, "mono", 12.5, U.C.muted); P.stats:SetPoint("LEFT", P.title, "RIGHT", 12, 0)
+  P.titleHit = CreateFrame("Frame", nil, right); U.TipOn(P.titleHit); P.titleHit:EnableMouse(false)
   -- All players: loads the log out of combat (Stop while it reads), then shows the list
   P.apBtn = U.Button(right, "small", "All players", function()
     if U.PlayersLoading() then U.PlayersStop()
@@ -719,7 +858,7 @@ function U.RefreshFights()
   if not L then
     P.logBtn:SetLabel("No log"); P.logBtn:SetWidth(LEFT_W); P.logNote:SetText("")
     for _, r in ipairs(P.rows) do r:Hide() end
-    P.more:Hide()
+    P.more:Hide(); P.hidLine:Hide()
     P.title:SetText(""); P.stats:SetText(""); P.statParts = nil
     P.card:Fill(nil)
   else
@@ -729,9 +868,22 @@ function U.RefreshFights()
     P.logNote:SetText(summary(L))
     local list = filtered(L)
     local n = table.getn(list)
+    -- 6.1.7: the hidden-deaths line pushes the rows down (one row less)
+    local hid, kindHides = hiddenDeaths(L)
+    local dy = 0
+    if hid > 0 then
+      P.hidKind = kindHides
+      P.hidText:SetText((hid == 1 and U.T_HIDDEN_DEATHS1 or string.format(U.T_HIDDEN_DEATHS, hid)) .. " · ")
+      U.Num(P.hidText, P.hidText:GetText())
+      local lk = kindHides and "Show all" or "Include wipes"
+      P.hidLink:SetText(lk); U.Num(P.hidLink, lk); P.hidBtn:SetWidth(P.hidLink:GetWidth())
+      P.hidLine:Show()
+      dy = P.HID_H
+    else P.hidLine:Hide(); P.hidKind = nil end
+    for i, r in ipairs(P.rows) do r:ClearAllPoints(); r:SetPoint("TOPLEFT", 0, -(P.rowsTop + dy + (i - 1) * ROW_H)) end
     -- rows that fit; with a "N more" button one row less
-    local per = P.maxRows
-    if n > per then per = math.floor((P.rowsBottom - P.rowsTop - 10 - 24) / ROW_H) end
+    local per = math.floor((P.rowsBottom - P.rowsTop - dy) / ROW_H)
+    if n > per then per = math.floor((P.rowsBottom - P.rowsTop - dy - 10 - 24) / ROW_H) end
     local pages = math.max(1, math.ceil(n / per))
     if S.page >= pages then S.page = 0 end
     local first = S.page * per
@@ -744,8 +896,13 @@ function U.RefreshFights()
       if p then
         local f = p.f
         r.fight = f
-        r.name:SetText(f.name or "Fight")
+        U.FitName(r.name, f.name or "Fight", 128, r)
         r.name:SetTextColor(U.hex(f.boss and U.C.boss or U.C.fg))
+        local nd = table.getn(f.deaths or {})
+        if nd > 0 then
+          r.dead:Show()
+          r.tip = { f.name or "Fight", nd == 1 and U.T_PULL_DEATH1 or string.format(U.T_PULL_DEATHS, nd) }
+        else r.dead:Hide() end
         U.Num(r.time, U.Clock(f.dur))
         local d = dps(f)
         r.bar:SetWidth(math.max(1, maxD > 0 and math.floor(r.barW * d / maxD + 0.5) or 1))
@@ -760,7 +917,7 @@ function U.RefreshFights()
       local rest = n - (first + shown)
       if rest <= 0 then rest = first end      -- last page: the button goes back to the first rows
       P.more:SetLabel(rest .. " more")
-      P.more:ClearAllPoints(); P.more:SetPoint("TOPLEFT", 0, -(P.rowsTop + shown * ROW_H + 10))
+      P.more:ClearAllPoints(); P.more:SetPoint("TOPLEFT", 0, -(P.rowsTop + dy + shown * ROW_H + 10))
       P.more:Show()
     else P.more:Hide() end
 
@@ -770,7 +927,7 @@ function U.RefreshFights()
       local o = U.FightSum(f)
       o.tip = U.FightTip(list, f)
       P.title:SetText(o.title); P.title:SetTextColor(U.hex(o.color))
-      U.Num(P.title, o.title)
+      U.Num(P.title, o.title); P.titleFull = o.title
       P.statParts = o.statParts   -- fitted at the end, once the right side of the row is known
       canTL = f.boss and hasRecord(L)
       if canTL and S.tl then
@@ -815,7 +972,9 @@ function U.RefreshFights()
     local rightW = P.apBtn:GetWidth() or 0
     if canTL then rightW = rightW + 12 + (P.vTl:GetWidth() or 0) + 6 + (P.vSum:GetWidth() or 0) end
     if (P.apNote:GetText() or "") ~= "" then rightW = rightW + 10 + U.TextFits(P.apNote, P.apNote:GetText()) end
-    U.FitStats(P.stats, P.statParts, rowW - (P.title:GetWidth() or 0) - 12 - rightW - 12)
+    -- 6.1.7 (item 15): a long name ends in "…" (full on hover) so the shortest stats still fit
+    U.FitTitleRow(P.title, P.titleHit, P.stats, P.titleFull or P.title:GetText() or "", P.statParts, rowW - rightW - 12)
+  else P.titleHit.tip = nil; P.titleHit:EnableMouse(false)
   end
 
   -- dummy runs
@@ -843,3 +1002,4 @@ function U.FightsShowPlayers(on) S.players = on and true or false end
 U.AddTab("fights", "Fights", build, function() U.SpellIconReset(); U.RefreshFights() end)
 -- pick log L and pull f (tests and links)
 function U.FightsPick(L, f) S.log = L; S.sel = f; S.picked = true; U.RefreshFights() end
+U.FightsState = S   -- 6.1.7: for the tests (check617x)

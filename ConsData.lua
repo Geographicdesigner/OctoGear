@@ -35,7 +35,7 @@ OG_CONS = {
           { n = "Danonzo's Tel'Abim Medley", id = 60978, tag = { bal = "b" }, fx = { Haste = 2 } },
           { n = "Danonzo's Tel'Abim Delight", id = 60977, tag = { bal = "a" }, fx = { SpellDmg = 22 } },
           { n = "Runn Tum Tuber Surprise", id = 18254, tag = { bal = "a" }, fx = { Intellect = 10 } },
-          { n = "Juicy Striped Melon", tag = { bal = "a" }, fx = { Intellect = 10 } },
+          { n = "Juicy Striped Melon", ic = "inv_misc_food_22", tag = { bal = "a" }, fx = { Intellect = 10 } },
           { n = "Nightfin Soup", id = 13931, tag = { bal = "a" }, fx = { MP5 = 8 } },
         } },
         { id = "alc", rule = "cOne", items = {
@@ -182,7 +182,7 @@ OG_CONS = {
         { id = "food", rule = "cOne", items = {
           { n = "Empowering Herbal Salad", id = 83309, tag = { resto = "b" }, fx = { Healing = 24 } },
           { n = "Nightfin Soup", id = 13931, tag = { resto = "a" }, fx = { MP5 = 8 } },
-          { n = "Juicy Striped Melon", tag = { resto = "a" }, fx = { Intellect = 10 } },
+          { n = "Juicy Striped Melon", ic = "inv_misc_food_22", tag = { resto = "a" }, fx = { Intellect = 10 } },
           { n = "Danonzo's Tel'Abim Medley", id = 60978, tag = { resto = "a" }, fx = { Haste = 2 } },
           { n = "Sweet Watermelon", id = 51718, tag = { resto = "a" }, fx = { Intellect = 10 } },
         } },

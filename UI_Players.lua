@@ -52,9 +52,9 @@ local function dmg(fs, name, spell, amt, kind, tgt)
   local o = get(fs, name)
   o.d = o.d + amt
   local a = o.ab[spell]
-  if not a then a = { d = 0, h = 0, c = 0, t = 0 }; o.ab[spell] = a end
+  if not a then a = { d = 0, h = 0, c = 0, t = 0, td = 0 }; o.ab[spell] = a end
   a.d = a.d + amt
-  if kind == "tick" then a.t = a.t + 1; o.td = o.td + amt else a.h = a.h + 1; if kind == "crit" then a.c = a.c + 1 end end
+  if kind == "tick" then a.t = a.t + 1; a.td = a.td + amt; o.td = o.td + amt else a.h = a.h + 1; if kind == "crit" then a.c = a.c + 1 end end
   if tgt and tgt ~= "" then o.tg[tgt] = (o.tg[tgt] or 0) + amt end
 end
 local function cast(fs, name, spell) local o = get(fs, name); o.ca[spell] = (o.ca[spell] or 0) + 1 end
@@ -234,8 +234,8 @@ local function rows()
       t.d = t.d + o.d; t.h = t.h + o.h; t.t = t.t + o.t; t.x = t.x + o.x; t.td = t.td + o.td
       for s, v in pairs(o.ab) do
         local a = t.ab[s]
-        if not a then a = { d = 0, h = 0, c = 0, t = 0 }; t.ab[s] = a end
-        a.d = a.d + v.d; a.h = a.h + v.h; a.c = a.c + v.c; a.t = a.t + v.t
+        if not a then a = { d = 0, h = 0, c = 0, t = 0, td = 0 }; t.ab[s] = a end
+        a.d = a.d + v.d; a.h = a.h + v.h; a.c = a.c + v.c; a.t = a.t + v.t; a.td = a.td + (v.td or 0)
       end
       for s, v in pairs(o.tg) do t.tg[s] = (t.tg[s] or 0) + v end
       for s, v in pairs(LD.hasCast and o.cs or o.ca) do t.ca[s] = (t.ca[s] or 0) + v end
@@ -256,6 +256,31 @@ local function rows()
   return out, dur
 end
 U.PlayersRows = rows
+
+-- 6.1.7 (item 16): one player's damage to bosses in the whole log (every pull, whatever the filter). You: the
+-- Fights Summary's numbers (U.LogOnBoss), so both pages show the same %; others: from the log lines of every pull.
+function U.PlayerOnBoss(L, name)
+  if not L then return nil end
+  local me = UnitName and UnitName("player")
+  if name == me then return U.LogOnBoss(L) end
+  if not LD or not LD.done or LD.L ~= L then return nil end
+  local boss = {}
+  for _, f in ipairs(L.fights or {}) do for n, x in pairs(f.tg or {}) do if x.boss then boss[n] = true end end end
+  local c = { db = 0, d = 0, bosses = {} }
+  local per = {}
+  for i = 1, table.getn(L.fights or {}) do
+    local o = LD.stats[i] and LD.stats[i][name]
+    if o then
+      for n, d in pairs(o.tg) do
+        c.d = c.d + d
+        if boss[n] then c.db = c.db + d; per[n] = (per[n] or 0) + d end
+      end
+    end
+  end
+  for n, d in pairs(per) do table.insert(c.bosses, { n = n, d = d }) end
+  table.sort(c.bosses, function(a, b) if a.d ~= b.d then return a.d > b.d end return a.n < b.n end)
+  return c
+end
 
 -- ---------- build ----------
 function U.PlayersBuild(parent, RW)
@@ -324,6 +349,7 @@ function U.PlayersBuild(parent, RW)
   P.empty = U.Text(f, "sans", 13.5, U.C.muted); P.empty:SetPoint("TOPLEFT", 0, -P.rowsTop); P.empty:SetWidth(RW); P.empty:SetJustifyH("LEFT")
   -- one player: the Fights Summary card (addendum 5 §3), under a title row with their numbers and Back
   P.stats = U.Text(f, "mono", 12.5, U.C.muted); P.stats:SetPoint("LEFT", P.title, "RIGHT", 12, 0)
+  P.titleHit = CreateFrame("Frame", nil, f); U.TipOn(P.titleHit); P.titleHit:EnableMouse(false)
   P.card = U.SummaryCard(f, RW, U.BODY_H - 30 - 12)
   P.card:SetPoint("TOPLEFT", 0, -(30 + 12))
   P.card:Hide()
@@ -350,18 +376,18 @@ local function playerSum(t)
   local boss = {}
   for _, f in ipairs(list or {}) do for n, x in pairs(f.tg or {}) do if x.boss then boss[n] = true end end end
   o.ab, o.total = {}, t.d
-  for n, a in pairs(t.ab) do if a.d > 0 then table.insert(o.ab, { n = n, h = a.h, c = a.c, t = a.t, d = a.d }) end end
+  for n, a in pairs(t.ab) do if a.d > 0 then table.insert(o.ab, { n = n, h = a.h, c = a.c, t = a.t, d = a.d, td = a.td or 0 }) end end
   table.sort(o.ab, function(a, b) if a.d ~= b.d then return a.d > b.d end return a.n < b.n end)
   o.tg = {}
   local onBoss = 0
   for n, d in pairs(t.tg) do if d > 0 then table.insert(o.tg, { n = n, d = d, boss = boss[n] or false }); if boss[n] then onBoss = onBoss + d end end end
   table.sort(o.tg, function(a, b) if a.d ~= b.d then return a.d > b.d end return a.n < b.n end)
-  o.hl = { deaths = t.x }
-  if t.d > 0 then
-    for _, a in ipairs(o.ab) do if a.n ~= "Auto attack" then o.hl.most = a.n; break end end
-    if next(boss) then o.hl.onBoss = math.floor(onBoss * 100 / t.d + 0.5) end
-    o.hl.overTime = math.floor(t.td * 100 / t.d + 0.5)
-  end
+  -- 6.1.7 (item 16): the site's rules, as in the Fights Summary. On bosses: the whole log whatever the filter
+  -- (you: the same numbers as your Summary; others: their damage in every pull of the log). Deaths only when > 0.
+  o.hl, o.hlTip = {}, {}
+  if t.d > 0 then o.hl.most, o.hlTip.most, o.hl.overTime, o.hlTip.overTime = U.DamageHL(o.ab, t.d) end
+  o.hl.onBoss, o.hlTip.onBoss = U.OnBossHL(U.PlayerOnBoss(L, t.name))
+  if t.x > 0 then o.hl.deaths = t.x; o.hlTip.deaths = { t.x == 1 and U.T_HL.death1 or string.format(U.T_HL.deathN, t.x) } end
   o.tot = { dmg = t.d, dps = dur and t.d / dur or 0, taken = t.t, tps = dur and t.t / dur or 0 }
   o.casts = {}
   for n, u in pairs(t.ca) do table.insert(o.casts, { n = n, u = u }) end
@@ -408,12 +434,11 @@ function U.RefreshPlayers()
     local o = playerSum(who)
     P.title:SetText(o.title)
     P.title:SetTextColor(U.hex(o.color))
-    U.Num(P.title, o.title)
-    U.FitStats(P.stats, o.statParts, P.RW - (P.title:GetWidth() or 0) - 12 - (P.back:GetWidth() or 0) - 12)
+    U.FitTitleRow(P.title, P.titleHit, P.stats, o.title, o.statParts, P.RW - (P.back:GetWidth() or 0) - 12)
     P.card:Fill(o)
     return
   end
-  U.Num(P.title, "All players"); P.title:SetTextColor(U.hex(U.C.fg))
+  U.Num(P.title, "All players"); P.title:SetTextColor(U.hex(U.C.fg)); P.titleHit.tip = nil; P.titleHit:EnableMouse(false)
   P.nameHead:Show(); for _, h in pairs(P.heads) do h:Show() end
   for key, h in pairs(P.heads) do h:SetTextColor(U.hex(key == SORTCOL[V.sort] and U.C.fg or U.C.muted)) end
   local n = table.getn(list)

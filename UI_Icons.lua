@@ -37,16 +37,17 @@ end
 U.SpellTexById = spellTex
 
 -- 3. the item id of a consumable, by name (the shipped lists of every class)
-local consIds
+local consIds, consIcs
 local function consId(name)
   if not consIds then
-    consIds = {}
+    consIds, consIcs = {}, {}
     pcall(function()
       for _, C in pairs(type(OG_CONS) == "table" and OG_CONS or {}) do
         for _, list in pairs(type(C) == "table" and type(C.lists) == "table" and C.lists or {}) do
           for _, grp in ipairs(list) do
             for _, it in ipairs(type(grp) == "table" and grp.items or {}) do
               if it.n and it.id and not consIds[it.n] then consIds[it.n] = it.id end
+              if it.n and it.ic and not consIcs[it.n] then consIcs[it.n] = it.ic end
             end
           end
         end
@@ -55,6 +56,31 @@ local function consId(name)
   end
   return consIds[name]
 end
+-- 6.1.7: an item with no item id gets its icon from the site's icon list (ConsData's ic: Juicy Striped Melon)
+function U.ConsListIcon(name)
+  consId(name)
+  local i = name and consIcs[name]
+  if type(i) ~= "string" or i == "" then return nil end
+  return "Interface\\Icons\\" .. i
+end
+
+-- 6.1.7 (Geo, 6 Dec): buffs a log names without a spell id (other players' buffs, talent procs). The game's own
+-- icon of each, last in the name lookups, so a spell id or the spellbook still wins.
+U.BUFF_ICONS = {
+  ["Leader of the Pack"] = "Spell_Nature_UnyeildingStamina",
+  ["Inspiration"] = "Spell_Holy_LayOnHands",
+  ["Tricks of the Trade"] = "Ability_Rogue_TricksOftheTrade",
+  ["Strength of Earth"] = "Spell_Nature_EarthBindTotem",
+  ["Flametongue Totem Passive"] = "Spell_Nature_GuardianWard",
+  ["Healing Way"] = "Spell_Nature_HealingWay",
+  ["Judgement of Wisdom"] = "Spell_Holy_RighteousnessAura",
+  ["Judgement of Light"] = "Spell_Holy_HealingAura",
+  ["Furor"] = "Spell_Holy_BlessingOfStamina",
+  ["Weakened Soul"] = "Spell_Holy_AshesToAshes",
+  ["Well Fed"] = "Spell_Misc_Food",
+  ["Food"] = "INV_Misc_Fork&Knife",
+  ["Spirit of Zandalar"] = "Ability_Creature_Poison_05",
+}
 
 -- an icon was found after all: it leaves the missing list
 local function found(name)
@@ -87,7 +113,7 @@ end
 -- /og report asks it for each name on the missing list and leaves out the ones that have one now
 function U.IconKnown(name)
   if not name then return nil end
-  local t = (U.ItemIcon and U.ItemIcon(name, consId(name))) or (U.SpellIcon and U.SpellIcon(name))
+  local t = (U.ItemIcon and U.ItemIcon(name, consId(name))) or (U.SpellIcon and U.SpellIcon(name)) or U.ConsListIcon(name)
   if t then found(name) end
   return t
 end
@@ -105,7 +131,7 @@ function U.TLIcon(name, id, players)
   if not t and name then
     local c = byName[name]
     if c == nil then
-      c = (U.ItemIcon and U.ItemIcon(name, consId(name))) or (U.SpellIcon and U.SpellIcon(name)) or false
+      c = (U.ItemIcon and U.ItemIcon(name, consId(name))) or (U.SpellIcon and U.SpellIcon(name)) or U.ConsListIcon(name) or false
       byName[name] = c
     end
     t = c or nil

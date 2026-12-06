@@ -177,6 +177,8 @@ local function consFromCasts(f)
     end
   end
 end
+-- 6.1.7 (item 16): the fight that just ended and when, for a "You die." the game sends right after combat ends
+local lastEnded
 local function endFight()
   if not F then return end
   for n in pairs(active) do closeAura(n) end
@@ -186,7 +188,9 @@ local function endFight()
   local function trim(t) for _, x in pairs(t) do for k, v in pairs(x) do if v == 0 then x[k] = nil end end end end
   trim(F.ab); trim(F.tk)
   for _, x in pairs(F.tg) do if next(x.tk) == nil then x.tk = nil end if next(x.im) == nil then x.im = nil end end
-  if F.dur >= 3 and (F.dmg > 0 or F.taken > 0 or table.getn(F.deaths) > 0) then
+  local kept = F.dur >= 3 and (F.dmg > 0 or F.taken > 0 or table.getn(F.deaths) > 0)
+  lastEnded = { f = F, at = GetTime(), kept = kept, log = LOG }
+  if kept then
     F.name, F.boss = fightName(F)
     consFromCasts(F)
     table.insert(LOG.fights, F)
@@ -289,10 +293,20 @@ local function onMsg(msg)
   if src then took(src, spell, 0, false, "ms") return end
   -- ---- you ----
   if msg == "You die." then
+    local last = {}
+    for _, h in ipairs(recent) do table.insert(last, h) end
     if F then
-      local last = {}
-      for _, h in ipairs(recent) do table.insert(last, h) end
       table.insert(F.deaths, { t = r1(now()), last = last })
+    elseif lastEnded and GetTime() - lastEnded.at <= 3 and lastEnded.log == LOG then
+      -- 6.1.7 (item 16): combat ended a moment before the death line came: it belongs to that fight
+      local E = lastEnded.f
+      table.insert(E.deaths, { t = E.dur or 0, last = last })
+      if not lastEnded.kept and (E.dur or 0) >= 3 then
+        E.name, E.boss = fightName(E)
+        table.insert(LOG.fights, E)
+        while table.getn(LOG.fights) > MAX_FIGHTS do table.remove(LOG.fights, 1) end
+        lastEnded.kept = true
+      end
     end
     return
   end
@@ -677,7 +691,8 @@ ev:SetScript("OnEvent", function()
   end
   if event == "PLAYER_REGEN_DISABLED" then startFight(); addPreCasts() return end
   if event == "PLAYER_REGEN_ENABLED" or event == "PLAYER_LOGOUT" then endFight() return end
-  if F then onMsg(arg1) elseif event == "CHAT_MSG_SPELL_PERIODIC_SELF_BUFFS" or event == "CHAT_MSG_SPELL_AURA_GONE_SELF" then onMsg(arg1) end
+  if F then onMsg(arg1) elseif event == "CHAT_MSG_SPELL_PERIODIC_SELF_BUFFS" or event == "CHAT_MSG_SPELL_AURA_GONE_SELF" then onMsg(arg1)
+  elseif event == "CHAT_MSG_COMBAT_FRIENDLY_DEATH" and arg1 == "You die." and lastEnded then onMsg(arg1) end   -- 6.1.7
 end)
 
 -- Raw.lua reads the running log through this

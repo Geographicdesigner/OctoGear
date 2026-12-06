@@ -195,6 +195,78 @@ function U.Num(fs, text)
   fs:SetText(text or "")
   fs:SetWidth(U.TextFits(fs, text))
 end
+-- 6.1.7 (item 15): a name in at most avail px: a longer one ends in "…", cut on whole letters (UTF-8). Measured with
+-- the fonts' sign widths (U.LabelW). Sets the text and the width; returns the text shown and true when it was cut.
+-- Numbers keep U.Num (never cut); this is for names from the game (abilities, targets, bosses, players, items).
+function U.FitText(fs, text, avail)
+  text = text or ""
+  fs:SetWidth(2000)
+  if U.LabelW(fs, text) <= avail then fs:SetText(text); fs:SetWidth(math.min(avail, U.LabelW(fs, text))); return text, false end
+  local cut, b = text, nil
+  while string.len(cut) > 1 do
+    repeat
+      b = string.byte(cut, string.len(cut))
+      cut = string.sub(cut, 1, string.len(cut) - 1)
+    until not b or b < 128 or b >= 192 or string.len(cut) == 0
+    cut = string.gsub(cut, "[%s·]+$", "")
+    if U.LabelW(fs, cut .. "…") <= avail then break end
+  end
+  local shown = cut .. "…"
+  fs:SetText(shown); fs:SetWidth(math.max(1, math.min(avail, U.LabelW(fs, shown))))
+  return shown, true
+end
+-- 6.1.7 (item 15): a number in at most avail px. Never cut: a long one steps its font down (to 11 px at least).
+-- Returns the size used.
+function U.NumIn(fs, text, avail, size)
+  size = size or fs.ogBase or fs.ogSize or 13
+  fs.ogBase = size
+  local s = size
+  while true do
+    if s ~= fs.ogSize then U.SetFont(fs, fs.ogFont, s); fs.ogSize = s end
+    if U.LabelW(fs, text) <= avail or s <= 11 then break end
+    s = s - 1
+  end
+  U.Num(fs, text)
+  if fs:GetWidth() > avail and U.LabelW(fs, text) <= avail then fs:SetWidth(avail) end
+  return s
+end
+-- 6.1.7 (item 15): a title row (name, 12 px, stats) in avail px. The name gets what is left after the shortest
+-- stats ("time · DPS"); a longer name ends in "…" and shows in full on hover (hit = a frame over the name).
+function U.FitTitleRow(title, hit, stats, full, parts, avail)
+  local t = {}
+  for _, p in ipairs(parts or {}) do if p[1] ~= "deaths" and p[1] ~= "taken" then table.insert(t, p[2]) end end
+  local short = table.concat(t, " · ")
+  stats:SetText(short)
+  local minW = short ~= "" and (U.TextFits(stats, short) + 12) or 0
+  local _, cut = U.FitText(title, full, math.max(40, avail - minW))
+  if hit then
+    hit:ClearAllPoints(); hit:SetPoint("TOPLEFT", title, "TOPLEFT", 0, 0); hit:SetPoint("BOTTOMRIGHT", title, "BOTTOMRIGHT", 0, 0)
+    hit.tip = cut and { full } or nil
+    hit:EnableMouse(cut and true or false)
+  end
+  if parts then U.FitStats(stats, parts, avail - (title:GetWidth() or 0) - 12) end
+  return cut
+end
+-- 6.1.7 (item 15): a name in a row, w px wide: ends in "…" when longer; owner (the row) shows it in full on hover
+function U.FitName(fs, text, w, owner)
+  local _, cut = U.FitText(fs, text, w)
+  if owner then owner.tip = cut and { text } or nil end
+  return cut
+end
+-- a hover with a title, a grey line and rows (left, right), for pills and cut names; tip = { title, sub, rows }
+function U.TipShow(owner, tip)
+  if not tip or not tip[1] then return end
+  GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
+  GameTooltip:SetText(tip[1], 1, 1, 1, 1, true)
+  if tip[2] and tip[2] ~= "" then GameTooltip:AddLine(tip[2], 0.62, 0.65, 0.72, true) end
+  for _, r in ipairs(tip[3] or {}) do GameTooltip:AddDoubleLine(r[1], r[2] or "", 0.85, 0.87, 0.9, 1, 1, 1) end
+  GameTooltip:Show()
+end
+function U.TipOn(f)
+  f:EnableMouse(true)
+  f:SetScript("OnEnter", function() U.TipShow(this, this.tip) end)
+  f:SetScript("OnLeave", function() GameTooltip:Hide() end)
+end
 function U.SetFont(fs, font, size)
   local path = U.FONT[font] or U.FONT.sans
   fs.ogFont, fs.ogSize = font, size   -- U.TextFits and U.DY read these (6.1.2)
