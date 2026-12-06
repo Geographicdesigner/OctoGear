@@ -1,7 +1,7 @@
--- OctoGear site data. Built by ~/octo-logs/tools/build_sitedata.py from the live site, version 1796402339-51e1. Do not edit.
+-- OctoGear site data. Built by ~/octo-logs/tools/build_sitedata.py from the live site, version 1796549307-6734. Do not edit.
 -- Records are one per line, tab-separated, inside long strings; UI_Data.lua reads them when the window first needs them.
-OG_DATA_VERSION = "1796402339-51e1"
-OG_DATA_DATE = 1796402339   -- 04 Dec 2026
+OG_DATA_VERSION = "1796549307-6734"
+OG_DATA_DATE = 1796549307   -- 06 Dec 2026
 OG_DATA = {}
 OG_DATA.W = {["cat"] = {["AP"] = 1, ["Strength"] = 2.64, ["Agility"] = 2.76, ["Hit"] = 31.85, ["Crit"] = 30.13, ["Haste"] = 13.6, ["Armor Pen"] = 0.5, ["Stamina"] = 0, ["Armor"] = 0}, ["bear"] = {["Armor"] = 0.33, ["Stamina"] = 2.2, ["Defense"] = 0.46, ["AP"] = 1, ["Strength"] = 2.2, ["Agility"] = 1.57, ["Hit"] = 36.1, ["Crit +"] = 25.8, ["Haste"] = 26.6, ["Dodge"] = 0, ["Armor Pen"] = 0.5}, ["resto"] = {["SpellPower"] = 1, ["Healing"] = 1, ["MP5"] = 1, ["Intellect"] = 0.5, ["Spirit"] = 0.4, ["SpellCrit"] = 8, ["Haste"] = 8, ["Stamina"] = 0}, ["bal"] = {["SpellPower"] = 1, ["SpellDmg"] = 1, ["Nature"] = 0.47, ["Arcane"] = 0.53, ["SpellHit"] = 22.49, ["SpellCrit"] = 17, ["Haste"] = 12.85, ["SpellPen"] = 1.6, ["Intellect"] = 0.3, ["Spirit"] = 0.1, ["MP5"] = 0.2, ["Stamina"] = 0}}
 OG_DATA.hc = {["cat"] = {8, 3}, ["bear"] = {8, 3}, ["bal"] = {16, 3}}
@@ -40,7 +40,7 @@ OG_DATA.parts.sheet_cat = [[
 16707		89.52	ok		dungeon										
 11925		84.12	ok		dungeon										
 33128		80.9	ok		rep										
-83436		80.88	ok		pvp	p			Blood Ring reputation						
+83436		110.52	ok		pvp	p			Blood Ring reputation						
 33225		80.3	ok		pvp	p									
 55522		79.7	ok		crafted										
 11735		76.1	ok		dungeon										
@@ -56,7 +56,7 @@ OG_DATA.parts.sheet_cat = [[
 18325		57.96	ok		dungeon										
 60414		55	ok		dungeon										
 8345		28	ok		crafted										
-14539		15.84	ok		dungeon										
+14539		29.64	ok		dungeon										
 16720		15.84	ok		dungeon										
 22759		33.12	ok		rep										
 23020		49.68	ok		naxx										
@@ -106,10 +106,10 @@ OG_DATA.parts.sheet_cat = [[
 #R
 #S	Shoulders	1
 47339		112.97	ok		mc										
-83435		107.45	ok		pvp	p			Blood Ring reputation						
+83435		123.65	ok		pvp	p			Blood Ring reputation						
 20689		102.05	ok		rep										
 47355		89	ok		bwl										
-15058		88.98	ok		crafted										
+15058		76.98	ok		crafted										
 12927		87.7	ok		dungeon										
 19389		87.4	ok		bwl										
 15058		76.98	ok		crafted										
@@ -167,7 +167,7 @@ OG_DATA.parts.sheet_cat = [[
 18689		31.68	ok		dungeon										
 18204		30.1	ok		world										
 12551		0	ok		dungeon										
-11930		0	ok		dungeon										
+11930		19.32	ok		dungeon										
 13203		16	ok		dungeon										
 17107		23.76	ok		mc										
 18734		21.12	ok		dungeon										
@@ -190,7 +190,7 @@ OG_DATA.parts.sheet_cat = [[
 47340		126.29	ok		mc										
 19685		120.17	ok		rep										
 50427		115.1	ok		dungeon										
-83434		114.26	ok		pvp	p			Blood Ring reputation						
+83434		125.06	ok		pvp	p			Blood Ring reputation						
 60910		113.09	ok		dungeon										
 47356		112.97	ok		bwl										
 19405		105.6	ok		bwl										
@@ -203,7 +203,7 @@ OG_DATA.parts.sheet_cat = [[
 61543		82.93	ok		rare										
 12793		77.88	ok		dungeon										
 65024		75.29	ok		crafted										
-80773		74.13	ok		dungeon										
+80773		112.93	ok		dungeon										
 15056		73.9	ok		crafted										
 16721		71.76	ok		dungeon										
 55524		71.7	ok		crafted										
@@ -238,7 +238,7 @@ OG_DATA.parts.sheet_cat = [[
 20615		36	ok		wbl										
 22663		33.1	ok		crafted										
 61565		31.9	ok		dungeon										
-18700		0	ok		dungeon										
+18700		19.32	ok		dungeon										
 16714		18.48	ok		dungeon										
 21708		18	ok		aq40										
 61188		24	ok		kara10										
@@ -253,7 +253,6 @@ OG_DATA.parts.sheet_cat = [[
 47358		98.29	ok		bwl										
 61267		94.93	ok		kara10										
 19686		91.3	ok		rep										
-15063		89.98	ok		crafted										
 83430		85.85	ok		pvp	p			Blood Ring reputation						
 18544		80.64	ok		world										
 867		80.13	ok		rare	O									
@@ -298,7 +297,7 @@ OG_DATA.parts.sheet_cat = [[
 83447		76.92	ok		dungeon										
 80619		73.7	ok	H	rep										
 80519		73.68	ok	A	rep										
-83429		70.32	ok		pvp	p			Blood Ring reputation						
+83429		64.92	ok		pvp	p			Blood Ring reputation						
 20045		68.13	pvp	A	rep	p	Defiler's Leather Girdle		Defilers reputation (Arathi Basin)						
 20190		68.1	ok		rep										
 20261		65.28	ok		zg										
@@ -337,7 +336,7 @@ OG_DATA.parts.sheet_cat = [[
 19889		96.6	ok		zg										
 55502		94	ok		world										
 81365		86	ok		rare										
-22750		85.68	pvp		pvp	p	Outrider's Lizardhide Pants		Warsong Outriders reputation (WSG)						
+22750		0	pvp		pvp	p	Outrider's Lizardhide Pants		Warsong Outriders reputation (WSG)						
 83454		84.1	ok		dungeon										
 55525		81	ok		crafted										
 83242		76.04	ok		rare										
@@ -347,7 +346,7 @@ OG_DATA.parts.sheet_cat = [[
 33223		60.5	ok		pvp	p									
 60797		57.8	ok		dungeon										
 15057		57.3	ok		crafted										
-11821		15.84	ok		dungeon										
+11821		32.4	ok		dungeon										
 14638		52	ok		dungeon										
 18298		29.04	ok		dungeon										
 33390		152.45	ok		th										
@@ -371,7 +370,7 @@ OG_DATA.parts.sheet_cat = [[
 33535		64.45	ok		pvp	pT			3,000 honor						
 18506		63.48	ok		dungeon										
 20186		61.4	ok	H	rep										
-83432		59.52	ok		pvp	p			Blood Ring reputation						
+83432		62.28	ok		pvp	p			Blood Ring reputation						
 60807		58.3	ok		dungeon										
 16711		57.96	ok		dungeon										
 11675		56.76	ok		dungeon										
@@ -411,7 +410,7 @@ OG_DATA.parts.sheet_cat = [[
 56094		59.44	ok		dungeon										
 55259		57	check		dungeon										
 81367		52.8	ok		rare										
-60006		52.13	ok		pvp										
+60006		44.13	ok		pvp										
 17713		51.85	ok		dungeon										
 20721		51.6	ok		rep										
 22255		51.6	ok		dungeon										
@@ -481,7 +480,7 @@ OG_DATA.parts.sheet_cat = [[
 19289		42	ok		rep										
 60501		40.8	ok		dungeon										
 33177		36.08	ok		rep										
-58175		35.68	ok		dungeon										
+58175		24.64	ok		dungeon										
 18537		34	ok		dungeon										
 55268		31.68	ok		crafted										
 61299		27.2	ok		kara10										
@@ -530,7 +529,7 @@ OG_DATA.parts.sheet_cat = [[
 80638		150.1	ok	H	rep										
 61044		147.53	ok		dungeon										
 20696		144.5	ok		rare										
-60498		133.36	ok		dungeon										
+60498		155.44	ok		dungeon										
 22314		110.6	ok		dungeon										
 19323		110.4	ok		rep										
 61595		101.6	ok		dungeon										
@@ -619,7 +618,7 @@ OG_DATA.parts.sheet_cat = [[
 11805		13.2	ok		dungeon										
 18203		11	ok		mc										
 868		0	ok		rare										
-18044		0	ok		dungeon										
+18044		13.8	ok		dungeon										
 18376		18.48	ok		dungeon										
 18671		13.2	ok		rep										
 18683		18.48	ok		dungeon										
@@ -717,7 +716,7 @@ OG_DATA.parts.sheet_bear = [[
 55522		154.6	ok		crafted										
 33128		147.5	ok		rep										
 16707		146.13	ok		dungeon										
-18698		143.1	ok		dungeon										
+18698		145.3	ok		dungeon										
 12587		142.79	ok		dungeon										
 11925		139.39	ok		dungeon										
 14539		133.58	ok		dungeon										
@@ -753,7 +752,7 @@ OG_DATA.parts.sheet_bear = [[
 18205		63.2	ok		ony										
 61012		59.96	ok		rep										
 22340		59.65	ok		dungeon										
-17782		58.76	ok		mc										
+17782		54.05	ok		mc										
 83234		56.6	ok		wbl										
 20695		53	ok		rare										
 17065		52.08	ok		mc										
@@ -804,7 +803,7 @@ OG_DATA.parts.sheet_bear = [[
 61045		121.51	ok		dungeon										
 19689		120.92	ok		rep										
 10783		120.89	ok		dungeon										
-19139		114.07	ok		mc										
+19139		133.21	ok		mc										
 18374		112.67	ok		dungeon										
 12082		109.49	ok		dungeon										
 22241		106.55	ok		dungeon										
@@ -828,16 +827,16 @@ OG_DATA.parts.sheet_bear = [[
 #S	Cloak	1
 20691		120.44	ok		rep										
 18541		120.32	ok		world										
-17102		112.63	ok		mc										
+17102		112.96	ok		mc										
 51733		109.6	ok		wbl										
-17107		106.48	ok		mc										
-61010		102.17	ok		rep										
+17107		108.78	ok		mc										
+61010		98.4	ok		rep										
 61249		101.33	ok		kara10										
 19398		99.94	ok		bwl										
 20068		94.9	ok	H	rep										
 19907		94.35	ok		zg										
-20073		93.23	ok	A	pvp										
-18689		90.42	ok		dungeon										
+20073		94.88	ok	A	pvp										
+18689		88.22	ok		dungeon										
 19436		86.94	ok		bwl										
 18204		86.63	ok		world										
 58258		84.43	ok		rep										
@@ -891,7 +890,7 @@ OG_DATA.parts.sheet_bear = [[
 #S	Chest	1
 19405		273.35	ok		bwl										
 47356		267.3	ok		bwl										
-83434		218.88	ok		pvp	p			Blood Ring reputation						
+83434		244.02	ok		pvp	p			Blood Ring reputation						
 50427		216.79	ok		dungeon										
 65024		210.75	ok		crafted										
 47340		206.93	ok		mc										
@@ -927,11 +926,11 @@ OG_DATA.parts.sheet_bear = [[
 #S	Wrists	1
 51783		143.5	ok		world										
 47357		121.56	ok		bwl										
-19587		111.01	pvp		pvp	p	Outrider's / Warsong equivalent		Warsong Outriders reputation (WSG)						
+19587		116.62	pvp		pvp	p	Outrider's / Warsong equivalent		Warsong Outriders reputation (WSG)						
 83433		102.79	ok		pvp	p			Blood Ring reputation						
 12966		101.11	ok		dungeon										
 19687		99.6	ok		rep										
-19146		98.78	ok		mc										
+19146		106.04	ok		mc										
 47341		98.5	ok		mc										
 61449		98.45	ok		kara10										
 20681		94.93	ok		rep										
@@ -997,7 +996,7 @@ OG_DATA.parts.sheet_bear = [[
 47343		140.07	ok		mc										
 20190		139.7	ok		rep										
 81265		133.1	ok		mc										
-83429		128.57	ok		pvp	p			Blood Ring reputation						
+83429		129.2	ok		pvp	p			Blood Ring reputation						
 19163		118.1	ok		mc										
 60550		116.2	ok		dungeon										
 13252		115.4	ok		dungeon										
@@ -1027,10 +1026,10 @@ OG_DATA.parts.sheet_bear = [[
 22749		225.28	pvp		pvp	p	Outrider's Leather Pants		Warsong Outriders reputation (WSG)						
 65025		212.3	ok		crafted										
 47344		205.67	ok		mc										
-83431		199.43	ok		pvp	p			Blood Ring reputation						
-22750		199.29	pvp		pvp	p	Outrider's Lizardhide Pants		Warsong Outriders reputation (WSG)						
+83431		205.4	ok		pvp	p			Blood Ring reputation						
+22750		133.21	pvp		pvp	p	Outrider's Lizardhide Pants		Warsong Outriders reputation (WSG)						
 33534		194.88	ok		pvp	pT			4,000 honor						
-61265		193.27	ok		kara10										
+61265		198.22	ok		kara10										
 15062		183.14	ok		crafted										
 55502		175.1	ok		world										
 55525		165.7	ok		crafted										
@@ -1066,7 +1065,7 @@ OG_DATA.parts.sheet_bear = [[
 61271		152.75	ok		kara10										
 58212		148.34	ok		dungeon										
 33535		144.82	ok		pvp	pT			3,000 honor						
-83432		135.11	ok		pvp	p			Blood Ring reputation						
+83432		146.8	ok		pvp	p			Blood Ring reputation						
 19906		133.64	ok		zg										
 33074		132.4	ok		bwl										
 60807		131.03	ok		dungeon										
@@ -1104,13 +1103,13 @@ OG_DATA.parts.sheet_bear = [[
 17063		119.32	ok		mc										
 19384		114.9	ok		bwl										
 19325		102.1	ok		pvp										
-56062		98.9	ok		bwl										
+56062		92.3	ok		bwl										
 19432		93.94	ok		bwl										
 18821		84.4	ok		mc										
 19376		83.58	ok		bwl										
 18879		82.6	ok		mc										
 18813		79.21	ok		ony										
-60006		76.4	ok		pvp										
+60006		64	ok		pvp										
 56094		75.76	ok		dungeon										
 19925		75.68	ok		zg										
 21182		75.1	ok		rep										
@@ -1119,7 +1118,7 @@ OG_DATA.parts.sheet_bear = [[
 22722		68.6	ok		zg										
 19514		67.24	ok		pvp										
 19510		67.2	ok	H	pvp	p									
-60366		66.2	ok		pvp	p			Blood Ring reputation						
+60366		72.8	ok		pvp	p			Blood Ring reputation						
 61545		66.1	ok		rare										
 80760		65.95	ok		dungeon										
 21196		63.9	ok		soon										
@@ -1131,14 +1130,14 @@ OG_DATA.parts.sheet_bear = [[
 19873		57.58	ok		zg										
 61262		57.5	ok		kara10										
 13098		57.2	ok		dungeon										
-11118		56.1	ok		dungeon										
+11118		16.5	ok		dungeon										
 50189		55.31	ok		dungeon										
 21189		53.7	ok		rep										
 41062		53.6	ok		rare										
 13373		53.11	ok		dungeon										
 22255		49.64	ok		dungeon										
 60793		46.19	ok		dungeon										
-55228		45.05	check		crafted										
+55228		44.05	check		crafted										
 22331		45.02	ok		dungeon										
 81367		44	ok		rare										
 18302		44	ok		dungeon										
@@ -1186,7 +1185,7 @@ OG_DATA.parts.sheet_bear = [[
 14557		66.5	ok		rare										
 13966		59.4	ok		dungeon										
 80674		56.1	ok		dungeon										
-58247		55	ok	H	pvp	pT									
+58247		22	ok	H	pvp	pT									
 61299		53.2	ok		kara10										
 13965		51.6	ok		dungeon										
 33153		50	ok		ony										
@@ -1256,7 +1255,7 @@ OG_DATA.parts.sheet_bear = [[
 83461		161.1	ok		dungeon										
 33901		157.8	ok		pvp	pT			18,000 honor						
 18531		140.58	ok		dungeon										
-60498		136	ok		dungeon										
+60498		148.56	ok		dungeon										
 61595		130.1	ok		dungeon										
 20696		128.8	ok		rare										
 19323		126.4	ok		rep										
@@ -1331,7 +1330,7 @@ OG_DATA.parts.sheet_bear = [[
 22404		36.4	ok		dungeon										
 11964		36.1	ok		dungeon										
 24222		35.6	ok		rare										
-868		35.3	ok		rare										
+868		24.3	ok		rare										
 58216		35.2	ok		rep										
 12783		34.6	ok		dungeon										
 61001		34.2	ok		rep										
@@ -1340,7 +1339,7 @@ OG_DATA.parts.sheet_bear = [[
 19104		33	ok		rep										
 13368		30	ok		dungeon										
 22317		29.8	ok		dungeon										
-18044		26.4	ok		dungeon										
+18044		34.25	ok		dungeon										
 60486		26.4	ok		wbl										
 22322		25.8	ok		dungeon										
 81360		25.8	ok		rare										
@@ -1659,6 +1658,7 @@ OG_DATA.parts.sheet_resto = [[
 47339			ok		mc										
 47347			ok		bwl										
 47363			ok		aq40										
+47368			ok		aq40										
 47373			ok		naxx										
 47391			ok		kara40										
 47397			ok		kara40										
@@ -1864,7 +1864,6 @@ OG_DATA.parts.sheet_resto = [[
 47375			ok		naxx										
 #R
 #S	Gloves	1
-47358			ok		bwl										
 65038			ok		dungeon										
 61186			ok		kara10										
 12554			ok		dungeon										
@@ -2795,7 +2794,6 @@ OG_DATA.parts.sheet_bal = [[
 20618			ok		wbl										
 60907			ok		rep										
 21178			check		rep										
-47358			ok		bwl										
 61363			ok		crafted										
 13253			ok		dungeon										
 80515			ok	A	rep										
@@ -4727,6 +4725,7 @@ OG_DATA.parts.src = [[
 47364	AQ40	Temple of Ahn'Qiraj
 47365	AQ40	Temple of Ahn'Qiraj
 47367	AQ40	Temple of Ahn'Qiraj
+47368	AQ40	Temple of Ahn'Qiraj
 47369	AQ40	Temple of Ahn'Qiraj
 47370	AQ40	Temple of Ahn'Qiraj
 47371	AQ40	Temple of Ahn'Qiraj

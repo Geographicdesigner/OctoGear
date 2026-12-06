@@ -1,7 +1,7 @@
--- OctoGear class data: Rogue. Built by ~/octo-logs/tools/build_classdata.py from the All classes site, version 1796513717-5d2f. Do not edit.
+-- OctoGear class data: Rogue. Built by ~/octo-logs/tools/build_classdata.py from the All classes site, version 1796547988-7758. Do not edit.
 -- Item ids, values and tags only (spec O-2); names, stats and tooltips come from the game. UI_Data.lua keeps the player's class only.
 OG_CLASSDATA = OG_CLASSDATA or {}
-OG_CLASSDATA.ROGUE = { version = "1796513717-5d2f", specs = {
+OG_CLASSDATA.ROGUE = { version = "1796547988-7758", specs = {
   { key = "c1", name = "Assassination", host = "cat", w = { ["AP"] = 1, ["Agility"] = 1.72, ["Strength"] = 1.01, ["Crit"] = 16.5, ["Hit"] = 13.4, ["Haste"] = 9.6, ["Armor Pen"] = 0.26, ["WSkill"] = 10.8 }, wsrc = "Combat Gum rogue sim (Turtle 1.18.1, combatgum.app), Sheinna's raid gear, preset 'Assassination | Noxious Assault (No Rupture)' 41/10/0, 20,000 runs per stat, 6 Dec 2026 (estimated, pinned for review)", sheet = [[
 #S	Head	1
 16908		82.13	ok		ony										
@@ -2158,49 +2158,49 @@ OG_CONS = OG_CONS or {}
 OG_CONS.ROGUE = { specs = { c1 = "c1", c2 = "c2", c3 = "c3" }, lists = {
       c1 = {
         { id = "flask", rule = "cOne", items = {
-          { n = "Flask of the Titans", id = 13510, tag = { c1 = "n", ["@c1"] = "n" } },
+          { n = "Flask of the Titans", id = 13510, tag = { c1 = "n", ["@c1"] = "n" }, fx = { HP = 1200 } },
         } },
         { id = "zanza", rule = "cOne", items = {
-          { n = "Spirit of Zanza", id = 20079, tag = { c1 = "b" } },
+          { n = "Spirit of Zanza", id = 20079, tag = { c1 = "b" }, fx = { Spirit = 50, Stamina = 50 } },
         } },
         { id = "blasted", rule = "cOne", rank = true, items = {
-          { n = "Ground Scorpok Assay", id = 8412, tag = {  } },
-          { n = "R.O.I.D.S.", id = 8410, tag = {  } },
+          { n = "Ground Scorpok Assay", id = 8412, tag = {  }, fx = { Agility = 25 } },
+          { n = "R.O.I.D.S.", id = 8410, tag = {  }, fx = { Strength = 25 } },
         } },
         { id = "elix", rule = "cStack", items = {
-          { n = "Elixir of the Mongoose", id = 13452, tag = { c1 = "b" } },
-          { n = "Elixir of Giants", id = 9206, tag = { c1 = "b" } },
-          { n = "Winterfall Firewater", id = 12820, tag = { c1 = "b" } },
-          { n = "Juju Power", id = 12451, tag = { c1 = "a" } },
-          { n = "Juju Might", id = 12460, tag = { c1 = "a" } },
-          { n = "Elixir of Superior Defense", id = 13445, tag = { c1 = "n", ["@c1"] = "n" } },
+          { n = "Elixir of the Mongoose", id = 13452, tag = { c1 = "b" }, fx = { Agility = 25, Crit = 2 } },
+          { n = "Elixir of Giants", id = 9206, tag = { c1 = "a" }, fx = { Strength = 25 } },
+          { n = "Winterfall Firewater", id = 12820, tag = { c1 = "a" }, fx = { AP = 35 } },
+          { n = "Juju Power", id = 12451, tag = { c1 = "b" }, fx = { Strength = 30 } },
+          { n = "Juju Might", id = 12460, tag = { c1 = "b" }, fx = { AP = 40 } },
+          { n = "Elixir of Superior Defense", id = 13445, tag = { c1 = "n", ["@c1"] = "n" }, fx = { Armor = 450 } },
         } },
         { id = "conc", rule = "cConc", items = {
-          { n = "Concoction of the Emerald Mongoose", id = 47410, tag = { c1 = "a" } },
-          { n = "Concoction of the Arcane Giant", id = 47412, tag = { c1 = "a" } },
-          { n = "Concoction of the Dreamwater", id = 47414, tag = { c1 = "a" } },
+          { n = "Concoction of the Emerald Mongoose", id = 47410, tag = { c1 = "a" }, fx = { Agility = 25, Crit = 2, SpellDmg = 15 } },
+          { n = "Concoction of the Arcane Giant", id = 47412, tag = { c1 = "a" }, fx = { SpellDmg = 35, Strength = 25 } },
+          { n = "Concoction of the Dreamwater", id = 47414, tag = { c1 = "a" }, fx = { AP = 35, SpellDmg = 35 } },
         } },
         { id = "food", rule = "cOne", rank = true, items = {
-          { n = "Smoked Desert Dumplings", id = 20452, tag = {  } },
-          { n = "Power Mushroom", id = 51720, tag = {  } },
-          { n = "Mightfish Steak", id = 13934, tag = {  } },
-          { n = "Danonzo's Tel'Abim Medley", id = 60978, tag = {  } },
-          { n = "Hardened Mushroom", id = 51717, tag = {  } },
-          { n = "Dirge's Kickin' Chimaerok Chops", tag = {  } },
-          { n = "Le Fishe Au Chocolat", id = 84040, tag = { ["@c1"] = "n" } },
+          { n = "Smoked Desert Dumplings", id = 20452, tag = {  }, fx = { Strength = 20 } },
+          { n = "Power Mushroom", id = 51720, tag = {  }, fx = { Strength = 20 } },
+          { n = "Mightfish Steak", id = 13934, tag = {  }, fx = { Strength = 20 } },
+          { n = "Danonzo's Tel'Abim Medley", id = 60978, tag = {  }, fx = { Haste = 2 } },
+          { n = "Hardened Mushroom", id = 51717, tag = {  }, fx = { Stamina = 25 } },
+          { n = "Dirge's Kickin' Chimaerok Chops", tag = {  }, fx = { Dodge = 2, Stamina = 30 } },
+          { n = "Le Fishe Au Chocolat", id = 84040, tag = { ["@c1"] = "n" }, fx = { Defense = 4, Dodge = 1 } },
           { n = "Gurubashi Gumbo", id = 53015, tag = {  } },
-          { n = "Squid Eel Skewer", id = 42163, tag = {  } },
-          { n = "Danonzo's Tel'Abim Delight", id = 60977, tag = { c1 = "n", ["@c1"] = "n" } },
-          { n = "Empowering Herbal Salad", id = 83309, tag = { c1 = "n", ["@c1"] = "n" } },
+          { n = "Squid Eel Skewer", id = 42163, tag = {  }, fx = { Agility = 20 } },
+          { n = "Danonzo's Tel'Abim Delight", id = 60977, tag = { c1 = "n", ["@c1"] = "n" }, fx = { SpellDmg = 22 } },
+          { n = "Empowering Herbal Salad", id = 83309, tag = { c1 = "n", ["@c1"] = "n" }, fx = { Healing = 24 } },
           { n = "Danonzo's Tel'Abim Surprise", id = 60976, tag = { c1 = "n" } },
         } },
         { id = "alc", rule = "cOne", items = {
-          { n = "Medivh's Merlot", tag = { c1 = "o" } },
-          { n = "Rumsey Rum Black Label", id = 21151, tag = { c1 = "o" } },
-          { n = "Medivh's Merlot Blue", id = 61175, tag = { c1 = "n" } },
+          { n = "Medivh's Merlot", tag = { c1 = "o" }, fx = { Stamina = 25 } },
+          { n = "Rumsey Rum Black Label", id = 21151, tag = { c1 = "o" }, fx = { Stamina = 15 } },
+          { n = "Medivh's Merlot Blue", id = 61175, tag = { c1 = "n" }, fx = { Intellect = 15 } },
         } },
         { id = "hp", rule = "cStack", items = {
-          { n = "Elixir of Fortitude", id = 3825, tag = { c1 = "o" } },
+          { n = "Elixir of Fortitude", id = 3825, tag = { c1 = "o" }, fx = { HP = 120 } },
           { n = "Major Troll's Blood Potion", tag = { c1 = "n" } },
         } },
         { id = "spec", rule = "cStack", items = {
@@ -2212,7 +2212,7 @@ OG_CONS.ROGUE = { specs = { c1 = "c1", c2 = "c2", c3 = "c3" }, lists = {
           { n = "Thistle Tea", id = 7676, tag = { c1 = "u" } },
         } },
         { id = "weap", rule = "cOne", items = {
-          { n = "Elemental Sharpening Stone", id = 18262, tag = { c1 = "a" } },
+          { n = "Elemental Sharpening Stone", id = 18262, tag = { c1 = "a" }, fx = { Crit = 2 } },
         } },
         { id = "pot", rule = "cShared", items = {
           { n = "Major Mana Potion", id = 13444, tag = { c1 = "n" } },
@@ -2258,49 +2258,49 @@ OG_CONS.ROGUE = { specs = { c1 = "c1", c2 = "c2", c3 = "c3" }, lists = {
       },
       c2 = {
         { id = "flask", rule = "cOne", items = {
-          { n = "Flask of the Titans", id = 13510, tag = { c2 = "n", ["@c2"] = "n" } },
+          { n = "Flask of the Titans", id = 13510, tag = { c2 = "n", ["@c2"] = "n" }, fx = { HP = 1200 } },
         } },
         { id = "zanza", rule = "cOne", items = {
-          { n = "Spirit of Zanza", id = 20079, tag = { c2 = "b" } },
+          { n = "Spirit of Zanza", id = 20079, tag = { c2 = "b" }, fx = { Spirit = 50, Stamina = 50 } },
         } },
         { id = "blasted", rule = "cOne", rank = true, items = {
-          { n = "Ground Scorpok Assay", id = 8412, tag = {  } },
-          { n = "R.O.I.D.S.", id = 8410, tag = {  } },
+          { n = "Ground Scorpok Assay", id = 8412, tag = {  }, fx = { Agility = 25 } },
+          { n = "R.O.I.D.S.", id = 8410, tag = {  }, fx = { Strength = 25 } },
         } },
         { id = "elix", rule = "cStack", items = {
-          { n = "Elixir of the Mongoose", id = 13452, tag = { c2 = "b" } },
-          { n = "Elixir of Giants", id = 9206, tag = { c2 = "b" } },
-          { n = "Winterfall Firewater", id = 12820, tag = { c2 = "b" } },
-          { n = "Juju Power", id = 12451, tag = { c2 = "a" } },
-          { n = "Juju Might", id = 12460, tag = { c2 = "a" } },
-          { n = "Elixir of Superior Defense", id = 13445, tag = { c2 = "n", ["@c2"] = "n" } },
+          { n = "Elixir of the Mongoose", id = 13452, tag = { c2 = "b" }, fx = { Agility = 25, Crit = 2 } },
+          { n = "Elixir of Giants", id = 9206, tag = { c2 = "a" }, fx = { Strength = 25 } },
+          { n = "Winterfall Firewater", id = 12820, tag = { c2 = "a" }, fx = { AP = 35 } },
+          { n = "Juju Power", id = 12451, tag = { c2 = "b" }, fx = { Strength = 30 } },
+          { n = "Juju Might", id = 12460, tag = { c2 = "b" }, fx = { AP = 40 } },
+          { n = "Elixir of Superior Defense", id = 13445, tag = { c2 = "n", ["@c2"] = "n" }, fx = { Armor = 450 } },
         } },
         { id = "conc", rule = "cConc", items = {
-          { n = "Concoction of the Emerald Mongoose", id = 47410, tag = { c2 = "a" } },
-          { n = "Concoction of the Arcane Giant", id = 47412, tag = { c2 = "a" } },
-          { n = "Concoction of the Dreamwater", id = 47414, tag = { c2 = "a" } },
+          { n = "Concoction of the Emerald Mongoose", id = 47410, tag = { c2 = "a" }, fx = { Agility = 25, Crit = 2, SpellDmg = 15 } },
+          { n = "Concoction of the Arcane Giant", id = 47412, tag = { c2 = "a" }, fx = { SpellDmg = 35, Strength = 25 } },
+          { n = "Concoction of the Dreamwater", id = 47414, tag = { c2 = "a" }, fx = { AP = 35, SpellDmg = 35 } },
         } },
         { id = "food", rule = "cOne", rank = true, items = {
-          { n = "Smoked Desert Dumplings", id = 20452, tag = {  } },
-          { n = "Power Mushroom", id = 51720, tag = {  } },
-          { n = "Mightfish Steak", id = 13934, tag = {  } },
-          { n = "Danonzo's Tel'Abim Medley", id = 60978, tag = {  } },
-          { n = "Hardened Mushroom", id = 51717, tag = {  } },
-          { n = "Dirge's Kickin' Chimaerok Chops", tag = {  } },
-          { n = "Le Fishe Au Chocolat", id = 84040, tag = { ["@c2"] = "n" } },
+          { n = "Smoked Desert Dumplings", id = 20452, tag = {  }, fx = { Strength = 20 } },
+          { n = "Power Mushroom", id = 51720, tag = {  }, fx = { Strength = 20 } },
+          { n = "Mightfish Steak", id = 13934, tag = {  }, fx = { Strength = 20 } },
+          { n = "Danonzo's Tel'Abim Medley", id = 60978, tag = {  }, fx = { Haste = 2 } },
+          { n = "Hardened Mushroom", id = 51717, tag = {  }, fx = { Stamina = 25 } },
+          { n = "Dirge's Kickin' Chimaerok Chops", tag = {  }, fx = { Dodge = 2, Stamina = 30 } },
+          { n = "Le Fishe Au Chocolat", id = 84040, tag = { ["@c2"] = "n" }, fx = { Defense = 4, Dodge = 1 } },
           { n = "Gurubashi Gumbo", id = 53015, tag = {  } },
-          { n = "Squid Eel Skewer", id = 42163, tag = {  } },
-          { n = "Danonzo's Tel'Abim Delight", id = 60977, tag = { c2 = "n", ["@c2"] = "n" } },
-          { n = "Empowering Herbal Salad", id = 83309, tag = { c2 = "n", ["@c2"] = "n" } },
+          { n = "Squid Eel Skewer", id = 42163, tag = {  }, fx = { Agility = 20 } },
+          { n = "Danonzo's Tel'Abim Delight", id = 60977, tag = { c2 = "n", ["@c2"] = "n" }, fx = { SpellDmg = 22 } },
+          { n = "Empowering Herbal Salad", id = 83309, tag = { c2 = "n", ["@c2"] = "n" }, fx = { Healing = 24 } },
           { n = "Danonzo's Tel'Abim Surprise", id = 60976, tag = { c2 = "n" } },
         } },
         { id = "alc", rule = "cOne", items = {
-          { n = "Medivh's Merlot", tag = { c2 = "o" } },
-          { n = "Rumsey Rum Black Label", id = 21151, tag = { c2 = "o" } },
-          { n = "Medivh's Merlot Blue", id = 61175, tag = { c2 = "n" } },
+          { n = "Medivh's Merlot", tag = { c2 = "o" }, fx = { Stamina = 25 } },
+          { n = "Rumsey Rum Black Label", id = 21151, tag = { c2 = "o" }, fx = { Stamina = 15 } },
+          { n = "Medivh's Merlot Blue", id = 61175, tag = { c2 = "n" }, fx = { Intellect = 15 } },
         } },
         { id = "hp", rule = "cStack", items = {
-          { n = "Elixir of Fortitude", id = 3825, tag = { c2 = "o" } },
+          { n = "Elixir of Fortitude", id = 3825, tag = { c2 = "o" }, fx = { HP = 120 } },
           { n = "Major Troll's Blood Potion", tag = { c2 = "n" } },
         } },
         { id = "spec", rule = "cStack", items = {
@@ -2312,7 +2312,7 @@ OG_CONS.ROGUE = { specs = { c1 = "c1", c2 = "c2", c3 = "c3" }, lists = {
           { n = "Thistle Tea", id = 7676, tag = { c2 = "u" } },
         } },
         { id = "weap", rule = "cOne", items = {
-          { n = "Elemental Sharpening Stone", id = 18262, tag = { c2 = "a" } },
+          { n = "Elemental Sharpening Stone", id = 18262, tag = { c2 = "a" }, fx = { Crit = 2 } },
         } },
         { id = "pot", rule = "cShared", items = {
           { n = "Major Mana Potion", id = 13444, tag = { c2 = "n" } },
@@ -2358,49 +2358,49 @@ OG_CONS.ROGUE = { specs = { c1 = "c1", c2 = "c2", c3 = "c3" }, lists = {
       },
       c3 = {
         { id = "flask", rule = "cOne", items = {
-          { n = "Flask of the Titans", id = 13510, tag = { c3 = "n", ["@c3"] = "n" } },
+          { n = "Flask of the Titans", id = 13510, tag = { c3 = "n", ["@c3"] = "n" }, fx = { HP = 1200 } },
         } },
         { id = "zanza", rule = "cOne", items = {
-          { n = "Spirit of Zanza", id = 20079, tag = { c3 = "b" } },
+          { n = "Spirit of Zanza", id = 20079, tag = { c3 = "b" }, fx = { Spirit = 50, Stamina = 50 } },
         } },
         { id = "blasted", rule = "cOne", rank = true, items = {
-          { n = "Ground Scorpok Assay", id = 8412, tag = {  } },
-          { n = "R.O.I.D.S.", id = 8410, tag = {  } },
+          { n = "Ground Scorpok Assay", id = 8412, tag = {  }, fx = { Agility = 25 } },
+          { n = "R.O.I.D.S.", id = 8410, tag = {  }, fx = { Strength = 25 } },
         } },
         { id = "elix", rule = "cStack", items = {
-          { n = "Elixir of the Mongoose", id = 13452, tag = { c3 = "b" } },
-          { n = "Elixir of Giants", id = 9206, tag = { c3 = "b" } },
-          { n = "Winterfall Firewater", id = 12820, tag = { c3 = "b" } },
-          { n = "Juju Power", id = 12451, tag = { c3 = "a" } },
-          { n = "Juju Might", id = 12460, tag = { c3 = "a" } },
-          { n = "Elixir of Superior Defense", id = 13445, tag = { c3 = "n", ["@c3"] = "n" } },
+          { n = "Elixir of the Mongoose", id = 13452, tag = { c3 = "b" }, fx = { Agility = 25, Crit = 2 } },
+          { n = "Elixir of Giants", id = 9206, tag = { c3 = "a" }, fx = { Strength = 25 } },
+          { n = "Winterfall Firewater", id = 12820, tag = { c3 = "a" }, fx = { AP = 35 } },
+          { n = "Juju Power", id = 12451, tag = { c3 = "b" }, fx = { Strength = 30 } },
+          { n = "Juju Might", id = 12460, tag = { c3 = "b" }, fx = { AP = 40 } },
+          { n = "Elixir of Superior Defense", id = 13445, tag = { c3 = "n", ["@c3"] = "n" }, fx = { Armor = 450 } },
         } },
         { id = "conc", rule = "cConc", items = {
-          { n = "Concoction of the Emerald Mongoose", id = 47410, tag = { c3 = "a" } },
-          { n = "Concoction of the Arcane Giant", id = 47412, tag = { c3 = "a" } },
-          { n = "Concoction of the Dreamwater", id = 47414, tag = { c3 = "a" } },
+          { n = "Concoction of the Emerald Mongoose", id = 47410, tag = { c3 = "a" }, fx = { Agility = 25, Crit = 2, SpellDmg = 15 } },
+          { n = "Concoction of the Arcane Giant", id = 47412, tag = { c3 = "a" }, fx = { SpellDmg = 35, Strength = 25 } },
+          { n = "Concoction of the Dreamwater", id = 47414, tag = { c3 = "a" }, fx = { AP = 35, SpellDmg = 35 } },
         } },
         { id = "food", rule = "cOne", rank = true, items = {
-          { n = "Smoked Desert Dumplings", id = 20452, tag = {  } },
-          { n = "Power Mushroom", id = 51720, tag = {  } },
-          { n = "Mightfish Steak", id = 13934, tag = {  } },
-          { n = "Danonzo's Tel'Abim Medley", id = 60978, tag = {  } },
-          { n = "Hardened Mushroom", id = 51717, tag = {  } },
-          { n = "Dirge's Kickin' Chimaerok Chops", tag = {  } },
-          { n = "Le Fishe Au Chocolat", id = 84040, tag = { ["@c3"] = "n" } },
+          { n = "Smoked Desert Dumplings", id = 20452, tag = {  }, fx = { Strength = 20 } },
+          { n = "Power Mushroom", id = 51720, tag = {  }, fx = { Strength = 20 } },
+          { n = "Mightfish Steak", id = 13934, tag = {  }, fx = { Strength = 20 } },
+          { n = "Danonzo's Tel'Abim Medley", id = 60978, tag = {  }, fx = { Haste = 2 } },
+          { n = "Hardened Mushroom", id = 51717, tag = {  }, fx = { Stamina = 25 } },
+          { n = "Dirge's Kickin' Chimaerok Chops", tag = {  }, fx = { Dodge = 2, Stamina = 30 } },
+          { n = "Le Fishe Au Chocolat", id = 84040, tag = { ["@c3"] = "n" }, fx = { Defense = 4, Dodge = 1 } },
           { n = "Gurubashi Gumbo", id = 53015, tag = {  } },
-          { n = "Squid Eel Skewer", id = 42163, tag = {  } },
-          { n = "Danonzo's Tel'Abim Delight", id = 60977, tag = { c3 = "n", ["@c3"] = "n" } },
-          { n = "Empowering Herbal Salad", id = 83309, tag = { c3 = "n", ["@c3"] = "n" } },
+          { n = "Squid Eel Skewer", id = 42163, tag = {  }, fx = { Agility = 20 } },
+          { n = "Danonzo's Tel'Abim Delight", id = 60977, tag = { c3 = "n", ["@c3"] = "n" }, fx = { SpellDmg = 22 } },
+          { n = "Empowering Herbal Salad", id = 83309, tag = { c3 = "n", ["@c3"] = "n" }, fx = { Healing = 24 } },
           { n = "Danonzo's Tel'Abim Surprise", id = 60976, tag = { c3 = "n" } },
         } },
         { id = "alc", rule = "cOne", items = {
-          { n = "Medivh's Merlot", tag = { c3 = "o" } },
-          { n = "Rumsey Rum Black Label", id = 21151, tag = { c3 = "o" } },
-          { n = "Medivh's Merlot Blue", id = 61175, tag = { c3 = "n" } },
+          { n = "Medivh's Merlot", tag = { c3 = "o" }, fx = { Stamina = 25 } },
+          { n = "Rumsey Rum Black Label", id = 21151, tag = { c3 = "o" }, fx = { Stamina = 15 } },
+          { n = "Medivh's Merlot Blue", id = 61175, tag = { c3 = "n" }, fx = { Intellect = 15 } },
         } },
         { id = "hp", rule = "cStack", items = {
-          { n = "Elixir of Fortitude", id = 3825, tag = { c3 = "o" } },
+          { n = "Elixir of Fortitude", id = 3825, tag = { c3 = "o" }, fx = { HP = 120 } },
           { n = "Major Troll's Blood Potion", tag = { c3 = "n" } },
         } },
         { id = "spec", rule = "cStack", items = {
@@ -2412,7 +2412,7 @@ OG_CONS.ROGUE = { specs = { c1 = "c1", c2 = "c2", c3 = "c3" }, lists = {
           { n = "Thistle Tea", id = 7676, tag = { c3 = "u" } },
         } },
         { id = "weap", rule = "cOne", items = {
-          { n = "Elemental Sharpening Stone", id = 18262, tag = { c3 = "a" } },
+          { n = "Elemental Sharpening Stone", id = 18262, tag = { c3 = "a" }, fx = { Crit = 2 } },
         } },
         { id = "pot", rule = "cShared", items = {
           { n = "Major Mana Potion", id = 13444, tag = { c3 = "n" } },

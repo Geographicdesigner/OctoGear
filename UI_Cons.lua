@@ -25,6 +25,64 @@ local P = {}
 U.ConsParts = P
 
 -- ---------- data ----------
+-- 6.1.7 (K8): "Best for you", the main site's live rule (consTag / consVal / EXCL, site 1796549307-6734; the All classes
+-- site 7758 checks an "@<spec>" tag first). Items that don't stack: of the ones in a card not marked "n", when one of them
+-- is marked best, the one worth most for this spec (its stats times the spec's weights) is best and the others are
+-- alternatives. A rank card (food) has the one worth most as best. Other tags stay as the data says.
+local EXCL = { { "Elixir of Giants", "Juju Power" }, { "Juju Might", "Winterfall Firewater" },
+  { "Juju Guile", "Scroll of Intellect IV" }, { "Arcane Elixir", "Greater Arcane Elixir" } }
+local function inGroup(g, n) for _, x in ipairs(g) do if x == n then return true end end end
+-- the site's consVal: weights times stats, Bear reads Crit as "Crit +", rounded to one decimal
+local function consVal(fx, W, host)
+  if not fx or not W then return 0 end
+  local v = 0
+  for k, q in pairs(fx) do
+    local kk = (host == "bear" and k == "Crit") and "Crit +" or k
+    v = v + (W[kk] or 0) * q
+  end
+  return math.floor(v * 10 + 0.5) / 10
+end
+U.ConsVal = consVal
+-- the site's consTag(c, it) for one item of a card; W nil (no weights): the data's tag
+local function consTag(card, it, spec, W, host)
+  local t = it.tag or {}
+  if t["@" .. spec] then return t["@" .. spec] end
+  if not W then return t[spec] end
+  local function no(x) return x.tag and x.tag[spec] == "n" end
+  if card.rank then
+    if no(it) then return "n" end
+    local best
+    for _, x in ipairs(card.items or {}) do
+      if not no(x) and (not best or consVal(x.fx, W, host) > consVal(best.fx, W, host)) then best = x end
+    end
+    return it == best and "b" or "a"
+  end
+  local tag = t[spec]
+  for _, g in ipairs(EXCL) do
+    if inGroup(g, it.n) then
+      local mem, anyB = {}, false
+      for _, x in ipairs(card.items or {}) do
+        if inGroup(g, x.n) and x.tag and x.tag[spec] ~= "n" then
+          table.insert(mem, x); if x.tag[spec] == "b" then anyB = true end
+        end
+      end
+      if anyB then
+        local top = mem[1]
+        for i = 2, table.getn(mem) do if consVal(mem[i].fx, W, host) > consVal(top.fx, W, host) then top = mem[i] end end
+        tag = (it == top) and "b" or (tag == "n" and "n" or "a")
+      end
+      break
+    end
+  end
+  return tag
+end
+U.ConsTag = consTag
+-- this spec's weights and the Druid form it runs on (Druid: OG_DATA.W; other classes: the class file's spec weights)
+local function specW(cls, spec)
+  if cls == "DRUID" then return OG_DATA and OG_DATA.W and OG_DATA.W[spec], spec end
+  local s = U.SpecRec and U.SpecRec(spec)
+  return s and s.w, s and s.host
+end
 -- the list for this class and spec: { { label, items = { {n, id, best} } } }, or nil when the site has none
 function U.ConsList()
   local _, cls = UnitClass("player")
@@ -34,15 +92,15 @@ function U.ConsList()
   local lname = C.specs and spec and C.specs[spec]
   local cards = lname and C.lists and C.lists[lname]
   if not cards then return nil end
+  local W, host = specW(cls, spec)
   local groups, other = {}, { label = "Other", items = {} }
   for i, g in ipairs(GROUPS) do groups[i] = { label = g[1], items = {} } end
   for _, card in ipairs(cards) do
     local into = other
     for i, g in ipairs(GROUPS) do if g[2][card.id] then into = groups[i] end end
     for _, it in ipairs(card.items or {}) do
-      local tag = it.tag and it.tag[spec]
-      -- "n": not for this spec. Rank cards (food) have no tags; every item there is shown, none marked best
-      -- 6.1.3: other classes' rank cards carry "@<spec>" = "n" for items whose stats the spec doesn't use (consClass)
+      -- "n": not for this spec (6.1.3: other classes' rank cards carry "@<spec>" = "n" for stats the spec doesn't use)
+      local tag = consTag(card, it, spec, W, host)
       local at = it.tag and it.tag["@" .. spec]
       if tag ~= "n" and at ~= "n" then table.insert(into.items, { n = it.n, id = it.id, best = tag == "b" }) end
     end
