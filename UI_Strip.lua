@@ -115,6 +115,37 @@ s:SetScript("OnLeave", function() GameTooltip:Hide() end)
 U.StripCut = function() return cut end   -- tests
 function U.StripStatusNow() lastRead = -100 end
 
+-- ---------- 6.1.7 (O32): the update row ----------
+-- On by default (Settings › Minimap strip › Show update banner, saved for the account). It shows once per new version
+-- (OctoGearDB.updBannerSeen keeps the last version shown, so a login or /reload doesn't bring it back), for 10 seconds
+-- or until the strip is clicked. Settings' red "Update to <version>" button stays.
+-- Its texts are in UI_Settings.lua (U.T_UPD_*), one place each, for the French version later (O33).
+local BANNER_S = 10
+local bannerUntil = nil
+function U.UpdateBannerOn() return not (type(OctoGearDB) == "table" and OctoGearDB.updBanner == false) end
+function U.SetUpdateBanner(on)
+  if type(OctoGearDB) ~= "table" then return end
+  if on then OctoGearDB.updBanner = nil else OctoGearDB.updBanner = false end
+  if not on then bannerUntil = nil end
+  if U.RefreshStrip then U.RefreshStrip() end
+end
+-- true while the row should show; starts the 10 seconds the first time a new version is seen
+function U.UpdateBannerNow()
+  local v = U.NewerVersion and U.NewerVersion()
+  if not v or not U.UpdateBannerOn() then bannerUntil = nil; return false end
+  local d = OctoGearDB
+  if bannerUntil then
+    if GetTime() < bannerUntil then return true end
+    bannerUntil = nil
+    return false
+  end
+  if d.updBannerSeen and U.CompareVersion(v, d.updBannerSeen) ~= 1 then return false end
+  d.updBannerSeen = v
+  bannerUntil = GetTime() + BANNER_S
+  return true
+end
+U.BannerUntil = function() return bannerUntil end   -- tests
+
 function U.StripLines()
   local out = {}
   local L = OG_CurrentLog and OG_CurrentLog()
@@ -135,8 +166,8 @@ function U.StripLines()
     elseif st.state == "pending" then table.insert(out, { dot = U.C.check, left = "Upload pending" })
     elseif st.state == "failed" then table.insert(out, { dot = U.C.pvp, bold = "Upload failed", leftColor = U.C.pvp, right = hm }); s.failed = true end
   end
-  if U.NewerVersion and U.NewerVersion() then
-    table.insert(out, { dot = U.C.next, left = "Update " .. U.NewerVersion(), leftColor = U.C.next, right = "you " .. U.Version() })
+  if U.UpdateBannerNow() then
+    table.insert(out, { dot = U.C.next, left = string.format(U.T_UPD_ROW, U.NewerVersion()), leftColor = U.C.next, right = string.format(U.T_UPD_YOU, U.Version()) })
   end
   -- 6.1.3 (spec S3): while Settings › Move strip is on, a sample row keeps the strip on screen so it can be dragged
   if U.stripUnlocked and table.getn(out) == 0 then
@@ -217,7 +248,12 @@ s:SetScript("OnDragStop", function()
     c.ui.sy = math.floor(this:GetTop() - UIParent:GetTop() * ratio + 0.5)
   end
 end)
-s:SetScript("OnClick", function() if not this.moving then U.Toggle() end end)
+-- 6.1.7 (O32): a click also puts the update row away (the window opens as before)
+s:SetScript("OnClick", function()
+  if this.moving then return end
+  if bannerUntil then bannerUntil = nil; U.RefreshStrip() end
+  U.Toggle()
+end)
 
 -- ---------- refresh every 5 s, re-anchor every 1 s ----------
 -- its own frame: the strip is hidden when there is nothing to say, and a hidden frame gets no OnUpdate
@@ -226,6 +262,7 @@ local acc, acc1, lastBottom = 0, 0, nil
 tick:SetScript("OnUpdate", function()
   local e = arg1 or 0
   acc = acc + e; acc1 = acc1 + e
+  if bannerUntil and GetTime() >= bannerUntil then U.RefreshStrip() end
   if acc1 >= 1 then
     acc1 = 0
     local c = U.Char()
