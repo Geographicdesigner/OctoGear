@@ -683,6 +683,25 @@ end)
 -- Raw.lua reads the running log through this
 function OG_CurrentLog() return LOG end
 
+-- 6.1.7: /og stop stops the log too and says so in chat (one place per text, for French later).
+-- The log is called what the minimap strip calls it (a log with no name: its place).
+OG_T_STOP_SAVED = "Stopped recording \"%s\": %s fights saved. /reload or log out to write the file."
+OG_T_STOP_SAVED1 = "Stopped recording \"%s\": 1 fight saved. /reload or log out to write the file."
+OG_T_STOP_EMPTY = "Stopped recording \"%s\". It had no fights, so it wasn't kept."
+local function stopName(l)
+  local n = OG_UI and OG_UI.LogName and OG_UI.LogName(l)
+  if not n or n == "" then n = l.inst or l.label or l.zone end
+  if not n or n == "" then n = "log" end
+  return n
+end
+-- true when there was a log to stop (recording or paused)
+function OG_StopLog()
+  if not LOG then return false end
+  OG_Log("\002og")
+  -- the REC or Paused row goes at once, not at the strip's next repaint
+  if OG_UI and OG_UI.RefreshStrip then OG_UI.RefreshStrip() end
+  return true
+end
 function OG_Log(arg)
   local c = charDB()
   if not c then say("Not ready yet, try again in a moment.") return end
@@ -694,6 +713,8 @@ function OG_Log(arg)
   -- stopped by itself (another recording starts, a world boss log's 2 minutes are up): not a "you stopped it here"
   local internal = arg == "\001end"
   if internal then arg = "end" end
+  local og = arg == "\002og"   -- 6.1.7: from /og stop
+  if og then arg = "stop" end
   -- stop, end, off, done and finish all stop the log (never start one with that name)
   local lw = string.lower(arg or "")
   local stop = lw == "stop" or lw == "end" or lw == "off" or lw == "done" or lw == "finish"
@@ -716,6 +737,7 @@ function OG_Log(arg)
     if OG_RunNote then OG_RunNote(nil) end
     if stop and not internal and OctoGearDB then OctoGearDB.autoOff = { zone = GetRealZoneText and GetRealZoneText() or "", t = time() } end
     local fights, old = table.getn(LOG.fights), (LOG.label or "log")
+    local shown = stopName(LOG)
     -- a log with no fight and almost nothing in it (started by mistake) isn't kept. 6.1.2: nor one with no fight
     -- that lasted under a minute (Caverns of Time starts a log for a second before The Black Morass does). A longer
     -- one stays: a healer's log can have no fights of its own and still hold the whole raid.
@@ -724,11 +746,12 @@ function OG_Log(arg)
     if fights == 0 and ((table.getn(LOG.ev or {}) < 200 and not LOG.parts) or lasted < SHORT_EMPTY) then
       for i = table.getn(c.logs), 1, -1 do if c.logs[i] == LOG then table.remove(c.logs, i) end end
       LOG = nil
-      quiet("Stopped \"" .. old .. "\". It had no fights, so it wasn't kept.")
+      if og then say(string.format(OG_T_STOP_EMPTY, shown)) else quiet("Stopped \"" .. old .. "\". It had no fights, so it wasn't kept.") end
       if not name then return end
     else
       LOG = nil
-      quiet("Saved \"" .. old .. "\": " .. fights .. " fights. /reload or log out to write the file, then upload it to the planner.")
+      if og then say(fights == 1 and string.format(OG_T_STOP_SAVED1, shown) or string.format(OG_T_STOP_SAVED, shown, fights))
+      else quiet("Saved \"" .. old .. "\": " .. fights .. " fights. /reload or log out to write the file, then upload it to the planner.") end
     end
     if not name then return end
   end

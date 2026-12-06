@@ -15,6 +15,14 @@ local RETRY_DELAY = 2       -- seconds before re-reading an item the server hasn
 local function say(msg) DEFAULT_CHAT_FRAME:AddMessage(PREFIX .. msg) end
 -- 6.0 (addendum 1): log, scan and upload lines show on the status strip only, not in chat
 local function quiet() end
+-- 6.1.7: /og stop says what it stopped (texts kept in one place each, for French later; the log lines are in Fights.lua)
+OG_T_STOP_SCAN = "Item scan paused at item %s of %s. /og scan continues."
+OG_T_STOP_NONE = "Nothing to stop: no log is recording and the item scan isn't running."
+local function comma(n)
+  local s = tostring(math.floor(n or 0))
+  while true do local k; s, k = string.gsub(s, "^(%d+)(%d%d%d)", "%1,%2"); if k == 0 then break end end
+  return s
+end
 
 local function initDB()
   if type(OctoGearDB) ~= "table" then OctoGearDB = {} end
@@ -424,7 +432,17 @@ SlashCmdList["OCTOGEAR"] = function(msg)
   local _, _, cmd, arg = string.find(msg, "^(%S*)%s*(.-)$")
   if cmd == "scan" then OG_ScanNew()
   elseif cmd == "rescan" then startScan(true)
-  elseif cmd == "stop" then db.scan.running = false; scanner:Hide(); say("Paused at item " .. db.scan.pos .. ". /og scan continues.")
+  elseif cmd == "stop" then
+    -- 6.1.7: stops what is running: a log (recording or paused) is stopped and saved as /og log stop does,
+    -- and a running item scan is paused. Each says so in chat.
+    local did = OG_StopLog and OG_StopLog()
+    if db.scan.running then
+      db.scan.running = false; scanner:Hide()
+      say(string.format(OG_T_STOP_SCAN, comma(db.scan.pos), comma(total())))
+      did = true
+    end
+    scanner:Hide()
+    if not did then say(OG_T_STOP_NONE) end
   elseif cmd == "speed" then
     local n = tonumber(arg)
     if n and n >= 1 and n <= 10 then db.scan.rate = n; say("Speed set to " .. n .. " items per second.")
