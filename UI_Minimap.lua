@@ -65,7 +65,7 @@ b:SetScript("OnDragStop", function()
   this.dragging = nil
   this.down = nil; this:Paint()
 end)
-U.OnClick(b, function() U.Toggle() end)
+U.OnClick(b, function() OG_OpenWindow() end)   -- 6.1.7 (item 18): no error when the window failed to load
 
 local ev = CreateFrame("Frame")
 ev:RegisterEvent("PLAYER_ENTERING_WORLD")

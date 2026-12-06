@@ -9,6 +9,7 @@
 --   OGREPORT 1
 --   who    <name> <realm> <class> <guild>
 --   addon  <version> <date time> superwow=<y/n> nampower=<y/n> atlas=<name version>
+--   window failed to load                              (6.1.7 item 18: only when UI_Window.lua didn't load)
 --   S      <spellId or -> <name> <rank> <icon>        (spells in the saved logs' CAST lines and the spellbook)
 --   I      <itemId> <name or ?> <quality> <icon>       (gear, bags, bank, consumables used in the logs)
 --   M      <name> <spellId or -> <count>                (OctoGearDB.missingIcons)
@@ -205,6 +206,7 @@ local function newSteps()
         "superwow=" .. yn(SpellInfo or ExportFile or SUPERWOW_VERSION),
         "nampower=" .. yn(GetNampowerVersion or QueueSpellByName or GetSpellIdForName or WriteCustomFile),
         "atlas=" .. atlasName())
+      if not (OG_UI and OG_UI.Toggle) then add("window", "failed to load") end
     end)
     if table.getn(lines) == 0 then add("OGREPORT", 1) end
     return true

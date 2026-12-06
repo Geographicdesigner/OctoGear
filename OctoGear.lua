@@ -424,6 +424,16 @@ ev:SetScript("OnEvent", function()
   end
 end)
 
+-- ---------- opening the window ----------
+-- 6.1.7 (item 18, tester Neiol): when UI_Window.lua failed to load (an old install), every minimap click gave
+-- "attempt to call field 'Toggle' (a nil value)". The minimap button, the strip and /og open the window here; without
+-- the window they say so once per session, and /og report still works.
+local winSaid
+function OG_OpenWindow(tab)
+  if OG_UI and OG_UI.Toggle then return OG_UI.Toggle(tab) end
+  if not winSaid then winSaid = true; say("OctoGear window failed to load, type /og report") end
+end
+
 -- ---------- slash command ----------
 SLASH_OCTOGEAR1 = "/og"
 SlashCmdList["OCTOGEAR"] = function(msg)
@@ -471,9 +481,9 @@ SlashCmdList["OCTOGEAR"] = function(msg)
     local v = OG_UI and OG_UI.SetSize and arg ~= "" and OG_UI.SetSize((string.gsub(arg, "%%", "")))
     if v then say("Window size " .. v .. "%.")
     elseif OG_UI and OG_UI.SizePct then say("Window size " .. OG_UI.SizePct() .. "%. Type /og size 80 to 200, in steps of 10.") end
-  elseif OG_UI and OG_UI.Toggle then
+  else
     -- 6.0: /og (or anything it doesn't know) opens the window; the command list is no longer printed (addendum 1)
-    OG_UI.Toggle()
+    OG_OpenWindow()
   end
 end
 

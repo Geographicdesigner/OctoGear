@@ -303,7 +303,7 @@ end)
 s:SetScript("OnClick", function()
   if this.moving then return end
   pops = {}; U.RefreshStrip()
-  U.Toggle()
+  OG_OpenWindow()   -- 6.1.7 (item 18)
 end)
 
 -- ---------- refresh and re-anchor every 1 s ----------
@@ -331,7 +331,7 @@ end)
 local ev = CreateFrame("Frame")
 ev:RegisterEvent("PLAYER_ENTERING_WORLD")
 ev:SetScript("OnEvent", function()
-  U.ApplyScale()
+  if U.ApplyScale then U.ApplyScale() end   -- 6.1.7 (item 18): no error each zone change when the window failed to load
   U.PlaceStrip()
   U.RefreshStrip()
 end)
