@@ -2148,7 +2148,7 @@ OG_CONS.HUNTER = { specs = { c1 = "c1", c2 = "c2", c3 = "c3" }, lists = {
           { n = "Elixir of the Mongoose", id = 13452, tag = { c3 = "b" } },
           { n = "Elixir of Giants", id = 9206, tag = { c3 = "n" } },
           { n = "Winterfall Firewater", id = 12820, tag = { c3 = "a" } },
-          { n = "Juju Power", id = 12451, tag = { c3 = "n" } },
+          { n = "Juju Power", id = 12451, tag = { c3 = "a" } },
           { n = "Juju Might", id = 12460, tag = { c3 = "a" } },
           { n = "Elixir of Superior Defense", id = 13445, tag = { c3 = "n", ["@c3"] = "n" } },
           { n = "Mageblood Potion", id = 20007, tag = { c3 = "a" } },
