@@ -1,5 +1,25 @@
 # OctoGear patch notes
 
+## 6.1.6 (6 Dec 2026)
+
+**English**
+
+- Logs no longer split in two when you enter Zul'Gurub or another instance whose zone name shows late. A loading screen or a /reload keeps writing to the same log.
+- Works on a clean client: no lag spike from /og report, and gear scores show even without SuperWoW or Nampower. At login, chat says when SuperWoW or Nampower is missing.
+- /og report now lists Lua errors from every add-on, with the add-on name, how often it happened, and what happened just before it.
+- Two-hand weapons: a weapon's gain is measured against the weapon and off-hand you wear, and the row says what it pairs with or replaces.
+- New Rogue stat weights. Juju Power now shows for Hunter Survival.
+- Clearer text when a spec's weights are still an estimate. New README with install steps and what each DLL does.
+
+**Français**
+
+- Les logs ne se coupent plus en deux quand vous entrez dans Zul'Gurub ou une autre instance dont le nom de zone arrive en retard. Un écran de chargement ou un /reload continue d'écrire dans le même log.
+- Fonctionne sur un client sans mods : plus de saccade avec /og report, et les scores d'équipement s'affichent même sans SuperWoW ni Nampower. À la connexion, le chat indique si SuperWoW ou Nampower manque.
+- /og report liste maintenant les erreurs Lua de tous les add-ons, avec le nom de l'add-on, leur nombre et ce qui s'est passé juste avant.
+- Armes à deux mains : le gain d'une arme est mesuré par rapport à l'arme et la main gauche que vous portez, et la ligne indique avec quoi elle va ou ce qu'elle remplace.
+- Nouveaux poids de stats pour le Voleur. Juju Power s'affiche maintenant pour le Chasseur Survie.
+- Texte plus clair quand les poids d'une spé sont encore une estimation. Nouveau README avec l'installation et le rôle de chaque DLL.
+
 ## 6.1.5 (6 Dec 2026)
 
 **English**
