@@ -27,7 +27,8 @@ local function label(parent, text, w)
 end
 
 -- 6.1.7 (O32): the update banner's texts, one place each (French comes with O33)
-U.T_UPD_BANNER = "Show update banner"
+U.T_UPD_BANNER = "Show strip notices"   -- 6.1.7: one switch for the update and upload rows
+U.T_UPD_CHAT = "OctoGear %s is out (you have %s). Settings shows how to update."
 U.T_UPD_ROW = "Update %s"
 U.T_UPD_YOU = "you %s"
 
@@ -101,13 +102,14 @@ local function build(page)
   local function noteH(n) return math.max(1, U.TextLines(n, n:GetText(), COLW)) * U.LH.nt end
   put(cardTitle(c2, "Minimap strip"), U.LH.ct, 8)
   local n1 = wrapNote("The small box under the minimap: recording, uploads and updates."); put(n1, noteH(n1), 10)
-  -- 6.1.7 (O32): the strip's update row, on by default, saved for the account (OctoGearDB.updBanner = false is off);
+  -- 6.1.7 (O32 + strip notices): the update and upload rows, on by default, saved for the account
+  -- (OctoGearDB.stripNotices = false is off; off sends them to chat);
   -- a 28 px row (the chips' height), 6 px above the Move strip button, like the Recording switches
   local ub2 = CreateFrame("Frame", nil, c2); ub2:SetWidth(COLW)
   local ul = label(ub2, U.T_UPD_BANNER, 160); ul:SetPoint("LEFT", 0, 0)
-  P.bannerOn = U.Chip(ub2, "On", function() U.SetUpdateBanner(true); U.RefreshSettings() end)
+  P.bannerOn = U.Chip(ub2, "On", function() U.SetStripNotices(true); U.RefreshSettings() end)
   P.bannerOn:SetPoint("LEFT", 166, 0)
-  P.bannerOff = U.Chip(ub2, "Off", function() U.SetUpdateBanner(false); U.RefreshSettings() end)
+  P.bannerOff = U.Chip(ub2, "Off", function() U.SetStripNotices(false); U.RefreshSettings() end)
   P.bannerOff:SetPoint("LEFT", P.bannerOn, "RIGHT", 6, 0)
   P.bannerRow = ub2
   put(ub2, 28, 6)
@@ -259,7 +261,7 @@ U.DllRows = dllRows
 
 function U.RefreshSettings()
   if not P.sw then return end
-  if P.bannerOn then local on = U.UpdateBannerOn(); P.bannerOn:SetPicked(on); P.bannerOff:SetPicked(not on) end
+  if P.bannerOn then local on = U.StripNoticesOn(); P.bannerOn:SetPicked(on); P.bannerOff:SetPicked(not on) end
   for i, sw in ipairs(SWITCHES) do
     local on = sw[3]() and true or false
     P.sw[i].on:SetPicked(on); P.sw[i].off:SetPicked(not on)

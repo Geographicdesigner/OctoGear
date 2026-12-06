@@ -99,10 +99,12 @@ end
 
 -- ---------- what the rows say ----------
 local lastStatus, lastRead = nil, -100
+-- 6.1.7: every 30 s, every 5 s while an upload is pending (so "Upload done" follows within about 5 s)
 local function readStatus()
   if U.InCombat() then return lastStatus end
   local now = GetTime()
-  if now - lastRead >= 30 then lastRead = now; lastStatus = OG_StatusRead and OG_StatusRead() or nil end
+  local every = (lastStatus and lastStatus.state == "pending") and 5 or 30
+  if now - lastRead >= every then lastRead = now; lastStatus = OG_StatusRead and OG_StatusRead() or nil end
   return lastStatus
 end
 s:SetScript("OnEnter", function()
@@ -115,36 +117,82 @@ s:SetScript("OnLeave", function() GameTooltip:Hide() end)
 U.StripCut = function() return cut end   -- tests
 function U.StripStatusNow() lastRead = -100 end
 
--- ---------- 6.1.7 (O32): the update row ----------
--- On by default (Settings › Minimap strip › Show update banner, saved for the account). It shows once per new version
--- (OctoGearDB.updBannerSeen keeps the last version shown, so a login or /reload doesn't bring it back), for 10 seconds
--- or until the strip is clicked. Settings' red "Update to <version>" button stays.
--- Its texts are in UI_Settings.lua (U.T_UPD_*), one place each, for the French version later (O33).
-local BANNER_S = 10
-local bannerUntil = nil
-function U.UpdateBannerOn() return not (type(OctoGearDB) == "table" and OctoGearDB.updBanner == false) end
-function U.SetUpdateBanner(on)
+-- ---------- 6.1.7 (O32 + strip notices): the update row and the upload rows ----------
+-- One switch, Settings › Minimap strip › Show strip notices (on by default, saved for the account as
+-- OctoGearDB.stripNotices = false when off). It covers the update row and the upload rows (pending, done, failed).
+-- On: the update row shows once per new version (OctoGearDB.updBannerSeen), for 10 seconds or until the strip is
+-- clicked; "Upload pending" stays while the watcher's file says pending; "Upload done" shows for 10 seconds from when
+-- the add-on first sees it, once per result (OctoGearDB.pubShown keeps its time); "Upload failed" stays (red frame).
+-- Off: none of these rows; each goes to chat as one line instead, once per version / per status line.
+-- REC, Paused, the scan row and "Drag to move" don't change. Settings' red "Update to <version>" button stays.
+-- Texts: UI_Settings.lua (U.T_UPD_*) and Status.lua (OG_StatusWording), one place each, for French later (O33).
+local NOTICE_S = 10
+local bannerUntil, doneUntil, doneT = nil, nil, nil
+local function chat(msg) if DEFAULT_CHAT_FRAME then DEFAULT_CHAT_FRAME:AddMessage("|cff9f7aea[OctoGear]|r " .. msg) end end
+function U.StripNoticesOn()
+  local d = OctoGearDB
+  if type(d) ~= "table" then return true end
+  -- the 6.1.7 test build saved "Show update banner" off as updBanner = false: carried over once
+  if d.updBanner ~= nil then if d.updBanner == false and d.stripNotices == nil then d.stripNotices = false end; d.updBanner = nil end
+  return d.stripNotices ~= false
+end
+function U.SetStripNotices(on)
   if type(OctoGearDB) ~= "table" then return end
-  if on then OctoGearDB.updBanner = nil else OctoGearDB.updBanner = false end
-  if not on then bannerUntil = nil end
+  if on then OctoGearDB.stripNotices = nil else OctoGearDB.stripNotices = false end
+  OctoGearDB.updBanner = nil
+  if not on then bannerUntil, doneUntil = nil, nil end
   if U.RefreshStrip then U.RefreshStrip() end
 end
--- true while the row should show; starts the 10 seconds the first time a new version is seen
+-- true while the update row should show; off: one chat line per new version
 function U.UpdateBannerNow()
   local v = U.NewerVersion and U.NewerVersion()
-  if not v or not U.UpdateBannerOn() then bannerUntil = nil; return false end
+  if not v then bannerUntil = nil; return false end
   local d = OctoGearDB
+  local on = U.StripNoticesOn()
   if bannerUntil then
-    if GetTime() < bannerUntil then return true end
+    if on and GetTime() < bannerUntil then return true end
     bannerUntil = nil
     return false
   end
   if d.updBannerSeen and U.CompareVersion(v, d.updBannerSeen) ~= 1 then return false end
   d.updBannerSeen = v
-  bannerUntil = GetTime() + BANNER_S
+  if not on then chat(string.format(U.T_UPD_CHAT, v, U.Version())); return false end
+  bannerUntil = GetTime() + NOTICE_S
   return true
 end
+-- the upload row for this status line, or nil; off: one chat line per status line
+local function uploadRow(st)
+  local d = OctoGearDB
+  if not st or type(d) ~= "table" then doneUntil = nil; return nil end
+  local on = U.StripNoticesOn()
+  local words = OG_StatusWording and OG_StatusWording(st) or ("Upload " .. st.state)
+  if st.state == "pending" then
+    if on then return { dot = U.C.check, left = "Upload pending" } end
+    if d.pubPendTold ~= st.t then d.pubPendTold = st.t; chat(words .. ".") end
+    return nil
+  end
+  -- a finished result (ok, failed, skipped) is new once: its time goes in pubShown
+  if not d.pubShown or st.t > d.pubShown then
+    d.pubShown = st.t
+    if st.state == "ok" and on then doneUntil, doneT = GetTime() + NOTICE_S, st.t end
+    if not on and (st.state == "ok" or st.state == "failed") then chat(words .. ".") end
+  end
+  if not on then doneUntil = nil; return nil end
+  local hm = date("%H:%M", st.t)
+  if st.state == "ok" and doneUntil and doneT == st.t then
+    if GetTime() < doneUntil then return { dot = U.C.eq, left = "Upload done", right = hm } end
+    doneUntil = nil
+  elseif st.state == "failed" then
+    s.failed = true
+    return { dot = U.C.pvp, bold = "Upload failed", leftColor = U.C.pvp, right = hm }
+  end
+  return nil
+end
 U.BannerUntil = function() return bannerUntil end   -- tests
+U.DoneUntil = function() return doneUntil end       -- tests
+-- 6.1.7 test-build names, kept so nothing breaks
+U.UpdateBannerOn = U.StripNoticesOn
+U.SetUpdateBanner = U.SetStripNotices
 
 function U.StripLines()
   local out = {}
@@ -157,15 +205,9 @@ function U.StripLines()
       table.insert(out, { dot = U.C.pvp, bold = "REC", left = name, right = L.date and date("%H:%M", L.date) or "" })
     end
   end
-  local st = readStatus()
   s.failed = false
-  if st then
-    local hm = date("%H:%M", st.t)
-    -- "Upload done" shows for 10 minutes
-    if st.state == "ok" then if time() - st.t < 600 then table.insert(out, { dot = U.C.eq, left = "Upload done", right = hm }) end
-    elseif st.state == "pending" then table.insert(out, { dot = U.C.check, left = "Upload pending" })
-    elseif st.state == "failed" then table.insert(out, { dot = U.C.pvp, bold = "Upload failed", leftColor = U.C.pvp, right = hm }); s.failed = true end
-  end
+  local ur = uploadRow(readStatus())
+  if ur then table.insert(out, ur) end
   if U.UpdateBannerNow() then
     table.insert(out, { dot = U.C.next, left = string.format(U.T_UPD_ROW, U.NewerVersion()), leftColor = U.C.next, right = string.format(U.T_UPD_YOU, U.Version()) })
   end
@@ -262,7 +304,7 @@ local acc, acc1, lastBottom = 0, 0, nil
 tick:SetScript("OnUpdate", function()
   local e = arg1 or 0
   acc = acc + e; acc1 = acc1 + e
-  if bannerUntil and GetTime() >= bannerUntil then U.RefreshStrip() end
+  if (bannerUntil and GetTime() >= bannerUntil) or (doneUntil and GetTime() >= doneUntil) then U.RefreshStrip() end
   if acc1 >= 1 then
     acc1 = 0
     local c = U.Char()

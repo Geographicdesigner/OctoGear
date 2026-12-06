@@ -25,6 +25,7 @@ function OG_StatusRead()
   return { t = tonumber(t), state = state, what = what or "", why = why or "" }
 end
 
+-- 6.1.7: also used by the strip's chat lines when Settings › Show strip notices is off
 local function wording(s)
   local skipped = (string.find(s.why, "^Skipped:") and ". " .. s.why) or ""
   if s.state == "ok" then
@@ -39,6 +40,8 @@ local function wording(s)
   return "Upload status: " .. s.state
 end
 
+OG_StatusWording = wording
+
 local function when(t)
   if date then return date("%d %b %H:%M", t) end
   return tostring(t)
@@ -50,8 +53,8 @@ local function showIfNew(s)
   local db = OctoGearDB
   if type(db) ~= "table" then return false end
   if db.pubShown and s.t <= db.pubShown then return false end
-  db.pubShown = s.t
-  -- 6.0 (addendum 1): no chat line; the status strip shows the result
+  -- 6.0 (addendum 1): no chat line; the status strip shows the result.
+  -- 6.1.7: the strip marks it shown (pubShown) when it draws it, and starts its 10 seconds then
   if OG_UI and OG_UI.StripStatusNow then OG_UI.StripStatusNow(); if OG_UI.RefreshStrip then OG_UI.RefreshStrip() end end
   return true
 end
