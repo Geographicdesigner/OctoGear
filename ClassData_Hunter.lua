@@ -1,7 +1,7 @@
--- OctoGear class data: Hunter. Built by ~/octo-logs/tools/build_classdata.py from the All classes site, version 1796547988-7758. Do not edit.
+-- OctoGear class data: Hunter. Built by ~/octo-logs/tools/build_classdata.py from the All classes site, version 1796561946-1c38. Do not edit.
 -- Item ids, values and tags only (spec O-2); names, stats and tooltips come from the game. UI_Data.lua keeps the player's class only.
 OG_CLASSDATA = OG_CLASSDATA or {}
-OG_CLASSDATA.HUNTER = { version = "1796547988-7758", specs = {
+OG_CLASSDATA.HUNTER = { version = "1796561946-1c38", specs = {
   { key = "c1", name = "Beast Mastery", host = "cat", w = { ["Agility"] = 2.7, ["Crit"] = 32, ["Haste"] = 14, ["Hit"] = 30, ["AP"] = 1, ["RAP"] = 1 }, wsrc = "Clown's MM Hunter sheet (OctoWoW Hub) (Marksmanship weights, no Beast Mastery weights yet)", sheet = [[
 #S	Head	1
 18817		108.0	ok		mc										
@@ -1956,7 +1956,8 @@ OG_CONS.HUNTER = { specs = { c1 = "c1", c2 = "c2", c3 = "c3" }, lists = {
           { n = "Flask of the Titans", id = 13510, tag = { c1 = "o" }, fx = { HP = 1200 } },
         } },
         { id = "zanza", rule = "cOne", items = {
-          { n = "Spirit of Zanza", id = 20079, tag = { c1 = "b" }, fx = { Spirit = 50, Stamina = 50 } },
+          { n = "Spirit of Zanza", id = 20079, tag = { c1 = "a" }, fx = { Spirit = 50, Stamina = 50 } },
+          { n = "Swiftness of Zanza", id = 20081, tag = { c1 = "a" } },
         } },
         { id = "blasted", rule = "cOne", rank = true, items = {
           { n = "Ground Scorpok Assay", id = 8412, tag = {  }, fx = { Agility = 25 } },
@@ -2047,7 +2048,8 @@ OG_CONS.HUNTER = { specs = { c1 = "c1", c2 = "c2", c3 = "c3" }, lists = {
           { n = "Flask of the Titans", id = 13510, tag = { c2 = "o" }, fx = { HP = 1200 } },
         } },
         { id = "zanza", rule = "cOne", items = {
-          { n = "Spirit of Zanza", id = 20079, tag = { c2 = "b" }, fx = { Spirit = 50, Stamina = 50 } },
+          { n = "Spirit of Zanza", id = 20079, tag = { c2 = "a" }, fx = { Spirit = 50, Stamina = 50 } },
+          { n = "Swiftness of Zanza", id = 20081, tag = { c2 = "a" } },
         } },
         { id = "blasted", rule = "cOne", rank = true, items = {
           { n = "Ground Scorpok Assay", id = 8412, tag = {  }, fx = { Agility = 25 } },
@@ -2138,7 +2140,8 @@ OG_CONS.HUNTER = { specs = { c1 = "c1", c2 = "c2", c3 = "c3" }, lists = {
           { n = "Flask of the Titans", id = 13510, tag = { c3 = "o" }, fx = { HP = 1200 } },
         } },
         { id = "zanza", rule = "cOne", items = {
-          { n = "Spirit of Zanza", id = 20079, tag = { c3 = "b" }, fx = { Spirit = 50, Stamina = 50 } },
+          { n = "Spirit of Zanza", id = 20079, tag = { c3 = "a" }, fx = { Spirit = 50, Stamina = 50 } },
+          { n = "Swiftness of Zanza", id = 20081, tag = { c3 = "a" } },
         } },
         { id = "blasted", rule = "cOne", rank = true, items = {
           { n = "Ground Scorpok Assay", id = 8412, tag = {  }, fx = { Agility = 25 } },

@@ -1,7 +1,7 @@
--- OctoGear class data: Rogue. Built by ~/octo-logs/tools/build_classdata.py from the All classes site, version 1796547988-7758. Do not edit.
+-- OctoGear class data: Rogue. Built by ~/octo-logs/tools/build_classdata.py from the All classes site, version 1796561946-1c38. Do not edit.
 -- Item ids, values and tags only (spec O-2); names, stats and tooltips come from the game. UI_Data.lua keeps the player's class only.
 OG_CLASSDATA = OG_CLASSDATA or {}
-OG_CLASSDATA.ROGUE = { version = "1796547988-7758", specs = {
+OG_CLASSDATA.ROGUE = { version = "1796561946-1c38", specs = {
   { key = "c1", name = "Assassination", host = "cat", w = { ["AP"] = 1, ["Agility"] = 1.72, ["Strength"] = 1.01, ["Crit"] = 16.5, ["Hit"] = 13.4, ["Haste"] = 9.6, ["Armor Pen"] = 0.26, ["WSkill"] = 10.8 }, wsrc = "Combat Gum rogue sim (Turtle 1.18.1, combatgum.app), Sheinna's raid gear, preset 'Assassination | Noxious Assault (No Rupture)' 41/10/0, 20,000 runs per stat, 6 Dec 2026 (estimated, pinned for review)", sheet = [[
 #S	Head	1
 16908		82.13	ok		ony										

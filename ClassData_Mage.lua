@@ -1,7 +1,7 @@
--- OctoGear class data: Mage. Built by ~/octo-logs/tools/build_classdata.py from the All classes site, version 1796547988-7758. Do not edit.
+-- OctoGear class data: Mage. Built by ~/octo-logs/tools/build_classdata.py from the All classes site, version 1796561946-1c38. Do not edit.
 -- Item ids, values and tags only (spec O-2); names, stats and tooltips come from the game. UI_Data.lua keeps the player's class only.
 OG_CLASSDATA = OG_CLASSDATA or {}
-OG_CLASSDATA.MAGE = { version = "1796547988-7758", specs = {
+OG_CLASSDATA.MAGE = { version = "1796561946-1c38", specs = {
   { key = "c1", name = "Arcane", host = "bal", w = { ["SpellPower"] = 1, ["SpellDmg"] = 1, ["Arcane"] = 1, ["Intellect"] = 0.32, ["SpellHit"] = 25.39, ["SpellCrit"] = 14.97, ["Haste"] = 21.81 }, wsrc = "wowsims-turtle Arcane ST weights; hit from the Fire set (Arcane set gives 0) (estimated, pinned for review)", sheet = [[
 #S	Head	1
 60724		75.35	ok		rep										
