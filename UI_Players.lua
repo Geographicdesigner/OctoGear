@@ -438,7 +438,7 @@ function U.RefreshPlayers()
     P.card:Fill(o)
     return
   end
-  U.Num(P.title, "All players"); P.title:SetTextColor(U.hex(U.C.fg)); P.titleHit.tip = nil; P.titleHit:EnableMouse(false)
+  U.Num(P.title, "All players"); P.title:SetTextColor(U.hex(U.C.fg)); P.titleHit.tipT = nil; P.titleHit:EnableMouse(false)
   P.nameHead:Show(); for _, h in pairs(P.heads) do h:Show() end
   for key, h in pairs(P.heads) do h:SetTextColor(U.hex(key == SORTCOL[V.sort] and U.C.fg or U.C.muted)) end
   local n = table.getn(list)

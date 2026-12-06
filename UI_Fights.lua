@@ -432,8 +432,8 @@ local function pill(parent, k)
     if string.find(v, "^[%d,%.%%]+$") then U.Num(self.v, v)   -- a number is never cut
     else _, cut = U.FitText(self.v, v, avail) end
     self.cut = cut
-    self.tip = tip or (cut and { v }) or nil
-    if cut and tip and tip[1] ~= v then self.tip = { v, tip[2] or tip[1], tip[3] } end
+    self.tipT = tip or (cut and { v }) or nil
+    if cut and tip and tip[1] ~= v then self.tipT = { v, tip[2] or tip[1], tip[3] } end
     self:SetWidth(math.min(CW1, self.l:GetWidth() + 4 + self.v:GetWidth() + 2 * 11 + 2))
   end
   return p
@@ -785,7 +785,7 @@ local function build(page)
     U.HLine(r, ROW_H - 1, U.C.rowline)
     U.RowReact(r)
     r.name = U.Text(r, "sansM", 13, U.C.boss); r.name:SetWidth(128); r.name:SetJustifyH("LEFT")
-    r.onEnter = function() if r.tip then U.TipShow(r, r.tip) end end
+    r.onEnter = function() if r.tipT then U.TipRows(r, r.tipT) end end
     -- 6.1.7: a small red mark on a pull with a death (3 x 14, in the row's left padding)
     r.dead = U.Rect(r, "ARTWORK", U.C.pvp); r.dead:SetWidth(3); r.dead:SetHeight(14); r.dead:SetPoint("LEFT", 2, 0); r.dead:Hide()
     U.Moves(r, r.name, "LEFT", r, "LEFT", 8, 0)
@@ -901,7 +901,7 @@ function U.RefreshFights()
         local nd = table.getn(f.deaths or {})
         if nd > 0 then
           r.dead:Show()
-          r.tip = { f.name or "Fight", nd == 1 and U.T_PULL_DEATH1 or string.format(U.T_PULL_DEATHS, nd) }
+          r.tipT = { f.name or "Fight", nd == 1 and U.T_PULL_DEATH1 or string.format(U.T_PULL_DEATHS, nd) }
         else r.dead:Hide() end
         U.Num(r.time, U.Clock(f.dur))
         local d = dps(f)
@@ -974,7 +974,7 @@ function U.RefreshFights()
     if (P.apNote:GetText() or "") ~= "" then rightW = rightW + 10 + U.TextFits(P.apNote, P.apNote:GetText()) end
     -- 6.1.7 (item 15): a long name ends in "…" (full on hover) so the shortest stats still fit
     U.FitTitleRow(P.title, P.titleHit, P.stats, P.titleFull or P.title:GetText() or "", P.statParts, rowW - rightW - 12)
-  else P.titleHit.tip = nil; P.titleHit:EnableMouse(false)
+  else P.titleHit.tipT = nil; P.titleHit:EnableMouse(false)
   end
 
   -- dummy runs

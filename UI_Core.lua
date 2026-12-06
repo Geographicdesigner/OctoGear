@@ -241,7 +241,7 @@ function U.FitTitleRow(title, hit, stats, full, parts, avail)
   local _, cut = U.FitText(title, full, math.max(40, avail - minW))
   if hit then
     hit:ClearAllPoints(); hit:SetPoint("TOPLEFT", title, "TOPLEFT", 0, 0); hit:SetPoint("BOTTOMRIGHT", title, "BOTTOMRIGHT", 0, 0)
-    hit.tip = cut and { full } or nil
+    hit.tipT = cut and { full } or nil
     hit:EnableMouse(cut and true or false)
   end
   if parts then U.FitStats(stats, parts, avail - (title:GetWidth() or 0) - 12) end
@@ -250,21 +250,23 @@ end
 -- 6.1.7 (item 15): a name in a row, w px wide: ends in "…" when longer; owner (the row) shows it in full on hover
 function U.FitName(fs, text, w, owner)
   local _, cut = U.FitText(fs, text, w)
-  if owner then owner.tip = cut and { text } or nil end
+  if owner then owner.tipT = cut and { text } or nil end
   return cut
 end
--- a hover with a title, a grey line and rows (left, right), for pills and cut names; tip = { title, sub, rows }
-function U.TipShow(owner, tip)
+-- a hover with a title, a grey line and rows (left, right), for pills and cut names; tip = { title, sub, rows }.
+-- 6.1.7: named TipRows (U.TipShow is U.React's one-line hover, set further down) and kept in tipT, never tip: a table there
+-- made GameTooltip:SetText fail, 64 errors in the 18:23 report, raised inside Atlas-CFM's SetText wrapper).
+function U.TipRows(owner, tip)
   if not tip or not tip[1] then return end
   GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
-  GameTooltip:SetText(tip[1], 1, 1, 1, 1, true)
+  GameTooltip:SetText(tostring(tip[1]), 1, 1, 1)
   if tip[2] and tip[2] ~= "" then GameTooltip:AddLine(tip[2], 0.62, 0.65, 0.72, true) end
   for _, r in ipairs(tip[3] or {}) do GameTooltip:AddDoubleLine(r[1], r[2] or "", 0.85, 0.87, 0.9, 1, 1, 1) end
   GameTooltip:Show()
 end
 function U.TipOn(f)
   f:EnableMouse(true)
-  f:SetScript("OnEnter", function() U.TipShow(this, this.tip) end)
+  f:SetScript("OnEnter", function() U.TipRows(this, this.tipT) end)
   f:SetScript("OnLeave", function() GameTooltip:Hide() end)
 end
 function U.SetFont(fs, font, size)
