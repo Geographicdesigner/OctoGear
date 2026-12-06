@@ -39,6 +39,7 @@ local function pool(make)
   function o.reset() used = 0 end
   function o.done() for i = used + 1, table.getn(list) do list[i]:Hide() end end
   function o.count() return used end
+  function o.at(k) return list[k] end
   return o
 end
 local function rect(parent, layer, color, alpha)
@@ -74,10 +75,11 @@ function U.TimelineBuild(parent, RW, BODY_W, H)
     b.fs = U.Text(b, "sans", 12.5, U.C.fg); b.fs:SetPoint("CENTER", U.DX(), U.DY(b.fs))
     b:SetScript("OnClick", function() U.TimelineToggle(this.who) end)
     b:SetScript("OnEnter", function()
+      P.chipFocus = this.who; U.TimelineFocus()
       if table.getn(V.cur or {}) <= 1 then return end
       GameTooltip:SetOwner(this, "ANCHOR_BOTTOM"); GameTooltip:SetText("Remove " .. (this.who or ""), 1, 1, 1); GameTooltip:Show()
     end)
-    b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    b:SetScript("OnLeave", function() GameTooltip:Hide(); P.chipFocus = nil; U.TimelineFocus() end)
     return b
   end)
   P.note = U.Text(F, "sans", 12.5, U.C.muted); P.note:SetJustifyH("RIGHT"); P.note:SetPoint("RIGHT", F, "TOPRIGHT", 0, -12)
@@ -136,7 +138,7 @@ function U.TimelineBuild(parent, RW, BODY_W, H)
   end)
   P.NC:SetScript("OnMouseWheel", function() U.TimelineScroll(-(arg1 or 0)) end)
   F:SetScript("OnUpdate", function() U.TimelineHover() end)
-  F:SetScript("OnHide", function() GameTooltip:Hide(); P.hx = nil end)
+  F:SetScript("OnHide", function() GameTooltip:Hide(); P.hx = nil; P.legFocus = nil; P.chipFocus = nil end)
 
   -- the pull list's hide button: 20 x 40 on the left edge of the right column, in the middle
   local lb = CreateFrame("Button", nil, parent)
@@ -267,7 +269,7 @@ local function drawLine(color, i, x0, x1, yAt, shift, into, base)
       local ya, yb = yAt(px), yAt(px + 1)
       if ya and yb then
         local t = into.get()
-        t:SetVertexColor(r, g, b)
+        t:SetVertexColor(r, g, b); t:SetAlpha(1)
         t:ClearAllPoints(); t:SetPoint("TOPLEFT", base, "TOPLEFT", px, -(math.min(ya, yb) - 1))
         t:SetWidth(1); t:SetHeight(math.abs(yb - ya) + 2)
       end
@@ -293,6 +295,7 @@ function U.RefreshTimeline()
   for _, k in ipairs(POOLS) do P[k].reset() end
   P.othBtn:Hide()
   P.dpsLbl, P.legend = nil, nil
+  P.focus, P.legY, P.ranges, P.legNames = nil, {}, {}, {}
   local function finishPools() for _, k in ipairs(POOLS) do P[k].done() end end
   local ready = T and T.finished
   if not ready or T.empty or not next(T.D) then
@@ -391,11 +394,22 @@ function U.RefreshTimeline()
   P.dpsLbl = text("sansB", 12, U.C.muted, base, "LEFT", 0, legTop + 8, NW - 8)
   P.dpsLbl.base = base
   P.legend = {}
+  -- 6.1.7 (O31): each row is the line sample, then "Name 548 DPS" in the player's colour; a long name is cut to fit
+  -- with the widest number that row can show (its peak)
   for i, n in ipairs(sel) do
     local o, c = D[n], colOf(D[n])
     local y = legTop + 16 + (i - 1) * 18 + 9
+    local sa = P.samples.count() + 1
     drawLine(c, i, 0, 18, function() return y end, 0, P.samples, NC)
-    P.legend[i] = text("mono", 12, U.C.fg, U.Comma(math.floor(rate(o) / dur + 0.5)) .. " " .. unit(o), "LEFT", 24, y, NW - 32)
+    P.ranges[i] = { sa, P.samples.count() }
+    P.legY[i] = y
+    local peak = 0
+    for _, v in ipairs(SM[n]) do if v > peak then peak = v end end
+    local fs = text("sans", 12, c, "", "LEFT", 24, y, NW - 28)
+    P.legNames[i] = U.TLFitName(fs, n, U.Comma(math.floor(math.max(peak, rate(o) / dur) + 0.5)) .. " " .. unit(o), NW - 28)
+    fs:SetText(P.legNames[i] .. " " .. U.Comma(math.floor(rate(o) / dur + 0.5)) .. " " .. unit(o))
+    fs:SetAlpha(1)
+    P.legend[i] = fs
   end
   for i, n in ipairs(sel) do
     local sm = SM[n]
@@ -410,7 +424,9 @@ function U.RefreshTimeline()
       local b = sm[math.max(1, math.min(N, k + 1))] or 0
       return AX + 106 - (a * (1 - fr) + b * fr) / MX * 96
     end
+    local ca = P.cols.count() + 1
     drawLine(colOf(D[n]), i, 0, TW, yAt, math.floor(off * pxs + 0.5), P.cols, TR)
+    P.ranges[i][3], P.ranges[i][4] = ca, P.cols.count()
   end
   hline(AX + DPSH)
 
@@ -592,7 +608,7 @@ function U.TimelineHover()
         local o, sm = P.T.D[n], P.SM and P.SM[n]
         if o and sm and P.legend[i] then
           local v = hx and (sm[math.min(table.getn(sm), hs)] or 0) or rate(o) / P.T.dur
-          P.legend[i]:SetText(U.Comma(math.floor(v + 0.5)) .. " " .. unit(o))
+          P.legend[i]:SetText((P.legNames[i] or n) .. " " .. U.Comma(math.floor(v + 0.5)) .. " " .. unit(o))
         end
       end
     end
@@ -606,6 +622,13 @@ function U.TimelineHover()
       P.curT:ClearAllPoints(); P.curT:SetPoint("TOPLEFT", TR, "TOPLEFT", lx + 4, -3); P.curT:Show()
     else P.cur:Hide(); P.curBg:Hide(); P.curT:Hide() end
   end
+  -- 6.1.7 (O31): the pointer on a legend row keeps that line
+  local legHit
+  if P.legY and x < 0 and x >= -NW and (not MouseIsOver or MouseIsOver(P.F)) then
+    for i, ly in ipairs(P.legY) do if math.abs(y - ly) <= 9 then legHit = (V.cur or {})[i] end end
+  end
+  P.legFocus = legHit
+  U.TimelineFocus()   -- does nothing while the focus is the same; after a redraw it dims again
   local hit
   if inside then
     for _, h in ipairs(P.hits or {}) do
@@ -615,5 +638,41 @@ function U.TimelineHover()
   if hit ~= lastTip then
     lastTip = hit
     if hit then tipFor(hit) else GameTooltip:Hide() end
+  end
+end
+
+-- 6.1.7 (O31): a cut name keeps whole letters (UTF-8) and ends with "…"
+function U.TLFitName(fs, name, suffix, w)
+  fs:SetText(name .. " " .. suffix)
+  if fs:GetStringWidth() <= w then return name end
+  local cut, b = name, nil
+  while string.len(cut) > 1 do
+    repeat
+      b = string.byte(cut, string.len(cut))
+      cut = string.sub(cut, 1, string.len(cut) - 1)
+    until not b or b < 128 or b >= 192 or string.len(cut) == 0
+    fs:SetText(cut .. "… " .. suffix)
+    if fs:GetStringWidth() <= w then break end
+  end
+  return cut .. "…"
+end
+
+-- 6.1.7 (O31): hovering a legend row or a player's chip keeps that line; the others go to 30%; the pointer off restores
+function U.TimelineFocus()
+  local who = P.legFocus or P.chipFocus
+  local sel = V.cur or {}
+  local found
+  for _, n in ipairs(sel) do if n == who then found = true end end
+  if not found then who = nil end
+  if who == P.focus then return end
+  P.focus = who
+  for i, n in ipairs(sel) do
+    local a = (not who or n == who) and 1 or 0.3
+    local r = P.ranges and P.ranges[i]
+    if r then
+      for k = r[1], r[2] do local t = P.samples.at(k); if t then t:SetAlpha(a) end end
+      for k = r[3] or 1, r[4] or 0 do local t = P.cols.at(k); if t then t:SetAlpha(a) end end
+    end
+    if P.legend and P.legend[i] then P.legend[i]:SetAlpha(a) end
   end
 end
