@@ -129,7 +129,8 @@ local function items()
     end
   end
 end
-function U.SpellIconReset() bookOf, itemOf = nil, nil; if U.TLIconReset then U.TLIconReset() end end
+-- 6.1.7: the saved spell names too, so spells saved after the first look count (iconOf was read once per session)
+function U.SpellIconReset() bookOf, itemOf, iconOf = nil, nil, nil; if U.TLIconReset then U.TLIconReset() end end
 function U.SpellIcon(name)
   if not name then return nil end
   if name == "Auto attack" and GetInventoryItemTexture then

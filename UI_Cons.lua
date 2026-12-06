@@ -277,12 +277,17 @@ function U.RefreshCons()
       r:SetParent(col); r:ClearAllPoints(); r:SetPoint("TOPLEFT", col, "TOPLEFT", 0, -p.y)
       local k = have[it.n] or 0
       r.link = it.id and ("item:" .. it.id .. ":0:0:0") or nil
-      local tex
-      if it.id then local _, _, _, _, _, _, _, _, t = GetItemInfo(it.id); tex = t end
-      tex = tex or icons[it.n]
+      -- 6.1.7 (item 13): the same icon lookup as the Fights tab: the game's (by id), your bags, the item scan, then
+      -- the spell of that name (Medivh's Merlot); an icon found takes the name off the missing list. An item the game
+      -- hasn't loaded yet counts as missing only after it was asked for (not on the first frame after login).
+      local tex = (U.ItemIcon and U.ItemIcon(it.n, it.id)) or icons[it.n]
       r.icon:SetIcon(tex)
-      if not tex and it.id then U.AskItem(it.id, function() if U.cur == "cons" then U.RefreshCons() end end) end
-      if not tex then U.MissingIcon(it.n, nil, "cons") end
+      if tex then U.IconFound(it.n)
+      elseif it.id then
+        local asked = U.ItemAsked(it.id)
+        U.AskItem(it.id, function() if U.cur == "cons" then U.RefreshCons() end end)
+        if asked then U.MissingIcon(it.n, nil, "cons") end
+      else U.MissingIcon(it.n, nil, "cons") end
       r.name:SetText(it.n)
       r.name:SetTextColor(U.hex(k > 0 and U.C.fg or U.C.muted))
       U.Num(r.count, tostring(k))

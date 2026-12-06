@@ -27,7 +27,11 @@ local function label(parent, text, w)
 end
 
 -- 6.1.7 (O32): the update banner's texts, one place each (French comes with O33)
-U.T_UPD_BANNER = "Show strip notices"   -- 6.1.7: one switch for the update and upload rows
+U.T_UPD_BANNER = "Show minimap strip"   -- 6.1.7 (item 14): one switch for the whole strip
+-- 6.1.7 (item 14): with the strip off, these go to chat (one place each, for French later)
+U.T_STRIP_REC = "Recording \"%s\" (since %s)."
+U.T_STRIP_PAUSE = "Paused \"%s\" at %s. It stops by itself after 5 minutes outside."
+U.T_STRIP_SCAN = "Item scan started at item %s of %s. /og stop pauses it."
 U.T_UPD_CHAT = "OctoGear %s is out (you have %s). Settings shows how to update."
 U.T_UPD_ROW = "Update %s"
 U.T_UPD_YOU = "you %s"
@@ -107,9 +111,9 @@ local function build(page)
   -- a 28 px row (the chips' height), 6 px above the Move strip button, like the Recording switches
   local ub2 = CreateFrame("Frame", nil, c2); ub2:SetWidth(COLW)
   local ul = label(ub2, U.T_UPD_BANNER, 160); ul:SetPoint("LEFT", 0, 0)
-  P.bannerOn = U.Chip(ub2, "On", function() U.SetStripNotices(true); U.RefreshSettings() end)
+  P.bannerOn = U.Chip(ub2, "On", function() U.SetStripOn(true); U.RefreshSettings() end)
   P.bannerOn:SetPoint("LEFT", 166, 0)
-  P.bannerOff = U.Chip(ub2, "Off", function() U.SetStripNotices(false); U.RefreshSettings() end)
+  P.bannerOff = U.Chip(ub2, "Off", function() U.SetStripOn(false); U.RefreshSettings() end)
   P.bannerOff:SetPoint("LEFT", P.bannerOn, "RIGHT", 6, 0)
   P.bannerRow = ub2
   put(ub2, 28, 6)
@@ -261,7 +265,7 @@ U.DllRows = dllRows
 
 function U.RefreshSettings()
   if not P.sw then return end
-  if P.bannerOn then local on = U.StripNoticesOn(); P.bannerOn:SetPicked(on); P.bannerOff:SetPicked(not on) end
+  if P.bannerOn then local on = U.StripOn(); P.bannerOn:SetPicked(on); P.bannerOff:SetPicked(not on) end
   for i, sw in ipairs(SWITCHES) do
     local on = sw[3]() and true or false
     P.sw[i].on:SetPicked(on); P.sw[i].off:SetPicked(not on)

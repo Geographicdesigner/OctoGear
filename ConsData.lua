@@ -98,7 +98,7 @@ OG_CONS = {
           { n = "Mightfish Steak", id = 13934, tag = { bear = "a", cat = "a" }, fx = { Strength = 20 } },
           { n = "Danonzo's Tel'Abim Medley", id = 60978, tag = { bear = "a", cat = "a" }, fx = { Haste = 2 } },
           { n = "Hardened Mushroom", id = 51717, tag = { bear = "b", cat = "a" }, fx = { Stamina = 25 } },
-          { n = "Dirge's Kickin' Chimaerok Chops", tag = { bear = "a", cat = "a" }, fx = { Stamina = 25 } },
+          { n = "Dirge's Kickin' Chimaerok Chops", id = 21023, tag = { bear = "a", cat = "a" }, fx = { Stamina = 25 } },
           { n = "Le Fishe Au Chocolat", id = 84040, tag = { bear = "a", cat = "a" }, fx = { Defense = 4, Dodge = 1 } },
           { n = "Gurubashi Gumbo", id = 53015, tag = { bear = "a", cat = "a" }, fx = { Stamina = 10 } },
           { n = "Squid Eel Skewer", id = 42163, tag = { bear = "a", cat = "b" }, fx = { Agility = 20 } },
@@ -113,7 +113,7 @@ OG_CONS = {
         } },
         { id = "hp", rule = "cStack", items = {
           { n = "Elixir of Fortitude", id = 3825, tag = { bear = "b", cat = "o" }, fx = { HP = 120 } },
-          { n = "Major Troll's Blood Potion", tag = { bear = "s", cat = "n" } },
+          { n = "Major Troll's Blood Potion", id = 20004, tag = { bear = "s", cat = "n" } },
         } },
         { id = "spec", rule = "cStack", items = {
           { n = "Gift of Arthas", id = 9088, tag = { bear = "u", cat = "n" } },
@@ -188,7 +188,7 @@ OG_CONS = {
         } },
         { id = "alc", rule = "cOne", items = {
           { n = "Medivh's Merlot Blue", id = 61175, tag = { resto = "b" }, fx = { Intellect = 15 } },
-          { n = "Kreeg's Stout Beatdown", tag = { resto = "o" }, fx = { Intellect = -5, Spirit = 25 } },
+          { n = "Kreeg's Stout Beatdown", id = 18284, tag = { resto = "o" }, fx = { Intellect = -5, Spirit = 25 } },
         } },
         { id = "weap", rule = "cOne", items = {
           { n = "Brilliant Mana Oil", id = 20748, tag = { resto = "b" }, fx = { Healing = 25, MP5 = 12 } },

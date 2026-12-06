@@ -724,10 +724,12 @@ end
 -- GetItemInfo gives no icon for an item that isn't in the game's cache (Crystal Adorned Crown in Upgrades). A hidden
 -- tooltip set to the item makes the game fetch it, the same as hovering it. Out of combat only, once per item.
 local asked, qtip, qframe, qwait = {}, nil, nil, 0
+-- 6.1.7: true once an item was asked for and its answer had time to come (1.5 s)
+function U.ItemAsked(id) local t = asked[tonumber(id) or 0]; return (t and GetTime() - t >= 1.5) and true or false end
 function U.AskItem(id, redraw)
   id = tonumber(id)
   if not id or asked[id] or U.InCombat() then return end
-  asked[id] = true
+  asked[id] = GetTime()
   if not qtip then
     qtip = CreateFrame("GameTooltip", "OctoGear_AskTip", UIParent, "GameTooltipTemplate")
     qframe = CreateFrame("Frame")

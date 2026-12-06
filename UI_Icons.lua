@@ -63,6 +63,16 @@ local function found(name)
   if U.missingIcons then U.missingIcons[name] = nil end
 end
 
+U.IconFound = found
+-- 6.1.7 (item 13): the icon a name has now (item by the consumables lists' id, bags, item scan, spell names), or nil;
+-- /og report asks it for each name on the missing list and leaves out the ones that have one now
+function U.IconKnown(name)
+  if not name then return nil end
+  local t = (U.ItemIcon and U.ItemIcon(name, consId(name))) or (U.SpellIcon and U.SpellIcon(name))
+  if t then found(name) end
+  return t
+end
+
 -- name, the spell id of that line (or nil), and the players whose casts may name the buff's id (a list of players)
 function U.TLIcon(name, id, players)
   local t = spellTex(id)

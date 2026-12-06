@@ -362,6 +362,14 @@ local function newSteps()
   step(function()
     local M = type(OctoGearDB) == "table" and type(OctoGearDB.missingIcons) == "table" and OctoGearDB.missingIcons or {}
     local mk = {}
+    -- 6.1.7 (item 13): a name that has an icon now (an older entry, or found since) leaves the list
+    if OG_UI and OG_UI.SpellIconReset then pcall(OG_UI.SpellIconReset) end
+    local known = {}
+    for nm in pairs(M) do
+      local ok, t = pcall(function() return OG_UI and OG_UI.IconKnown and OG_UI.IconKnown(nm) end)
+      if ok and t then table.insert(known, nm) end
+    end
+    for _, nm in ipairs(known) do M[nm] = nil end
     for nm in pairs(M) do table.insert(mk, nm) end
     table.sort(mk)
     for _, nm in ipairs(mk) do

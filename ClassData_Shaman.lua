@@ -4438,7 +4438,7 @@ OG_CONS.SHAMAN = { specs = { c1 = "c1", c2 = "c2", c3 = "c3", c4 = "c4" }, lists
           { n = "Mightfish Steak", id = 13934, tag = {  }, fx = { Strength = 20 } },
           { n = "Danonzo's Tel'Abim Medley", id = 60978, tag = {  }, fx = { Haste = 2 } },
           { n = "Hardened Mushroom", id = 51717, tag = {  }, fx = { Stamina = 25 } },
-          { n = "Dirge's Kickin' Chimaerok Chops", tag = {  }, fx = { Dodge = 2, Stamina = 30 } },
+          { n = "Dirge's Kickin' Chimaerok Chops", id = 21023, tag = {  }, fx = { Dodge = 2, Stamina = 30 } },
           { n = "Le Fishe Au Chocolat", id = 84040, tag = { ["@c2"] = "n" }, fx = { Defense = 4, Dodge = 1 } },
           { n = "Gurubashi Gumbo", id = 53015, tag = {  } },
           { n = "Squid Eel Skewer", id = 42163, tag = {  }, fx = { Agility = 20 } },
@@ -4453,7 +4453,7 @@ OG_CONS.SHAMAN = { specs = { c1 = "c1", c2 = "c2", c3 = "c3", c4 = "c4" }, lists
         } },
         { id = "hp", rule = "cStack", items = {
           { n = "Elixir of Fortitude", id = 3825, tag = { c2 = "o" }, fx = { HP = 120 } },
-          { n = "Major Troll's Blood Potion", tag = { c2 = "n" } },
+          { n = "Major Troll's Blood Potion", id = 20004, tag = { c2 = "n" } },
         } },
         { id = "spec", rule = "cStack", items = {
           { n = "Gift of Arthas", id = 9088, tag = { c2 = "n" } },
@@ -4590,7 +4590,7 @@ OG_CONS.SHAMAN = { specs = { c1 = "c1", c2 = "c2", c3 = "c3", c4 = "c4" }, lists
           { n = "Mightfish Steak", id = 13934, tag = {  }, fx = { Strength = 20 } },
           { n = "Danonzo's Tel'Abim Medley", id = 60978, tag = {  }, fx = { Haste = 2 } },
           { n = "Hardened Mushroom", id = 51717, tag = {  }, fx = { Stamina = 25 } },
-          { n = "Dirge's Kickin' Chimaerok Chops", tag = {  }, fx = { Dodge = 2, Stamina = 30 } },
+          { n = "Dirge's Kickin' Chimaerok Chops", id = 21023, tag = {  }, fx = { Dodge = 2, Stamina = 30 } },
           { n = "Le Fishe Au Chocolat", id = 84040, tag = {  }, fx = { Defense = 4, Dodge = 1 } },
           { n = "Gurubashi Gumbo", id = 53015, tag = {  } },
           { n = "Squid Eel Skewer", id = 42163, tag = {  }, fx = { Agility = 20 } },
@@ -4605,7 +4605,7 @@ OG_CONS.SHAMAN = { specs = { c1 = "c1", c2 = "c2", c3 = "c3", c4 = "c4" }, lists
         } },
         { id = "hp", rule = "cStack", items = {
           { n = "Elixir of Fortitude", id = 3825, tag = { c4 = "b" }, fx = { HP = 120 } },
-          { n = "Major Troll's Blood Potion", tag = { c4 = "s" } },
+          { n = "Major Troll's Blood Potion", id = 20004, tag = { c4 = "s" } },
         } },
         { id = "spec", rule = "cStack", items = {
           { n = "Gift of Arthas", id = 9088, tag = { c4 = "u" } },

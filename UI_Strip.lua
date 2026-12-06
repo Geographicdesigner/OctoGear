@@ -117,106 +117,115 @@ s:SetScript("OnLeave", function() GameTooltip:Hide() end)
 U.StripCut = function() return cut end   -- tests
 function U.StripStatusNow() lastRead = -100 end
 
--- ---------- 6.1.7 (O32 + strip notices): the update row and the upload rows ----------
--- One switch, Settings › Minimap strip › Show strip notices (on by default, saved for the account as
--- OctoGearDB.stripNotices = false when off). It covers the update row and the upload rows (pending, done, failed).
--- On: the update row shows once per new version (OctoGearDB.updBannerSeen), for 10 seconds or until the strip is
--- clicked; "Upload pending" stays while the watcher's file says pending; "Upload done" shows for 10 seconds from when
--- the add-on first sees it, once per result (OctoGearDB.pubShown keeps its time); "Upload failed" stays (red frame).
--- Off: none of these rows; each goes to chat as one line instead, once per version / per status line.
--- REC, Paused, the scan row and "Drag to move" don't change. Settings' red "Update to <version>" button stays.
--- Texts: UI_Settings.lua (U.T_UPD_*) and Status.lua (OG_StatusWording), one place each, for French later (O33).
-local NOTICE_S = 10
-local bannerUntil, doneUntil, doneT = nil, nil, nil
+-- ---------- 6.1.7 (item 14): the strip is all or nothing ----------
+-- Settings › Minimap strip › Show minimap strip (on by default, saved for the account as OctoGearDB.stripOn = false
+-- when off). It covers every row. Something new: a recording starts, a recording pauses, an upload finishes (done or
+-- failed), a newer version is known, an item scan starts. Each counts once: what was shown is saved for the account
+-- (OctoGearDB.stripSeen; pubShown for uploads, updBannerSeen for versions), so a /reload or login brings nothing back.
+-- On: each new thing shows for 10 s, then the strip hides; a click hides it at once and opens the window.
+-- Off: the strip never shows (only "Drag to move" while Settings › Move strip is on); each new thing goes to chat
+-- as one line instead. Not new things: "Upload pending", a recording that resumes, a scan that goes on or finishes.
+-- Texts: UI_Settings.lua (U.T_STRIP*, U.T_UPD_*) and Status.lua (OG_StatusWording), one place each, for French later.
+local POP_S = 10
+local pops = {}   -- kind -> GetTime() it hides: rec, pause, up, upd, scan
 local function chat(msg) if DEFAULT_CHAT_FRAME then DEFAULT_CHAT_FRAME:AddMessage("|cff9f7aea[OctoGear]|r " .. msg) end end
-function U.StripNoticesOn()
+function U.StripOn()
   local d = OctoGearDB
   if type(d) ~= "table" then return true end
-  -- the 6.1.7 test build saved "Show update banner" off as updBanner = false: carried over once
-  if d.updBanner ~= nil then if d.updBanner == false and d.stripNotices == nil then d.stripNotices = false end; d.updBanner = nil end
-  return d.stripNotices ~= false
+  -- the switches of the earlier 6.1.7 test builds aren't carried over: everyone starts On
+  d.updBanner, d.stripNotices, d.pubPendTold = nil, nil, nil
+  return d.stripOn ~= false
 end
-function U.SetStripNotices(on)
+function U.SetStripOn(on)
   if type(OctoGearDB) ~= "table" then return end
-  if on then OctoGearDB.stripNotices = nil else OctoGearDB.stripNotices = false end
-  OctoGearDB.updBanner = nil
-  if not on then bannerUntil, doneUntil = nil, nil end
+  if on then OctoGearDB.stripOn = nil else OctoGearDB.stripOn = false end
+  if not on then pops = {} end
   if U.RefreshStrip then U.RefreshStrip() end
 end
--- true while the update row should show; off: one chat line per new version
-function U.UpdateBannerNow()
-  local v = U.NewerVersion and U.NewerVersion()
-  if not v then bannerUntil = nil; return false end
-  local d = OctoGearDB
-  local on = U.StripNoticesOn()
-  if bannerUntil then
-    if on and GetTime() < bannerUntil then return true end
-    bannerUntil = nil
-    return false
-  end
-  if d.updBannerSeen and U.CompareVersion(v, d.updBannerSeen) ~= 1 then return false end
-  d.updBannerSeen = v
-  if not on then chat(string.format(U.T_UPD_CHAT, v, U.Version())); return false end
-  bannerUntil = GetTime() + NOTICE_S
-  return true
+local function logName(L) return (U.LogName and U.LogName(L)) or L.inst or L.label or L.zone or "" end
+local function pop(kind, line)
+  if U.StripOn() then pops[kind] = GetTime() + POP_S elseif line then chat(line) end
 end
--- the upload row for this status line, or nil; off: one chat line per status line
-local function uploadRow(st)
+-- looks for new things and starts their 10 s (or sends their chat line); called on every refresh
+local function notice(L, st, sc)
   local d = OctoGearDB
-  if not st or type(d) ~= "table" then doneUntil = nil; return nil end
-  local on = U.StripNoticesOn()
-  local words = OG_StatusWording and OG_StatusWording(st) or ("Upload " .. st.state)
-  if st.state == "pending" then
-    if on then return { dot = U.C.check, left = "Upload pending" } end
-    if d.pubPendTold ~= st.t then d.pubPendTold = st.t; chat(words .. ".") end
-    return nil
+  if type(d) ~= "table" then return end
+  local seen = d.stripSeen
+  local first = type(seen) ~= "table"
+  if first then seen = {}; d.stripSeen = seen end
+  -- recording starts / pauses (the log's start time and its pause time are its keys)
+  if L then
+    local key = tostring(L.t0 or L.date) .. " " .. tostring(L.inst or L.label or L.zone or "")
+    if L.paused then
+      local pk = key .. " " .. L.paused
+      if seen.pause ~= pk then
+        seen.pause = pk; seen.rec = seen.rec or key
+        if not first then pop("pause", string.format(U.T_STRIP_PAUSE, logName(L), date("%H:%M", L.paused))) end
+      end
+    elseif seen.rec ~= key then
+      seen.rec = key
+      if not first then pop("rec", string.format(U.T_STRIP_REC, logName(L), date("%H:%M", L.date or time()))) end
+    end
   end
-  -- a finished result (ok, failed, skipped) is new once: its time goes in pubShown
-  if not d.pubShown or st.t > d.pubShown then
+  -- an upload finished
+  if st and (st.state == "ok" or st.state == "failed") and (not d.pubShown or st.t > d.pubShown) then
     d.pubShown = st.t
-    if st.state == "ok" and on then doneUntil, doneT = GetTime() + NOTICE_S, st.t end
-    if not on and (st.state == "ok" or st.state == "failed") then chat(words .. ".") end
+    if not first then pop("up", (OG_StatusWording and OG_StatusWording(st) or ("Upload " .. st.state)) .. ".") end
   end
-  if not on then doneUntil = nil; return nil end
-  local hm = date("%H:%M", st.t)
-  if st.state == "ok" and doneUntil and doneT == st.t then
-    if GetTime() < doneUntil then return { dot = U.C.eq, left = "Upload done", right = hm } end
-    doneUntil = nil
-  elseif st.state == "failed" then
-    s.failed = true
-    return { dot = U.C.pvp, bold = "Upload failed", leftColor = U.C.pvp, right = hm }
+  -- a newer version (once per version)
+  local v = U.NewerVersion and U.NewerVersion()
+  if v and not (d.updBannerSeen and U.CompareVersion(v, d.updBannerSeen) ~= 1) then
+    d.updBannerSeen = v
+    if not first then pop("upd", string.format(U.T_UPD_CHAT, v, U.Version())) end
   end
-  return nil
+  -- an item scan starts (one that resumes after a /reload or login was already seen)
+  local running = sc and sc.running and sc.total > 0
+  if running and not seen.scan then
+    seen.scan = 1
+    if not first then pop("scan", string.format(U.T_STRIP_SCAN, U.Comma(sc.pos), U.Comma(sc.total))) end
+  elseif not running then seen.scan = nil end
 end
-U.BannerUntil = function() return bannerUntil end   -- tests
-U.DoneUntil = function() return doneUntil end       -- tests
+local function live(kind)
+  local t = pops[kind]
+  if t and GetTime() < t then return true end
+  pops[kind] = nil
+end
+U.StripPops = function() return pops end   -- tests
 -- 6.1.7 test-build names, kept so nothing breaks
-U.UpdateBannerOn = U.StripNoticesOn
-U.SetUpdateBanner = U.SetStripNotices
+U.StripNoticesOn, U.SetStripNotices = U.StripOn, U.SetStripOn
+U.UpdateBannerOn, U.SetUpdateBanner = U.StripOn, U.SetStripOn
 
 function U.StripLines()
   local out = {}
   local L = OG_CurrentLog and OG_CurrentLog()
-  if L then
-    local name = (U.LogName and U.LogName(L)) or L.inst or L.label or L.zone or ""
-    if L.paused then
-      table.insert(out, { dot = U.C.check, left = "Paused · " .. name, right = date("%H:%M", L.paused) })
-    else
-      table.insert(out, { dot = U.C.pvp, bold = "REC", left = name, right = L.date and date("%H:%M", L.date) or "" })
-    end
-  end
+  local st = readStatus()
+  local sc = OG_ScanInfo and OG_ScanInfo()
+  notice(L, st, sc)
   s.failed = false
-  local ur = uploadRow(readStatus())
-  if ur then table.insert(out, ur) end
-  if U.UpdateBannerNow() then
-    table.insert(out, { dot = U.C.next, left = string.format(U.T_UPD_ROW, U.NewerVersion()), leftColor = U.C.next, right = string.format(U.T_UPD_YOU, U.Version()) })
+  if U.StripOn() then
+    if L and L.paused and live("pause") then
+      table.insert(out, { dot = U.C.check, left = "Paused · " .. logName(L), right = date("%H:%M", L.paused) })
+    elseif L and not L.paused and live("rec") then
+      table.insert(out, { dot = U.C.pvp, bold = "REC", left = logName(L), right = L.date and date("%H:%M", L.date) or "" })
+    end
+    if st and live("up") then
+      local hm = date("%H:%M", st.t)
+      if st.state == "ok" then table.insert(out, { dot = U.C.eq, left = "Upload done", right = hm })
+      elseif st.state == "failed" then
+        s.failed = true
+        table.insert(out, { dot = U.C.pvp, bold = "Upload failed", leftColor = U.C.pvp, right = hm })
+      end
+    end
+    local v = U.NewerVersion and U.NewerVersion()
+    if v and live("upd") then
+      table.insert(out, { dot = U.C.next, left = string.format(U.T_UPD_ROW, v), leftColor = U.C.next, right = string.format(U.T_UPD_YOU, U.Version()) })
+    end
   end
   -- 6.1.3 (spec S3): while Settings › Move strip is on, a sample row keeps the strip on screen so it can be dragged
   if U.stripUnlocked and table.getn(out) == 0 then
     table.insert(out, { dot = U.C.epic, left = "Drag to move", right = date("%H:%M") })
   end
-  local sc = OG_ScanInfo and OG_ScanInfo()
-  if sc and sc.running and sc.total > 0 then
+  if U.StripOn() and sc and sc.running and sc.total > 0 and live("scan") then
     local p = sc.pos / sc.total
     table.insert(out, { dot = U.C.epic, left = "Scan " .. U.Comma(sc.pos) .. " / " .. U.Comma(sc.total), right = math.floor(p * 100) .. "%", bar = p })
   end
@@ -290,23 +299,24 @@ s:SetScript("OnDragStop", function()
     c.ui.sy = math.floor(this:GetTop() - UIParent:GetTop() * ratio + 0.5)
   end
 end)
--- 6.1.7 (O32): a click also puts the update row away (the window opens as before)
+-- 6.1.7: a click hides the strip at once (every row's 10 s ends) and opens the window as before
 s:SetScript("OnClick", function()
   if this.moving then return end
-  if bannerUntil then bannerUntil = nil; U.RefreshStrip() end
+  pops = {}; U.RefreshStrip()
   U.Toggle()
 end)
 
--- ---------- refresh every 5 s, re-anchor every 1 s ----------
+-- ---------- refresh and re-anchor every 1 s ----------
 -- its own frame: the strip is hidden when there is nothing to say, and a hidden frame gets no OnUpdate
 local tick = CreateFrame("Frame")
 local acc, acc1, lastBottom = 0, 0, nil
 tick:SetScript("OnUpdate", function()
   local e = arg1 or 0
   acc = acc + e; acc1 = acc1 + e
-  if (bannerUntil and GetTime() >= bannerUntil) or (doneUntil and GetTime() >= doneUntil) then U.RefreshStrip() end
   if acc1 >= 1 then
     acc1 = 0
+    -- 6.1.7: new things and the end of a row's 10 s are looked at every second (cheap; the status file keeps its own pace)
+    U.RefreshStrip()
     local c = U.Char()
     if not (c and c.ui and c.ui.sx) and not s.moving then
       local a = anchorTo()
