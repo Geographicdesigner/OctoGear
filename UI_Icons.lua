@@ -80,6 +80,8 @@ U.BUFF_ICONS = {
   ["Well Fed"] = "Spell_Misc_Food",
   ["Food"] = "INV_Misc_Fork&Knife",
   ["Spirit of Zandalar"] = "Ability_Creature_Poison_05",
+  -- 6.1.7 (item 17): spell 52865, the game's icon from the 18:23 /og report (SpellInfo)
+  ["Midnight Comet"] = "Spell_Arcane_StarFire",
 }
 
 -- an icon was found after all: it leaves the missing list
@@ -93,10 +95,13 @@ U.IconFound = found
 -- 6.1.7 (item 13): an icon a consumable got through a spell id (a cast line: Medivh's Merlot is spell 57106) is
 -- remembered by name for the account (OctoGearDB.iconNames), so the Consumables tab, which has no spell id, can show
 -- it. Only consumables and names on the missing list are kept, so the list stays small.
-function U.LearnIcon(name, tex)
+-- 6.1.7 (item 17): used = a log's cast lines name it; kept too when no other lookup has its icon (Midnight Comet)
+function U.LearnIcon(name, tex, used)
   if not name or type(tex) ~= "string" or tex == "" or type(OctoGearDB) ~= "table" then return end
   local M = OctoGearDB.missingIcons
-  if not (consId(name) or (type(M) == "table" and M[name])) then return end
+  local keep = consId(name) or (type(M) == "table" and M[name])
+  if not keep and used and not (U.SpellIcon and U.SpellIcon(name, true)) then keep = true end
+  if not keep then return end
   local short = string.gsub(tex, "^Interface\\Icons\\", "")
   if type(OctoGearDB.iconNames) ~= "table" then OctoGearDB.iconNames = {} end
   OctoGearDB.iconNames[name] = short

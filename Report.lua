@@ -62,12 +62,20 @@ local function keepError(msg, stack)
   e.f = e.f or now
   if ours then e.v = VER end   -- 6.1.5: the version that hit it (OctoGear's own errors)
   if type(stack) == "string" and stack ~= "" then
-    local parts = {}
+    -- 6.1.7 (item 17): the stack starts deeper (16 levels) and skips this catcher's own lines and "(tail call)",
+    -- so the 4 lines kept show where the error really happened (the 64 SetText errors showed only Report.lua)
+    local parts, all = {}, {}
     for l in string.gfind(stack, "[^\n]+") do
       l = string.gsub(l, "^%s*[Ii]nterface\\[Aa]dd[Oo]ns\\", "")
-      if l ~= "" then table.insert(parts, l) end
-      if table.getn(parts) >= 4 then break end
+      if l ~= "" then
+        if table.getn(all) < 4 then table.insert(all, l) end
+        if not string.find(l, "OctoGear\\Report.lua", 1, true) and not string.find(l, "(tail call)", 1, true) then
+          table.insert(parts, l)
+          if table.getn(parts) >= 4 then break end
+        end
+      end
     end
+    if table.getn(parts) == 0 then parts = all end
     e.s = oneLine(table.concat(parts, " < "), 300)
   end
   e.e = lastEv
@@ -100,7 +108,7 @@ local function hook()
     if not (msg == lastMsg and now == lastAt) then
       lastMsg, lastAt = msg, now
       local stack
-      if type(debugstack) == "function" then local ok, st = pcall(debugstack, 2, 4, 0); if ok then stack = st end end
+      if type(debugstack) == "function" then local ok, st = pcall(debugstack, 2, 16, 0); if ok then stack = st end end
       pcall(keepError, msg, stack)
     end
     if type(prev) == "function" then return prev(msg) end
@@ -297,7 +305,8 @@ local function newSteps()
         local nm, rk, tex = G(SpellInfo, id)
         if nm then add("S", id, nm, rk or "", iconShort(tex)); nS = nS + 1 end
         -- 6.1.7 (item 13): a consumable's icon found by its spell id is remembered by name (Medivh's Merlot)
-        if nm and tex and OG_UI and OG_UI.LearnIcon then pcall(OG_UI.LearnIcon, nm, tex) end
+        -- 6.1.7 (item 17): and so is any spell a log's cast lines name that has no other icon (Midnight Comet, 52865)
+        if nm and tex and OG_UI and OG_UI.LearnIcon then pcall(OG_UI.LearnIcon, nm, tex, useNames[nm]) end
       end
     end
     sj = sj + PERSTEP

@@ -150,7 +150,7 @@ local function items()
 end
 -- 6.1.7: the saved spell names too, so spells saved after the first look count (iconOf was read once per session)
 function U.SpellIconReset() bookOf, itemOf, iconOf = nil, nil, nil; if U.TLIconReset then U.TLIconReset() end end
-function U.SpellIcon(name)
+function U.SpellIcon(name, noLearned)
   if not name then return nil end
   if name == "Auto attack" and GetInventoryItemTexture then
     local t = GetInventoryItemTexture("player", 16)
@@ -170,6 +170,8 @@ function U.SpellIcon(name)
     for _, s in pairs(sp) do if s.n and s.i and not iconOf[s.n] then iconOf[s.n] = s.i end end
   end
   local i = iconOf[name] or (name == "Auto attack" and iconOf["Attack"]) or nil
+  -- 6.1.7 (item 17): an icon /og report found by the spell id (OctoGearDB.iconNames)
+  if not i and not noLearned and U.LearnedIcon then local li = U.LearnedIcon(name); if li then return li end end
   -- 6.1: the site's own ability icon list (TLData.lua), for procs, buffs and other players' spells
   if not i and OG_TL and OG_TL.icon then i = OG_TL.icon[name] end
   -- 6.1.7: buffs with no spell id in the log (Leader of the Pack, Inspiration, Tricks of the Trade...)
@@ -478,7 +480,7 @@ function U.SummaryCard(parent, W, H)
     K.abH[i] = h
   end
   K.ab = {}
-  for i = 1, 12 do
+  for i = 1, math.max(12, math.floor(H / 30)) do
     local r = CreateFrame("Frame", nil, c2); r:SetWidth(CW2); r:SetHeight(30)
     U.HLine(r, 29, U.C.rowline)
     r.icon = U.Icon(r, 22); r.icon:SetPoint("TOPLEFT", 0, -4)
@@ -499,7 +501,7 @@ function U.SummaryCard(parent, W, H)
   K.tgLbl = lbl(c2, "Damage by target")
   K.tgH1 = rLbl(c2, "Damage", 62); K.tgH2 = rLbl(c2, "%", 46)
   K.tg = {}
-  for i = 1, 8 do
+  for i = 1, math.max(8, math.floor(H / 28)) do
     local r = CreateFrame("Frame", nil, c2); r:SetWidth(CW2); r:SetHeight(28)
     U.HLine(r, 27, U.C.rowline)
     r.name = U.Text(r, "sans", 13, U.C.fg); r.name:SetWidth(tcx[1] - 8); r.name:SetHeight(16); r.name:SetPoint("TOPLEFT", 0, -4)
@@ -511,16 +513,15 @@ function U.SummaryCard(parent, W, H)
     K.tg[i] = r
   end
 
-  -- 3. Casts (TOTAL · / MIN), top 8 then "N more" (6.1.5, O8): it opens the rest (as many as fit) and goes away; no "Fewer"
+  -- 3. Casts (TOTAL · / MIN), top 8 then "N more" / "Show less" (6.1.7, item 17; see K:Fill)
   -- Consumables (icon · name · ×count)
   K.caLbl = lbl(c3, "Casts"); K.caLbl:SetPoint("LEFT", c3, "TOPLEFT", 0, -11)
   K.caH1 = rLbl(c3, "Total", 34); K.caH1:SetPoint("LEFT", c3, "TOPLEFT", CW3 - 40 - 6 - 34, -11)
   K.caH2 = rLbl(c3, "/ min", 40); K.caH2:SetPoint("LEFT", c3, "TOPLEFT", CW3 - 40, -11)
   K.ca = {}
-  K.caMax = math.max(8, math.floor((H - 22 - 8 - 24) / 26))
+  K.caMax = math.max(8, math.floor(H / 26))
   for i = 1, K.caMax do
     local r = CreateFrame("Frame", nil, c3); r:SetWidth(CW3); r:SetHeight(26)
-    r:SetPoint("TOPLEFT", 0, -(22 + (i - 1) * 26))
     U.HLine(r, 25, U.C.rowline)
     r.icon = U.Icon(r, 22); r.icon:SetPoint("TOPLEFT", 0, -2)
     r.name = U.Text(r, "sans", 12.5, U.C.fg); r.name:SetWidth(CW3 - 28 - 86); r.name:SetPoint("LEFT", 28, 0)
@@ -530,25 +531,105 @@ function U.SummaryCard(parent, W, H)
     r:Hide()
     K.ca[i] = r
   end
-  K.caMore = U.Button(c3, "more", "", function() K.caAll = true; K:Fill(K.sum) end)
   K.coLbl = lbl(c3, "Consumables")
   K.co = {}
-  for i = 1, 12 do
+  for i = 1, math.max(12, math.floor(H / 26)) do
     local r = CreateFrame("Frame", nil, c3); r:SetWidth(CW3); r:SetHeight(26)
     r.icon = U.Icon(r, 22); r.icon:SetPoint("TOPLEFT", 0, -2)
     U.ItemHover(r.icon, function() return r.link end)
     U.ShiftLink(r.icon, function() return r.link end)
     r.name = U.Text(r, "sans", 12.5, U.C.fg); r.name:SetWidth(CW3 - 28 - 40); r.name:SetPoint("LEFT", 28, 0)
     r.nameW = CW3 - 28 - 40 - 4
-    U.NameLink(r, r.name, function() return r.link end)
+    r.nameLink = U.NameLink(r, r.name, function() return r.link end)
     r.k = U.Text(r, "mono", 12, U.C.muted); r.k:SetJustifyH("RIGHT"); r.k:SetPoint("RIGHT", 0, 0)
     r:Hide()
     K.co[i] = r
   end
 
+  -- 6.1.7 (item 17, Sultan 6 Dec 18:26): no block grows past the card's bottom edge. Each column holds two lists
+  -- (abilities over targets; casts over consumables). A list with hidden rows ends in "N more": it opens that list
+  -- into the column's room (the other list keeps its first rows), the mouse wheel scrolls it there, and "Show less"
+  -- under it goes back. Picking another pull goes back too. Replaces 6.1.5 O8 ("opens the rest, no Fewer").
+  K.BOT, K.BTN, K.GAP = 8, 8 + 24, 14
+  K.open = {}      -- column -> the list that's open ("ab", "tg", "ca", "co")
+  K.off = { ab = 0, tg = 0, ca = 0, co = 0 }
+  K.n, K.rows = {}, {}
+  local COLOF = { ab = 2, tg = 2, ca = 3, co = 3 }
+  local function toggle(k)
+    local c = COLOF[k]
+    if K.open[c] == k then K.open[c] = nil else K.open[c] = k end
+    K.off[k] = 0
+    K:Fill(K.sum)
+  end
+  K.toggle = toggle
+  K.more = {}
+  for _, k in ipairs({ "ab", "tg", "ca", "co" }) do
+    local kk = k
+    K.more[k] = U.Button(COLOF[k] == 2 and c2 or c3, "more", "", function() toggle(kk) end)
+    K.more[k]:Hide()
+  end
+  K.caMore = K.more.ca   -- the 6.1.5 name (tests)
+  -- the wheel scrolls the open list of the column the mouse is over (rows, icons and the column itself)
+  function K:Wheel(c, d)
+    local k = self.open[c]
+    if not k then return end
+    local maxOff = math.max(0, (self.n[k] or 0) - (self.rows[k] or 0))
+    self.off[k] = math.max(0, math.min(maxOff, (self.off[k] or 0) - d))
+    self:Fill(self.sum)
+  end
+  local function wheelOn(f, c)
+    if not f then return end
+    if f.EnableMouseWheel then f:EnableMouseWheel(true) end
+    f:SetScript("OnMouseWheel", function() K:Wheel(c, arg1 or 0) end)
+  end
+  wheelOn(c2, 2); wheelOn(c3, 3)
+  for _, r in ipairs(K.ab) do wheelOn(r, 2); wheelOn(r.icon, 2) end
+  for _, r in ipairs(K.tg) do wheelOn(r, 2) end
+  for _, r in ipairs(K.ca) do wheelOn(r, 3); wheelOn(r.icon, 3) end
+  for _, r in ipairs(K.co) do wheelOn(r, 3); wheelOn(r.icon, 3); wheelOn(r.nameLink, 3) end
+
+  -- rows for two lists A (top) and B (bottom) in avail px: A = { n, row, head, cap, min }, B the same; min = the rows
+  -- a list keeps before the other shrinks (both closed).
+  -- open = "A", "B" or nil. Returns the rows each shows and whether each has a button (N more / Show less).
+  local function split(avail, A, B, open, gap, btn)
+    local function blk(L, r, b) if L.n == 0 then return 0 end return L.head + r * L.row + (b and btn or 0) end
+    local ra, rb, ba, bb
+    -- while one list is open it takes what it needs; the other keeps the rest, at least its first 2 rows
+    if open == "A" or open == "B" then ra, rb = A.n, B.n
+    else ra, rb = math.min(A.n, A.cap), math.min(B.n, B.cap) end
+    local function total()
+      ba = open == "A" or ra < A.n
+      bb = open == "B" or rb < B.n
+      local t = blk(A, ra, ba)
+      if B.n > 0 then t = t + (A.n > 0 and gap or 0) + blk(B, rb, bb) end
+      return t
+    end
+    while total() > avail do
+      if open == "A" and rb > math.min(B.n, 2) then rb = rb - 1
+      elseif open == "B" and ra > math.min(A.n, 2) then ra = ra - 1
+      elseif open ~= "B" and rb > math.min(B.n, B.min) then rb = rb - 1
+      elseif open ~= "A" and ra > math.min(A.n, A.min) then ra = ra - 1
+      elseif open == "A" and ra > 1 then ra = ra - 1
+      elseif open == "B" and rb > 1 then rb = rb - 1
+      elseif rb > 1 then rb = rb - 1
+      elseif ra > 1 then ra = ra - 1
+      else break end
+    end
+    total()
+    return ra, rb, ba, bb
+  end
+  K.Split = split
+  -- one list's button under its rows at y: "N more" (closed) or "Show less" (open)
+  local function button(k, show, y, hidden)
+    local b = K.more[k]
+    if not show then b:Hide() return end
+    b:SetLabel(K.open[COLOF[k]] == k and "Show less" or (hidden .. " more"))
+    b:ClearAllPoints(); b:SetPoint("TOPLEFT", 0, -(y + 8)); b:Show()
+  end
+
   -- fill with a summary (U.FightSum, or a player's from UI_Players.lua); blocks with no data are left out
   function K:Fill(o)
-    if o ~= self.sum then self.caAll = false end
+    if o ~= self.sum then self.open = {}; self.off = { ab = 0, tg = 0, ca = 0, co = 0 } end
     self.sum = o
     if not o then self:Hide() return end
     self:Show()
@@ -589,27 +670,32 @@ function U.SummaryCard(parent, W, H)
       self.totLbl:ClearAllPoints(); self.totLbl:SetPoint("TOPLEFT", 0, -y); self.totLbl:Show()
       y = y + U.LH.lbl + 8 + 17 + 4 + 21 + 4 + 21 + 8
     else self.totLbl:Hide() end
-    if o.tip and o.tip ~= "" then
+    -- 6.1.7 (item 17): the tip wraps into the room left above the edge; under one line of room it hides
+    local tipRoom = H - self.BOT - (y + U.LH.lbl + 8)
+    if o.tip and o.tip ~= "" and tipRoom >= 18 then
       self.tipLbl:ClearAllPoints(); self.tipLbl:SetPoint("TOPLEFT", 0, -y); self.tipLbl:Show()
       self.tip:ClearAllPoints(); self.tip:SetPoint("TOPLEFT", 0, -(y + U.LH.lbl + 8))
-      self.tip:SetHeight(math.max(18, H - (y + U.LH.lbl + 8)))
+      self.tip:SetHeight(tipRoom)
       self.tip:SetText(o.tip); self.tip:Show()
     else self.tipLbl:Hide(); self.tip:Hide() end
 
-    -- column 2: as many ability rows as fit above the targets (up to 4 target rows)
-    local nt = math.min(4, table.getn(o.tg or {}))
-    local tgH = nt > 0 and (14 + 22 + nt * 28) or 0
-    local nab = table.getn(o.ab or {})
-    local fitAb = math.min(12, math.floor((H - 22 - tgH) / 30))
-    if nt > 0 and nab < fitAb then
-      nt = math.min(table.getn(o.tg), 8, math.floor((H - 22 - nab * 30 - 14 - 22) / 28))
-    end
+    -- column 2: abilities over targets (both closed: targets keep 4 rows, abilities 5)
+    local avail = H - self.BOT
+    local nab, nt = table.getn(o.ab or {}), table.getn(o.tg or {})
+    local op2 = self.open[2] == "ab" and "A" or (self.open[2] == "tg" and "B") or nil
+    local ra, rt, bab, btg = split(avail, { n = nab, row = 30, head = 22, cap = table.getn(self.ab), min = 5 },
+      { n = nt, row = 28, head = 22, cap = table.getn(self.tg), min = 4 }, op2, self.GAP, self.BTN)
+    ra = math.min(ra, table.getn(self.ab)); rt = math.min(rt, table.getn(self.tg))
+    self.n.ab, self.rows.ab, self.n.tg, self.rows.tg = nab, ra, nt, rt
+    if self.open[2] ~= "ab" then self.off.ab = 0 end
+    if self.open[2] ~= "tg" then self.off.tg = 0 end
+    self.off.ab = math.max(0, math.min(self.off.ab, nab - ra)); self.off.tg = math.max(0, math.min(self.off.tg, nt - rt))
     local top = o.ab and o.ab[1] and o.ab[1].d or 0
     local showAb = nab > 0
     if showAb then self.abLbl:Show() else self.abLbl:Hide() end
     for i, h in ipairs(self.abH) do if showAb and (i > 3 or not o.noCounts) then h:Show() else h:Hide() end end
     for i, r in ipairs(self.ab) do
-      local a = showAb and i <= fitAb and o.ab[i] or nil
+      local a = i <= ra and o.ab[self.off.ab + i] or nil
       if a then
         r:ClearAllPoints(); r:SetPoint("TOPLEFT", 0, -(22 + (i - 1) * 30))
         U.FitName(r.name, a.n, r.nameW, r)
@@ -624,8 +710,9 @@ function U.SummaryCard(parent, W, H)
         r:Show()
       else r:Hide() end
     end
-    local shownAb = math.min(nab, fitAb)
-    local ty = 22 + shownAb * 30 + 14
+    local ya = showAb and (22 + ra * 30) or 0
+    button("ab", showAb and bab, ya, nab - ra)
+    local ty = showAb and (ya + (bab and self.BTN or 0) + self.GAP) or 0
     if nt > 0 then
       self.tgLbl:ClearAllPoints(); self.tgLbl:SetPoint("LEFT", self.c2, "TOPLEFT", 0, -(ty + 11)); self.tgLbl:Show()
       self.tgH1:ClearAllPoints(); self.tgH1:SetPoint("LEFT", self.c2, "TOPLEFT", self.CW2 - 46 - 8 - 62, -(ty + 11)); self.tgH1:Show()
@@ -635,7 +722,7 @@ function U.SummaryCard(parent, W, H)
     local tsum = 0
     for _, t in ipairs(o.tg or {}) do tsum = tsum + t.d end
     for i, r in ipairs(self.tg) do
-      local t = i <= nt and o.tg[i] or nil
+      local t = i <= rt and o.tg[self.off.tg + i] or nil
       if t then
         r:ClearAllPoints(); r:SetPoint("TOPLEFT", 0, -(ty + 22 + (i - 1) * 28))
         U.FitName(r.name, t.n, r.nameW, r); r.name:SetTextColor(U.hex(t.boss and U.C.boss or U.C.fg))
@@ -645,43 +732,46 @@ function U.SummaryCard(parent, W, H)
         r:Show()
       else r:Hide() end
     end
-    self.lastAb, self.lastTg = shownAb, nt
+    button("tg", nt > 0 and btg, ty + 22 + rt * 28, nt - rt)
+    self.lastAb, self.lastTg = ra, rt
 
-    -- column 3
-    local nc = table.getn(o.casts or {})
+    -- column 3: casts over consumables (both closed: casts show up to 8, consumables keep 3)
+    local nc, nco = table.getn(o.casts or {}), table.getn(o.cons or {})
+    local op3 = self.open[3] == "ca" and "A" or (self.open[3] == "co" and "B") or nil
+    local rc, rco, bca, bco = split(avail, { n = nc, row = 26, head = 22, cap = 8, min = 3 },
+      { n = nco, row = 26, head = U.LH.lbl + 4, cap = table.getn(self.co), min = 3 }, op3, self.GAP, self.BTN)
+    rc = math.min(rc, table.getn(self.ca)); rco = math.min(rco, table.getn(self.co))
+    self.n.ca, self.rows.ca, self.n.co, self.rows.co = nc, rc, nco, rco
+    if self.open[3] ~= "ca" then self.off.ca = 0 end
+    if self.open[3] ~= "co" then self.off.co = 0 end
+    self.off.ca = math.max(0, math.min(self.off.ca, nc - rc)); self.off.co = math.max(0, math.min(self.off.co, nco - rco))
     local y3 = 0
     if nc > 0 then
       self.caLbl:Show(); self.caH1:Show(); self.caH2:Show()
-      local cap = self.caAll and self.caMax or 8
       local mins = (o.dur and o.dur > 0) and o.dur / 60 or nil
-      local shown = 0
       for i, r in ipairs(self.ca) do
-        local a = i <= cap and o.casts[i] or nil
+        local a = i <= rc and o.casts[self.off.ca + i] or nil
         if a then
+          r:ClearAllPoints(); r:SetPoint("TOPLEFT", 0, -(22 + (i - 1) * 26))
           U.FitName(r.name, a.n, r.nameW, r)
           r.icon:SetIcon(U.SpellIcon(a.n))
           U.Num(r.u, tostring(a.u))
           U.Num(r.m, mins and string.format("%.1f", a.u / mins) or "")
-          r:Show(); shown = i
+          r:Show()
         else r:Hide() end
       end
-      y3 = 22 + shown * 26
-      if nc > 8 and not self.caAll then
-        self.caMore:SetLabel((nc - 8) .. " more"); self.caMore:ClearAllPoints(); self.caMore:SetPoint("TOPLEFT", 0, -(y3 + 8)); self.caMore:Show()
-        y3 = y3 + 8 + 24
-      else self.caMore:Hide() end
-      y3 = y3 + 14
+      y3 = 22 + rc * 26
+      button("ca", bca, y3, nc - rc)
+      y3 = y3 + (bca and self.BTN or 0) + self.GAP
     else
-      self.caLbl:Hide(); self.caH1:Hide(); self.caH2:Hide(); self.caMore:Hide()
+      self.caLbl:Hide(); self.caH1:Hide(); self.caH2:Hide(); self.more.ca:Hide()
       for _, r in ipairs(self.ca) do r:Hide() end
     end
-    local nco = table.getn(o.cons or {})
     if nco > 0 then
       self.coLbl:ClearAllPoints(); self.coLbl:SetPoint("TOPLEFT", 0, -y3); self.coLbl:Show()
       y3 = y3 + U.LH.lbl + 4
-      local fitC = math.floor((H - y3) / 26)
       for i, r in ipairs(self.co) do
-        local c = i <= fitC and o.cons[i] or nil
+        local c = i <= rco and o.cons[self.off.co + i] or nil
         if c then
           r:ClearAllPoints(); r:SetPoint("TOPLEFT", 0, -(y3 + (i - 1) * 26))
           U.FitName(r.name, c.n, r.nameW)   -- the name's own hover is the item's tooltip (full name)
@@ -691,8 +781,9 @@ function U.SummaryCard(parent, W, H)
           r:Show()
         else r:Hide() end
       end
+      button("co", bco, y3 + rco * 26, nco - rco)
     else
-      self.coLbl:Hide()
+      self.coLbl:Hide(); self.more.co:Hide()
       for _, r in ipairs(self.co) do r:Hide() end
     end
   end
