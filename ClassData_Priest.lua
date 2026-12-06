@@ -1,7 +1,7 @@
--- OctoGear class data: Priest. Built by ~/octo-logs/tools/build_classdata.py from the All classes site, version 1796413593-af33. Do not edit.
+-- OctoGear class data: Priest. Built by ~/octo-logs/tools/build_classdata.py from the All classes site, version 1796513717-5d2f. Do not edit.
 -- Item ids, values and tags only (spec O-2); names, stats and tooltips come from the game. UI_Data.lua keeps the player's class only.
 OG_CLASSDATA = OG_CLASSDATA or {}
-OG_CLASSDATA.PRIEST = { version = "1796413593-af33", specs = {
+OG_CLASSDATA.PRIEST = { version = "1796513717-5d2f", specs = {
   { key = "c1", name = "Discipline", host = "resto", w = { ["Healing"] = 1, ["SpellPower"] = 1, ["MP5"] = 1.5, ["Intellect"] = 0.5, ["Spirit"] = 0.5, ["SpellCrit"] = 6, ["Haste"] = 6 }, wsrc = "Same as Holy Priest (estimated, pinned for review)", sheet = [[
 #S	Head	1
 19132		105.5	ok		world										

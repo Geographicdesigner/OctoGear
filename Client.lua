@@ -153,3 +153,26 @@ function OG_Json(v, depth)
   end
   return "null"
 end
+
+-- ---------- 6.1.6 (W28): one line at login when SuperWoW or Nampower is missing ----------
+-- Kaosslol (new Octo client, 6 Dec) had neither: the DLLs load through the Octo launcher, not when WoW.exe is started
+-- directly. Everything else keeps working; only what needs them turns off (file writing, casts, positions).
+-- Once per login or /reload.
+OG_DLL_URL = "github.com/Geographicdesigner/OctoGear"
+function OG_DllLine()
+  local I = OG_ClientInfo()
+  if I.superwow and I.nampower then return nil end
+  if not I.superwow and not I.nampower then
+    return "SuperWoW and Nampower not found: logs and /og report can't be saved as files (they stay in the add-on's saved file). See " .. OG_DLL_URL
+  elseif not I.superwow then
+    return "SuperWoW not found: logs miss casts and positions. See " .. OG_DLL_URL
+  end
+  return "Nampower not found: logs go to the Imports folder, not CustomData. See " .. OG_DLL_URL
+end
+local dllFrame = CreateFrame("Frame")
+dllFrame:RegisterEvent("PLAYER_ENTERING_WORLD")
+dllFrame:SetScript("OnEvent", function()
+  this:UnregisterEvent("PLAYER_ENTERING_WORLD")
+  local ok, line = pcall(OG_DllLine)
+  if ok and line then say(line) end
+end)

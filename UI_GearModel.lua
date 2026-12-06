@@ -161,25 +161,64 @@ function M.Upgrades(X, P, cur, plan, idx)
       local c = cur[s]
       local used = {}
       for _, x in ipairs(S.BS) do if x ~= s and plan[x] and S.active(plan, x) then used[plan[x].key] = true end end
+      -- 6.1.6 (G29, the two-hand rule, ported from the main site's picks table 1796514411-3720): a Weapon row's gain is
+      -- the change from the Weapon + Off-hand you WEAR (a two-hand worn: no off-hand), never from a planned off-hand
       local base = copy(plan); base[s] = c
-      if s == "Weapon" and c and c.twoH then base["Off-hand"] = nil end
+      if s == "Weapon" then
+        if c and not c.twoH and cur["Off-hand"] then base["Off-hand"] = cur["Off-hand"] else base["Off-hand"] = nil end
+      end
       local sB = score(X, base)
       local cand = {}
       for _, o in ipairs(S.poolFor(P, s)) do
         if not used[o.key] and not (c and o.key == c.key) and not o.owned then table.insert(cand, o) end
       end
       S.ssort(cand, function(a, b) return b.value < a.value end)
+      -- a one-hand pick is counted with an off-hand, and the row names it: the planned off-hand (when the plan has a
+      -- one-hand), else the best of the top 8 off-hands and the worn one, else none (site: ohPool / ohFor)
+      local ohPool = {}
+      if s == "Weapon" then
+        local L = {}
+        for _, x in ipairs(S.poolFor(P, "Off-hand")) do if not used[x.key] then table.insert(L, x) end end
+        S.ssort(L, function(a, b) return b.value < a.value end)
+        for i = 1, math.min(8, table.getn(L)) do table.insert(ohPool, L[i]) end
+        local co = cur["Off-hand"]
+        if co then local inL = false; for _, x in ipairs(ohPool) do if x.key == co.key then inL = true end end; if not inL then table.insert(ohPool, co) end end
+      end
+      local function ohFor(o)
+        local po = plan["Off-hand"]
+        if po and not (plan.Weapon and plan.Weapon.twoH) and po.key ~= o.key then return po end
+        local bestOH, bs = nil, -1e9
+        for _, x in ipairs(ohPool) do
+          if x.key ~= o.key then
+            local t = copy(plan); t.Weapon = o; t["Off-hand"] = x
+            local v = score(X, t)
+            if v > bs then bs = v; bestOH = x end
+          end
+        end
+        local t0 = copy(plan); t0.Weapon = o; t0["Off-hand"] = nil
+        if bestOH and bs > score(X, t0) then return bestOH end
+        return nil
+      end
       local best
       for i = 1, math.min(14, table.getn(cand)) do
         local o = cand[i]
         local alt = copy(plan); alt[s] = o
-        if s == "Weapon" and o.twoH then alt["Off-hand"] = nil end
+        local wOH, wW
+        if s == "Weapon" then
+          if o.twoH then alt["Off-hand"] = nil
+          else alt["Off-hand"] = ohFor(o); wOH = alt["Off-hand"] or "none" end
+          S.step()
+        elseif s == "Off-hand" and plan.Weapon then wW = plan.Weapon end
         local eff = r1(score(X, alt) - sB)
-        if not best or eff > best.eff then best = { o = o, eff = eff, alt = alt } end
+        if not best or eff > best.eff then best = { o = o, eff = eff, alt = alt, wOH = wOH, wW = wW } end
       end
       if best and best.eff > 0 and not (seen[best.o.key] and seen[best.o.key].eff >= best.eff) then
         local o = best.o
         local slot = UPWORD[s] or s
+        -- 6.1.6 (G29): which pair the gain is counted on
+        if s == "Weapon" and o.twoH then slot = "Two-hand · replaces Weapon + Off-hand"
+        elseif best.wOH then slot = slot .. " · + " .. (best.wOH == "none" and "no off-hand" or best.wOH.name)
+        elseif best.wW then slot = slot .. " · with " .. best.wW.name end
         -- "Legs · breaks 8/8" when this item takes away a set bonus you have
         if c and c.setId and o.setId ~= c.setId then
           local n = (S.planSets(base))[c.setId] or 0

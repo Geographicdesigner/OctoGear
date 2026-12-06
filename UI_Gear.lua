@@ -60,12 +60,35 @@ function U.SpecEst(key)
   if type(w) ~= "string" or string.len(w) <= string.len(EST) or string.sub(w, -string.len(EST)) ~= EST then return nil end
   return string.sub(w, 1, string.len(w) - string.len(EST))
 end
+-- 6.1.6 (S6a, Geo 6 Dec): no source names (no sims, guides or authors) in the add-on. The opening sentence, then
+-- one plain line per spec. The sources stay in the class weights log and later on the site.
+local EST_WHY = {
+  WARRIOR = { Arms = "Based on a warrior simulation, adjusted for Arms.",
+    Protection = "Based on warrior tank guides and simulated damage values." },
+  PALADIN = { Holy = "Based on our reviewed healer weights, with more value on crit.",
+    Protection = "Based on the warrior tank weights, plus spell power for threat.",
+    Retribution = "Based on community stat math and melee estimates." },
+  ROGUE = { Assassination = "Based on a Turtle rogue simulation on one player's raid gear.",
+    Combat = "Based on a Turtle rogue simulation on one player's raid gear.",
+    Subtlety = "Based on a Turtle rogue simulation on one player's raid gear." },
+  PRIEST = { Discipline = "Based on our reviewed healer weights, with more value on Spirit.",
+    Holy = "Based on our reviewed healer weights, with more value on Spirit.",
+    Shadow = "Based on standard Classic caster values." },
+  MAGE = { Arcane = "Based on a Turtle mage simulation, with hit valued like Fire.",
+    Frost = "Based on the Fire Mage values, with less value on crit." },
+  SHAMAN = { Elemental = "Based on standard Classic caster values.",
+    Restoration = "Based on our reviewed healer weights, with more value on MP5." },
+}
+U.EST_WHY = EST_WHY   -- tests
 -- the S6a sentence for a spec with estimated weights, else nil
 function U.EstLine(key)
   local src = U.SpecEst(key)
   if not src then return nil end
-  local cls = UnitClass("player") or ""
-  return "Weights for " .. cls .. " " .. (U.SpecName and U.SpecName() or "") .. " are estimated and not yet reviewed, so scores and best picks may change. Source: " .. src .. "."
+  local cls, CLS = UnitClass("player")
+  local s = U.SpecRec and U.SpecRec(key or U.Spec())
+  local spec = (s and s.name) or (U.SpecName and U.SpecName()) or ""
+  local why = EST_WHY[CLS or ""] and EST_WHY[CLS or ""][spec]
+  return "Weights for " .. (cls or "") .. " " .. spec .. " are estimated and not yet reviewed, so scores and best picks may change." .. (why and (" " .. why) or "")
 end
 function U.HasGear() return table.getn(U.Specs()) > 0 end
 function U.SpecName()
@@ -81,6 +104,17 @@ function U.SetSpec(m)
   P.enchOff = 0
 end
 
+-- 6.1.6 (W28, Kaosslol's fix): some clients (the new Octo client) have no coroutine library. Then the gear build
+-- runs in one go, out of combat like always: step yields do nothing and resume runs the whole job once, in pcall.
+local coroutine = coroutine
+if type(coroutine) ~= "table" then
+  coroutine = {
+    create = function(fn) return { fn = fn, dead = false } end,
+    yield = function() end,
+    resume = function(co) co.dead = true; return pcall(co.fn) end,
+    status = function(co) return co.dead and "dead" or "suspended" end,
+  }
+end
 -- ---------- the runner: a coroutine, a few steps per frame, paused in combat ----------
 local runner = CreateFrame("Frame")
 runner:Hide()

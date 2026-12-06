@@ -226,7 +226,10 @@ local function corner(f, layer, file, r, quarter, color, alpha)
   elseif quarter == "BL" then t:SetTexCoord(0, a, a, b)
   else t:SetTexCoord(a, b, a, b) end
   t:SetWidth(r); t:SetHeight(r)
-  t:SetPoint(quarter == "TL" and "TOPLEFT" or quarter == "TR" and "TOPRIGHT" or quarter == "BL" and "BOTTOMLEFT" or "BOTTOMRIGHT")
+  -- 6.1.6 (W28, Kaosslol's fix): the full form (point, frame, point, x, y); the point-only form is refused on the
+  -- new Octo client ("Usage: <unnamed>:SetPoint(...)" at login, and the window never built)
+  local pt = quarter == "TL" and "TOPLEFT" or quarter == "TR" and "TOPRIGHT" or quarter == "BL" and "BOTTOMLEFT" or "BOTTOMRIGHT"
+  t:SetPoint(pt, f, pt, 0, 0)
   t:SetVertexColor(hex(color))
   t:SetAlpha(alpha or 1)
   return t

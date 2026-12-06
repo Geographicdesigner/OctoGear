@@ -1,7 +1,7 @@
--- OctoGear class data: Warrior. Built by ~/octo-logs/tools/build_classdata.py from the All classes site, version 1796413593-af33. Do not edit.
+-- OctoGear class data: Warrior. Built by ~/octo-logs/tools/build_classdata.py from the All classes site, version 1796513717-5d2f. Do not edit.
 -- Item ids, values and tags only (spec O-2); names, stats and tooltips come from the game. UI_Data.lua keeps the player's class only.
 OG_CLASSDATA = OG_CLASSDATA or {}
-OG_CLASSDATA.WARRIOR = { version = "1796413593-af33", specs = {
+OG_CLASSDATA.WARRIOR = { version = "1796513717-5d2f", specs = {
   { key = "c1", name = "Arms", host = "cat", w = { ["AP"] = 1, ["Strength"] = 2.26, ["Agility"] = 1.86, ["Crit"] = 37, ["Hit"] = 19.5, ["Haste"] = 20.7, ["Armor Pen"] = 0.42, ["WSkill"] = 10.8 }, wsrc = "Fury sim values (WarriorSim-TurtleWoW) with crit from Khoni's guide (Arms: 1% crit = 37 AP) (estimated, pinned for review)", sheet = [[
 #S	Head	1
 19372		133.0	ok		bwl										

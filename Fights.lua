@@ -437,15 +437,50 @@ end
 -- dies (so the loot is in it), or 2 minutes after you leave combat on a wipe. Only these lines go to chat.
 local WB_WAIT = 120
 local AUTO   -- the kind and place of a log being started by itself
+-- 6.1.6 (O28, Geo's ZG run, 6 Dec): during a loading screen or right after a /reload the game already says "in a
+-- raid", but the zone name is still the outdoor zone for a moment ("Stranglethorn Vale|Zul'Gurub"). That name is not
+-- taken as the instance: the zone is "not settled yet" and nothing starts, ends or pauses until the real name shows.
+-- Outdoor names: the game's own map list (GetMapZones), plus this list of zones with instance entrances for when the
+-- map list isn't there.
+local OUTDOOR_BUILTIN = { "Stranglethorn Vale", "Burning Steppes", "Searing Gorge", "Blackrock Mountain", "Tanaris",
+  "Silithus", "Dustwallow Marsh", "Deadwind Pass", "Eastern Plaguelands", "Western Plaguelands", "Tirisfal Glades",
+  "Desolace", "Feralas", "The Barrens", "Swamp of Sorrows", "Badlands", "Silverpine Forest", "Durotar", "Orgrimmar",
+  "Stormwind City", "Westfall", "Wetlands", "Dun Morogh", "Ashenvale", "Winterspring", "Azshara", "Thousand Needles",
+  "Alterac Mountains", "Hillsbrad Foothills", "Hinterlands", "The Hinterlands", "Elwynn Forest", "Duskwood", "Ironforge",
+  "Undercity", "Moonglade", "Gilneas", "Hyjal", "Stonetalon Mountains", "Un'Goro Crater", "Felwood", "Blasted Lands",
+  "Loch Modan", "Redridge Mountains", "Arathi Highlands", "Mulgore", "Thunder Bluff", "Teldrassil", "Darkshore",
+  "Darnassus", "Thalassian Highlands", "Tel'Abim", "Balor", "Lapidis Isle", "Gillijim's Isle", "Scarlet Enclave" }
+local outdoor
+local function isOutdoor(zone)
+  if not outdoor then
+    local o, n = {}, 0
+    for _, z in ipairs(OUTDOOR_BUILTIN) do o[z] = true end
+    if GetMapZones then
+      for c = 1, 9 do
+        local ok, list = pcall(function() return { GetMapZones(c) } end)
+        if ok and list then for _, z in ipairs(list) do if type(z) == "string" and z ~= "" then o[z] = true; n = n + 1 end end end
+      end
+    end
+    -- the map list can be empty this early: then look again next time
+    if n > 0 or not GetMapZones then outdoor = o else return o[zone] or false end
+  end
+  return outdoor[zone] or false
+end
+-- the instance you're in (its real name), or nil outside. Second value: the zone isn't settled yet (the outdoor
+-- name, or "" when there's no name at all).
 local function instNow()
   local zone = GetRealZoneText and GetRealZoneText() or ""
   if IsInInstance then
     local inI, kind = IsInInstance()
-    if inI and (kind == "raid" or kind == "party") and zone ~= "" then return zone end
+    if inI and (kind == "raid" or kind == "party") then
+      if zone == "" or isOutdoor(zone) then return nil, zone end
+      return zone
+    end
     return nil
   end
   return RAIDS[zone] and zone or nil
 end
+OG_InstNow = instNow   -- tests
 local wbSet
 local function isWorldBoss(name)
   if not wbSet then
@@ -477,8 +512,29 @@ local function resume()
   if OG_RunNote then OG_RunNote(LOG) end
   say("Back in " .. (LOG.inst or "the instance") .. ": recording resumed.")
 end
+-- 6.1.6 (O28): how long a real instance may keep an outdoor name before that name is taken anyway (so recording never
+-- gets stuck), and how long a new state must last before a running instance log ends or pauses
+local SETTLE_MAX, CONFIRM = 10, 1.5
+local unsettledAt, unsettledZone, pend
 local function zoneCheck()
-  local inst = instNow()
+  local inst, wait = instNow()
+  if wait then
+    -- not settled yet: start nothing, end nothing, pause nothing; the once-a-second check looks again
+    if wait ~= unsettledZone then unsettledAt, unsettledZone = nil, wait end
+    unsettledAt = unsettledAt or GetTime()
+    if GetTime() - unsettledAt < SETTLE_MAX then return end
+    if wait == "" then return end
+    inst = wait   -- safety net: 10 s with an outdoor name in a real instance, take that name
+  else
+    unsettledAt, unsettledZone = nil, nil
+  end
+  -- a running instance log ends or pauses only when the new state is the same on two checks in a row
+  if LOG and LOG.kind == "inst" and not LOG.paused and inst ~= LOG.inst then
+    local key = inst or "\001out"
+    if not pend or pend.key ~= key then pend = { key = key, t = GetTime() } return end
+    if GetTime() - pend.t < CONFIRM then return end
+  end
+  pend = nil
   -- a raid log from 6.0 (started by itself, no kind yet) pauses and resumes like a new one
   if LOG and not LOG.kind and LOG.raidLog then LOG.kind = "inst"; LOG.inst = (LOG.zone ~= "" and LOG.zone) or inst end
   if LOG and LOG.kind == "inst" then
@@ -500,6 +556,8 @@ wbTick:SetScript("OnUpdate", function()
   local t = GetTime()
   if t < wbNext then return end
   wbNext = t + 1
+  -- 6.1.6 (O28): the zone isn't settled yet, or a running log waits for a second check before it ends or pauses
+  if unsettledAt or pend then zoneCheck() end
   -- 6.1.2 (Geo): a paused log stops by itself after 5 minutes outside, so you never have to type /og log stop.
   -- Time dead or as a ghost doesn't count (a corpse run after a wipe): it counts again from when you're alive.
   -- Time with the game closed counts, so a log paused before you logged out stops 5 minutes after the pause.
@@ -523,7 +581,7 @@ wbTick:SetScript("OnUpdate", function()
     end
     return
   end
-  if not UnitAffectingCombat("player") or instNow() then return end
+  if not UnitAffectingCombat("player") or instNow() or unsettledAt then return end
   if LOG and not LOG.paused then return end
   local boss = UnitName("target")
   if not isWorldBoss(boss) or (UnitCanAttack and not UnitCanAttack("player", "target")) then return end

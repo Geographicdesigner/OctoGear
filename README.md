@@ -1,32 +1,60 @@
 # OctoGear
 
-Saves your gear, bags, bank, talents and spellbook for the [OctoGear site](https://claude.ai/artifact/EnuXT8B84sPnGWyWLXShAR), and records your fights. Unzip it into Interface/AddOns, then upload SavedVariables/OctoGear.lua after a /reload.
+An add-on for Octo (WoW 1.12). It saves your gear, bags, bank, talents and spellbook, shows gear scores, swaps and upgrades for every class and spec, and records your raids and dungeons for the OctoGear site.
 
 **[Download OctoGear.zip](https://github.com/Geographicdesigner/OctoGear/raw/main/OctoGear.zip)**
 
-**Renamed in 5.15.0:** OctoPlannerExport is now OctoGear (`/og`). Since 6.1, OctoGear copies the old add-on's saved data once (logs, gear, talents, bank, item scan) when both are installed, says so in chat, and stops the old one's fight log for that session. Then delete the old `OctoPlannerExport` folder from `Interface/AddOns`.
+## Install
 
-**Turtle WoW launcher:** add this repository's link (`https://github.com/Geographicdesigner/OctoGear`) in the launcher's addon list and it installs and updates by itself. The addon files sit at the top of the repository for that. Added the old OctoPlannerExport link before? Remove it from the launcher and add this one, so the addon goes into an OctoGear folder.
+1. Download **OctoGear.zip**.
+2. Unzip it into `Interface/AddOns`, so the folder is named `OctoGear`.
+3. Log in, or type `/reload`.
 
-**Item facts (6.1):** names, stats, icons and quality come from the game (your item scan, or the game's item cache); an item not seen yet shows "Not scanned yet" and gets no score. Drop sources come from Atlas-CFM when its item list is ready, else AtlasLoot, else a small list in the add-on. Other add-ons are checked before use and skipped quietly if anything is different.
+Or use the **Octo launcher**: add this repository's link, `https://github.com/Geographicdesigner/OctoGear`, to the launcher's add-on list. The launcher installs OctoGear and keeps it updated.
 
-### Needed for fight logs
-- **SuperWoW** (client mod): where everyone stands, who cast what on whom. Get it only from the official page: [github.com/balakethelock/SuperWoW](https://github.com/balakethelock/SuperWoW) ([releases](https://github.com/balakethelock/SuperWoW/releases)). Without it the addon still records, but the map has no positions.
-- **UnitXP Service Pack 3** (optional, for the cat and bear macros): distance and behind checks.
+Coming from the old **OctoPlannerExport** add-on? Keep it installed for one login. OctoGear copies its saved data once and says so in chat. Then delete the `OctoPlannerExport` folder and remove its old link from the launcher.
+
+## DLLs (client mods)
+
+OctoGear works without them, with fewer features. They load through the **Octo launcher**. If you start `WoW.exe` directly, they don't load.
+
+| DLL | What it does for OctoGear | Without it |
+|---|---|---|
+| **SuperWoW** | Records who cast what on whom, and where everyone stands. Writes log parts and `/og report` to the `Imports` folder. | Logs miss casts and positions. Logs and reports stay in the add-on's saved file. |
+| **Nampower** | Writes each log as one file in the `CustomData` folder as it goes, so a log never fills up. Rechecks a player's gear as soon as it changes. | Logs go to the `Imports` folder (with SuperWoW) or the saved file. |
+| **UnitXP Service Pack 3** | Distance and behind checks for the cat and bear macros, and boss positions. | Those checks are off. |
+
+At login, OctoGear says in chat when SuperWoW or Nampower is missing. `/og dll` lists what it found.
+
+## Recording
+
+- Logs start by themselves when you enter a raid or a dungeon, named after it, and chat says "Recording …".
+- Leaving pauses the log; going back in resumes the same log. After 5 minutes outside, it stops.
+- A /reload, a loading screen or a crash doesn't split a log: the same log carries on.
+- Attacking a world boss starts a log too. It stops 2 minutes after the boss dies.
+- Where the files go:
+  - with Nampower: `CustomData/OctoGear_<date>_<raid>_<Name>.txt`;
+  - with SuperWoW only: parts in `Imports`;
+  - with neither: `WTF/Account/<account>/SavedVariables/OctoGear.lua` (after /reload or logout).
+- `/og log <name>` starts a log by hand, `/og log stop` stops it.
+
+## Commands
 
 | Command | What it does |
 |---|---|
-| `/og dummy [name]` | Starts recording your damage. The clock starts at your first hit. |
-| `/og dummy` | Stops and saves the run: DPS, damage per ability, crits, misses, bleed ticks, what used each Clearcasting, energy and Reshifts. Shown on the Rotation tab. |
-| `/og dummy clear` | Deletes your saved runs. |
-| `/og log [name]` | Records everything until you type `/og log stop` (or end, off, done, finish; a plain `/og log` while one is on only tells you it is still recording, and `/og log <new name>` saves it and starts a new one): all combat text, who cast what on whom, your energy and rage, your group, the time between pulls, where everyone stands (needs SuperWoW), and everyone’s health and mana, rage or energy every second in combat. With Nampower the log is also written to the game's `CustomData` folder as it goes (`OctoGear_<date>_<raid>_<Name>.txt`), so it never fills up; upload that file together with OctoGear.lua. Without Nampower, SuperWoW writes it in parts to the `imports` folder instead. It also turns on the game's own combat log (`Logs/WoWCombatLog.txt`) for other log sites, and records where bosses stand and whom they face. A /reload or logging out keeps it going; when you log back in a message in the middle of the screen says it is still recording. If the game crashes or you have to close it, the same log carries on when you log back in (a small `OctoGear_run.txt` in the CustomData folder remembers it). In a raid with no log running, one starts by itself (named after the raid, like `bwl`) and says so in chat; after you stop one yourself it doesn't start again in that raid for 6 hours. For 10 minutes after a log stops, loot, rolls and trades still go into it (Octo lets raid loot be traded once in its first 10 minutes), so the planner shows who ended up with each item. When you leave the raid or dungeon its log pauses, and resumes if you go back in; after 5 minutes outside (time as a ghost doesn't count) it stops by itself. The add-on lists your 20 newest logs; a log with no fights that lasted under a minute isn't kept (its file stays). Raid, dungeon and world bosses all count as bosses (names from Atlas-CFM). Shown on the Fights page. |
-| `/og gear` | While a log is on, and only out of combat, the addon inspects the players close to you (one every 2 seconds) and saves their worn gear in the log: each player once a minute, again right after every fight, and again when someone targets a boss before the pull. It also saves each enchant as the game words it (like Agility +25) and any stone or oil on the weapons (5.12.1). A line is written only when someone's gear changed, so the planner can show gear swaps per boss. Nothing is inspected during a fight. `/og gear` lists who was checked in this log and who wasn't close yet; `/og gear off` / `on`. |
-| (automatic, 5.13) | While a log is on: raid groups with leader and assists, raid marks (skull, cross…) when they are put on or taken off, and in fights the server's threat table of your target, asked once a second (Octo's threat API). With TWThreat or pfUI-ThreatPlates loaded it only listens to their answers. With **Nampower** installed, a player's gear is checked again as soon as it changes (still out of combat only). `/og dll` shows whether the threat answers arrive. |
-| (automatic, 5.13.1) | A raid log stops by itself 5 minutes after you leave the raid instance or the raid group (not while dead or a ghost; coming back within 5 minutes cancels it). Quit the game normally and upload the file. |
-| /og tmog | (5.13.2) Shows your target's worn items, with the real item behind any transmog. Other players' transmogged items are saved as the real item in the gear check. |
-| /og report | (6.1.1) Writes `CustomData/OctoGear-report-<Name>.txt`, next to the raid logs (without Nampower: `imports`, or the saved file); each report replaces the last: spells, items and icons OctoGear saw, icons it couldn't show, its own Lua errors, which fallbacks it used, and spec-list items not scanned yet. Testers send it to Geomaster. Also a button in Settings → Report. |
-| /og scan | (5.13.2) Also scans, first, the items other players wore in your logs, so the planner gets their tooltips and icons. |
-| `/og status` | (5.14) The last upload to the OctoGear site: done, failed (with the reason) or still pending. After a /reload or login the addon also looks for a new result every 15 seconds for up to 10 minutes and says it once in chat and in the middle of the screen ("Upload done: … is on the site" or "Upload failed: …"). Needs SuperWoW; it reads `octo_publish_status.txt` in the imports folder, written by the site's watcher. Without SuperWoW nothing happens. |
-| `/og chat` | Keeps what people write in chat (say, yell, party, raid, guild, whispers, channels, rolls and other system lines), apart from the fight log, for 14 days. Each line says which chat it came from, so the site can split them. Addon data (like the Lft channel) is left out. It also turns on the game's own chat log (`Logs/WoWChatLog.txt`). `/og chat off` / `on`, `/og chat file off` / `on` for the game's file, `/og chat clear` deletes it. |
-| `/og save` | Saves gear, bags and talents right away. |
-| `/og scan` · `/og stop` | Reads Octo’s item tooltips and icons for the Atlas, and pauses it. It first saves the icons of the spells the planner is missing (SpellList.lua), instantly, with SuperWoW. |
+| `/og` | Opens the window: Gear, Fights, Consumables, Settings. |
+| `/og size 80` to `200` | Window size in percent. |
+| `/og log <name>` · `/og log stop` | Start or stop a log by hand. |
+| `/og report` | Writes a small report for testers to send to Geomaster: spells, items and icons OctoGear saw, Lua errors, and what it couldn't find. Also in Settings › Report. |
+| `/og scan` · `/og stop` | Reads Octo's item tooltips and icons, and pauses that. |
+| `/og save` | Saves gear, bags and talents now. |
+| `/og dummy [name]` · `/og dummy` | Records damage on a training dummy, then stops and saves the run. |
+| `/og tmog` | Shows your target's worn items, with the real item behind any transmog. |
+| `/og chat` · `/og chat off` | Keeps chat apart from the fight logs for 14 days (never shown on the site). |
+| `/og dll` | Lists the DLLs and add-ons OctoGear found. |
+
+## Item facts
+
+Names, stats, icons and quality come from the game: your item scan, or the game's item cache. An item the game hasn't shown yet says "Not scanned yet" and gets no score. Drop sources come from Atlas-CFM, else AtlasLoot, else a short list inside the add-on.
+
+Made by Geo (Geomaster on Octo).
