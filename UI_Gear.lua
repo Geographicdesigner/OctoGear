@@ -104,24 +104,15 @@ function U.SetSpec(m)
   P.enchOff = 0
 end
 
--- 6.1.6 (W28, Kaosslol's fix): some clients (the new Octo client) have no coroutine library. Then the gear build
--- runs in one go, out of combat like always: step yields do nothing and resume runs the whole job once, in pcall.
-local coroutine = coroutine
-if type(coroutine) ~= "table" then
-  coroutine = {
-    create = function(fn) return { fn = fn, dead = false } end,
-    yield = function() end,
-    resume = function(co) co.dead = true; return pcall(co.fn) end,
-    status = function(co) return co.dead and "dead" or "suspended" end,
-  }
-end
--- ---------- the runner: a coroutine, a few steps per frame, paused in combat ----------
+-- 6.1.8 (freeze fix A): no coroutine on any client. The build runs again every frame and reuses every piece it
+-- already made (S.memo); a few new heavy pieces run per frame (one gear slot, one optimizer pass), so no frame
+-- freezes. Before 6.1.8 clients without the coroutine library (new Octo client 1.18.1 7272) ran the whole build in
+-- one frame: about 1 s of freeze after every /reload or gear change.
+-- ---------- the runner: a few pieces per frame, paused in combat ----------
 local runner = CreateFrame("Frame")
 runner:Hide()
 local job, jobMode
-local perFrame = 6
-local count = 0
--- what the model depends on: the gear you have (links of worn, bag and bank gear), talents, newest loot, data version
+local perFrame = 1
 local function gearKey(c)
   local parts = {}
   for sk, e in pairs(c.equipped or {}) do table.insert(parts, sk .. "=" .. (e.link or "")) end
@@ -137,23 +128,23 @@ local function gearKey(c)
   table.insert(parts, OG_DATA_VERSION or "")
   return table.concat(parts, "|")
 end
-local function onStep()
-  count = count + 1
-  if count >= perFrame then coroutine.yield() end
-end
 runner:SetScript("OnUpdate", function()
   if not job or U.InCombat() then return end
-  -- keep each frame short: fewer steps when frames get slow, more when they're quick
-  local dt = arg1 or 0
-  if dt > 0.05 then perFrame = math.max(1, math.floor(perFrame * 0.7)) elseif dt < 0.025 then perFrame = perFrame + 1 end
-  count = 0
-  S.onStep = onStep
-  local ok, err = coroutine.resume(job)
-  S.onStep = nil
-  if coroutine.status(job) == "dead" then
-    job = nil; runner:Hide()
-    if not ok then U.gearError = err end
-  end
+  -- one heavy piece per frame (one gear slot or one optimizer pass, about 10 to 20 ms): the build takes a few
+  -- seconds, and no frame stalls
+  local sess = job.sess
+  -- a frame that saved no new piece means the build can't move in pieces: finish it in one go (the old way)
+  sess.n = 0; sess.left = sess.stuck and 1e9 or perFrame
+  local k0 = sess.k or 0
+  S.sess = sess
+  local ok, res = pcall(job.fn)
+  S.sess = nil
+  if not ok and res == S.YIELD then if (sess.k or 0) == k0 then sess.stuck = true end return end
+  local mode = job.mode
+  job = nil; runner:Hide()
+  if not ok then U.gearError = res return end
+  model[mode] = res
+  if U.win and U.win:IsShown() then U.RefreshHeader(); if U.cur == "gear" then U.RefreshGear() end end
 end)
 
 local function start(mode)
@@ -166,21 +157,23 @@ local function start(mode)
   if wantKey[mode] == k and (model[mode] or (job and jobMode == mode)) then return end
   wantKey[mode] = k
   jobMode = mode
-  job = coroutine.create(function()
-    local m = M.Build(host, c, D)
-    model[mode] = m
-    if U.win and U.win:IsShown() then U.RefreshHeader(); if U.cur == "gear" then U.RefreshGear() end end
-  end)
+  job = { sess = { m = {}, n = 0, left = 0 }, mode = mode, fn = function() return M.Build(host, c, D) end }
   runner:Show()
 end
 U.GearStart = start
 -- run straight through (tests)
 function U.GearRunNow()
   while job do
-    count = 0; S.onStep = onStep
-    local ok, err = coroutine.resume(job)
-    S.onStep = nil
-    if coroutine.status(job) == "dead" then job = nil; runner:Hide(); if not ok then error(err) end end
+    local sess = job.sess
+    sess.n = 0; sess.left = 1e9
+    S.sess = sess
+    local ok, res = pcall(job.fn)
+    S.sess = nil
+    local mode = job.mode
+    job = nil; runner:Hide()
+    if not ok then error(res) end
+    model[mode] = res
+    if U.win and U.win:IsShown() then U.RefreshHeader(); if U.cur == "gear" then U.RefreshGear() end end
   end
 end
 function U.GearModelFor(mode) return model[mode] end

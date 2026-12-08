@@ -392,17 +392,33 @@ function M.LogLoot(L)
   local code = OG_ChanCode and OG_ChanCode("CHAT_MSG_LOOT") or 57
   local pat = "([%d%.]+)\t" .. code .. "\tYou receive loot: [^\n]-item:(%d+)"
   local best
-  local function scan(text)
-    local i = 1
+  -- the newest gear loot in one piece of text
+  local function scanOne(text)
+    local i, b0 = 1, nil
     while true do
       local a, b, ts, id = string.find(text, pat, i)
       if not a then break end
       i = b + 1
       local t = (L.t0 or 0) + (tonumber(ts) or 0)
-      if (not best or t >= best.t) and isGear(id) and greenPlus(id) then best = { id = tonumber(id), t = t } end
+      if (not b0 or t >= b0.t) and isGear(id) and greenPlus(id) then b0 = { id = tonumber(id), t = t } end
     end
+    return b0
   end
-  if L.full and not L.trimmed then for _, ch in ipairs(L.full) do scan(ch); S.step() end
+  local function scan(text) local b0 = scanOne(text); if b0 and (not best or b0.t >= best.t) then best = b0 end end
+  -- 6.1.8 (A): each saved block of the log is read in pieces of about 150,000 characters, cut at a line break
+  -- (only clients without Nampower still keep these blocks)
+  local function scanPart(ch, a, b) return scanOne(string.sub(ch, a, b)) end
+  if L.full and not L.trimmed then
+    for _, ch in ipairs(L.full) do
+      local a, n = 1, string.len(ch)
+      while a <= n do
+        local b = n
+        if a + 150000 < n then b = string.find(ch, "\n", a + 150000, true) or n end
+        local b0 = S.memo(true, scanPart, ch, a, b)
+        if b0 and (not best or b0.t >= best.t) then best = b0 end
+        a = b + 1
+      end
+    end
   else for _, e in ipairs(L.ev or {}) do scan(e) end end
   for _, e in ipairs(L.after or {}) do scan(e) end
   if best then best.z = U.LogName and U.LogName(L) or L.zone end
@@ -426,7 +442,8 @@ function M.NewestLoot(c)
 end
 
 function M.Loot(X, R, cur, groups, c, D)
-  local L = M.NewestLoot(c)
+  -- 6.1.8 (A): one saved piece, because LogLoot's own cache would skip pieces when the build runs again
+  local L = S.memo(false, M.NewestLoot, c)
   if not L then return nil end
   local id = tostring(L.id)
   local sl, x = findIn(R, id)
@@ -479,8 +496,8 @@ function M.Loot(X, R, cur, groups, c, D)
     local m = sp[2]
     if m ~= X.mode and D.sheet[m] then
       S.step()
-      local Y = S.newCtx(m, D, X.CHAR, X.TAL)
-      local R2 = S.compute(Y)
+      local Y = S.memo(false, S.newCtx, m, D, X.CHAR, X.TAL)   -- 6.1.8 (A)
+      local R2 = S.memo(false, S.compute, Y)
       local sl2, x2 = findIn(R2, id)
       if not x2 or not x2.value or x2.value <= 0 then table.insert(notFor, SHORT[m])
       else
@@ -516,38 +533,43 @@ local function fullList(X, R)
   return rows
 end
 
+-- 6.1.8 (freeze fix A): every step goes through S.memo, so the Gear tab can run the build again each frame and get the
+-- same objects back (see S.memo in UI_Score.lua); the heavy pieces inside (one slot, one optimizer pass) are counted.
 function M.Build(mode, c, D)
-  local CHAR = M.Char(c)
+  local memo = S.memo
+  local CHAR = memo(false, M.Char, c)
   -- the talent hit and the Druid tree split are read from Druid talents; other classes: their own hit talents (G26)
-  local TAL
-  if D.cls then
-    local sr = U.SpecRec and U.SpecRec(D.key)
-    TAL = { [mode] = { hit = S.ClassTalHit(c, D.cls, sr and sr.name) } }
-  else TAL = S.TalentsFrom(c) end
-  local X = S.newCtx(mode, D, CHAR, TAL)
-  local R = S.compute(X)
+  local TAL = memo(false, function()
+    if D.cls then
+      local sr = U.SpecRec and U.SpecRec(D.key)
+      return { [mode] = { hit = S.ClassTalHit(c, D.cls, sr and sr.name) } }
+    end
+    return S.TalentsFrom(c)
+  end)
+  local X = memo(false, S.newCtx, mode, D, CHAR, TAL)
+  local R = memo(false, S.compute, X)
   S.step()
   if D.noW then
     local m = { mode = mode, X = X, noW = true, swaps = {}, ench = { line1 = "", rows = {} } }
-    m.ups = fullList(X, R)
-    m.loot = M.Loot(X, R, {}, {}, c, D)
+    m.ups = memo(false, fullList, X, R)
+    m.loot = memo(false, M.Loot, X, R, {}, {}, c, D)
     m.unscanned = X.unscannedN or 0
     return m
   end
-  local P = S.buildPools(X, R)
-  local cur = S.currentPlan(X, P)
+  local P = memo(false, S.buildPools, X, R)
+  local cur = memo(false, S.currentPlan, X, P)
   -- 6.1.5 (O23, O25): weapon skill for the other classes' melee and ranged specs (race, talents, items, sets)
-  if D.cls then X.WSK = S.WeaponSkillCtx(X, c, D.cls); S.WeaponRows(X, P, cur) end
-  local groups = S.Enchants(X)
-  local own = S.optimiseBest(X, P, cur, true)
-  local all = S.optimiseBest(X, P, cur, false)
+  if D.cls then memo(false, function() X.WSK = S.WeaponSkillCtx(X, c, D.cls); S.WeaponRows(X, P, cur) end) end
+  local groups = memo(false, S.Enchants, X)
+  local own = memo(false, S.optimiseBest, X, P, cur, true)
+  local all = memo(false, S.optimiseBest, X, P, cur, false)
   local m = { mode = mode, X = X, P = P, cur = cur, own = own, all = all }
   m.curScore, m.ownScore, m.allScore = S.trueScore(X, cur), S.trueScore(X, own), S.trueScore(X, all)
-  m.swaps = M.Swaps(X, cur, own)
-  m.hit = M.HitNote(X, cur, own)
-  m.ups = M.Upgrades(X, P, cur, all, sheetIndex(D, mode))
-  m.ench = M.Enchants(X, groups)
-  m.loot = M.Loot(X, R, cur, groups, c, D)
+  m.swaps = memo(false, M.Swaps, X, cur, own)
+  m.hit = memo(false, M.HitNote, X, cur, own)
+  m.ups = memo(false, M.Upgrades, X, P, cur, all, sheetIndex(D, mode))
+  m.ench = memo(false, M.Enchants, X, groups)
+  m.loot = memo(false, M.Loot, X, R, cur, groups, c, D)
   m.pct = (m.allScore and m.allScore > 0) and math.floor(m.curScore / m.allScore * 100 + 0.5) or nil
   -- 6.1: list items the game hasn't shown yet (no score, not in any plan)
   m.unscanned = X.unscannedN or 0

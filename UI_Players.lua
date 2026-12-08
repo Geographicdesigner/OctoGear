@@ -24,13 +24,22 @@ U.PlayersParts = P
 
 -- ---------- reading the log ----------
 -- the record's text pieces: the joined parts (log.full), else the file itself, then the lines not yet written
+local lastFile = {}
 local function sources(L)
   local out = {}
   if L.full then
     for _, s in ipairs(L.full) do table.insert(out, s) end
   elseif L.file and ReadCustomFile then
-    local ok, s = pcall(ReadCustomFile, L.file)
-    if ok and type(s) == "string" then table.insert(out, s) end
+    -- 6.1.8 (B): the record lives only in its CustomData file now; the last file read is kept, so opening Players,
+    -- the Timeline and other pulls of the same log reads it once
+    -- (a running log adds a block to its file at every write, so the block count is part of the key)
+    local k = L.file .. ":" .. (L.parts or 0)
+    local s = lastFile.key == k and lastFile.text or nil
+    if not s then
+      local ok, t = pcall(ReadCustomFile, L.file)
+      if ok and type(t) == "string" then s = t; lastFile.key, lastFile.text = k, t end
+    end
+    if s then table.insert(out, s) end
   elseif L.files and ImportFile then
     for _, n in ipairs(L.files) do local ok, s = pcall(ImportFile, n); if ok and type(s) == "string" then table.insert(out, s) end end
   end

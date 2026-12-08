@@ -76,7 +76,7 @@ end
 local CHUNK = 15000
 local KEEP_FULL = 3   -- logs that keep their whole record in the saved file
 local exportBroken, exportSaid = false, false
-local checked = {}    -- files whose first write this session was read back
+local checked = {}    -- checked.done: this session's first write was checked (6.1.8: with the run note)
 
 local function customOK() return WriteCustomFile ~= nil and ReadCustomFile ~= nil end
 OG_CustomOK = customOK
@@ -175,14 +175,14 @@ local function flush(force)
   if custom then
     name = fileFor(LOG)
     local ok = name ~= nil
-    -- the first write to a file each session is read back; later ones trust the game's answer
-    local before
-    if ok and not checked[name] then before = string.len(readCustom(name) or "") end
     ok = ok and writeCustom(name, text, "a")
-    if ok and before then
-      local got = readCustom(name)
-      ok = type(got) == "string" and string.len(got) >= before + string.len(text) - 2
-      if ok then checked[name] = true end
+    -- 6.1.8 (freeze fix C): the first write of a session is checked with the small run note (written, then read
+    -- back), not by reading the whole log file back twice (about 0.2 s for an 18 MB log, and it could land in a
+    -- fight). The run note is written again with the log's details right after this.
+    if ok and not checked.done then
+      local t = "check " .. time()
+      ok = writeCustom("OctoGear_run.txt", t, "w") and readCustom("OctoGear_run.txt") == t
+      if ok then checked.done = true end
     end
     if not ok then
       exportBroken = true
@@ -262,11 +262,10 @@ local function join(L)
       out[i] = text
     end
   end
-  if L.file then
-    local text = readCustom(L.file)
-    if not text then return end
-    for _, s in ipairs(sections(text, math.floor(L.t0 or 0))) do table.insert(out, s) end
-  end
+  -- 6.1.8 (freeze fix B): a log written to CustomData (Nampower) keeps its whole record in that file only. Reading
+  -- it back into the saved file froze the game when the log stopped (about 0.5 s for an 18 MB MC log) and made the
+  -- saved file 32 MB, read on every /reload and written on every logout. Players, New loot and /og report read the
+  -- file itself. Only the imports-folder parts (no Nampower) are still joined: there the saved copy is the only one.
   if table.getn(out) == 0 then return end
   L.full = out
   L.fullFmt = 2
@@ -284,14 +283,27 @@ jf:SetScript("OnEvent", function()
   -- only the newest logs keep their whole record inside OctoGear.lua, so the file stays small and
   -- saves quickly. Older logs keep their fight summaries; their whole record stays in its file.
   local n = table.getn(c.logs)
+  local freed = false
   for i, L in ipairs(c.logs) do
     if i <= n - KEEP_FULL then
-      if L.full and (L.files or L.file) then L.full = nil; L.fullParts = nil; L.trimmed = 1 end
-    elseif (L.files or L.file) and not L.trimmed then
-      local parts = L.files and table.getn(L.files) or (L.parts or 0)
+      if L.full and (L.files or L.file) then L.full = nil; L.fullParts = nil; L.trimmed = 1; freed = true end
+    elseif L.file and not L.files then
+      -- 6.1.8 (B): once, the whole-record copy of a CustomData log leaves the saved file when the file holds it all
+      if L.full then
+        local n = 0
+        for _, x in ipairs(L.full) do if type(x) == "string" then n = n + string.len(x) end end
+        local text = readCustom(L.file)
+        if text then freed = true end
+        if type(text) == "string" and string.len(text) >= n * 0.98 then L.full = nil; L.fullParts = nil; L.fullFmt = nil end
+      end
+    elseif L.files and not L.trimmed then
+      local parts = table.getn(L.files)
       if (L.fullParts or 0) < parts or (L.full and L.fullFmt ~= 2) then join(L) end
     end
   end
+  -- 6.1.8 (B): text dropped or read above (up to 25 MB the first time) is cleared now, on the loading screen.
+  -- Left alone, the game clears it later in one go, in whatever frame it lands in (21 ms on the Mac, maybe in a fight).
+  if freed and collectgarbage then pcall(collectgarbage) end
 end)
 
 local function put(code, text)

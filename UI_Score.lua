@@ -21,6 +21,30 @@ local function getn(t) return table.getn(t) end
 -- pause point: the Gear tab sets S.onStep to spread the optimizer over several frames (nil = run straight through)
 local function step() local f = S.onStep; if f then f() end end
 S.step = step
+-- 6.1.8 (freeze fix A): the Gear tab builds in small pieces on every client, with no coroutine. Each frame the build
+-- runs again from the top; every piece that already ran this build returns its saved result at once (same objects,
+-- same order), and only a few new heavy pieces run per frame. When the frame's share is used up the build stops
+-- with S.YIELD and goes on next frame. Outside a build (S.sess nil) everything runs straight through as before.
+-- Rule: a heavy piece never holds another heavy piece, and code that keeps its own cache (so it would skip pieces
+-- when run again) is wrapped in a piece of its own.
+S.YIELD = {}
+function S.memo(heavy, fn, a, b, c, d, e, f)
+  local s = S.sess
+  if not s then return fn(a, b, c, d, e, f) end
+  local i = s.n + 1; s.n = i
+  local m = s.m[i]
+  -- a saved piece: skip the pieces it ran inside, so the count lines up with the first run
+  if m then s.n = m.e; return m[1], m[2] end
+  if heavy then
+    if s.left <= 0 then error(S.YIELD) end
+    s.left = s.left - 1
+  end
+  local r1, r2 = fn(a, b, c, d, e, f)
+  s.m[i] = { r1, r2, e = s.n }
+  s.k = (s.k or 0) + 1
+  return r1, r2
+end
+local memo = S.memo
 -- stable sort (Array.prototype.sort is stable; table.sort is not)
 local function ssort(t, less)
   local n = getn(t)
@@ -433,7 +457,8 @@ local function prepSheet(X)
   local SH = X.D.sheet[X.mode]
   local H = (X.mode == "resto" or X.mode == "bal") and listHit(X) or nil
   local slots = {}
-  for _, sl in ipairs(SH.slots) do
+  -- 6.1.8 (A): one piece per slot
+  local function one(sl)
     local left = hitLeft(H, sl.slot)
     local function prep(x, recalc)
       local y = copy(x)
@@ -454,8 +479,9 @@ local function prepSheet(X)
     local function side(x) return not (X.D.cls and x.fac and x.fac ~= f) end
     for _, x in ipairs(sl.items) do if side(x) then local h = hydrate(X, x); if h then table.insert(items, prep(h, recalc)) end end end
     for _, x in ipairs(sl.removed) do if side(x) then local h = hydrate(X, x); if h then table.insert(removed, prep(h, false)) end end end
-    table.insert(slots, { slot = sl.slot, cap = sl.cap, items = items, removed = removed })
+    return { slot = sl.slot, cap = sl.cap, items = items, removed = removed }
   end
+  for _, sl in ipairs(SH.slots) do table.insert(slots, (memo(true, one, sl))) end
   return slots
 end
 
@@ -471,7 +497,8 @@ local function compute(X)
   if markC(X) ~= 0 then over = { [X.D.MARKALI] = markVal(X, wornInt(X)) } end
   local H = listHit(X)
   local out = {}
-  for _, sl0 in ipairs(prepSheet(X)) do
+  -- 6.1.8 (A): one piece per slot
+  local function one(sl0)
     local slot = sl0.slot
     local items, used = {}, {}
     for i, x0 in ipairs(sl0.items) do
@@ -504,8 +531,9 @@ local function compute(X)
     end
     if over then for _, x in ipairs(items) do local v = over[x.ownedId or x.id]; if v then x.value = v end end end
     ssort(items, function(a, b) return (b.value or -1e6) < (a.value or -1e6) end)
-    table.insert(out, { slot = slot, cap = sl0.cap, items = filter(items, function(x) return x.owned or okCat(x) end) })
+    return { slot = slot, cap = sl0.cap, items = filter(items, function(x) return x.owned or okCat(x) end) }
   end
+  for _, sl0 in ipairs(prepSheet(X)) do table.insert(out, (memo(true, one, sl0))) end
   return out
 end
 S.compute = compute
@@ -1051,7 +1079,7 @@ local function bump(r, k)
   local o = copy(r); o.value = r2(r.value + k * ((type(r.stats) == "table" and r.stats.Intellect) or 0)); return o
 end
 function S.optimiseMK(X, P, cur, onlyOwned, locks)
-  local a = optimise(X, P, cur, onlyOwned, locks)
+  local a = memo(true, optimise, X, P, cur, onlyOwned, locks)   -- 6.1.8 (A): one piece
   if not a then return nil end
   local c = markC(X)
   local mk = find(P.Trinket, function(r) return r.id == X.D.MARKALI end)
@@ -1068,7 +1096,7 @@ function S.optimiseMK(X, P, cur, onlyOwned, locks)
   for s, r in pairs(cur) do
     if r and r.id == X.D.MARKALI then local o = copy(r); o.value = markVal(X, 0) + 1000; cur2[s] = o else cur2[s] = bump(r, k) end
   end
-  local b2 = optimise(X, P2, cur2, onlyOwned, locks)
+  local b2 = memo(true, optimise, X, P2, cur2, onlyOwned, locks)   -- 6.1.8 (A): one piece
   if not b2 then return a end
   local b = {}
   for s, r in pairs(b2) do
@@ -1082,8 +1110,9 @@ end
 local optimiseMK = S.optimiseMK
 
 function S.optimiseBest(X, P, cur, onlyOwned)
-  local best = optimiseMK(X, P, cur, onlyOwned, {})
-  local bs = trueScore(X, best)
+  -- 6.1.8 (A): each pass and its score are one saved piece, so running the build again doesn't score them again
+  local function mk(locks) local p = optimiseMK(X, P, cur, onlyOwned, locks); return p, p and trueScore(X, p) end
+  local best, bs = memo(false, mk, {})
   local AS = { "Head", "Shoulders", "Chest", "Wrists", "Gloves", "Waist", "Legs", "Boots" }
   local off = setsOff(X)
   local function slotsOf(st)
@@ -1106,9 +1135,8 @@ function S.optimiseBest(X, P, cur, onlyOwned)
     for _, n in ipairs(x.st.n) do
       if n <= x.max then
         step()
-        local p = optimiseMK(X, P, cur, onlyOwned, { { id = x.st.id, n = n } })
+        local p, sc = memo(false, mk, { { id = x.st.id, n = n } })
         if p then
-          local sc = trueScore(X, p)
           gain[x.st.id] = math.max(gain[x.st.id] or -1e9, sc)
           if sc > bs + 0.05 then best = p; bs = sc end
         end
@@ -1122,31 +1150,34 @@ function S.optimiseBest(X, P, cur, onlyOwned)
     for _, na in ipairs(top[i].st.n) do for _, nb in ipairs(top[j].st.n) do
       if not (na > top[i].max or nb > top[j].max or na + nb > 8) then
         step()
-        local p = optimiseMK(X, P, cur, onlyOwned, { { id = top[i].st.id, n = na }, { id = top[j].st.id, n = nb } })
-        if p then local sc = trueScore(X, p); if sc > bs + 0.05 then best = p; bs = sc end end
+        local p, sc = memo(false, mk, { { id = top[i].st.id, n = na }, { id = top[j].st.id, n = nb } })
+        if p then if sc > bs + 0.05 then best = p; bs = sc end end
       end
     end end
   end end
-  -- no swap that is worse on its own: keep the current item wherever that scores the same or higher
-  local OTHER = { Ring1 = "Ring2", Ring2 = "Ring1", Trinket1 = "Trinket2", Trinket2 = "Trinket1" }
-  for _ = 1, 3 do
-    local ch = false
-    for _, sl in ipairs(BS) do
-      local skip = sl == "Off-hand" or not cur[sl] or not best[sl] or best[sl].key == cur[sl].key
-      if not skip and sl == "Weapon" and cur.Weapon.twoH ~= best.Weapon.twoH then skip = true end
-      if not skip then
-        local alt = copy(best); alt[sl] = cur[sl]
-        local o = OTHER[sl]
-        if not (o and alt[o] and alt[o].key == cur[sl].key) then
-          if trueScore(X, alt) >= trueScore(X, best) - 1e-9 then best = alt; ch = true end
+  -- 6.1.8 (A): the last checks are one heavy piece of their own
+  return (memo(true, function()
+    -- no swap that is worse on its own: keep the current item wherever that scores the same or higher
+    local OTHER = { Ring1 = "Ring2", Ring2 = "Ring1", Trinket1 = "Trinket2", Trinket2 = "Trinket1" }
+    for _ = 1, 3 do
+      local ch = false
+      for _, sl in ipairs(BS) do
+        local skip = sl == "Off-hand" or not cur[sl] or not best[sl] or best[sl].key == cur[sl].key
+        if not skip and sl == "Weapon" and cur.Weapon.twoH ~= best.Weapon.twoH then skip = true end
+        if not skip then
+          local alt = copy(best); alt[sl] = cur[sl]
+          local o = OTHER[sl]
+          if not (o and alt[o] and alt[o].key == cur[sl].key) then
+            if trueScore(X, alt) >= trueScore(X, best) - 1e-9 then best = alt; ch = true end
+          end
         end
       end
+      if not ch then break end
     end
-    if not ch then break end
-  end
-  -- never suggest a set that scores below what you wear now
-  if trueScore(X, cur) > trueScore(X, best) then best = copy(cur) end
-  return best
+    -- never suggest a set that scores below what you wear now
+    if trueScore(X, cur) > trueScore(X, best) then best = copy(cur) end
+    return best
+  end))
 end
 
 -- for the Gear tab
