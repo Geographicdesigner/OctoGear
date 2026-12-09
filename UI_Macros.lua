@@ -57,8 +57,7 @@ local function newCard(page)
   f.desc = U.Text(f, "sans", 12.5, U.C.muted); f.desc:SetPoint("LEFT", f, "BOTTOMLEFT", PAD, PAD + 12)
   function f:Fill(c, passive)
     self.k, self.c = c.k, c
-    local t   -- the first icon the card has (Tree: the group starts with an empty one)
-    for _, x in ipairs(c.icons or {}) do if x and x ~= "" then t = x; break end end
+    local t = MAC.CardIcon(c)   -- the card's one icon, the same as its macro's (Shred Opener: Ravage)
     if t and t ~= "" then self.icon:SetIcon(tex(t)); self.icon:Show() else self.icon:Hide() end
     local title = T(c.k) or c.k
     self.title:SetTextColor(U.hex(c.boss and U.C.boss or U.C.fg))

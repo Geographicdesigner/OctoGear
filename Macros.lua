@@ -54,18 +54,29 @@ end
 
 -- ---------- "Make macro" (O45 round 3, Geo 10 Dec) ----------
 -- One click: a normal game macro (not SuperMacro) in the character's own list, with the card's one line, a short
--- name and the card's icon, then on the cursor to drop on the action bar. Never made twice: an existing macro of
--- that name is picked up. Out of combat only.
-MAC.MACNAME = { mCatBleed = "OG Bleeds", mCatOpen = "OG Bleeds Open", mCatNoBleed = "OG Shred", mCatNBOpen = "OG Shred Open",
+-- name and the card's icon, then on the cursor to drop on the action bar. Never made twice: a macro of that name
+-- is reused only when its body is exactly the card's line. Out of combat only.
+-- Round 4 (Geo, 10 Dec 00:45, tested in game): the action bar cuts names to about 5 letters, so no "OG" prefix and
+-- every name 5 letters or fewer, all different. Shred Opener gets the Ravage icon.
+MAC.MACNAME = { mCatBleed = "Bleed", mCatOpen = "Open", mCatNoBleed = "Shred", mCatNBOpen = "Ravag", mCharge = "Charg",
+  mCatVael = "Vael", mNefHoly = "Holy", mBearST = "Maul", mBearAoE = "Swipe", mBirdStar = "Moon", mTreeAoE = "Group",
+  mTreeOne = "One", mRestoHT = "Touch" }
+-- the names the 10 Dec 00:37 test build used: a macro of that name with the card's line is renamed, not made again
+MAC.OLDNAME = { mCatBleed = "OG Bleeds", mCatOpen = "OG Bleeds Open", mCatNoBleed = "OG Shred", mCatNBOpen = "OG Shred Open",
   mCharge = "OG Charge", mCatVael = "OG Vael", mNefHoly = "OG Nef Water", mBearST = "OG Bear", mBearAoE = "OG Bear Pack",
   mBirdStar = "OG Moonkin", mTreeAoE = "OG Tree", mTreeOne = "OG Tree One", mRestoHT = "OG HT" }
+MAC.MACICON = { mCatNBOpen = "ability_druid_ravage" }
 MAC.MAX_CHAR_MACROS = 18
-function MAC.MacroName(c) return MAC.MACNAME[c.k] or string.sub("OG " .. (c.k or "?"), 1, 16) end
--- the card's first icon, spelled as the game's macro icon list has it: this client keeps a macro icon only when it
--- gets the icon's NAME (the same fix SuperMacro needs here); no match: the name as the data has it
+function MAC.MacroName(c) return MAC.MACNAME[c.k] or string.sub(c.k or "?", 1, 5) end
+-- the one icon of a card (the card and its macro show the same one)
+function MAC.CardIcon(c)
+  if MAC.MACICON[c.k] then return MAC.MACICON[c.k] end
+  for _, t in ipairs(c.icons or {}) do if t and t ~= "" then return t end end
+end
+-- spelled as the game's macro icon list has it: this client keeps a macro icon only when it gets the icon's NAME
+-- (the same fix SuperMacro needs here); no match: the name as the data has it
 function MAC.IconName(c)
-  local want
-  for _, t in ipairs(c.icons or {}) do if t and t ~= "" then want = t; break end end
+  local want = MAC.CardIcon(c)
   if not want then return "INV_Misc_QuestionMark" end
   local lw = string.lower(want)
   for i = 1, (GetNumMacroIcons and GetNumMacroIcons() or 0) do
@@ -76,16 +87,38 @@ function MAC.IconName(c)
   return want
 end
 local function say(text) if DEFAULT_CHAT_FRAME then DEFAULT_CHAT_FRAME:AddMessage(PREFIX .. text) end end
--- returns "made" | "picked" | "full" | "combat" | "failed"
+local function trimEnd(t) return (string.gsub(t or "", "%s+$", "")) end
+-- the macro called name whose body is exactly the card's line (spaces at the end don't count); 0 = none
+local function ownMacro(name, code)
+  local i = GetMacroIndexByName(name)
+  if not i or i == 0 then return 0, false end
+  local _, _, body = GetMacroInfo(i)
+  if trimEnd(body) == trimEnd(code) then return i, true end
+  return i, false
+end
+local function pickup(i)
+  if CursorHasItem and CursorHasItem() then ClearCursor() end
+  PickupMacro(i)
+end
+-- returns "made" | "picked" | "renamed" | "taken" | "full" | "combat" | "failed"
 function MAC.Make(c)
   if not c or not c.code or c.code == "" then return "failed" end
   if UnitAffectingCombat and UnitAffectingCombat("player") then return "combat" end
   local name = MAC.MacroName(c)
-  local i = GetMacroIndexByName(name)
-  if i and i > 0 then
-    if CursorHasItem and CursorHasItem() then ClearCursor() end
-    PickupMacro(i)
-    return "picked", i
+  local i, same = ownMacro(name, c.code)
+  if i > 0 and same then pickup(i); return "picked", i end
+  if i > 0 then
+    say(OG_L("You already have a different macro called %s. Rename it, then click again.", name))
+    return "taken"
+  end
+  -- the test build's "OG …" macro with this line: renamed and given the new icon, so there is never a second one
+  local old = MAC.OLDNAME[c.k]
+  local o, osame = 0, false
+  if old then o, osame = ownMacro(old, c.code) end
+  if o > 0 and osame then
+    EditMacro(o, name, MAC.IconName(c))
+    i = GetMacroIndexByName(name)
+    if i and i > 0 then pickup(i); say(OG_L("Renamed the macro %s to %s.", old, name)); return "renamed", i end
   end
   local _, nChar = GetNumMacros()
   if (nChar or 0) >= MAC.MAX_CHAR_MACROS then
@@ -93,10 +126,10 @@ function MAC.Make(c)
     return "full"
   end
   i = CreateMacro(name, MAC.IconName(c), c.code, nil, 1)
-  if not i or i == 0 then i = GetMacroIndexByName(name) end
+  -- macros are kept in name order: the new one's place is looked up by name
+  i = GetMacroIndexByName(name)
   if not i or i == 0 then say(OG_L("The macro couldn't be made: %s", name)); return "failed" end
-  if CursorHasItem and CursorHasItem() then ClearCursor() end
-  PickupMacro(i)
+  pickup(i)
   say(OG_L("Made the macro %s: drop it on your action bar.", name))
   return "made", i
 end

@@ -473,4 +473,6 @@ OG_FR = {
   ["The macro couldn't be made: %s"] = "La macro n’a pas pu être créée : %s",
   ["Made the macro %s: drop it on your action bar."] = "Macro %s créée : pose-la sur ta barre d’action.",
   ["On: OctoGear runs it, no SuperMacro needed. Changes work at once."] = "Oui : OctoGear la lance, pas besoin de SuperMacro. Les changements marchent tout de suite.",
+  ["You already have a different macro called %s. Rename it, then click again."] = "Tu as déjà une autre macro qui s’appelle %s. Renomme-la, puis reclique.",
+  ["Renamed the macro %s to %s."] = "Macro %s renommée en %s.",
 }
