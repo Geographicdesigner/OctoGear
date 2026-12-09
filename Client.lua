@@ -63,14 +63,14 @@ end
 
 function OG_ClientSay()
   local I = OG_ClientInfo()
-  local ok, no = "|cff40c040OK|r ", "|cffff4040MISSING|r "
-  say("OctoGear " .. (I.ope or "?") .. ", game " .. (I.client or "?"))
-  say((I.superwow and ok or no) .. "SuperWoW " .. (I.superwow or "- the logs, casts and macros need it"))
-  say((I.unitxp and ok or no) .. "UnitXP Service Pack 3 " .. (I.unitxp or "- the cat macros (behind, distance) and boss positions need it"))
-  say((I.nampower and ok or no) .. "Nampower " .. (I.nampower or "- the macros are made for its spell queue"))
+  local ok, no = "|cff40c040OK|r ", "|cffff4040" .. OG_Upper(OG_L("Missing")) .. "|r "
+  say(OG_L("OctoGear %s, game %s", I.ope or "?", I.client or "?"))
+  say((I.superwow and ok or no) .. "SuperWoW " .. (I.superwow or OG_L("- the logs, casts and macros need it")))
+  say((I.unitxp and ok or no) .. "UnitXP Service Pack 3 " .. (I.unitxp or OG_L("- the cat macros (behind, distance) and boss positions need it")))
+  say((I.nampower and ok or no) .. "Nampower " .. (I.nampower or OG_L("- the macros are made for its spell queue")))
   if I.supermacro and buffed then say(ok .. "SuperMacro " .. I.supermacro)
   elseif I.supermacro then say(no .. "SuperMacro " .. I.supermacro)
-  else say(no .. "SuperMacro (Turtle WoW version) - the macros need it") end
+  else say(no .. OG_L("SuperMacro (Turtle WoW version) - the macros need it")) end
 end
 
 -- ---------- position order ----------
@@ -163,11 +163,11 @@ function OG_DllLine()
   local I = OG_ClientInfo()
   if I.superwow and I.nampower then return nil end
   if not I.superwow and not I.nampower then
-    return "SuperWoW and Nampower not found: logs and /og report can't be saved as files (they stay in the add-on's saved file). See " .. OG_DLL_URL
+    return OG_L("SuperWoW and Nampower not found: logs and /og report can't be saved as files (they stay in the add-on's saved file). See %s", OG_DLL_URL)
   elseif not I.superwow then
-    return "SuperWoW not found: logs miss casts and positions. See " .. OG_DLL_URL
+    return OG_L("SuperWoW not found: logs miss casts and positions. See %s", OG_DLL_URL)
   end
-  return "Nampower not found: logs go to the Imports folder, not CustomData. See " .. OG_DLL_URL
+  return OG_L("Nampower not found: logs go to the Imports folder, not CustomData. See %s", OG_DLL_URL)
 end
 local dllFrame = CreateFrame("Frame")
 dllFrame:RegisterEvent("PLAYER_ENTERING_WORLD")

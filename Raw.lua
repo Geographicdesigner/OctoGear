@@ -216,7 +216,7 @@ local function flush(force)
     end
     if not ok then
       exportBroken = true
-      DEFAULT_CHAT_FRAME:AddMessage("|cff9f7aea[OctoGear]|r Could not write the log to the game's CustomData folder. It stays in the saved file instead.")
+      DEFAULT_CHAT_FRAME:AddMessage("|cff9f7aea[OctoGear]|r " .. OG_L("Could not write the log to the game's CustomData folder. It stays in the saved file instead."))
       return
     end
     LOG.file = first
@@ -230,7 +230,7 @@ local function flush(force)
     local okr, got = pcall(ImportFile, name)
     if not ok or not okr or type(got) ~= "string" or string.len(got) < string.len(text) - 2 then
       exportBroken = true
-      DEFAULT_CHAT_FRAME:AddMessage("|cff9f7aea[OctoGear]|r Could not write the log to the game's imports folder (make a folder named imports next to WoW.exe). It stays in the saved file instead.")
+      DEFAULT_CHAT_FRAME:AddMessage("|cff9f7aea[OctoGear]|r " .. OG_L("Could not write the log to the game's imports folder (make a folder named imports next to WoW.exe). It stays in the saved file instead."))
       return
     end
     LOG.files = LOG.files or {}
@@ -348,14 +348,14 @@ local function put(code, text)
   local ev = LOG.ev
   if table.getn(ev) >= MAX_EV then
     full = true
-    DEFAULT_CHAT_FRAME:AddMessage("|cff9f7aea[OctoGear]|r The full record is full (" .. MAX_EV .. " lines). Fight summaries keep going. /og log <new name> starts a fresh one.")
-    pcall(function() UIErrorsFrame:AddMessage("Octo log is full. /og log <new name> starts a new one.", 1, 0.3, 0.3, 1, 8) end)
+    DEFAULT_CHAT_FRAME:AddMessage("|cff9f7aea[OctoGear]|r " .. OG_L("The full record is full (%d lines). Fight summaries keep going. /og log <new name> starts a fresh one.", MAX_EV))
+    pcall(function() UIErrorsFrame:AddMessage(OG_L("Octo log is full. /og log <new name> starts a new one."), 1, 0.3, 0.3, 1, 8) end)
     return
   end
   if gapAt then local g = gapAt; gapAt = nil; table.insert(ev, string.format("%.1f\t%s\t%s", clock(), "L", g)) end
   if not warned and table.getn(ev) >= MAX_EV * 0.9 then
     warned = true
-    DEFAULT_CHAT_FRAME:AddMessage("|cff9f7aea[OctoGear]|r The full record is 90% full. /og log <new name> saves it and starts a new one.")
+    DEFAULT_CHAT_FRAME:AddMessage("|cff9f7aea[OctoGear]|r " .. OG_L("The full record is 90% full. /og log <new name> saves it and starts a new one."))
   end
   local c = clock()
   LOG.lastT = c

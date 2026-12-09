@@ -424,7 +424,7 @@ ev:SetScript("OnEvent", function()
   end
   if event == "PLAYER_ENTERING_WORLD" and not greeted then
     greeted = true
-    say((GetAddOnMetadata and GetAddOnMetadata("OctoGear", "Version") or "?") .. " · type /og to open")
+    say(OG_L("%s · type /og to open", GetAddOnMetadata and GetAddOnMetadata("OctoGear", "Version") or "?"))
   end
   if event == "PLAYER_ENTERING_WORLD" and OctoGearDB.scan.running and not scanner:IsShown() then
     quiet("Resuming the item scan where it stopped (/og stop to pause).")
@@ -439,7 +439,7 @@ end)
 local winSaid
 function OG_OpenWindow(tab)
   if OG_UI and OG_UI.Toggle then return OG_UI.Toggle(tab) end
-  if not winSaid then winSaid = true; say("OctoGear window failed to load, type /og report") end
+  if not winSaid then winSaid = true; say(OG_L("OctoGear window failed to load, type /og report")) end
 end
 
 -- ---------- slash command ----------
@@ -463,8 +463,8 @@ SlashCmdList["OCTOGEAR"] = function(msg)
     if not did then say(OG_L(OG_T_STOP_NONE)) end
   elseif cmd == "speed" then
     local n = tonumber(arg)
-    if n and n >= 1 and n <= 10 then db.scan.rate = n; say("Speed set to " .. n .. " items per second.")
-    else say("Use /og speed 1 to 10 (default " .. DEFAULT_RATE .. "). Lower is safer if you get disconnected.") end
+    if n and n >= 1 and n <= 10 then db.scan.rate = n; say(OG_L("Speed set to %d items per second.", n))
+    else say(OG_L("Use /og speed 1 to 10 (default %d). Lower is safer if you get disconnected.", DEFAULT_RATE)) end
   elseif cmd == "log" then
     OG_Log(arg)
   elseif cmd == "chat" then
@@ -487,8 +487,8 @@ SlashCmdList["OCTOGEAR"] = function(msg)
   elseif cmd == "size" then
     -- 6.1.5 (O24): /og size 150 (80-200, steps of 10); /og size alone says the size now
     local v = OG_UI and OG_UI.SetSize and arg ~= "" and OG_UI.SetSize((string.gsub(arg, "%%", "")))
-    if v then say("Window size " .. v .. "%.")
-    elseif OG_UI and OG_UI.SizePct then say("Window size " .. OG_UI.SizePct() .. "%. Type /og size 80 to 200, in steps of 10.") end
+    if v then say(OG_L("Window size %s%%.", v))
+    elseif OG_UI and OG_UI.SizePct then say(OG_L("Window size %s%%. Type /og size 80 to 200, in steps of 10.", OG_UI.SizePct())) end
   else
     -- 6.0: /og (or anything it doesn't know) opens the window; the command list is no longer printed (addendum 1)
     OG_OpenWindow()

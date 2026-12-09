@@ -85,7 +85,7 @@ local function stopOld()
   if type(OPE_CurrentLog) == "function" and OPE_CurrentLog() then pcall(origLog, "stop") end
   -- then its log command (and its automatic start in raids, which uses the same command) is off for the session
   OPE_Log = function()
-    say("The old OctoPlannerExport add-on doesn't record while OctoGear is on. OctoGear records your raids (/og log).")
+    say(OG_L("The old OctoPlannerExport add-on doesn't record while OctoGear is on. OctoGear records your raids (/og log)."))
   end
   return true
 end
@@ -105,7 +105,7 @@ f:SetScript("OnEvent", function()
       fields = n.fields, items = n.items, spells = n.spells }
     -- nothing new (everything was already in OctoGear, like Geo's account copied by hand): the mark only
     if n.logs + n.chars + n.fields + n.items + n.spells > 0 then
-      say("Your old OctoPlannerExport data was copied. You can delete the OctoPlannerExport folder.")
+      say(OG_L("Your old OctoPlannerExport data was copied. You can delete the OctoPlannerExport folder."))
     end
   end
   stopOld()

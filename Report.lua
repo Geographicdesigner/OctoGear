@@ -245,6 +245,8 @@ local function newSteps()
         "superwow=" .. yn(SpellInfo or ExportFile or SUPERWOW_VERSION),
         "nampower=" .. yn(GetNampowerVersion or QueueSpellByName or GetSpellIdForName or WriteCustomFile),
         "atlas=" .. atlasName())
+      -- 6.1.8 (O33): the language the add-on shows, the Settings choice (auto = follows the client) and the client's own
+      add("lang", OG_Lang and OG_Lang() or "en", (type(OctoGearDB) == "table" and OctoGearDB.lang) or "auto", GetLocale and GetLocale() or "?")
       if not (OG_UI and OG_UI.Toggle) then add("window", "failed to load") end
     end)
     if table.getn(lines) == 0 then add("OGREPORT", 1) end
@@ -563,16 +565,16 @@ local function save(text, path)
   -- CustomData first (where the raid logs go), then Imports, then the saved file. Each new report replaces the last.
   if path == "nampower" and type(WriteCustomFile) == "function" then
     local ok, r = pcall(WriteCustomFile, file, text, "w")
-    if ok and r ~= false then say("Report saved to CustomData/" .. file .. " — send this file to Geomaster."); return "nampower" end
+    if ok and r ~= false then say(OG_L("Report saved to CustomData/%s — send this file to Geomaster.", file)); return "nampower" end
   end
   if (path == "nampower" or path == "superwow") and type(ExportFile) == "function" then
     local ok = pcall(ExportFile, file, text)
-    if ok then say("Report saved to Imports/" .. file .. " — send this file to Geomaster."); return "superwow" end
+    if ok then say(OG_L("Report saved to Imports/%s — send this file to Geomaster.", file)); return "superwow" end
   end
   -- 6.1.6 (W28): no SuperWoW or Nampower file writing (or it failed): say so plainly, then keep it in the saved file
-  if path == "saved" then say("Can't save the report as a file: SuperWoW and Nampower not found. See github.com/Geographicdesigner/OctoGear") end
+  if path == "saved" then say(OG_L("Can't save the report as a file: SuperWoW and Nampower not found. See %s", "github.com/Geographicdesigner/OctoGear")) end
   OctoGearDB.report = text
-  say("Report saved. Type /reload, then send WTF/Account/<account>/SavedVariables/OctoGear.lua to Geomaster.")
+  say(OG_L("Report saved. Type /reload, then send WTF/Account/<account>/SavedVariables/OctoGear.lua to Geomaster."))
   return "saved"
 end
 local function done(text, path)
@@ -594,7 +596,7 @@ end
 runner:SetScript("OnUpdate", function()
   if not cur then this:Hide(); return end
   if OG_UI and OG_UI.InCombat and OG_UI.InCombat() then
-    if not waiting then waiting = true; say("Report waits until combat ends.") end
+    if not waiting then waiting = true; say(OG_L("Report waits until combat ends.")) end
     return
   end
   waiting = false
@@ -602,7 +604,7 @@ runner:SetScript("OnUpdate", function()
   if not ok then
     cur = nil; this:Hide()
     pcall(keepError, "Interface\\AddOns\\OctoGear\\Report.lua:0: " .. tostring(text))
-    say("The report stopped with an error. /og report tries again.")
+    say(OG_L("The report stopped with an error. /og report tries again."))
     return
   end
   if fin then
@@ -613,8 +615,8 @@ runner:SetScript("OnUpdate", function()
 end)
 
 function OG_Report()
-  if cur then say("Your report is still being made."); return end
-  say("Making your report…")
+  if cur then say(OG_L("Your report is still being made.")); return end
+  say(OG_L("Making your report…"))
   progress = 0
   local steps, finish = newSteps()
   cur = { steps = steps, i = 1, finish = finish }

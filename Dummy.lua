@@ -239,12 +239,13 @@ local function start(label)
   local base, pos, neg = UnitAttackPower("player")
   rec = { label = (label ~= "" and label) or nil, target = UnitName("target"), date = time(), total = 0, ab = {}, cc = 0, ccUse = {}, energy = {}, shifts = {},
           ap = (base or 0) + (pos or 0) + (neg or 0) }
-  say("Recording" .. (rec.label and (" \"" .. rec.label .. "\"") or "") .. ". The clock starts at your first hit. Type /og dummy again to stop.")
+  say(rec.label and OG_L("Recording \"%s\". The clock starts at your first hit. Type /og dummy again to stop.", rec.label)
+    or OG_L("Recording. The clock starts at your first hit. Type /og dummy again to stop."))
 end
 
 local function stop()
   local r = rec; rec = nil
-  if not r.t0 then say("Stopped. No damage was recorded, so nothing was saved.") return end
+  if not r.t0 then say(OG_L("Stopped. No damage was recorded, so nothing was saved.")) return end
   local idle = r.idle or 0
   r.dur = math.floor((r.t1 - r.t0 - idle + 1) * 10 + 0.5) / 10   -- +1 s so a single hit doesn't count as zero time
   r.idle = idle > 0 and math.floor(idle + 0.5) or nil
@@ -259,8 +260,8 @@ local function stop()
   c.runs = c.runs or {}
   table.insert(c.runs, r)
   while table.getn(c.runs) > MAX_RUNS do table.remove(c.runs, 1) end
-  say(string.format("Saved run %d: %d damage in %.1f s = %.0f DPS%s. /reload or log out to write the file.", table.getn(c.runs), r.total, r.dur, r.total / r.dur,
-    r.idle and string.format(" (%d s without hits not counted)", r.idle) or ""))
+  say(OG_L("Saved run %d: %s damage in %s s = %s DPS%s. /reload or log out to write the file.", table.getn(c.runs), r.total,
+    string.format("%.1f", r.dur), string.format("%.0f", r.total / r.dur), r.idle and (" " .. OG_L("(%d s without hits not counted)", r.idle)) or ""))
 end
 
 -- a run still recording at /reload or logout is saved instead of lost
@@ -269,13 +270,13 @@ lf:RegisterEvent("PLAYER_LOGOUT")
 lf:SetScript("OnEvent", function() if rec then stop() end end)
 
 function OG_Dummy(arg)
-  if type(OctoGearDB) ~= "table" or not OctoGearDB.chars then say("Not ready yet, try again in a moment.") return end
+  if type(OctoGearDB) ~= "table" or not OctoGearDB.chars then say(OG_L("Not ready yet, try again in a moment.")) return end
   if arg == "clear" then
     local key = UnitName("player") .. " - " .. GetRealmName()
     local c = OctoGearDB.chars[key]
     if c then c.runs = nil end
     rec = nil
-    say("All saved dummy runs for this character were deleted.")
+    say(OG_L("All saved dummy runs for this character were deleted."))
     return
   end
   if rec then stop() else start(arg or "") end

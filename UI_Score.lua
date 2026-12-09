@@ -998,13 +998,13 @@ function S.WeaponSkillCtx(X, c, cls)
       for _, k in ipairs(t[3]) do
         if t[4] == "skill" then
           K.extra[k] = (K.extra[k] or 0) + v
-          K.why[k] = K.why[k] or {}; table.insert(K.why[k], "+" .. v .. " " .. WORD[k] .. " skill (" .. t[1] .. ")")
+          K.why[k] = K.why[k] or {}; table.insert(K.why[k], OG_L("+%s %s skill (%s)", v, OG_L(WORD[k]), t[1]))
         elseif t[4] == "crit" then
           K.critp[k] = (K.critp[k] or 0) + v
-          K.why[k] = K.why[k] or {}; table.insert(K.why[k], "+" .. v .. "% crit (" .. t[1] .. ")")
+          K.why[k] = K.why[k] or {}; table.insert(K.why[k], OG_L("+%s%% crit (%s)", v, t[1]))
         else
           K.named[k] = K.named[k] or {}
-          table.insert(K.named[k], t[4] == "dmg" and ("+" .. v .. "% damage (" .. t[1] .. ")") or (t[1] .. " " .. v .. "%"))
+          table.insert(K.named[k], t[4] == "dmg" and OG_L("+%s%% damage (%s)", v, t[1]) or (t[1] .. " " .. v .. "%"))
         end
       end
     end
@@ -1028,7 +1028,7 @@ function S.WeaponSkillCtx(X, c, cls)
     else r = (RACEWS[race] or {})[k] or 0 end
     if r > 0 then
       K.extra[k] = (K.extra[k] or 0) + r
-      K.why[k] = K.why[k] or {}; table.insert(K.why[k], 1, "+" .. r .. " " .. WORD[k] .. " skill (" .. (race ~= "" and race or "race") .. ")")
+      K.why[k] = K.why[k] or {}; table.insert(K.why[k], 1, OG_L("+%s %s skill (%s)", r, OG_L(WORD[k]), race ~= "" and race or OG_L("race")))
     end
     local b = tonumber(skills[k])
     if b and b > 0 and not fileOK then b = 300 end
@@ -1086,7 +1086,7 @@ function S.WeaponRows(X, P, cur)
     if add ~= 0 and r.value then r.value = r2(r.value + add) end
     local w = {}
     for _, x in ipairs(K.why[T] or {}) do table.insert(w, x) end
-    if own > 0 then table.insert(w, "+" .. own .. " " .. WORD[T] .. " skill (item)") end
+    if own > 0 then table.insert(w, OG_L("+%s %s skill (item)", own, OG_L(WORD[T]))) end
     for _, x in ipairs(K.named[T] or {}) do table.insert(w, x) end
     if table.getn(w) > 0 then r.why = table.concat(w, ", ") end
   end

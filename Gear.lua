@@ -256,10 +256,10 @@ function OG_GearDue(name) if name then due[name] = 0 end end
 function OG_Gear(arg)
   local db = OctoGearDB
   if type(db) ~= "table" then return end
-  if arg == "off" then db.gearOff = true; say("Gear check is off.") return end
-  if arg == "on" then db.gearOff = nil; say("Gear check is on (out of combat only, players close to you).") return end
+  if arg == "off" then db.gearOff = true; say(OG_L("Gear check is off.")) return end
+  if arg == "on" then db.gearOff = nil; say(OG_L("Gear check is on (out of combat only, players close to you).")) return end
   local L = theLog()
-  if not L then say("Gear check runs while a log is on (/og log). " .. (on() and "It is on." or "It is off (/og gear on).")) return end
+  if not L then say(OG_L("Gear check runs while a log is on (/og log).") .. " " .. OG_L(on() and "It is on." or "It is off (/og gear on).")) return end
   local got, miss = {}, {}
   for _, u in ipairs(units()) do
     local name = UnitName(u)
@@ -267,6 +267,6 @@ function OG_Gear(arg)
       if L.gear and L.gear[name] then table.insert(got, name) else table.insert(miss, name) end
     end
   end
-  say("Gear checked in this log: " .. table.getn(got) .. " of " .. (table.getn(got) + table.getn(miss)) .. " players." .. (on() and "" or " (off: /og gear on)"))
-  if table.getn(miss) > 0 then say("Not yet (not close to you so far): " .. table.concat(miss, ", ")) end
+  say(OG_L("Gear checked in this log: %d of %d players.", table.getn(got), table.getn(got) + table.getn(miss)) .. (on() and "" or (" " .. OG_L("(off: /og gear on)"))))
+  if table.getn(miss) > 0 then say(OG_L("Not yet (not close to you so far): %s", table.concat(miss, ", "))) end
 end

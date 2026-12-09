@@ -14,7 +14,7 @@ local function quiet() end
 -- a big message in the middle of the screen as well as in chat
 local function shout(msg)
   say(msg)
-  pcall(function() UIErrorsFrame:AddMessage("Octo log: " .. msg, 0.62, 0.48, 0.92, 1, 8) end)
+  pcall(function() UIErrorsFrame:AddMessage(OG_L("Octo log: %s", msg), 0.62, 0.48, 0.92, 1, 8) end)
 end
 local function since(t) return t and date("%H:%M", t) or "?" end
 local MAX_LOGS = 20   -- 6.1.2: was 10; whole records are capped apart from this (KEEP_FULL in Raw.lua)
@@ -508,7 +508,7 @@ local function startAuto(kind, place, boss)
   AUTO = { kind = kind, inst = place, wb = boss }
   OG_Log(RAIDS[place] or place)
   AUTO = nil
-  if LOG then say("Recording " .. place .. ".") end
+  if LOG then say(OG_L("Recording %s.", place)) end
 end
 local function endAuto() if LOG then OG_Log("\001end") end end
 local function pause()
@@ -518,13 +518,13 @@ local function pause()
   LOG.pauseAlive = nil
   if OG_LogFlush and not UnitAffectingCombat("player") then OG_LogFlush(true) end
   if OG_RunNote then OG_RunNote(LOG) end
-  say("Left " .. (LOG.inst or "the instance") .. ": recording paused.")
+  say(OG_L("Left %s: recording paused.", LOG.inst or OG_L("the instance")))
 end
 local function resume()
   LOG.paused = nil
   LOG.pauseAlive = nil
   if OG_RunNote then OG_RunNote(LOG) end
-  say("Back in " .. (LOG.inst or "the instance") .. ": recording resumed.")
+  say(OG_L("Back in %s: recording resumed.", LOG.inst or OG_L("the instance")))
 end
 -- 6.1.6 (O28): how long a real instance may keep an outdoor name before that name is taken anyway (so recording never
 -- gets stuck), and how long a new state must last before a running instance log ends or pauses
@@ -579,9 +579,9 @@ wbTick:SetScript("OnUpdate", function()
     if UnitIsDeadOrGhost and UnitIsDeadOrGhost("player") then
       LOG.pauseAlive = time()
     elseif time() - (LOG.pauseAlive or LOG.paused) >= PAUSE_STOP then
-      local place = LOG.inst or LOG.label or "the instance"
+      local place = LOG.inst or LOG.label or OG_L("the instance")
       endAuto()
-      if not LOG then say("Outside " .. place .. " for 5 minutes: recording stopped.") end
+      if not LOG then say(OG_L("Outside %s for 5 minutes: recording stopped.", place)) end
       return
     end
   end
@@ -736,10 +736,10 @@ function OG_StopLog()
 end
 function OG_Log(arg)
   local c = charDB()
-  if not c then say("Not ready yet, try again in a moment.") return end
+  if not c then say(OG_L("Not ready yet, try again in a moment.")) return end
   if arg == "clear" then
     c.logs = nil; LOG = nil; F = nil
-    say("All saved fight logs for this character were deleted.")
+    say(OG_L("All saved fight logs for this character were deleted."))
     return
   end
   -- stopped by itself (another recording starts, a world boss log's 2 minutes are up): not a "you stopped it here"

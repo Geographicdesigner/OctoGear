@@ -152,19 +152,20 @@ end)
 function OG_Chat(arg)
   initDB()
   arg = string.lower(arg or "")
-  if arg == "off" then db.on = false; say("Chat record is off. /og chat on turns it back on.")
-  elseif arg == "on" then db.on = true; say("Chat record is on.")
+  if arg == "off" then db.on = false; say(OG_L("Chat record is off. /og chat on turns it back on."))
+  elseif arg == "on" then db.on = true; say(OG_L("Chat record is on."))
   elseif arg == "file off" then
-    db.file = false; if LoggingChat then LoggingChat(0) end; say("The game's chat log file (Logs/WoWChatLog.txt) is off.")
+    db.file = false; if LoggingChat then LoggingChat(0) end; say(OG_L("The game's chat log file (Logs/WoWChatLog.txt) is off."))
   elseif arg == "file on" then
-    db.file = true; fileLog(); say("The game's chat log file (Logs/WoWChatLog.txt) is on.")
+    db.file = true; fileLog(); say(OG_L("The game's chat log file (Logs/WoWChatLog.txt) is on."))
   elseif arg == "clear" then
-    db.sessions = {}; S = nil; startSession(); say("Saved chat deleted.")
+    db.sessions = {}; S = nil; startSession(); say(OG_L("Saved chat deleted."))
   else
     local n = 0
     for _, s in ipairs(db.sessions) do n = n + table.getn(s.lines or {}) end
-    say("Chat record is " .. (db.on and "on" or "off") .. ": " .. n .. " lines in " .. table.getn(db.sessions) .. " sessions (kept " .. KEEP_DAYS .. " days). Game chat log file: " .. ((LoggingChat and LoggingChat()) and "on" or "off") .. ".")
-    say("/og chat on | off    /og chat file on | off  (Logs/WoWChatLog.txt)    /og chat clear  delete saved chat")
+    say(OG_L(db.on and "Chat record is on: %d lines in %d sessions (kept %d days)." or "Chat record is off: %d lines in %d sessions (kept %d days).", n, table.getn(db.sessions), KEEP_DAYS) .. " " ..
+      OG_L((LoggingChat and LoggingChat()) and "Game chat log file: on." or "Game chat log file: off."))
+    say(OG_L("/og chat on | off    /og chat file on | off  (Logs/WoWChatLog.txt)    /og chat clear  delete saved chat"))
   end
 end
 
