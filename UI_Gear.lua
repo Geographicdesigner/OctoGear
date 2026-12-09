@@ -154,11 +154,14 @@ local function keep(c, mode, m)
 end
 U.GearKeep = keep   -- tests
 -- 6.1.8 (FIX FIRST 1): "Updating gear… 42%": pieces done ÷ the pieces the last build of this spec had (kept in
--- c.gearSteps; a first build guesses 150), never 100% before it's done
+-- c.gearSteps), never 100% before it's done. A first build doesn't know its size (250 to 400 pieces): it counts up
+-- on a curve that slows down but keeps moving, so it never sits at 99%.
 local function pct()
   if not job then return nil end
-  local all = (job.c and job.c.gearSteps and job.c.gearSteps[job.mode]) or 150
-  return math.min(99, math.floor((job.sess.k or 0) * 100 / math.max(1, all)))
+  local k = job.sess.k or 0
+  local all = job.c and job.c.gearSteps and job.c.gearSteps[job.mode]
+  if all and all > 0 then return math.min(99, math.floor(k * 100 / all)) end
+  return math.min(95, math.floor(100 * (1 - math.exp(-k / 220))))
 end
 local function setBusy() if U.SetUpdating then U.SetUpdating(job ~= nil, pct()) end end
 U.GearBusy = function() return job ~= nil end

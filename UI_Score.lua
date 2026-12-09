@@ -519,7 +519,8 @@ local function factionOf(race) race = string.lower(race or ""); if race == "" th
 local function prepSheet(X)
   local f = factionOf(X.CHAR.race)
   local SH = X.D.sheet[X.mode]
-  local H = (X.mode == "resto" or X.mode == "bal") and listHit(X) or nil
+  -- 6.1.8: saved once (it reads every worn tooltip; the build runs this again every frame until the slots are done)
+  local H = (X.mode == "resto" or X.mode == "bal") and memo(false, listHit, X) or nil
   local slots = {}
   -- 6.1.8 (A): one piece per slot
   local function one(sl)
@@ -551,15 +552,20 @@ end
 
 -- ---------- GearEngine.compute (only what the score needs: the item lists with what you own) ----------
 S.prepSheet = prepSheet
-local function compute(X)
-  local mode, W = X.mode, X.W
+local function computePre(X)
   local byId, byName = {}, {}
   for _, it in ipairs(X.CHAR.items) do byId[it.id] = it; byName[norm(it.name)] = it end
-  local function findOwned(r) return (r.id and byId[r.id]) or byName[norm(r.name)] or (r.horde and byName[norm(r.horde)]) or nil end
-  local okCat = function(x) return x.cat == nil or X.SRC[x.cat] end
   local over = nil
   if markC(X) ~= 0 then over = { [X.D.MARKALI] = markVal(X, wornInt(X)) } end
-  local H = listHit(X)
+  return { byId = byId, byName = byName, over = over, H = listHit(X) }
+end
+local function compute(X)
+  local mode, W = X.mode, X.W
+  -- 6.1.8: the lookups are one saved piece, not made again on every frame of the build
+  local pre = memo(false, computePre, X)
+  local byId, byName, over, H = pre.byId, pre.byName, pre.over, pre.H
+  local function findOwned(r) return (r.id and byId[r.id]) or byName[norm(r.name)] or (r.horde and byName[norm(r.horde)]) or nil end
+  local okCat = function(x) return x.cat == nil or X.SRC[x.cat] end
   local out = {}
   -- 6.1.8 (A): one piece per slot
   local function one(sl0)
@@ -1100,22 +1106,27 @@ function S.optimise(X, P, cur, onlyOwned, locks)
   -- keys of what you wear now, for the 1e-6 "keep it" nudge
   local curKeys = {}; for _, r in pairs(cur) do if r then curKeys[r.key] = true end end
   local MAXH = 30
-  local dp = omap(); oset(dp, 0, { v = 0, pick = {} })
+  -- 6.1.8: each state keeps its pick as a chain (this group's option + the state it came from), not a copy of the
+  -- whole list: copying made ~45 MB of garbage per build, and the game's memory clean-up then froze a frame
+  local dp = omap(); oset(dp, 0, { v = 0, node = nil })
   for _, g in ipairs(groups) do
     step()
-    local nd = omap()
+    -- best value, option and previous state per hit total; the new states are made once at the end of the group
+    local keys, bv, bo, bf = {}, {}, {}, {}
     for _, h in ipairs(dp.keys) do
       local st = dp.val[h]
       for _, opt in ipairs(g.opts) do
         local dv, dh, keep = 0, 0, 0
         for _, r in ipairs(opt) do if r then dv = dv + r.value - WHit * r.hit; dh = dh + r.hit; if curKeys[r.key] then keep = keep + 1 end end end
         local nh = math.min(MAXH, h + dh)
-        local pick = {}; for i, p in ipairs(st.pick) do pick[i] = p end; table.insert(pick, opt)
-        local cand = { v = st.v + dv + 1e-6 * keep, pick = pick }
-        local ex = nd.val[nh]
-        if not ex or ex.v < cand.v then oset(nd, nh, cand) end
+        local v = st.v + dv + 1e-6 * keep
+        local ex = bv[nh]
+        if ex == nil then table.insert(keys, nh) end
+        if ex == nil or ex < v then bv[nh] = v; bo[nh] = opt; bf[nh] = st.node end
       end
     end
+    local nd = omap()
+    for _, nh in ipairs(keys) do oset(nd, nh, { v = bv[nh], node = { bo[nh], bf[nh] } }) end
     dp = nd
   end
   local best = nil
@@ -1123,8 +1134,13 @@ function S.optimise(X, P, cur, onlyOwned, locks)
   for _, h in ipairs(dp.keys) do
     local st = dp.val[h]
     local tot = st.v + WHit * math.min(h, gc)
-    if not best or tot > best.tot then best = { tot = tot, pick = st.pick } end
+    if not best or tot > best.tot then best = { tot = tot, node = st.node } end
   end
+  -- the chain back into the list of picks, first group first
+  local pick, n = {}, getn(groups)
+  local nd0 = best.node
+  for i = n, 1, -1 do pick[i] = nd0[1]; nd0 = nd0[2] end
+  best.pick = pick
   local plan = {}
   for i, g in ipairs(groups) do for j, s in ipairs(g.slots) do local r = best.pick[i][j]; if r then plan[s] = r end end end
   if plan.Weapon and plan.Weapon.twoH then plan["Off-hand"] = nil end
@@ -1144,6 +1160,7 @@ local function bump(r, k)
   if not r then return r end
   local o = copy(r); o.value = r2(r.value + k * ((type(r.stats) == "table" and r.stats.Intellect) or 0)); return o
 end
+local MKCACHE = setmetatable({}, { __mode = "k" })   -- pools → their Markali-bumped copy (gone with the pools)
 function S.optimiseMK(X, P, cur, onlyOwned, locks)
   local a = memo(true, optimise, X, P, cur, onlyOwned, locks)   -- 6.1.8 (A): one piece
   if not a then return nil end
@@ -1151,17 +1168,24 @@ function S.optimiseMK(X, P, cur, onlyOwned, locks)
   local mk = find(P.Trinket, function(r) return r.id == X.D.MARKALI end)
   if c == 0 or not mk or (onlyOwned and not mk.owned) then return a end
   local k = 15 * c
-  local P2 = {}
-  for s, arr in pairs(P) do
-    P2[s] = {}
-    for i, r in ipairs(arr) do
-      if r.id == X.D.MARKALI then local o = copy(r); o.value = markVal(X, 0) + 1000; P2[s][i] = o else P2[s][i] = bump(r, k) end
+  -- 6.1.8: the bumped lists don't depend on the locks: made once per build, not again for every pass
+  local mkc = MKCACHE[P]
+  if not (mkc and mkc.cur == cur and mkc.k == k) then
+    local P2 = {}
+    for s, arr in pairs(P) do
+      P2[s] = {}
+      for i, r in ipairs(arr) do
+        if r.id == X.D.MARKALI then local o = copy(r); o.value = markVal(X, 0) + 1000; P2[s][i] = o else P2[s][i] = bump(r, k) end
+      end
     end
+    local cur2 = {}
+    for s, r in pairs(cur) do
+      if r and r.id == X.D.MARKALI then local o = copy(r); o.value = markVal(X, 0) + 1000; cur2[s] = o else cur2[s] = bump(r, k) end
+    end
+    mkc = { cur = cur, k = k, P2 = P2, cur2 = cur2 }
+    MKCACHE[P] = mkc
   end
-  local cur2 = {}
-  for s, r in pairs(cur) do
-    if r and r.id == X.D.MARKALI then local o = copy(r); o.value = markVal(X, 0) + 1000; cur2[s] = o else cur2[s] = bump(r, k) end
-  end
+  local P2, cur2 = mkc.P2, mkc.cur2
   local b2 = memo(true, optimise, X, P2, cur2, onlyOwned, locks)   -- 6.1.8 (A): one piece
   if not b2 then return a end
   local b = {}
@@ -1189,13 +1213,17 @@ function S.optimiseBest(X, P, cur, onlyOwned)
     end
     return n
   end
-  local C = {}
-  for _, st in ipairs(setsFor(X)) do
-    if not off[st.id] and getn(st.n) > 0 then
-      local x = { st = st, max = slotsOf(st) }
-      if x.max >= st.n[1] then table.insert(C, x) end
+  -- 6.1.8: the set list is one saved piece (run again on every frame of the build otherwise)
+  local C = memo(false, function()
+    local C = {}
+    for _, st in ipairs(setsFor(X)) do
+      if not off[st.id] and getn(st.n) > 0 then
+        local x = { st = st, max = slotsOf(st) }
+        if x.max >= st.n[1] then table.insert(C, x) end
+      end
     end
-  end
+    return C
+  end)
   local gain = {}
   for _, x in ipairs(C) do
     for _, n in ipairs(x.st.n) do
