@@ -401,14 +401,18 @@ local function playerSum(t)
   local o = { title = t.name, color = U.CLASS[t.cls or ""] or U.C.fg, dur = t.dur, barColor = U.CLASS[t.cls or ""] }
   local parts = {}
   if dur then table.insert(parts, U.Clock(dur)) end
-  if t.d > 0 and dur then table.insert(parts, U.Comma(t.d / dur) .. " DPS") end
+  -- 6.1.8 (O37): a healer shows HPS in place of DPS (own characters by talents, others by more healing than damage)
+  local rateTxt
+  if dur and U.IsHealer(t.name, t.cls, t.d, t.h) then rateTxt = U.Comma(t.h / dur) .. " HPS"
+  elseif t.d > 0 and dur then rateTxt = U.Comma(t.d / dur) .. " DPS" end
+  if rateTxt then table.insert(parts, rateTxt) end
   if t.t > 0 then table.insert(parts, U.Comma(t.t) .. " taken") end
   table.insert(parts, t.x .. " deaths")
   o.stats = table.concat(parts, " · ")
   -- 6.1.2 (addendum 9 §2): the same parts with their keys, for the title row's shortening
   o.statParts = {}
   if dur then table.insert(o.statParts, { "time", U.Clock(dur) }) end
-  if t.d > 0 and dur then table.insert(o.statParts, { "dps", U.Comma(t.d / dur) .. " DPS" }) end
+  if rateTxt then table.insert(o.statParts, { "dps", rateTxt }) end
   if t.t > 0 then table.insert(o.statParts, { "taken", U.Comma(t.t) .. " taken" }) end
   table.insert(o.statParts, { "deaths", t.x .. " deaths" })
   -- which targets are bosses: the fight summaries of the pulls counted know

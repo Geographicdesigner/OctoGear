@@ -343,9 +343,13 @@ function U.FightSum(f, L)
   local dmg = f.dmg or 0
   o.title = f.name or "Fight"
   o.color = f.boss and U.C.boss or U.C.fg
-  o.stats = U.Clock(f.dur) .. " · " .. U.Comma(dmg / dur) .. " DPS · " .. U.Comma(f.taken or 0) .. " taken · " ..
+  -- 6.1.8 (O37): a healer's own fight shows HPS in place of DPS (you: your talents, else more healing than damage)
+  local _, myCls = UnitClass("player")
+  local rateTxt = U.IsHealer(UnitName("player"), myCls, dmg, f.heal or 0) and (U.Comma((f.heal or 0) / dur) .. " HPS")
+    or (U.Comma(dmg / dur) .. " DPS")
+  o.stats = U.Clock(f.dur) .. " · " .. rateTxt .. " · " .. U.Comma(f.taken or 0) .. " taken · " ..
     table.getn(f.deaths or {}) .. " deaths"
-  o.statParts = { { "time", U.Clock(f.dur) }, { "dps", U.Comma(dmg / dur) .. " DPS" },
+  o.statParts = { { "time", U.Clock(f.dur) }, { "dps", rateTxt },
     { "taken", U.Comma(f.taken or 0) .. " taken" }, { "deaths", table.getn(f.deaths or {}) .. " deaths" } }
   -- damage by ability, biggest first
   o.ab, o.total = {}, dmg

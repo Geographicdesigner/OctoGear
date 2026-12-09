@@ -867,6 +867,24 @@ function U.Char()
   if type(db) ~= "table" or type(db.chars) ~= "table" then return nil end
   return db.chars[(UnitName("player") or "?") .. " - " .. (GetRealmName() or "?")]
 end
+-- 6.1.8 (O37): is this player a healer in this pull? Your own characters (any character in OctoGear's save on this
+-- realm): the talent tree with the most points (Restoration druid, Holy or Discipline priest, Holy paladin,
+-- Restoration shaman). Everyone else (the log has no talents for them): a class that can heal whose healing is
+-- larger than their damage. Returns the answer and what it used ("talents" or "healing").
+local HEALTREE = { DRUID = { Restoration = 1 }, PRIEST = { Holy = 1, Discipline = 1 }, PALADIN = { Holy = 1 },
+  SHAMAN = { Restoration = 1 } }
+function U.IsHealer(name, cls, d, h)
+  local ht = HEALTREE[cls or ""]
+  if not ht or (h or 0) <= 0 then return false, "healing" end
+  local db = OctoGearDB
+  local c = name and type(db) == "table" and type(db.chars) == "table" and db.chars[name .. " - " .. (GetRealmName() or "?")]
+  if type(c) == "table" and type(c.tabs) == "table" then
+    local top, tp = nil, 0
+    for i = 1, 3 do local t = c.tabs[i]; if type(t) == "table" and (t.points or 0) > tp then top, tp = t.name, t.points end end
+    if top then return ht[top] ~= nil, "talents" end
+  end
+  return (h or 0) > (d or 0), "healing"
+end
 function U.Version() return GetAddOnMetadata and GetAddOnMetadata("OctoGear", "Version") or "?" end
 
 -- ---------- 6.1.8 (O42): the website's loading look ----------

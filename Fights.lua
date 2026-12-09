@@ -188,7 +188,7 @@ local function endFight()
   local function trim(t) for _, x in pairs(t) do for k, v in pairs(x) do if v == 0 then x[k] = nil end end end end
   trim(F.ab); trim(F.tk)
   for _, x in pairs(F.tg) do if next(x.tk) == nil then x.tk = nil end if next(x.im) == nil then x.im = nil end end
-  local kept = F.dur >= 3 and (F.dmg > 0 or F.taken > 0 or table.getn(F.deaths) > 0)
+  local kept = F.dur >= 3 and (F.dmg > 0 or F.taken > 0 or (F.heal or 0) > 0 or table.getn(F.deaths) > 0)
   lastEnded = { f = F, at = GetTime(), kept = kept, log = LOG }
   if kept then
     F.name, F.boss = fightName(F)
@@ -633,6 +633,17 @@ local function tidyLogs(c)
 end
 OG_TidyLogs = tidyLogs
 
+-- 6.1.8 (O37): your healing in this fight (direct heals and heal-over-time ticks; the game doesn't say what was
+-- overhealing, so it is all healing done). Kept as F.heal only when there is some.
+local function healOf(msg)
+  local _, _, c = string.find(msg, "^Your .- heals .- for (%d+)")
+  if not c then _, _, c = string.find(msg, "^Your .- critically heals .- for (%d+)") end
+  if not c then _, _, c = string.find(msg, "^.- gains? (%d+) health from your ") end
+  return c and tonumber(c)
+end
+local HEALEV = { CHAT_MSG_SPELL_SELF_BUFF = 1, CHAT_MSG_SPELL_PERIODIC_SELF_BUFFS = 1,
+  CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_BUFFS = 2, CHAT_MSG_SPELL_PERIODIC_PARTY_BUFFS = 2 }
+
 -- ---------- events ----------
 local ev = CreateFrame("Frame")
 for _, e in ipairs({ "CHAT_MSG_COMBAT_SELF_HITS", "CHAT_MSG_COMBAT_SELF_MISSES", "CHAT_MSG_SPELL_SELF_DAMAGE",
@@ -640,7 +651,7 @@ for _, e in ipairs({ "CHAT_MSG_COMBAT_SELF_HITS", "CHAT_MSG_COMBAT_SELF_MISSES",
   "CHAT_MSG_SPELL_CREATURE_VS_SELF_DAMAGE", "CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE", "CHAT_MSG_SPELL_PERIODIC_SELF_BUFFS",
   "CHAT_MSG_SPELL_SELF_BUFF", "CHAT_MSG_SPELL_AURA_GONE_SELF", "CHAT_MSG_COMBAT_FRIENDLY_DEATH",
   "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED", "PLAYER_ENTERING_WORLD", "PLAYER_LOGOUT", "ZONE_CHANGED_NEW_AREA",
-  "CHAT_MSG_COMBAT_HOSTILE_DEATH" }) do
+  "CHAT_MSG_COMBAT_HOSTILE_DEATH", "CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_BUFFS", "CHAT_MSG_SPELL_PERIODIC_PARTY_BUFFS" }) do
   ev:RegisterEvent(e)
 end
 pcall(function() ev:RegisterEvent("PLAYER_CAMPING") end)
@@ -691,6 +702,12 @@ ev:SetScript("OnEvent", function()
   end
   if event == "PLAYER_REGEN_DISABLED" then startFight(); addPreCasts() return end
   if event == "PLAYER_REGEN_ENABLED" or event == "PLAYER_LOGOUT" then endFight() return end
+  if HEALEV[event] then
+    -- other players' heal ticks (2): only your own ticks count, and nothing else is read from them
+    local h = F and arg1 and healOf(arg1)
+    if h then F.heal = (F.heal or 0) + h; return end
+    if HEALEV[event] == 2 then return end
+  end
   if F then onMsg(arg1) elseif event == "CHAT_MSG_SPELL_PERIODIC_SELF_BUFFS" or event == "CHAT_MSG_SPELL_AURA_GONE_SELF" then onMsg(arg1)
   elseif event == "CHAT_MSG_COMBAT_FRIENDLY_DEATH" and arg1 == "You die." and lastEnded then onMsg(arg1) end   -- 6.1.7
 end)

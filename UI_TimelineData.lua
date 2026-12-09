@@ -108,10 +108,12 @@ local function chatLine(T, t, x)
   local _, _, a, b, c, d
   -- buffs on
   local who, n
-  _, _, n = string.find(x, "^You gain (.-)%.$")
+  -- 6.1.8 (O37): "X gains N health from Y's Renew." is a heal tick, not a buff (it goes on to the heals below)
+  local hot = string.find(x, "^.- gains? %d+ health from ")
+  if not hot then _, _, n = string.find(x, "^You gain (.-)%.$") end
   if n then who = me
   else
-    _, _, a, n = string.find(x, "^(%S+) gains (.-)%.$")
+    if not hot then _, _, a, n = string.find(x, "^(%S+) gains (.-)%.$") end
     if a and mem[a] then who = a else n = nil end
   end
   if who then
@@ -181,12 +183,28 @@ local function chatLine(T, t, x)
   d = b and true
   if not b then _, _, b, a, c = string.find(x, "^(%S+)'s (.-) heals .- for (%d+)") end
   if b and mem[b] then return hit(b, a, c, d and true or false, "heal") end
+  -- 6.1.8 (O37): heal-over-time ticks, to the caster; ticks with no caster (potions, healthstones) don't count
+  if hot then
+    _, _, c, a = string.find(x, "^.- gains? (%d+) health from your (.-)%.$")
+    if a then return hit(me, a, c, false, "heal") end
+    _, _, c, b, a = string.find(x, "^.- gains? (%d+) health from (%S+)'s (.-)%.$")
+    if b and mem[b] then return hit(b, a, c, false, "heal") end
+    return
+  end
   _, _, c, a = string.find(x, "^.- suffers (%d+) .- from your (.-)%.")
   if a then return hit(me, a, c, false, "dot") end
   local vi
   _, _, vi, c, b, a = string.find(x, "^(.-) suffers (%d+) .- from (%S+)'s (.-)%.")
   if b and vi == b then T.hurt[a] = true; return end   -- 6.1.8 (O35)
   if b and mem[b] then return hit(b, a, c, false, "dot") end
+end
+
+-- test hook (fake game only): lines read one by one, healing totals per player
+function U.TLChatLineTest(mem, me, lines)
+  local T = { mem = mem, me = me, s = 0, N = 10, D = {}, hurt = {}, pcls = {} }
+  for _, x in ipairs(lines) do chatLine(T, 1, x) end
+  for _, o in pairs(T.D) do o.htotal = 0; for k = 1, T.N do o.htotal = o.htotal + o.hps[k] end end
+  return T
 end
 
 -- after the last line: procs one class uses, buffs clipped to the pull, totals; players with nothing are left out
@@ -229,7 +247,7 @@ local function finish(T)
     for _, ab in ipairs(o.iv["Clearcasting"] or {}) do table.insert(o.cc, { ab[1] - s, ab[2] - s }) end
     o.iv = nil
     for k = 1, T.N do o.total = o.total + o.dps[k]; o.htotal = o.htotal + o.hps[k] end
-    o.cls = T.mem[nm]
+    o.cls = T.mem[nm]; o.name = nm
     if table.getn(o.casts) == 0 and o.total == 0 and o.htotal == 0 then T.D[nm] = nil end
   end
 end
@@ -320,8 +338,8 @@ function U.TLUptime(o, n, dur)
   for _, ab in ipairs(o.buffs[n] or {}) do u = u + math.max(0, math.min(ab[2], dur) - math.max(ab[1], 0)) end
   return math.floor(u / dur * 100 + 0.5)
 end
--- healer: no damage but healing
-function U.TLIsHealer(o) return o.total == 0 and o.htotal > 0 end
+-- 6.1.8 (O37): healer by role (U.IsHealer: your own characters' talents, else more healing than damage)
+function U.TLIsHealer(o) return (U.IsHealer(o.name, o.cls, o.total, o.htotal)) end
 -- per-second rate smoothed over 5 s (each point = the average of itself and 2 s on each side)
 function U.TLSmooth(o)
   local a = U.TLIsHealer(o) and o.hps or o.dps
