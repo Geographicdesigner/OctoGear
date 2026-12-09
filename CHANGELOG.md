@@ -1,5 +1,41 @@
 # OctoGear patch notes
 
+## 6.1.8 (10 Dec 2026)
+
+**English**
+
+- New Macros tab: the site's macros run from OctoGear, no SuperMacro paste needed.
+- Macros: sub-tabs Macros, Bosses and Utility, and a "Make macro" button that puts the macro on your cursor.
+- After a boss kill, one chat line shows the buffs you used or missed.
+- Mount speed gear no longer swaps on Tiger's Fury, and no consumables are used on training dummies.
+- The add-on is now in French too. Pick the language in Settings.
+- Gear opens with your last result and loads in steps, without freezing the game.
+- Gear: the title bar shows "Updating gear… N%" while it works, and it now finishes with pfUI.
+- Gear: a gray "Optional" tag marks items that help only in some cases, like the Lion Horn of Stormwind.
+- Enchants: enchants you already have are read right.
+- Timeline: healers show HPS, and hits on the whole raid no longer show as your casts.
+- /og report now catches errors that other add-ons print in chat.
+- Hunters: haste is worth less with a fast ranged weapon, same as the All classes site.
+- Shorter, clearer texts everywhere.
+- Gear and class data updated from the sites.
+
+**Français**
+
+- Nouvel onglet Macros : les macros du site tournent dans OctoGear, plus besoin de coller dans SuperMacro.
+- Macros : sous-onglets Macros, Boss et Utilitaire, et un bouton « Créer la macro » qui la met sur ton curseur.
+- Après un boss tué, une ligne dans le chat montre les buffs utilisés ou manqués.
+- L'équipement de vitesse de monture ne se met plus avec Fureur du tigre, et aucun consommable n'est utilisé sur les mannequins.
+- L'add-on existe maintenant en français. Choisis la langue dans Options.
+- L'onglet Équipement s'ouvre avec ton dernier résultat et se charge par étapes, sans figer le jeu.
+- Équipement : la barre de titre montre « Mise à jour de l'équipement… N % » pendant le calcul, et il finit maintenant avec pfUI.
+- Équipement : un tag gris « Optionnel » marque les objets utiles seulement dans certains cas, comme The Lion Horn of Stormwind.
+- Enchantements : ceux que tu as déjà sont bien lus.
+- Chronologie : les soigneurs ont leurs HPS, et les coups sur tout le raid ne s'affichent plus comme tes sorts.
+- /og report attrape maintenant les erreurs que d'autres add-ons écrivent dans le chat.
+- Chasseurs : la hâte vaut moins avec une arme à distance rapide, comme sur le site Toutes les classes.
+- Des textes plus courts et plus clairs partout.
+- Données d'équipement et de classes mises à jour depuis les sites.
+
 ## 6.1.7 (6 Dec 2026)
 
 **English**
