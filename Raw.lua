@@ -152,12 +152,40 @@ local function fileFor(L)
   end
   return nil
 end
+-- 6.1.8 (O42 part 3): one file per block of 15,000 lines. The first block keeps the log's name (L.file); the next
+-- ones add _p2, _p3 ... (OctoGear_2026-12-07_MC_Geomaster_p2.txt). Opening a log, /og report and the Timeline then
+-- read one small file per frame, never an 18 MB file at once. L.blocks lists them in order. A log started before
+-- 6.1.8 keeps its first file (all its earlier blocks) and goes on in block files.
+local SPLIT = true
+local function blockName(first, part)
+  if part <= 1 then return first end
+  return (string.gsub(first, "%.txt$", "")) .. "_p" .. part .. ".txt"
+end
+OG_BlockName = blockName   -- tests
+-- the log's CustomData files, in order
+function OG_LogFiles(L)
+  if not L then return {} end
+  if L.blocks then return L.blocks end
+  if L.file then return { L.file } end
+  return {}
+end
 -- after a crash the saved file can be older than the log: find the file and the last part really written
+-- (6.1.8: and the block files after it, read one by one; each is small)
 function OG_CustomFind(L)
   if not customOK() or not L or not L.t0 then return nil, 0 end
   local name = fileFor(L)
   if not name then return nil, 0 end
-  return name, lastPart(readCustom(name), math.floor(L.t0))
+  local t0 = math.floor(L.t0)
+  local n = lastPart(readCustom(name), t0)
+  local blocks = { name }
+  while true do
+    local nm = blockName(name, n + 1)
+    local lp = lastPart(readCustom(nm), t0)
+    if lp <= n then break end
+    table.insert(blocks, nm); n = lp
+  end
+  if table.getn(blocks) > 1 then L.blocks = blocks end
+  return name, n
 end
 
 local function flush(force)
@@ -172,8 +200,10 @@ local function flush(force)
   local head = "#octo\t" .. (UnitName("player") or "?") .. "\t" .. (GetRealmName and GetRealmName() or "") .. "\t" .. (LOG.t0 or 0) .. "\t" .. part .. "\t" .. (LOG.label or "")
   local text = head .. "\n" .. table.concat(ev, "\n") .. "\n"
   local name
+  local first
   if custom then
-    name = fileFor(LOG)
+    first = fileFor(LOG)
+    name = first and (SPLIT and blockName(first, part) or first)
     local ok = name ~= nil
     ok = ok and writeCustom(name, text, "a")
     -- 6.1.8 (freeze fix C): the first write of a session is checked with the small run note (written, then read
@@ -189,7 +219,11 @@ local function flush(force)
       DEFAULT_CHAT_FRAME:AddMessage("|cff9f7aea[OctoGear]|r Could not write the log to the game's CustomData folder. It stays in the saved file instead.")
       return
     end
-    LOG.file = name
+    LOG.file = first
+    if name ~= first then
+      LOG.blocks = LOG.blocks or { first }
+      table.insert(LOG.blocks, name)
+    end
   else
     name = string.format("octo_%d_%03d.txt", math.floor(LOG.t0 or 0), part)
     local ok = pcall(ExportFile, name, text)

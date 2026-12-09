@@ -44,6 +44,13 @@ close.fs = U.Text(close, "sans", 14, U.C.muted); close.fs:SetText("×")
 U.Moves(close, close.fs, "CENTER", close, "CENTER", 0, 1)
 U.React(close, U.LOOK.close)
 U.OnClick(close, function() win:Hide() end)
+-- 6.1.8 (O39): "Updating gear…" while a Gear build runs, small grey text just left of ×, on every tab
+local busy = U.Text(tb, "sans", 12, U.C.muted)
+busy:SetPoint("RIGHT", close, "LEFT", -12, 0)
+busy:SetJustifyH("RIGHT")
+U.busyFs = busy
+function U.SetUpdating(on) busy:SetText(on and "Updating gear…" or "") end
+if U.GearBusy then U.SetUpdating(U.GearBusy()) end
 
 -- ---------- header (80) ----------
 local hd = CreateFrame("Frame", nil, win)

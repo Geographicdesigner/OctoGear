@@ -868,3 +868,50 @@ function U.Char()
   return db.chars[(UnitName("player") or "?") .. " - " .. (GetRealmName() or "?")]
 end
 function U.Version() return GetAddOnMetadata and GetAddOnMetadata("OctoGear", "Version") or "?" end
+
+-- ---------- 6.1.8 (O42): the website's loading look ----------
+-- Grey rounded bars with a lighter band sweeping across them every 1.6 s, like the site's skeleton (.fskel), shown
+-- where a list is still loading. Cheap: one OnUpdate while shown moves one band texture pair per bar.
+-- U.Skeleton(parent, w, rows) returns a frame (TOPLEFT it yourself); rows = bar widths as parts of w (default 5 bars).
+local SK_H, SK_GAP, SK_LOOP, SK_BAND = 12, 12, 1.6, 0.35
+function U.Skeleton(parent, w, rows)
+  rows = rows or { 1, 0.86, 0.94, 0.7, 0.82 }
+  local f = CreateFrame("Frame", nil, parent)
+  f:SetWidth(w); f:SetHeight(table.getn(rows) * (SK_H + SK_GAP) - SK_GAP)
+  f.bars = {}
+  for i, part in ipairs(rows) do
+    local b = CreateFrame("Frame", nil, f)
+    local bw = math.floor(w * part + 0.5)
+    b:SetWidth(bw); b:SetHeight(SK_H)
+    b:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -(i - 1) * (SK_H + SK_GAP))
+    U.Box(b, { r = 6, fill = U.C.line })
+    -- the band: two halves, fading in and out (the panel colour shows through, as on the site)
+    local l, r = U.Rect(b, "OVERLAY", U.C.panel), U.Rect(b, "OVERLAY", U.C.panel)
+    for _, t in ipairs({ l, r }) do t:SetHeight(SK_H) end
+    table.insert(f.bars, { f = b, w = bw, l = l, r = r })
+  end
+  local cr, cg, cb = U.hex(U.C.panel)
+  local PEAK = 0.55
+  -- place one half from x0 to x1 inside the bar, its alpha going a0 -> a1 (cut at the bar's edges, the fade kept)
+  local function put(t, bar, x0, x1, a0, a1)
+    local a, z = math.max(0, x0), math.min(bar.w, x1)
+    if z - a < 1 then t:Hide() return end
+    t:ClearAllPoints(); t:SetPoint("TOPLEFT", bar.f, "TOPLEFT", a, 0); t:SetWidth(z - a); t:Show()
+    local fa = a0 + (a1 - a0) * (a - x0) / (x1 - x0)
+    local fz = a0 + (a1 - a0) * (z - x0) / (x1 - x0)
+    if t.SetGradientAlpha then t:SetGradientAlpha("HORIZONTAL", cr, cg, cb, fa, cr, cg, cb, fz)
+    else t:SetAlpha((fa + fz) / 2) end
+  end
+  local function draw()
+    local p = math.mod(GetTime(), SK_LOOP) / SK_LOOP
+    for _, bar in ipairs(f.bars) do
+      local bw = math.floor(bar.w * SK_BAND)
+      local x = -bw + p * (bar.w + bw)
+      put(bar.l, bar, x, x + bw / 2, 0, PEAK); put(bar.r, bar, x + bw / 2, x + bw, PEAK, 0)
+    end
+  end
+  f:SetScript("OnUpdate", draw)
+  f:SetScript("OnShow", draw)
+  draw()
+  return f
+end

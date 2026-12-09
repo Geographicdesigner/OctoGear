@@ -305,6 +305,11 @@ function U.RefreshTimeline()
     elseif T.empty then P.msg:SetText("This log has no full record, so there is no timeline for it.")
     elseif not ready then P.msg:SetText("Reading the log for the timeline… it pauses in combat.")
     else P.msg:SetText("The log has nothing to draw for this pull.") end
+    -- 6.1.8 (O42): the website's loading bars under the line while the log is read
+    if T and not ready and not T.empty then
+      if not P.skel then P.skel = U.Skeleton(F, 600); P.skel:SetPoint("TOPLEFT", P.msg, "BOTTOMLEFT", 0, -14) end
+      P.skel:Show()
+    elseif P.skel then P.skel:Hide() end
     for _, b in ipairs({ P.zOut, P.zFit, P.zIn, P.add }) do b:SetOff(true, "Waiting for the log") end
     P.note:SetText("")
     P.cur:Hide(); P.curBg:Hide(); P.curT:Hide()
@@ -312,6 +317,7 @@ function U.RefreshTimeline()
     return
   end
   P.msg:Hide()
+  if P.skel then P.skel:Hide() end
   for _, b in ipairs({ P.zFit, P.add }) do b:SetOff(false) end
   P.T = T
   local D, dur = T.D, T.dur

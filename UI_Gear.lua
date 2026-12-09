@@ -128,6 +128,34 @@ local function gearKey(c)
   table.insert(parts, OG_DATA_VERSION or "")
   return table.concat(parts, "|")
 end
+-- 6.1.8 (O39 round 2): the finished result of each spec is kept in the saved file (only what the Gear tab shows,
+-- about 8 to 15 KB a spec), with the gear key, the spec and the add-on version it was built from. After a /reload
+-- it shows at once; it's built again only when one of those changed, and the old result stays on screen meanwhile.
+local SHOWN = { "curScore", "ownScore", "allScore", "pct", "noW", "unscanned", "swaps", "ups", "ench", "loot", "hit", "cur", "own" }
+local function copy(v, seen)
+  if type(v) ~= "table" then
+    if type(v) == "function" or type(v) == "userdata" then return nil end
+    return v
+  end
+  if seen[v] then return seen[v] end
+  local o = {}; seen[v] = o
+  for k, x in pairs(v) do
+    if type(k) ~= "table" and type(k) ~= "function" then o[k] = copy(x, seen) end
+  end
+  return o
+end
+local function fullKey(c, mode) return gearKey(c) .. "|" .. tostring(mode) .. "|" .. U.Version() end
+local function keep(c, mode, m)
+  if not c or not m then return end
+  local seen, snap = {}, {}
+  for _, k in ipairs(SHOWN) do snap[k] = copy(m[k], seen) end
+  c.gearSaved = c.gearSaved or {}
+  c.gearSaved[mode] = { key = fullKey(c, mode), m = snap }
+end
+U.GearKeep = keep   -- tests
+local function setBusy() if U.SetUpdating then U.SetUpdating(job ~= nil) end end
+U.GearBusy = function() return job ~= nil end
+
 runner:SetScript("OnUpdate", function()
   if not job or U.InCombat() then return end
   -- one heavy piece per frame (one gear slot or one optimizer pass, about 10 to 20 ms): the build takes a few
@@ -141,9 +169,11 @@ runner:SetScript("OnUpdate", function()
   S.sess = nil
   if not ok and res == S.YIELD then if (sess.k or 0) == k0 then sess.stuck = true end return end
   local mode = job.mode
-  job = nil; runner:Hide()
+  local c = job.c
+  job = nil; runner:Hide(); setBusy()
   if not ok then U.gearError = res return end
   model[mode] = res
+  keep(c, mode, res)
   if U.win and U.win:IsShown() then U.RefreshHeader(); if U.cur == "gear" then U.RefreshGear() end end
 end)
 
@@ -155,10 +185,16 @@ local function start(mode)
   if not c or not D or not D.sheet[host] then return end
   local k = gearKey(c)
   if wantKey[mode] == k and (model[mode] or (job and jobMode == mode)) then return end
+  -- 6.1.8 (O39 round 2): the result kept from last time shows at once; same gear, spec and version: no build
+  local sv = c.gearSaved and c.gearSaved[mode]
+  if not model[mode] and type(sv) == "table" and type(sv.m) == "table" then
+    model[mode] = sv.m
+    if sv.key == fullKey(c, mode) then wantKey[mode] = k; return end
+  end
   wantKey[mode] = k
   jobMode = mode
-  job = { sess = { m = {}, n = 0, left = 0 }, mode = mode, fn = function() return M.Build(host, c, D) end }
-  runner:Show()
+  job = { sess = { m = {}, n = 0, left = 0 }, mode = mode, c = c, fn = function() return M.Build(host, c, D) end }
+  runner:Show(); setBusy()
 end
 U.GearStart = start
 -- run straight through (tests)
@@ -169,10 +205,11 @@ function U.GearRunNow()
     S.sess = sess
     local ok, res = pcall(job.fn)
     S.sess = nil
-    local mode = job.mode
-    job = nil; runner:Hide()
+    local mode, c = job.mode, job.c
+    job = nil; runner:Hide(); setBusy()
     if not ok then error(res) end
     model[mode] = res
+    keep(c, mode, res)
     if U.win and U.win:IsShown() then U.RefreshHeader(); if U.cur == "gear" then U.RefreshGear() end end
   end
 end
@@ -522,6 +559,12 @@ function U.RefreshGear()
   local m = model[mode]
   U.HeaderNumbers()
   drawLoot(m)
+  -- 6.1.8 (O42): no result yet (first build, nothing saved): the website's loading bars in the three lists
+  if not P.skel then
+    P.skel = { U.Skeleton(P.cols[1], C1, { 1, 0.8, 0.6 }), U.Skeleton(P.cols[2], C2), U.Skeleton(P.cols[3], C3) }
+    P.skel[1]:SetPoint("TOPLEFT", 0, -(U.LH.ct + 10)); P.skel[2]:SetPoint("TOPLEFT", 0, -P.swapY); P.skel[3]:SetPoint("TOPLEFT", 0, -(24 + 10))
+  end
+  for _, k in ipairs(P.skel) do if m then k:Hide() else k:Show() end end
   -- Swap now
   -- 6.1.4: the no-weights WIP pills are gone (every spec in the data has weights)
   if m and not m.noW then

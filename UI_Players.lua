@@ -24,22 +24,32 @@ U.PlayersParts = P
 
 -- ---------- reading the log ----------
 -- the record's text pieces: the joined parts (log.full), else the file itself, then the lines not yet written
-local lastFile = {}
+-- 6.1.8 (B, O42 part 3): the record lives only in its CustomData files. Each file is a reading step of its own
+-- (a function the readers call when they reach it), so a frame reads at most one block. The files of the last log
+-- read are kept, so Players, the Timeline and other pulls of the same log read each file once.
+local kept = { t0 = nil, text = {} }
 local function sources(L)
   local out = {}
   if L.full then
     for _, s in ipairs(L.full) do table.insert(out, s) end
   elseif L.file and ReadCustomFile then
-    -- 6.1.8 (B): the record lives only in its CustomData file now; the last file read is kept, so opening Players,
-    -- the Timeline and other pulls of the same log reads it once
-    -- (a running log adds a block to its file at every write, so the block count is part of the key)
-    local k = L.file .. ":" .. (L.parts or 0)
-    local s = lastFile.key == k and lastFile.text or nil
-    if not s then
-      local ok, t = pcall(ReadCustomFile, L.file)
-      if ok and type(t) == "string" then s = t; lastFile.key, lastFile.text = k, t end
+    if kept.t0 ~= L.t0 then kept.t0, kept.text = L.t0, {} end
+    local files = OG_LogFiles and OG_LogFiles(L) or { L.file }
+    local nf = table.getn(files)
+    for i, nm in ipairs(files) do
+      local name, last = nm, i == nf
+      table.insert(out, function()
+        -- a running log still adds to its last file: that one is read again when the block count changed
+        local k = name .. (last and (":" .. (L.parts or 0)) or "")
+        local t = kept.text[k]
+        if not t then
+          local ok, x = pcall(ReadCustomFile, name)
+          t = (ok and type(x) == "string") and x or ""
+          kept.text[k] = t
+        end
+        return t
+      end)
     end
-    if s then table.insert(out, s) end
   elseif L.files and ImportFile then
     for _, n in ipairs(L.files) do local ok, s = pcall(ImportFile, n); if ok and type(s) == "string" then table.insert(out, s) end end
   end
@@ -176,6 +186,8 @@ local function step()
   while n < STEP do
     local s = LD.src[LD.si]
     if not s then LD.done = true; return end
+    -- a file not read yet: reading it is this frame's work
+    if type(s) == "function" then LD.src[LD.si] = s(); return end
     local text
     if type(s) == "table" then
       text = s[LD.pos]

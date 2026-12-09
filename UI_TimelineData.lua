@@ -201,6 +201,8 @@ local function step(T)
   while n < STEP do
     local src = T.src[T.si]
     if not src then T.done = true; return end
+    -- 6.1.8 (O42): a file not read yet: reading it is this frame's work
+    if type(src) == "function" then T.src[T.si] = src(); return end
     local text
     if type(src) == "table" then
       text = src[T.pos]

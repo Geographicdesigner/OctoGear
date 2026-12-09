@@ -219,7 +219,8 @@ local function newSteps()
     local out = {}
     if L.full then for _, x in ipairs(L.full) do local y = x; table.insert(out, function() return y end) end
     elseif L.file and type(ReadCustomFile) == "function" then
-      table.insert(out, function() return G(ReadCustomFile, L.file) end)
+      -- 6.1.8 (O42): one block file per step
+      for _, n in ipairs(OG_LogFiles and OG_LogFiles(L) or { L.file }) do local nm = n; table.insert(out, function() return G(ReadCustomFile, nm) end) end
     elseif L.files and type(ImportFile) == "function" then
       for _, n in ipairs(L.files) do local nm = n; table.insert(out, function() return G(ImportFile, nm) end) end
     end

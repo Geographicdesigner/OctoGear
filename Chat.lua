@@ -57,6 +57,34 @@ local function trim()
   db.sessions = keep
 end
 
+-- 6.1.8 (O42, fix E): with Nampower, finished chat sessions move out of the saved file into a plain text file in
+-- CustomData (OctoGear_chat_<date>_<who>.txt, one "#octochat" line then the session's lines, as they were saved).
+-- Nothing is cut: every line stays, readable. The saved file keeps only the session still going, so /reload,
+-- login and logout stay short (the saved chat was 3.3 MB). Without Nampower nothing changes.
+local function carriesOn(s)
+  local name, realm = UnitName("player"), GetRealmName and GetRealmName() or ""
+  return s and s.char == name and s.realm == realm and s.last and time() - s.last < GAP
+end
+local function moveOut()
+  if type(WriteCustomFile) ~= "function" or type(ReadCustomFile) ~= "function" then return end
+  local keep, n = {}, table.getn(db.sessions)
+  for i, s in ipairs(db.sessions) do
+    local moved = false
+    if not (i == n and carriesOn(s)) and type(s.lines) == "table" and table.getn(s.lines) > 0 and s.t0 then
+      local name = "OctoGear_chat_" .. date("%Y-%m-%d", s.t0) .. "_" .. string.gsub(s.char or "Unknown", "[^%w]", "") .. ".txt"
+      local text = "#octochat\t" .. (s.char or "") .. "\t" .. (s.realm or "") .. "\t" .. s.t0 .. "\t" .. (s.date or "") .. "\n" .. table.concat(s.lines, "\n") .. "\n"
+      local ok0, before = pcall(ReadCustomFile, name)
+      local n0 = (ok0 and type(before) == "string") and string.len(before) or 0
+      local okw, r = pcall(WriteCustomFile, name, text, "a")
+      local ok1, after = pcall(ReadCustomFile, name)
+      -- moved only when the file really grew by the whole session
+      moved = okw and r ~= false and ok1 and type(after) == "string" and string.len(after) >= n0 + string.len(text)
+    end
+    if not moved then table.insert(keep, s) end
+  end
+  db.sessions = keep
+end
+
 local function startSession()
   local name, realm = UnitName("player"), GetRealmName and GetRealmName() or ""
   local last = db.sessions[table.getn(db.sessions)]
@@ -114,7 +142,7 @@ for e in pairs(KIND) do pcall(function() ev:RegisterEvent(e) end) end
 ev:RegisterEvent("PLAYER_ENTERING_WORLD")
 ev:SetScript("OnEvent", function()
   if event == "PLAYER_ENTERING_WORLD" then
-    if not S then initDB(); trim(); startSession() end
+    if not S then initDB(); moveOut(); trim(); startSession() end
     fileLog()
     return
   end
