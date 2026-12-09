@@ -44,13 +44,14 @@ close.fs = U.Text(close, "sans", 14, U.C.muted); close.fs:SetText("×")
 U.Moves(close, close.fs, "CENTER", close, "CENTER", 0, 1)
 U.React(close, U.LOOK.close)
 U.OnClick(close, function() win:Hide() end)
--- 6.1.8 (O39): "Updating gear…" while a Gear build runs, small grey text just left of ×, on every tab
+-- 6.1.8 (O39, FIX FIRST 1): "Updating gear… 42%" while a Gear build runs, small grey text right after the title,
+-- on every tab; gone when the build is done
 local busy = U.Text(tb, "sans", 12, U.C.muted)
-busy:SetPoint("RIGHT", close, "LEFT", -12, 0)
-busy:SetJustifyH("RIGHT")
+busy:SetPoint("LEFT", title, "RIGHT", 12, 0)
+busy:SetJustifyH("LEFT")
 U.busyFs = busy
-function U.SetUpdating(on) busy:SetText(on and "Updating gear…" or "") end
-if U.GearBusy then U.SetUpdating(U.GearBusy()) end
+function U.SetUpdating(on, pct) busy:SetText(on and ("Updating gear… " .. (pct or 0) .. "%") or "") end
+if U.GearBusy then U.SetUpdating(U.GearBusy(), U.GearPct and U.GearPct()) end
 
 -- ---------- header (80) ----------
 local hd = CreateFrame("Frame", nil, win)
@@ -429,6 +430,7 @@ function U.Toggle(tab)
   U.ApplyScale()
   place()
   U.RefreshHeader()
+  if not win:IsShown() then U.opens = (U.opens or 0) + 1 end   -- 6.1.8: a failed Gear build tries again on the next open
   win:Show()
   U.SnapWin()
   local c = U.Char()

@@ -28,6 +28,15 @@ S.step = step
 -- Rule: a heavy piece never holds another heavy piece, and code that keeps its own cache (so it would skip pieces
 -- when run again) is wrapped in a piece of its own.
 S.YIELD = {}
+-- 6.1.8 (FIX FIRST 5): the pause never goes through the global `error`. pfUI and ShaguError replace it with their own
+-- (pfUI's runs string.find on the message and broke on S.YIELD, so the Gear build died on Geo's client). The pause is
+-- a plain Lua fault the game raises itself, marked on the build (s.yielded) so the runner knows it was a pause.
+local function pause(s)
+  s.yielded = true
+  local stop = nil
+  return stop.pause   -- raises "attempt to index a nil value" without calling error()
+end
+S.pause = pause
 function S.memo(heavy, fn, a, b, c, d, e, f)
   local s = S.sess
   if not s then return fn(a, b, c, d, e, f) end
@@ -36,7 +45,7 @@ function S.memo(heavy, fn, a, b, c, d, e, f)
   -- a saved piece: skip the pieces it ran inside, so the count lines up with the first run
   if m then s.n = m.e; return m[1], m[2] end
   if heavy then
-    if s.left <= 0 then error(S.YIELD) end
+    if s.left <= 0 then return pause(s) end
     s.left = s.left - 1
   end
   local r1, r2 = fn(a, b, c, d, e, f)

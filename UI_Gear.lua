@@ -153,11 +153,44 @@ local function keep(c, mode, m)
   c.gearSaved[mode] = { key = fullKey(c, mode), m = snap }
 end
 U.GearKeep = keep   -- tests
-local function setBusy() if U.SetUpdating then U.SetUpdating(job ~= nil) end end
+-- 6.1.8 (FIX FIRST 1): "Updating gear… 42%": pieces done ÷ the pieces the last build of this spec had (kept in
+-- c.gearSteps; a first build guesses 150), never 100% before it's done
+local function pct()
+  if not job then return nil end
+  local all = (job.c and job.c.gearSteps and job.c.gearSteps[job.mode]) or 150
+  return math.min(99, math.floor((job.sess.k or 0) * 100 / math.max(1, all)))
+end
+local function setBusy() if U.SetUpdating then U.SetUpdating(job ~= nil, pct()) end end
 U.GearBusy = function() return job ~= nil end
+U.GearPct = pct
+-- 6.1.8 (FIX FIRST 5): a build that fails never leaves the loading bars on forever. The Gear tab says so in one
+-- line, the error goes to /og report, and the same gear is tried again once (the next time the window opens), then not until
+-- the gear changes. A build still not done after 30 s out of combat counts as failed too.
+local LIMIT = 30
+local failed = {}   -- mode -> { key = gear key, n = tries that failed }
+U.GearFailed = function(mode) return failed[mode] end
+local function fail(mode, c, msg)
+  local k = c and gearKey(c) or ""
+  local f = failed[mode]
+  failed[mode] = { key = k, n = (f and f.key == k and f.n or 0) + 1, opens = U.opens or 0 }
+  U.gearError = msg
+  if OG_ReportKeepError then pcall(OG_ReportKeepError, "Interface\\AddOns\\OctoGear\\UI_Gear.lua:0: Gear (" .. tostring(mode) .. ") couldn't load: " .. tostring(msg)) end
+end
 
 runner:SetScript("OnUpdate", function()
   if not job or U.InCombat() then return end
+  -- time out of combat only: frames in combat return above, so a gap over 1 s (combat, a loading screen) isn't counted
+  local now = GetTime()
+  local dt = job.last and (now - job.last) or 0
+  job.last = now
+  job.busy = (job.busy or 0) + ((dt > 0 and dt < 1) and dt or 0)
+  if job.busy > LIMIT then
+    local mode, c = job.mode, job.c
+    job = nil; runner:Hide(); setBusy()
+    fail(mode, c, "not done after " .. LIMIT .. " s")
+    if U.win and U.win:IsShown() and U.cur == "gear" then U.RefreshGear() end
+    return
+  end
   -- one heavy piece per frame (one gear slot or one optimizer pass, about 10 to 20 ms): the build takes a few
   -- seconds, and no frame stalls
   local sess = job.sess
@@ -165,13 +198,24 @@ runner:SetScript("OnUpdate", function()
   sess.n = 0; sess.left = sess.stuck and 1e9 or perFrame
   local k0 = sess.k or 0
   S.sess = sess
+  sess.yielded = nil
   local ok, res = pcall(job.fn)
   S.sess = nil
-  if not ok and res == S.YIELD then if (sess.k or 0) == k0 then sess.stuck = true end return end
+  if not ok and (sess.yielded or res == S.YIELD) then
+    if (sess.k or 0) == k0 then sess.stuck = true end
+    setBusy()
+    return
+  end
   local mode = job.mode
   local c = job.c
   job = nil; runner:Hide(); setBusy()
-  if not ok then U.gearError = res return end
+  if not ok then
+    fail(mode, c, res)
+    if U.win and U.win:IsShown() and U.cur == "gear" then U.RefreshGear() end
+    return
+  end
+  failed[mode] = nil
+  if c then c.gearSteps = c.gearSteps or {}; c.gearSteps[mode] = sess.k or 0 end
   model[mode] = res
   keep(c, mode, res)
   if U.win and U.win:IsShown() then U.RefreshHeader(); if U.cur == "gear" then U.RefreshGear() end end
@@ -185,6 +229,9 @@ local function start(mode)
   if not c or not D or not D.sheet[host] then return end
   local k = gearKey(c)
   if wantKey[mode] == k and (model[mode] or (job and jobMode == mode)) then return end
+  -- failed with this gear: one more try, then wait for a gear change
+  local f = failed[mode]
+  if f and f.key == k and (f.n >= 2 or f.opens == (U.opens or 0)) then return end
   -- 6.1.8 (O39 round 2): the result kept from last time shows at once; same gear, spec and version: no build
   local sv = c.gearSaved and c.gearSaved[mode]
   if not model[mode] and type(sv) == "table" and type(sv.m) == "table" then
@@ -203,11 +250,12 @@ function U.GearRunNow()
     local sess = job.sess
     sess.n = 0; sess.left = 1e9
     S.sess = sess
+    sess.yielded = nil
     local ok, res = pcall(job.fn)
     S.sess = nil
     local mode, c = job.mode, job.c
     job = nil; runner:Hide(); setBusy()
-    if not ok then error(res) end
+    if not ok then fail(mode, c, res); return end
     model[mode] = res
     keep(c, mode, res)
     if U.win and U.win:IsShown() then U.RefreshHeader(); if U.cur == "gear" then U.RefreshGear() end end
@@ -232,7 +280,9 @@ function U.HeaderNumbers()
   local k = U.kpi
   if not k or not k[1] then return end
   -- W15: no list, or a class spec without weights (6.1.3, spec O-2): the four boxes show "—"
-  if not m or m.noW then for i = 1, 4 do U.Num(k[i].num, "—") end return end
+  -- 6.1.8 (FIX FIRST 3): while loading (and with no list or weights) all four show the same plain grey "—"
+  if not m or m.noW then for i = 1, 4 do U.Num(k[i].num, "—"); k[i].num:SetTextColor(U.hex(U.C.muted)) end return end
+  for i = 1, 4 do k[i].num:SetTextColor(U.hex(U.C[U.KPI[i][2]])) end
   U.Num(k[1].num, M.Num(m.curScore, 1))
   U.Num(k[2].num, m.pct and (m.pct .. "%") or "—")
   U.Num(k[3].num, tostring(table.getn(m.swaps)))
@@ -560,18 +610,26 @@ function U.RefreshGear()
   U.HeaderNumbers()
   drawLoot(m)
   -- 6.1.8 (O42): no result yet (first build, nothing saved): the website's loading bars in the three lists
+  -- 6.1.8 (FIX FIRST 2): New loot and Enchants each get their own bars (placed with the Enchants block below), so
+  -- nothing touches the ENCHANTS label
   if not P.skel then
-    P.skel = { U.Skeleton(P.cols[1], C1, { 1, 0.8, 0.6 }), U.Skeleton(P.cols[2], C2), U.Skeleton(P.cols[3], C3) }
+    P.skel = { U.Skeleton(P.cols[1], C1, { 1, 0.8, 0.6 }), U.Skeleton(P.cols[2], C2), U.Skeleton(P.cols[3], C3), U.Skeleton(P.cols[1], C1, { 1, 0.86, 0.94, 0.7 }) }
     P.skel[1]:SetPoint("TOPLEFT", 0, -(U.LH.ct + 10)); P.skel[2]:SetPoint("TOPLEFT", 0, -P.swapY); P.skel[3]:SetPoint("TOPLEFT", 0, -(24 + 10))
+    P.fail = note(P.cols[1], 12.5); P.fail:SetPoint("TOPLEFT", 0, -(U.LH.ct + 10)); P.fail:SetWidth(C1)
+    P.fail:SetText("Gear couldn't load. Type /og report.")
   end
-  for _, k in ipairs(P.skel) do if m then k:Hide() else k:Show() end end
+  -- 6.1.8 (FIX FIRST 5): a build that failed shows one line instead of loading bars forever
+  local failedNow = not m and U.GearFailed(mode) and not U.GearBusy()
+  for _, k in ipairs(P.skel) do if m or failedNow then k:Hide() else k:Show() end end
+  if failedNow then P.fail:Show() else P.fail:Hide() end
   -- Swap now
   -- 6.1.4: the no-weights WIP pills are gone (every spec in the data has weights)
   if m and not m.noW then
     U.Num(P.from, M.Num(m.curScore, 1) .. " → " .. M.Num(m.ownScore, 1))
     local g = math.floor((m.ownScore - m.curScore) * 10 + 0.5) / 10
     U.Num(P.gain, g ~= 0 and M.Gain(g, 1) or "")
-  else U.Num(P.from, "—"); U.Num(P.gain, "") end
+  elseif m then U.Num(P.from, "—"); U.Num(P.gain, "")
+  else U.Num(P.from, ""); U.Num(P.gain, "") end   -- 6.1.8 (FIX FIRST 3): loading: only the bars, no dash
   local swaps = m and m.swaps or {}
   -- the hit line takes its own 16 px row (+6 above) and the rows move down with it
   local hitH = 0
@@ -591,12 +649,14 @@ function U.RefreshGear()
   -- Enchants block (column 1, under the loot)
   -- the loot frame starts under the title (LH.ct + 10); lootBottom already ends with its 10 px gap
   y = U.LH.ct + 10 + (P.loot:IsShown() and (P.lootBottom or 0) or (P.lootNone:IsShown() and (U.LH.nt + 10) or 0))
+  if not m then y = U.LH.ct + 10 + (failedNow and (17 + 10) or (P.skel[1]:GetHeight() + 10)) end
   P.enchY = y
   P.enchSec:ClearAllPoints(); P.enchSec:SetPoint("TOPLEFT", 0, -y)
   P.enchLbl:ClearAllPoints(); P.enchLbl:SetPoint("TOPLEFT", 0, -(y + 1 + 8))
   P.ench1:ClearAllPoints(); P.ench1:SetPoint("TOPRIGHT", 0, -(y + 1 + 8))
   P.ench1:SetText(m and m.ench.line1 or "")
   y = y + 1 + 8 + U.LH.lbl + 6
+  P.skel[4]:ClearAllPoints(); P.skel[4]:SetPoint("TOPLEFT", 0, -(y + 4))
   local er = m and m.ench.rows or {}
   -- as many rows as fit in the column; the rest behind "N more"
   local room = math.floor((U.BODY_H - y) / 40)
