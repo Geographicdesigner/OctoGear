@@ -74,7 +74,7 @@ local function dmg(fs, name, spell, amt, kind, tgt)
   if not a then a = { d = 0, h = 0, c = 0, t = 0, td = 0 }; o.ab[spell] = a end
   a.d = a.d + amt
   if kind == "tick" then a.t = a.t + 1; a.td = a.td + amt; o.td = o.td + amt else a.h = a.h + 1; if kind == "crit" then a.c = a.c + 1 end end
-  if tgt and tgt ~= "" then o.tg[tgt] = (o.tg[tgt] or 0) + amt end
+  if tgt and tgt ~= "" then o.tg[tgt] = (o.tg[tgt] or 0) + amt; a.tg = a.tg or {}; a.tg[tgt] = (a.tg[tgt] or 0) + amt end
 end
 local function cast(fs, name, spell) local o = get(fs, name); o.ca[spell] = (o.ca[spell] or 0) + 1 end
 -- 6.1 (addendum 6 §4): casts from the SuperWoW CAST lines, procs left out (the Timeline's rule); a log with
@@ -89,12 +89,14 @@ local function line(fs, x, mem, me)
   _, _, a, d, c = string.find(x, "^Your (.-) hits (.-) for (%d+)")
   local kind = "hit"
   if not a then _, _, a, d, c = string.find(x, "^Your (.-) crits (.-) for (%d+)"); kind = "crit" end
-  if a then dmg(fs, me, a, tonumber(c), kind, d); done = true
+  if a and d == "you" then done = true; if LD then LD.hurt[a] = true end   -- 6.1.8 (O35): "Your X hits you" is damage taken
+  elseif a then dmg(fs, me, a, tonumber(c), kind, d); done = true
   else
     kind = "hit"
     _, _, b, a, d, c = string.find(x, "^(%S+)'s (.-) hits (.-) for (%d+)")
     if not b then _, _, b, a, d, c = string.find(x, "^(%S+)'s (.-) crits (.-) for (%d+)"); kind = "crit" end
-    if b and mem[b] then dmg(fs, b, a, tonumber(c), kind, d); done = true
+    if b and d == b then done = true; if LD then LD.hurt[a] = true end   -- 6.1.8 (O35): damage to yourself is never damage done (it stays damage taken)
+    elseif b and mem[b] then dmg(fs, b, a, tonumber(c), kind, d); done = true
     elseif not b then
       kind = "hit"
       _, _, d, c = string.find(x, "^You hit (.-) for (%d+)")
@@ -110,7 +112,8 @@ local function line(fs, x, mem, me)
           if a then dmg(fs, me, a, tonumber(c), "tick", d); done = true
           else
             _, _, d, c, b, a = string.find(x, "^(.-) suffers (%d+) .- from (%S+)'s (.-)%.")
-            if b and mem[b] then dmg(fs, b, a, tonumber(c), "tick", d); done = true end
+            if b and d == b then done = true; if LD then LD.hurt[a] = true end   -- 6.1.8 (O35)
+            elseif b and mem[b] then dmg(fs, b, a, tonumber(c), "tick", d); done = true end
           end
         end
       end
@@ -171,12 +174,13 @@ function U.PlayersLoad(L)
   local _, cls = UnitClass("player")
   LD = { L = L, nf = table.getn(fights), src = sources(L), si = 1, pos = 1, fi = 1, ranges = ranges,
     mem = { [me] = cls or "?" }, me = me, stats = {}, lines = 0, done = false, noRecord = not t0,
-    book = U.Char() and U.Char().spells or nil }
+    book = U.Char() and U.Char().spells or nil, wide = {}, rw = {}, hurt = {} }
   for i = 1, table.getn(fights) do LD.stats[i] = {} end
   if LD.noRecord or table.getn(LD.src) == 0 then LD.done = true; LD.empty = true end
   U.RefreshPlayers()
 end
 function U.PlayersStop() LD = nil; U.RefreshPlayers() end
+function U.PlayersDebug() return LD and LD.stats end   -- the read's raw numbers (tests)
 function U.PlayersLoading() return LD and not LD.done end
 function U.PlayersReady(L) return LD and LD.done and LD.L == L and LD.nf == table.getn(L.fights or {}) end
 
@@ -185,7 +189,19 @@ local function step()
   local n = 0
   while n < STEP do
     local s = LD.src[LD.si]
-    if not s then LD.done = true; return end
+    if not s then
+      -- 6.1.8 (O35): raid-wide effects (the Timeline's rule) are not casts
+      for _, fs in pairs(LD.stats) do for _, o in pairs(fs) do
+        for sp in pairs(o.cs) do if U.TLIsWide(LD, sp, nil, LD.book) then o.cs[sp] = nil end end
+        for sp, x in pairs(o.ab) do
+          if U.TLIsWide(LD, sp, nil, LD.book) then
+            o.d = o.d - x.d; o.td = o.td - x.td; o.ab[sp] = nil
+            for tg, v in pairs(x.tg or {}) do o.tg[tg] = o.tg[tg] - v; if o.tg[tg] <= 0 then o.tg[tg] = nil end end
+          end
+        end
+      end end
+      LD.done = true; return
+    end
     -- a file not read yet: reading it is this frame's work
     if type(s) == "function" then LD.src[LD.si] = s(); return end
     local text
@@ -207,6 +223,8 @@ local function step()
         for name, c in string.gfind(x, "([^:,]+):(%u+):") do LD.mem[name] = c end
       elseif t and code == "S" and string.sub(x, 1, 5) == "CAST|" then
         t = tonumber(t)
+        local _, _, cw, ct, cn, _, ci = string.find(x, "^CAST|([^|]*)|([^|]*)|([^|]*)|([^|]*)|([^|]*)")
+        if cw and LD.mem[cw] then U.TLTrackWide(LD, cw, ct, cn, ci, t) end
         local r = LD.ranges
         while r[LD.fi] and t > r[LD.fi].b do LD.fi = LD.fi + 1 end
         local cur = r[LD.fi]

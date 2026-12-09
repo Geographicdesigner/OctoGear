@@ -29,6 +29,26 @@ local function isCast(n, book)
   return not isProc(n)
 end
 U.TLIsCast = isCast
+-- 6.1.8 (O35): a raid-wide effect is not a cast. The game logs some boss effects (Unhatching Blaze) as every player
+-- casting it on themself at the same moment, and hurting themself with it. A spell cast on yourself (the line names you
+-- as the target) by 3 or more group members within 1 second (same spell id, else same name) is marked in W.wide; it
+-- counts only when that spell also hurts its own caster somewhere in the read (W.hurt), so a shout or an area spell
+-- three players use at once stays a cast. Lists drop it when the read is done (your spellbook still counts).
+local function trackWide(W, who, tgt, nm, id, t)
+  if tgt ~= who then return end
+  local k = id ~= "" and id or nm
+  local r = W.rw[k]
+  if not r or t - r.t > 1 then r = { t = t, who = {}, n = 0 }; W.rw[k] = r end
+  if not r.who[who] then r.who[who] = true; r.n = r.n + 1 end
+  if r.n >= 3 then W.wide[k] = true; W.wide[nm] = true end
+end
+U.TLTrackWide = trackWide
+local function isWide(W, nm, id, book)
+  if book and book[nm] then return false end
+  if not (W.hurt and W.hurt[nm]) then return false end
+  return (id and id ~= "" and W.wide[id]) or W.wide[nm] or false
+end
+U.TLIsWide = isWide
 local function strip(n)
   n = string.gsub(n, "^%s+", ""); n = string.gsub(n, "%s+$", "")
   n = string.gsub(n, "%.$", ""); n = string.gsub(n, "%s*%(%d+%)$", "")
@@ -64,6 +84,7 @@ local function castLine(T, t, x)
   if tgt ~= "" and mem[tgt] then player(T, tgt).bid[nm] = id
   elseif tgt == "" and mem[who] then player(T, who).bid[nm] = id end
   local cast = isCast(nm, T.book)
+  if mem[who] then trackWide(T, who, tgt, nm, id, t) end
   if mem[who] and t >= T.from and t <= T.e and cast then
     local o = player(T, who)
     o.own[nm] = true
@@ -123,15 +144,20 @@ local function chatLine(T, t, x)
   local function hit(name, ab, amt, crit, kind)
     local o = player(T, name)
     amt = tonumber(amt)
-    table.insert(o.hits, { t = rt, n = ab, v = amt, crit = crit, kind = kind })
+    table.insert(o.hits, { t = rt, n = ab, v = amt, crit = crit, kind = kind, k = k })
     if kind == "heal" then o.hps[k] = o.hps[k] + amt else o.dps[k] = o.dps[k] + amt end
   end
-  _, _, a, c = string.find(x, "^Your (.-) hits .- for (%d+)")
+  local ytg
+  _, _, a, ytg, c = string.find(x, "^Your (.-) hits (.-) for (%d+)")
+  if a and ytg == "you" then T.hurt[a] = true; return end   -- 6.1.8 (O35): "Your X hits you" is damage taken
   if a then return hit(me, a, c, false) end
-  _, _, a, c = string.find(x, "^Your (.-) crits .- for (%d+)")
+  _, _, a, ytg, c = string.find(x, "^Your (.-) crits (.-) for (%d+)")
+  if a and ytg == "you" then T.hurt[a] = true; return end
   if a then return hit(me, a, c, true) end
-  _, _, b, a, c = string.find(x, "^(%S+)'s (.-) hits .- for (%d+)")
-  if not b then _, _, b, a, c = string.find(x, "^(%S+)'s (.-) crits .- for (%d+)"); d = b and true end
+  local tg
+  _, _, b, a, tg, c = string.find(x, "^(%S+)'s (.-) hits (.-) for (%d+)")
+  if not b then _, _, b, a, tg, c = string.find(x, "^(%S+)'s (.-) crits (.-) for (%d+)"); d = b and true end
+  if b and tg == b then T.hurt[a] = true; return end   -- 6.1.8 (O35): damage to yourself is never damage done
   if b and mem[b] then return hit(b, a, c, d and true or false) end
   d = nil
   _, _, c = string.find(x, "^You hit .- for (%d+)")
@@ -157,7 +183,9 @@ local function chatLine(T, t, x)
   if b and mem[b] then return hit(b, a, c, d and true or false, "heal") end
   _, _, c, a = string.find(x, "^.- suffers (%d+) .- from your (.-)%.")
   if a then return hit(me, a, c, false, "dot") end
-  _, _, c, b, a = string.find(x, "^.- suffers (%d+) .- from (%S+)'s (.-)%.")
+  local vi
+  _, _, vi, c, b, a = string.find(x, "^(.-) suffers (%d+) .- from (%S+)'s (.-)%.")
+  if b and vi == b then T.hurt[a] = true; return end   -- 6.1.8 (O35)
   if b and mem[b] then return hit(b, a, c, false, "dot") end
 end
 
@@ -165,12 +193,23 @@ end
 local function finish(T)
   local s, e, dur = T.s, T.e, T.dur
   for nm, o in pairs(T.D) do
+    -- 6.1.8 (O35): raid-wide effects leave the casts and procs
+    local kc = {}
+    for _, c in ipairs(o.casts) do if not isWide(T, c.n, c.id, T.book) then table.insert(kc, c) else o.own[c.n] = nil; if c.id ~= "" then o.own[c.id] = nil end end end
+    o.casts = kc
+    -- and their damage is not damage done
+    local kh = {}
+    for _, h in ipairs(o.hits) do
+      if h.kind ~= "heal" and isWide(T, h.n, nil, T.book) then o.dps[h.k] = o.dps[h.k] - h.v else table.insert(kh, h) end
+    end
+    o.hits = kh
     local keep = {}
+    for _, c in ipairs(o.procs) do if isWide(T, c.n, c.id, T.book) then c.wide = true end end
     for _, c in ipairs(o.procs) do
       local cl = T.pcls[c.id ~= "" and c.id or c.n]
       local n = 0
       for _ in pairs(cl or {}) do n = n + 1 end
-      if n == 1 then table.insert(keep, c) end
+      if n == 1 and not c.wide then table.insert(keep, c) end
     end
     o.procs = keep
     for n, a in pairs(o.open) do o.iv[n] = o.iv[n] or {}; table.insert(o.iv[n], { a, e + 5 }) end
@@ -248,7 +287,7 @@ function U.TLLoad(L, f)
   local c = U.Char and U.Char()
   TL = { key = k, L = L, f = f, s = s, e = s + (f.dur or 0), from = s - BEFORE, dur = dur, N = math.floor(dur) + 1,
     src = U.LogSources and U.LogSources(L) or {}, si = 1, pos = 1, mem = { [me] = cls or "?" }, me = me,
-    book = c and c.spells or nil, D = {}, pcls = {}, done = false, lines = 0 }
+    book = c and c.spells or nil, D = {}, pcls = {}, wide = {}, rw = {}, hurt = {}, done = false, lines = 0 }
   if not L.t0 or table.getn(TL.src) == 0 then TL.done = true; TL.empty = true; CACHE[k] = TL; return end
 end
 -- the read for pull f of log L: (data, done). data = { dur, D = players } once done
