@@ -193,6 +193,8 @@ local function endFight()
   if kept then
     F.name, F.boss = fightName(F)
     consFromCasts(F)
+    -- O46: the buffs you used on a boss you killed (Macros.lua): one chat line, kept in the fight for the Fights tab
+    if OG_FightDone then pcall(OG_FightDone, F) end
     table.insert(LOG.fights, F)
     while table.getn(LOG.fights) > MAX_FIGHTS do table.remove(LOG.fights, 1) end
     -- the summary also goes into the record (5.9), so the imports folder alone has everything after a crash

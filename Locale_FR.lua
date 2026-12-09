@@ -372,4 +372,14 @@ OG_FR = {
   ["Used by"] = "Utilisé par",
   ["Ran out"] = "Expiré",
   ["%s at %s"] = "%s à %s",
+  -- O45/O46: Macros tab and the buff line after a boss
+  ["Macros"] = "Macros",
+  ["A macro couldn't load: %s"] = "Une macro n’a pas pu se charger : %s",
+  ["%s missed"] = "%s manqué",
+  ["%s pre-pull"] = "%s avant le pull",
+  ["Buffs"] = "Buffs",
+  ["Your cat buttons use these on bosses."] = "Vos boutons félin les utilisent sur les boss.",
+  ["Start after"] = "Commencer après",
+  ["Set up once"] = "À régler une fois",
+  ["Works by itself, never press it."] = "Marche tout seul, n’appuyez jamais dessus.",
 }

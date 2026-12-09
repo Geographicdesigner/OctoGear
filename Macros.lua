@@ -1,0 +1,279 @@
+-- OctoGear Macros (O45, O46). The site's macros, run by OctoGear: no SuperMacro paste needed.
+--   * Each macro has On/Off per character (Macros tab). Off by default, Mount speed gear on by default.
+--   * A macro that is on runs at login (after SuperMacro), out of combat, one per frame. Its code is the site's code
+--     byte for byte (MacroData.lua); only the `local VO` / `local VD` lines change, from the Buffs card.
+--   * A pasted SuperMacro copy of the same macro is replaced: its named frames stop, its guards are cleared, then
+--     OctoGear's copy runs. Turning a macro off stops its frames now; its button works until the next /reload.
+--   * buffed(name, unit) is added only when no other add-on has it (SuperMacro has its own).
+--   * O46: after a boss dies, one chat line with the buffs you used (and when) or missed; the same line is kept in the
+--     fight (F.mb) for the Fights tab.
+local PREFIX = "|cff9f7aea[OctoGear]|r "
+local G = getfenv(0)
+local MAC = {}
+OG_Mac = MAC
+
+local TRK = { e = "Molten Emberstone", m = "Mighty Rage Potion", j = "Juju Flurry", q = "Potion of Quickness" }
+local SHORT = { ["Molten Emberstone"] = "Emberstone", ["Mighty Rage Potion"] = "Mighty Rage", ["Juju Flurry"] = "Juju Flurry",
+  ["Potion of Quickness"] = "Quickness" }
+local BUFFNAME = { ["Mighty Rage Potion"] = "Mighty Rage", ["Juju Flurry"] = "Juju Flurry", ["Potion of Quickness"] = "Quickness" }
+MAC.TRK, MAC.SHORT = TRK, SHORT
+MAC.DEFAULT_ON = { mUtilMount = true }
+local VAEL = "Vaelastrasz the Corrupt"
+
+-- ---------- saved settings ----------
+local function charKey() return (UnitName("player") or "?") .. " - " .. (GetRealmName() or "?") end
+function MAC.DB()
+  local db = OctoGearDB
+  if type(db) ~= "table" then return nil end
+  db.chars = db.chars or {}
+  local c = db.chars[charKey()]
+  if not c then c = { name = UnitName("player"), realm = GetRealmName() }; db.chars[charKey()] = c end
+  local m = c.mac
+  if type(m) ~= "table" then m = {}; c.mac = m end
+  if type(m.on) ~= "table" then m.on = {} end
+  if type(m.b) ~= "table" then m.b = { e = true, m = true, j = true, q = true } end
+  if type(m.vd) ~= "number" then m.vd = 10 end
+  return m
+end
+local function myClass() local _, c = UnitClass("player"); return c end
+-- the macros this class has: Druid: every tab; everyone: Utility
+function MAC.ForClass(k)
+  if not OG_MACTABS then return false end
+  for t, list in pairs(OG_MACTABS) do
+    if t == "util" or myClass() == "DRUID" then
+      for _, c in ipairs(list) do if c.k == k then return true end end
+    end
+  end
+  return false
+end
+function MAC.IsOn(k)
+  local m = MAC.DB(); if not m or not MAC.ForClass(k) then return false end
+  if m.on[k] == nil then return MAC.DEFAULT_ON[k] or false end
+  return m.on[k] and true or false
+end
+
+-- ---------- buffed(name, unit) for players without SuperMacro ----------
+local tip
+local function scan(unit, i, debuff)
+  if not tip then tip = CreateFrame("GameTooltip", "OGMacTip", UIParent, "GameTooltipTemplate") end
+  tip:SetOwner(UIParent, "ANCHOR_NONE")
+  if debuff then tip:SetUnitDebuff(unit, i) else tip:SetUnitBuff(unit, i) end
+  local fs = getglobal("OGMacTipTextLeft1")
+  local t = fs and fs:GetText()
+  tip:Hide()
+  return t
+end
+function OG_Buffed(name, unit)
+  unit = unit or "player"
+  local want = string.lower(name or "")
+  for i = 1, 32 do
+    local t = scan(unit, i)
+    if not t then break end
+    if string.find(string.lower(t), want, 1, true) then return "buff", i, t end
+  end
+  for i = 1, 64 do
+    local t = scan(unit, i, true)
+    if not t then break end
+    if string.find(string.lower(t), want, 1, true) then return "debuff", i, t end
+  end
+end
+local function ensureBuffed() if type(G.buffed) ~= "function" then G.buffed = OG_Buffed end end
+
+-- ---------- code ----------
+local function voLine(k)
+  local m = MAC.DB() or { b = {}, vd = 10 }
+  local parts = {}
+  for _, x in ipairs({ "e", "t", "j", "q", "m" }) do
+    if x == "t" then
+      if k == "mCatVael" then table.insert(parts, "t = true") end   -- Tiger's Fury: always on (Geo, 9 Dec)
+    else table.insert(parts, x .. " = " .. (m.b[x] and "true" or "false")) end
+  end
+  return "local VO = {" .. table.concat(parts, ", ") .. "}", "local VD = " .. math.floor(tonumber(m.vd) or 10)
+end
+function MAC.Code(k)
+  local code = OG_MACCODE and OG_MACCODE[k]
+  if not code then return nil end
+  if k == "mCatBuffs" or k == "mCatVael" then
+    local vo, vd = voLine(k)
+    code = string.gsub(code, "\nlocal VO = {[^\n]*}\n", "\n" .. vo .. "\n", 1)
+    code = string.gsub(code, "^local VO = {[^\n]*}\n", vo .. "\n", 1)
+    code = string.gsub(code, "\nlocal VD = %d+\n", "\n" .. vd .. "\n", 1)
+    code = string.gsub(code, "^local VD = %d+\n", vd .. "\n", 1)
+  end
+  return code
+end
+-- stop the frames a copy of this macro left (OctoGear's own or a pasted SuperMacro one) and clear its guards
+function MAC.Stop(k)
+  for _, g in ipairs((OG_MACGUARD and OG_MACGUARD[k]) or {}) do
+    local f = G[g]
+    if type(f) == "table" then
+      if f.UnregisterAllEvents then f:UnregisterAllEvents() end
+      if f.SetScript then f:SetScript("OnEvent", nil); f:SetScript("OnUpdate", nil) end
+    end
+    G[g] = nil
+  end
+end
+MAC.err, MAC.ran = {}, {}
+function MAC.Run(k)
+  local code = MAC.Code(k); if not code then return false end
+  ensureBuffed()
+  MAC.Stop(k)
+  local fn, err = loadstring(code, "OctoGear " .. k)
+  if fn then
+    local ok, e = pcall(fn)
+    if ok then MAC.ran[k] = true; MAC.err[k] = nil; return true end
+    err = e
+  end
+  MAC.err[k] = err
+  if DEFAULT_CHAT_FRAME then DEFAULT_CHAT_FRAME:AddMessage(PREFIX .. OG_L("A macro couldn't load: %s", MAC.Title(k))) end
+  return false
+end
+function MAC.Title(k)
+  local T = OG_MACTEXT and (OG_MACTEXT[OG_Lang and OG_Lang() or "en"] or OG_MACTEXT.en) or {}
+  return T[k] or (OG_MACTEXT and OG_MACTEXT.en and OG_MACTEXT.en[k]) or k
+end
+
+-- ---------- runner: one macro per frame, never in combat ----------
+local queue, ready = {}, false
+local runner = CreateFrame("Frame")
+local function queued(k) for _, x in ipairs(queue) do if x == k then return true end end end
+function MAC.Queue(k) if not queued(k) then table.insert(queue, k) end; runner:Show() end
+function MAC.QueueAll()
+  if not OG_MACCODE then return end
+  local keys = {}
+  for k in pairs(OG_MACCODE) do table.insert(keys, k) end
+  table.sort(keys)
+  for _, k in ipairs(keys) do if MAC.IsOn(k) then MAC.Queue(k) end end
+end
+function MAC.Set(k, on)
+  local m = MAC.DB(); if not m then return end
+  m.on[k] = on and true or false
+  if on then MAC.Queue(k) else MAC.Stop(k); MAC.ran[k] = nil end
+end
+-- Buffs card: a switch or the start time changed: the macros that read them run again
+function MAC.SetBuff(x, on) local m = MAC.DB(); if m then m.b[x] = on and true or false; MAC.Rerun() end end
+function MAC.SetDelay(s) local m = MAC.DB(); if m then m.vd = math.max(0, math.min(60, math.floor(tonumber(s) or 10))); MAC.Rerun() end end
+function MAC.Rerun()
+  for _, k in ipairs({ "mCatBuffs", "mCatVael" }) do if MAC.IsOn(k) then MAC.Queue(k) end end
+end
+local wait = 0
+runner:Hide()
+runner:SetScript("OnUpdate", function()
+  if not ready then
+    wait = wait - (arg1 or 0)
+    if wait > 0 then return end
+    ready = true
+  end
+  if UnitAffectingCombat and UnitAffectingCombat("player") then return end
+  local k = table.remove(queue, 1)
+  if k then MAC.Run(k) end
+  if not queue[1] then this:Hide() end
+end)
+
+-- ---------- O46: the buffs you used on a boss ----------
+local T0, used, pre, dead = nil, {}, {}, {}
+local function trackedName(n) for _, v in pairs(TRK) do if v == n then return true end end end
+local function noteUse(name)
+  if not name or not trackedName(name) then return end
+  if T0 then if not used[name] then used[name] = math.floor(GetTime() - T0 + 0.5) end
+  else pre[name] = GetTime() end
+end
+local function linkName(link) local _, _, n = string.find(link or "", "%[(.-)%]"); return n end
+local origUse = UseContainerItem
+UseContainerItem = function(bag, slot, a3, a4)
+  noteUse(linkName(GetContainerItemLink and GetContainerItemLink(bag, slot)))
+  return origUse(bag, slot, a3, a4)
+end
+local origInv = UseInventoryItem
+UseInventoryItem = function(slot, a2)
+  noteUse(linkName(GetInventoryItemLink and GetInventoryItemLink("player", slot)))
+  return origInv(slot, a2)
+end
+local function owned(name)
+  for b = 0, 4 do
+    for s = 1, (GetContainerNumSlots(b) or 0) do
+      if linkName(GetContainerItemLink(b, s)) == name then return true end
+    end
+  end
+  for s = 13, 14 do if linkName(GetInventoryItemLink("player", s)) == name then return true end end
+end
+MAC.Owned = owned
+-- the list for one fight: { { n = "Emberstone", t = 12 }, { n = "Juju Flurry", miss = 1 } }; t = -1 is before the pull
+function MAC.BuffList(boss)
+  local m = MAC.DB(); if not m then return nil end
+  if myClass() ~= "DRUID" then return nil end
+  if not (MAC.IsOn("mCatBuffs") or (boss == VAEL and MAC.IsOn("mCatVael"))) then return nil end
+  local out = {}
+  local function add(x)
+    local name = TRK[x]
+    if used[name] then table.insert(out, { n = SHORT[name], t = used[name] }); return true end
+  end
+  local function miss(x)
+    local name = TRK[x]
+    if m.b[x] and owned(name) then table.insert(out, { n = SHORT[name], miss = 1 }) end
+  end
+  if m.b.e and not add("e") then miss("e") end
+  -- one potion per fight: Mighty Rage first, Quickness if Mighty Rage is missing
+  local pm = add("m")
+  local pq = add("q")
+  if not pm and not pq then
+    if m.b.m and owned(TRK.m) then miss("m") elseif m.b.q then miss("q") end
+  end
+  if m.b.j and not add("j") then miss("j") end
+  if not out[1] then return nil end
+  return out
+end
+function MAC.LineParts(list, green, red, grey)
+  local p = {}
+  for _, x in ipairs(list or {}) do
+    if x.miss then table.insert(p, "|cff" .. red .. OG_L("%s missed", OG_L(x.n)) .. "|r")
+    elseif x.t and x.t < 0 then table.insert(p, "|cff" .. green .. OG_L("%s pre-pull", OG_L(x.n)) .. "|r")
+    else table.insert(p, "|cff" .. green .. OG_L("%s %d s", OG_L(x.n), x.t or 0) .. "|r") end
+  end
+  return table.concat(p, "|cff" .. grey .. " · |r")
+end
+-- Fights.lua calls this for every kept fight, before it's saved
+function OG_FightDone(F)
+  if not F or not F.boss or not F.name then return end
+  local d = dead[F.name]
+  if not d or not F.dur or GetTime() - d > F.dur + 10 then return end   -- a wipe: nothing
+  local list = MAC.BuffList(F.name)
+  if not list then return end
+  F.mb = list
+  if DEFAULT_CHAT_FRAME then
+    DEFAULT_CHAT_FRAME:AddMessage(PREFIX .. "|cffffffff" .. F.name .. ":|r " .. MAC.LineParts(list, "3ddc3d", "ff5555", "c0c0c0"))
+  end
+end
+
+-- ---------- events ----------
+local ev = CreateFrame("Frame")
+ev:RegisterEvent("PLAYER_ENTERING_WORLD")
+ev:RegisterEvent("PLAYER_REGEN_DISABLED")
+ev:RegisterEvent("PLAYER_REGEN_ENABLED")
+ev:RegisterEvent("CHAT_MSG_COMBAT_HOSTILE_DEATH")
+local started = false
+ev:SetScript("OnEvent", function()
+  if event == "PLAYER_ENTERING_WORLD" then
+    if started then return end
+    started = true
+    wait = 2   -- after SuperMacro has run its own copies at login
+    MAC.QueueAll()
+  elseif event == "PLAYER_REGEN_DISABLED" then
+    T0, used, dead = GetTime(), {}, {}   -- only a boss that dies in this pull counts
+    for name, at in pairs(pre) do if GetTime() - at <= 120 then used[name] = -1 end end
+    pre = {}
+    local B = G.buffed
+    if type(B) == "function" then
+      for name, buff in pairs(BUFFNAME) do if not used[name] and B(buff) then used[name] = -1 end end
+    end
+  elseif event == "PLAYER_REGEN_ENABLED" then
+    -- Fights.lua ends the fight on this same event; keep the uses a moment so OG_FightDone still sees them
+    T0 = nil
+  elseif event == "CHAT_MSG_COMBAT_HOSTILE_DEATH" then
+    local _, _, who = string.find(arg1 or "", "^(.+) dies%.$")
+    if who then dead[who] = GetTime() end
+  end
+end)
+-- tests
+function MAC._Reset() T0, used, pre, dead, queue, ready, wait, started = nil, {}, {}, {}, {}, false, 0, false end
+function MAC._State() return { T0 = T0, used = used, pre = pre, dead = dead, queue = queue } end
