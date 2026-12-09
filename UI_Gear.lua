@@ -462,6 +462,9 @@ local function build(page)
   end
   P.upMore = U.Button(c3, "more", "", function() upOff = upOff + 7; U.RefreshGear() end)
   P.upEmpty = note(c3); P.upEmpty:SetPoint("TOPLEFT", 0, -(24 + 10)); P.upEmpty:SetWidth(C3); P.upEmpty:SetJustifyH("LEFT")
+  -- 6.1.8 (O36): hunters' best quiver or ammo pouch (one row, no score) and warlocks' soul bag note, under the upgrades
+  P.bagRow = itemRow(c3, C3, 50, true); P.bagRow:Hide()
+  P.bagNote = note(c3); P.bagNote:SetWidth(C3); P.bagNote:SetJustifyH("LEFT"); P.bagNote:SetJustifyV("TOP"); P.bagNote:Hide()
 
   -- a class the site has no gear list for: one note instead of the three columns; New loot still shows
   local ng = CreateFrame("Frame", nil, page); ng:SetAllPoints(page); ng:Hide()
@@ -709,16 +712,30 @@ function U.RefreshGear()
     else P.upRows[i]:Hide() end
   end
   local ushown = math.max(0, math.min(7, table.getn(ups) - uoff))
+  local by = 24 + 10 + ushown * 50 + ((m and table.getn(ups) == 0 and P.upEmpty:IsShown()) and (U.LH.nt + 10) or 0)
   if umore > 0 then
     P.upMore:SetLabel(umore .. " more"); P.upMore:ClearAllPoints()
     P.upMore:SetPoint("TOPLEFT", 0, -(24 + 10 + ushown * 50 + 10)); P.upMore:Show()
+    by = by + 10 + 24
   else P.upMore:Hide() end
+  -- 6.1.8 (O36): the bag extras, 10 px under what is above
+  local b = m and m.bag
+  P.bagRow:ClearAllPoints(); P.bagNote:ClearAllPoints()
+  if b and b.kind == "row" then
+    P.bagRow:SetPoint("TOPLEFT", 0, -(by + 10))
+    fillRow(P.bagRow, { id = b.id, name = (M.Info(b.id).name or b.name) }, b.sub, b.gain)
+    P.bagRow.gain:SetTextColor(U.hex(U.C.fg))
+    P.bagNote:Hide()
+  elseif b and b.kind == "note" then
+    P.bagNote:SetPoint("TOPLEFT", 0, -(by + 10)); P.bagNote:SetText(b.text); P.bagNote:Show()
+    P.bagRow:Hide()
+  else P.bagRow:Hide(); P.bagNote:Hide() end
 end
 U.GearParts = P
 
 -- ---------- Equip: out of combat; bank items only while the bank is open ----------
 local INV = { Head = 1, Neck = 2, Shoulders = 3, Chest = 5, Waist = 6, Legs = 7, Boots = 8, Wrists = 9, Gloves = 10,
-  Ring1 = 11, Ring2 = 12, Trinket1 = 13, Trinket2 = 14, Cloak = 15, Weapon = 16, ["Off-hand"] = 17 }
+  Ring1 = 11, Ring2 = 12, Trinket1 = 13, Trinket2 = 14, Cloak = 15, Weapon = 16, ["Off-hand"] = 17, Ranged = 18 }
 local function findItem(id, bank)
   local bags = { 0, 1, 2, 3, 4 }
   if bank then for _, b in ipairs({ -1, 5, 6, 7, 8, 9, 10 }) do table.insert(bags, b) end end

@@ -16,6 +16,7 @@ local GROUPS = {
   { "Elixirs", { elix = 1, conc = 1 } },
   { "Food and drink", { food = 1, alc = 1, drink = 1 } },
   { "Weapon and buffs", { weap = 1, spec = 1, hp = 1 } },
+  { "Ammo", { ammo = 1 } },   -- 6.1.8 (O36): hunters only, right after the weapon oils and stones
   { "Potions and runes", { pot = 1, rune = 1, stone = 1, salve = 1, extra = 1 } },
   { "Protection", { prot = 1 } },
   { "Poisons", { poison = 1 } },
@@ -43,8 +44,32 @@ local function consVal(fx, W, host)
   return math.floor(v * 10 + 0.5) / 10
 end
 U.ConsVal = consVal
+-- 6.1.8 (O36): the All classes site's Ammo card rule. Only the kind that fits the worn ranged weapon (arrows for bows
+-- and crossbows, bullets for guns; both when none is known) and the faction's own (Ice Threaded is Alliance only);
+-- best = the most damage per second of its kind, the rest alternatives, the others hidden.
+local function ammoKind()
+  local c = U.Char and U.Char()
+  local e = c and c.equipped and c.equipped.RangedSlot
+  local t = e and e.t
+  if not t or not (U.Score and U.Score.weaponLine) then return nil end
+  local ln = U.Score.weaponLine(t)
+  if ln == "Guns" then return "Bullet" end
+  if ln == "Bows" or ln == "Crossbows" then return "Arrow" end
+  return nil
+end
+local function ammoTag(card, it)
+  local kind = ammoKind()
+  local fac = (UnitFactionGroup and UnitFactionGroup("player")) == "Alliance" and "A" or "H"
+  local function ok(x) return (not kind or x.ak == kind) and (not x.afac or x.afac == fac) end
+  if not ok(it) then return "n" end
+  local top = 0
+  for _, x in ipairs(card.items or {}) do if ok(x) and x.ak == it.ak and (x.dps or 0) > top then top = x.dps or 0 end end
+  return (it.dps or 0) == top and "b" or "a"
+end
+U.ConsAmmoKind = ammoKind
 -- the site's consTag(c, it) for one item of a card; W nil (no weights): the data's tag
 local function consTag(card, it, spec, W, host)
+  if card.id == "ammo" then return ammoTag(card, it) end
   local t = it.tag or {}
   if t["@" .. spec] then return t["@" .. spec] end
   if not W then return t[spec] end

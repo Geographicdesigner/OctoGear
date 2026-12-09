@@ -139,6 +139,11 @@ function S.parseTooltip(tt)
       if not a then _, _, a = string.find(line, "^Equip: %+(%d+) Attack Power in Cat") end
       if a then add("AP", tonumber(a)); done = true end
     end
+    -- 6.1.8 (O36): the All classes site reads ranged attack power
+    if not done then
+      _, _, a = string.find(line, "^Equip: %+(%d+) [Rr]anged Attack Power%.")
+      if a then add("RAP", tonumber(a)); done = true end
+    end
     if not done then _, _, a = string.find(line, "chance to hit with spells by (%d+)%%"); if a then add("SpellHit", tonumber(a)); done = true end end
     if not done then _, _, a = string.find(line, "critical strike with spells by (%d+)%%"); if a then add("SpellCrit", tonumber(a)); done = true end end
     if not done then _, _, a = string.find(line, "damage and healing done by magical spells and effects by up to (%d+)"); if a then add("SpellPower", tonumber(a)); done = true end end
@@ -243,10 +248,13 @@ S.itemEnch = itemEnch
 local EQLOC = { INVTYPE_HEAD = "Head", INVTYPE_NECK = "Neck", INVTYPE_SHOULDER = "Shoulders", INVTYPE_CLOAK = "Cloak", INVTYPE_CHEST = "Chest",
   INVTYPE_ROBE = "Chest", INVTYPE_WRIST = "Wrists", INVTYPE_HAND = "Gloves", INVTYPE_WAIST = "Waist", INVTYPE_LEGS = "Legs", INVTYPE_FEET = "Boots",
   INVTYPE_FINGER = "Rings", INVTYPE_TRINKET = "Trinkets", INVTYPE_2HWEAPON = "2H Weapon", INVTYPE_WEAPON = "1H Weapon",
-  INVTYPE_WEAPONMAINHAND = "1H Weapon", INVTYPE_HOLDABLE = "Off-hand", INVTYPE_RELIC = "Idol" }
+  INVTYPE_WEAPONMAINHAND = "1H Weapon", INVTYPE_HOLDABLE = "Off-hand", INVTYPE_RELIC = "Idol",
+  -- 6.1.8 (O36): bows, guns, crossbows, thrown and wands, as the site's EQLOC (Druid lists have no Ranged slot)
+  INVTYPE_RANGED = "Ranged", INVTYPE_RANGEDRIGHT = "Ranged", INVTYPE_THROWN = "Ranged" }
 local TTWORDS = { { "Head", "Head" }, { "Neck", "Neck" }, { "Shoulder", "Shoulders" }, { "Back", "Cloak" }, { "Chest", "Chest" }, { "Wrist", "Wrists" },
   { "Hands", "Gloves" }, { "Waist", "Waist" }, { "Legs", "Legs" }, { "Feet", "Boots" }, { "Finger", "Rings" }, { "Trinket", "Trinkets" },
-  { "Two-Hand", "2H Weapon" }, { "One-Hand", "1H Weapon" }, { "Main Hand", "1H Weapon" }, { "Held In Off-hand", "Off-hand" }, { "Relic", "Idol" } }
+  { "Two-Hand", "2H Weapon" }, { "One-Hand", "1H Weapon" }, { "Main Hand", "1H Weapon" }, { "Held In Off-hand", "Off-hand" }, { "Relic", "Idol" },
+  { "Ranged", "Ranged" }, { "Thrown", "Ranged" } }
 local SLOTKEY = { HeadSlot = "Head", NeckSlot = "Neck", ShoulderSlot = "Shoulders", BackSlot = "Cloak", ChestSlot = "Chest", WristSlot = "Wrists",
   HandsSlot = "Gloves", WaistSlot = "Waist", LegsSlot = "Legs", FeetSlot = "Boots", Finger0Slot = "Rings", Finger1Slot = "Rings",
   Trinket0Slot = "Trinkets", Trinket1Slot = "Trinkets", SecondaryHandSlot = "Off-hand", RangedSlot = "Idol" }
@@ -258,6 +266,15 @@ local BADSUB = { ["Fishing Pole"] = 1, Miscellaneous = 1, ["One-Handed Axes"] = 
 local BS = { "Head", "Neck", "Shoulders", "Cloak", "Chest", "Wrists", "Gloves", "Waist", "Legs", "Boots", "Ring1", "Ring2", "Trinket1", "Trinket2", "Weapon", "Off-hand" }
 local BSSET = {}; for _, s in ipairs(BS) do BSSET[s] = true end
 S.BS = BS
+-- 6.1.8 (O36): a class whose site lists have a Ranged slot (Hunter, Warrior, Rogue, Mage, Priest, Warlock) gets the worn
+-- ranged weapon or wand in that slot and a Ranged row in the Optimizer, as the All classes site (SLOTKEY, SKMAP, BS).
+-- Druids, Paladins and Shamans keep 16 slots. Set once per session from UI_Data (the add-on only plays one class).
+function S.SetRanged(on)
+  if on and not BSSET.Ranged then
+    table.insert(BS, "Ranged"); BSSET.Ranged = true
+    SLOTKEY.RangedSlot = "Ranged"; SKMAP.RangedSlot = "Ranged"
+  end
+end
 
 local function ttSlot(tt)
   for _, l in ipairs(lines(tt or "")) do
@@ -332,7 +349,7 @@ function S.CharFrom(c, info, fallbackTip)
       table.insert(out, it)
     end
   end
-  return { name = c.name, race = c.race or "", faction = c.faction, items = out }
+  return { name = c.name, race = c.race or "", faction = c.faction, items = out, skills = c.skills, skillMod = c.skillMod }
 end
 
 -- talent hit for the specs of the tree with the most points (the page's importTalents + talHit: Natural Weapons)
@@ -442,13 +459,60 @@ local function WH(X) return X.HK and (X.W[X.HK] or 0) or 0 end
 local function wkey(X, k) return (X.mode == "bear" and k == "Crit") and "Crit +" or k end
 local function bW(X, k) return X.W[wkey(X, k)] or 0 end
 
--- the page's listHit / hitLeft (only Balance has the list hit cap on)
+-- 6.1.8 (O36): the All classes site's H.ws: the worn weapon's skill (ranged for hunters, main hand for the rest; melee and
+-- ranged hosts only) and the hit it gives: 0.2% per point above 300, at most 15 points. Skill: the saved rank + bonus when
+-- that is 300 or more; else 300 + race (+3) + "Increased <skill> +N" on worn gear.
+function S.wornSkill(X)
+  if not X.D.cls or not (X.mode == "cat" or X.mode == "bear") then return nil end
+  local C = X.CHAR or {}
+  local want = X.D.cls == "HUNTER" and "Ranged" or "MainHand"
+  local w
+  for _, it in ipairs(C.items or {}) do
+    if has(it.where, "equipped") then
+      for _, k in ipairs(it.slotKeys or {}) do if string.find(k, want, 1, true) then w = it end end
+    end
+    if w then break end
+  end
+  if not w then return nil end
+  local sk = S.weaponLine(w.tooltip)
+  if not sk or sk == "Wands" then return nil end
+  local skill
+  local fs, fm = C.skills, C.skillMod
+  local b = type(fs) == "table" and tonumber(fs[sk])
+  if b then
+    local t = b + (type(fm) == "table" and tonumber(fm[sk]) or 0)
+    if t >= 300 then skill = t end
+  end
+  if not skill then
+    local base = string.gsub(sk, "^Two%-Handed ", "")
+    skill = 300 + ((((S.RACEWS or {})[C.race or ""] or {})[base]) and 3 or 0)
+    for _, it in ipairs(C.items) do
+      if has(it.where, "equipped") then
+        for l in string.gfind(it.tooltip or "", "[^\n]+") do
+          local _, _, two, nm, n = string.find(l, "Increased (Two%-[Hh]anded )(%a[%a ]-) %+(%d+)")
+          if not nm then _, _, nm, n = string.find(l, "Increased (%a[%a ]-) %+(%d+)") ; two = nil end
+          if nm then
+            local full = (two and "Two-Handed " or "") .. string.upper(string.sub(nm, 1, 1)) .. string.sub(nm, 2)
+            if string.lower(full) == string.lower(sk) then skill = skill + tonumber(n) end
+          end
+        end
+      end
+    end
+  end
+  local pct = math.floor(math.min(15, math.max(0, skill - 300)) * 0.2 * 10 + 0.5) / 10
+  return { skill = skill, sk = sk, pct = pct }
+end
+local function classMelee(X) return X.D.cls and (X.mode == "cat" or X.mode == "bear") end
+
+-- the page's listHit / hitLeft (only Balance has the list hit cap on; 6.1.8 (O36): class hunters and melee too, as the
+-- All classes site, with the worn weapon's skill counted as hit next to talent hit)
 local function listHit(X)
   local L = X.D.LHIT[X.mode]
-  if not L or not L.on then return nil end
+  if not L or not (L.on or classMelee(X)) then return nil end
   local h = X.D.hc[X.mode]
   local cap, tal = h and h[1] or 16, h and h[2] or 3
   local t = X.TAL[X.mode]; if t then tal = t.hit or ({ [0] = 0, 1, 2, 3 })[t.nw or 0] end
+  if classMelee(X) then local ws = S.wornSkill(X); tal = math.floor(((tal or 0) + (ws and ws.pct or 0)) * 10 + 0.5) / 10 end
   local by, gear = {}, 0
   for _, it in ipairs(X.equipped) do
     local pt = parseTooltip(it.tooltip or "")
@@ -599,6 +663,17 @@ local function compute(X)
         end
       end
     end
+    -- 6.1.8 (O36): the list's own rows lose the hit above what this slot can still use (the site's HLs step; class
+    -- hunters and melee only: Balance already gets it in prepSheet)
+    if H and classMelee(X) then
+      local left = hitLeft(H, slot)
+      for _, x in ipairs(items) do
+        if not x.added and x.value then
+          local hv = (x.full or {})[H.k] or 0
+          if hv > left then x.value = r2(x.value - (W[H.k] or 0) * (hv - left)) end
+        end
+      end
+    end
     if over then for _, x in ipairs(items) do local v = over[x.ownedId or x.id]; if v then x.value = v end end end
     ssort(items, function(a, b) return (b.value or -1e6) < (a.value or -1e6) end)
     return { slot = slot, cap = sl0.cap, items = filter(items, function(x) return x.owned or okCat(x) end) }
@@ -690,6 +765,7 @@ function S.buildPools(X, R)
   P.Ring = list("Rings"); P.Trinket = list("Trinkets")
   P.Weapon = concat(list("2H Weapon"), list("1H Weapon"))
   P["Off-hand"] = list("Off-hand")
+  if X.D.ranged then P.Ranged = list("Ranged") end   -- 6.1.8 (O36)
   for _, it in ipairs(X.CHAR.items) do
     local sid = setIdOf(X, it.name, it.id)
     if sid and not (X.PVPHIDE[it.id] and not has(it.where, "equipped")) then
@@ -894,12 +970,16 @@ local WTAL = {
 }
 -- race bonuses, only used when the save has no live skill bonus yet (the game's own number wins, so Turtle and Octo
 -- racials count as the game shows them)
+-- 6.1.8 (O36): +3 on Octo (the All classes site's Turtle racial sheet), and the site's list
 local RACEWS = {
-  Human = { Swords = 5, ["Two-Handed Swords"] = 5, Maces = 5, ["Two-Handed Maces"] = 5 },
-  Orc = { Axes = 5, ["Two-Handed Axes"] = 5 },
-  Dwarf = { Guns = 5 },
-  Troll = { Bows = 5, Thrown = 5 },
+  Human = { Swords = 3, ["Two-Handed Swords"] = 3, Maces = 3, ["Two-Handed Maces"] = 3 },
+  Orc = { Axes = 3, ["Two-Handed Axes"] = 3 },
+  Dwarf = { Guns = 3 },
+  ["High Elf"] = { Bows = 3 },
+  Goblin = { Daggers = 3, Maces = 3, ["Two-Handed Maces"] = 3 },
+  Troll = { Bows = 3, Thrown = 3 },
 }
+S.RACEWS = RACEWS
 local function has1(t, v) for _, x in ipairs(t) do if x == v then return true end end return false end
 
 -- the context: c = the saved character, cls = class token, equipped = X.equipped. Melee and ranged hosts only.
@@ -939,7 +1019,10 @@ function S.WeaponSkillCtx(X, c, cls)
   local race = c.race or ""
   for _, k in pairs(S.WSLINE) do
     local r
-    if type(mods) == "table" then
+    local b0 = tonumber(skills[k])
+    local fileOK = b0 and b0 > 0 and (b0 + (type(mods) == "table" and tonumber(mods[k]) or 0)) >= 300
+    if not fileOK and b0 and b0 > 0 then r = (RACEWS[race] or {})[k] or 0
+    elseif type(mods) == "table" then
       r = (mods[k] or 0) - (K.extra[k] or 0) - (worn[k] or 0)
       if r < 0 then r = 0 end
     else r = (RACEWS[race] or {})[k] or 0 end
@@ -948,6 +1031,7 @@ function S.WeaponSkillCtx(X, c, cls)
       K.why[k] = K.why[k] or {}; table.insert(K.why[k], 1, "+" .. r .. " " .. WORD[k] .. " skill (" .. (race ~= "" and race or "race") .. ")")
     end
     local b = tonumber(skills[k])
+    if b and b > 0 and not fileOK then b = 300 end
     K.base[k] = (b and b > 0) and b or K.level * 5
   end
   -- hunters: the hit cap follows the ranged weapon you wear
@@ -1076,7 +1160,10 @@ function S.optimise(X, P, cur, onlyOwned, locks)
     ssort(opts, function(x, y) return x.loss < y.loss end)
     for i = 1, L.n do forced[opts[i].s] = opts[i].r end
   end
-  for _, s in ipairs(AS) do
+  -- 6.1.8 (O36): the Ranged row, one slot like the armor slots
+  local AS2 = AS
+  if P.Ranged then AS2 = {}; for _, s in ipairs(AS) do table.insert(AS2, s) end; table.insert(AS2, "Ranged") end
+  for _, s in ipairs(AS2) do
     local c = top(P[s], 10)
     if forced[s] then c = { forced[s] } end
     if cur[s] and not some(c, function(r) return r.key == cur[s].key end) then table.insert(c, cur[s]) end

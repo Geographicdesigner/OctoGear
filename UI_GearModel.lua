@@ -441,6 +441,55 @@ function M.NewestLoot(c)
   return pick
 end
 
+-- 6.1.8 (O36): the All classes site's bag extras. Hunters: quivers (bows, crossbows) and ammo pouches (guns) speed up
+-- ranged attacks; the best one this hunter can get (the kind that fits the worn weapon, both when none; faction and the
+-- open sources kept), no score. Warlocks: one note line with the soul bags. Others: nil.
+local QV = {
+  { 18714, "Ancient Sinew Wrapped Lamina", "Quiver", 15, "World boss · Azuregos", "world", "" },
+  { 19319, "Harpy Hide Quiver", "Quiver", 15, "Reputation · Stormpike Guard", "rep", "A" },
+  { 19320, "Gnoll Skin Bandolier", "Ammo pouch", 15, "Reputation · Stormpike Guard", "rep", "A" },
+  { 61549, "Swiftfeather Quiver", "Quiver", 14, "Rare spawn", "rare", "" },
+  { 2662, "Ribbly's Quiver", "Quiver", 14, "Blackrock Depths", "dungeon", "" },
+  { 2663, "Ribbly's Bandolier", "Ammo pouch", 14, "Blackrock Depths", "dungeon", "" },
+}
+M.QV = QV
+-- the worn ranged weapon's kind: "Quiver" for bows and crossbows, "Ammo pouch" for guns, nil when none is known
+function M.RangedKind(X)
+  for _, it in ipairs(X.CHAR and X.CHAR.items or {}) do
+    local worn = false
+    for _, w in ipairs(it.where or {}) do if w == "equipped" then worn = true end end
+    if worn then
+      for _, k in ipairs(it.slotKeys or {}) do
+        if k == "RangedSlot" then
+          local ln = S.weaponLine(it.tooltip)
+          if ln == "Guns" then return "Ammo pouch" end
+          if ln == "Bows" or ln == "Crossbows" then return "Quiver" end
+        end
+      end
+    end
+  end
+  return nil
+end
+function M.Bag(X)
+  local cls = X.D and X.D.cls
+  if cls == "HUNTER" then
+    local kind = M.RangedKind(X)
+    local fac = X.CHAR and X.CHAR.faction == "Alliance" and "A" or "H"
+    local have = {}
+    for _, it in ipairs(X.CHAR and X.CHAR.items or {}) do have[tonumber(it.id) or 0] = true end
+    for _, q in ipairs(QV) do
+      if (not kind or q[3] == kind) and (q[7] == "" or q[7] == fac) and (not X.SRC or X.SRC[q[6]]) then
+        return { kind = "row", id = q[1], name = q[2], slot = kind and q[3] or "Quiver / Ammo pouch",
+          sub = q[3] .. " · " .. q[5] .. (have[q[1]] and " · You have it" or ""), gain = "+" .. q[4] .. "%" }
+      end
+    end
+  elseif cls == "WARLOCK" then
+    return { kind = "note", text = "Soul bags: Core Felcloth Bag (25%), Felcloth Bag (20%), Soul Pouch (15%) chance not to use a reagent. "
+      .. "All made with Tailoring; the Core Felcloth Bag pattern drops in Molten Core." }
+  end
+  return nil
+end
+
 function M.Loot(X, R, cur, groups, c, D)
   -- 6.1.8 (A): one saved piece, because LogLoot's own cache would skip pieces when the build runs again
   local L = S.memo(false, M.NewestLoot, c)
@@ -553,6 +602,7 @@ function M.Build(mode, c, D)
     local m = { mode = mode, X = X, noW = true, swaps = {}, ench = { line1 = "", rows = {} } }
     m.ups = memo(false, fullList, X, R)
     m.loot = memo(false, M.Loot, X, R, {}, {}, c, D)
+    m.bag = M.Bag(X)
     m.unscanned = X.unscannedN or 0
     return m
   end
@@ -570,6 +620,7 @@ function M.Build(mode, c, D)
   m.ups = memo(false, M.Upgrades, X, P, cur, all, sheetIndex(D, mode))
   m.ench = memo(false, M.Enchants, X, groups)
   m.loot = memo(false, M.Loot, X, R, cur, groups, c, D)
+  m.bag = M.Bag(X)
   m.pct = (m.allScore and m.allScore > 0) and math.floor(m.curScore / m.allScore * 100 + 0.5) or nil
   -- 6.1: list items the game hasn't shown yet (no score, not in any plan)
   m.unscanned = X.unscannedN or 0

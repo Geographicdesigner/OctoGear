@@ -172,6 +172,10 @@ function U.DataFor(key)
   local D2 = {}
   for k, v in pairs(base) do D2[k] = v end
   D2.sheet = { [h] = sheet(s.sheet or "") }
+  -- 6.1.8 (O36): a class list with a Ranged slot gets the Ranged slot and Optimizer row (UI_Score)
+  for _, sl in ipairs(D2.sheet[h].slots) do
+    if sl.slot == "Ranged" then D2.ranged = true; if U.Score and U.Score.SetRanged then U.Score.SetRanged(true) end end
+  end
   D2.ench = { [h] = ench(s.ench or "") }
   D2.W = {}; for k, v in pairs(base.W or {}) do D2.W[k] = v end; D2.W[h] = s.w or {}
   D2.hc = { [h] = { h == "bal" and 16 or (h == "resto" and 0 or 8), 0 } }

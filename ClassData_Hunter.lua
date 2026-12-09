@@ -1,7 +1,7 @@
--- OctoGear class data: Hunter. Built by ~/octo-logs/tools/build_classdata.py from the All classes site, version 1796561946-1c38. Do not edit.
+-- OctoGear class data: Hunter. Built by ~/octo-logs/tools/build_classdata.py from the All classes site, version 1796754161-19b3. Do not edit.
 -- Item ids, values and tags only (spec O-2); names, stats and tooltips come from the game. UI_Data.lua keeps the player's class only.
 OG_CLASSDATA = OG_CLASSDATA or {}
-OG_CLASSDATA.HUNTER = { version = "1796561946-1c38", specs = {
+OG_CLASSDATA.HUNTER = { version = "1796754161-19b3", specs = {
   { key = "c1", name = "Beast Mastery", host = "cat", w = { ["Agility"] = 2.7, ["Crit"] = 32, ["Haste"] = 14, ["Hit"] = 30, ["AP"] = 1, ["RAP"] = 1 }, wsrc = "Clown's MM Hunter sheet (OctoWoW Hub) (Marksmanship weights, no Beast Mastery weights yet)", sheet = [[
 #S	Head	1
 18817		108.0	ok		mc										
@@ -484,14 +484,14 @@ OG_CLASSDATA.HUNTER = { version = "1796561946-1c38", specs = {
 	Scope (+2% Ranged Crit)		ok			
 	Scope (+7 Damage)		ok			
 ]] },
-  { key = "c2", name = "Marksmanship", host = "cat", w = { ["Agility"] = 2.7, ["Crit"] = 32, ["Haste"] = 14, ["Hit"] = 30, ["AP"] = 1, ["RAP"] = 1 }, wsrc = "Clown's MM Hunter sheet (OctoWoW Hub)", sheet = [[
+  { key = "c2", name = "Marksmanship", host = "cat", w = { ["Agility"] = 2.7, ["Crit"] = 39, ["Haste"] = 14, ["Hit"] = 30, ["AP"] = 1, ["RAP"] = 1 }, wsrc = "Clown's MM Hunter sheet (OctoWoW Hub); crit 39 with Lock and Load (raid log 7 Dec, estimated)", sheet = [[
 #S	Head	1
-18817		108.0	ok		mc										
-16939		104.9	ok		ony										
-16846		94.1	ok		mc										
-19875		92.0	ok		zg										
+18817		122.0	ok		mc										
+16939		111.9	ok		ony										
+16846		101.1	ok		mc										
+19875		106.0	ok		zg										
 22013		89.4	ok		dungeon										
-13359		72.0	ok		dungeon										
+13359		79.0	ok		dungeon										
 82952		70.5	ok		dungeon										
 16677		54.0	ok		dungeon										
 83565		40.5	ok		rep										
@@ -503,12 +503,12 @@ OG_CLASSDATA.HUNTER = { version = "1796561946-1c38", specs = {
 #R
 #S	Neck	1
 19377		111.0	ok		bwl										
-18404		94.4	ok		ony										
-19856		72.0	ok		zg										
+18404		101.4	ok		ony										
+19856		79.0	ok		zg										
 22340		70.5	ok		dungeon										
-22659		62.0	ok		rep										
+22659		69.0	ok		rep										
 19491		51.3	ok		rep										
-60997		46.0	ok		dungeon										
+60997		53.0	ok		dungeon										
 19534		43.2	pvp		pvp	p									
 19538		43.2	pvp	A	pvp	p									
 18381		40.5	ok		dungeon										
@@ -516,7 +516,7 @@ OG_CLASSDATA.HUNTER = { version = "1796561946-1c38", specs = {
 17111		35.1	ok		world										
 13177		35.1	ok		dungeon										
 81374		35.1	ok		rare										
-18205		32.0	ok		ony										
+18205		39.0	ok		ony										
 11933		32.0	ok		dungeon										
 17044		30.0	ok		dungeon										
 56072		28.0	ok		crafted										
@@ -535,7 +535,7 @@ OG_CLASSDATA.HUNTER = { version = "1796561946-1c38", specs = {
 61017		80.0	ok		dungeon										
 81264		78.6	ok		mc										
 19691		64.8	ok		rep										
-22016		64.4	ok		dungeon										
+22016		71.4	ok		dungeon										
 20055		59.4	ok	A	pvp										
 20158		59.4	ok	H	pvp										
 19831		59.4	ok		zg										
@@ -567,7 +567,7 @@ OG_CLASSDATA.HUNTER = { version = "1796561946-1c38", specs = {
 61010		41.0	ok		rep										
 12552		40.5	ok		dungeon										
 13122		40.5	ok		rare										
-18204		32.0	ok		world										
+18204		39.0	ok		world										
 22712		28.0	ok		zg										
 23127		27.0	ok		dungeon										
 60804		27.0	ok		dungeon										
@@ -582,17 +582,17 @@ OG_CLASSDATA.HUNTER = { version = "1796561946-1c38", specs = {
 13203		16.0	ok		dungeon										
 #R
 #S	Chest	1
-16942		123.8	ok		bwl										
+16942		130.8	ok		bwl										
 83462		106.3	ok		dungeon										
 80522		102.6	ok		rep										
 80622		102.6	ok		rep										
-16845		102.2	ok		mc										
-11726		101.8	ok		dungeon										
-61275		100.0	ok		kara10										
-22060		99.5	ok		dungeon										
-19904		90.0	ok		zg										
-19690		88.3	ok		rep										
-18530		86.0	ok		dungeon										
+16845		109.2	ok		mc										
+11726		115.8	ok		dungeon										
+61275		114.0	ok		kara10										
+22060		106.5	ok		dungeon										
+19904		97.0	ok		zg										
+19690		102.3	ok		rep										
+18530		93.0	ok		dungeon										
 33126		75.8	ok		rep										
 60784		67.5	ok		rare										
 20479		65.3	ok		rep										
@@ -600,7 +600,7 @@ OG_CLASSDATA.HUNTER = { version = "1796561946-1c38", specs = {
 14536		56.0	ok		dungeon										
 15050		50.0	ok		dungeon										
 20380		40.5	ok		rep										
-60355		40.1	pvp		pvp	p									
+60355		47.1	pvp		pvp	p									
 22664		40.0	ok		crafted										
 13090		37.8	ok		dungeon										
 11820		32.4	ok		dungeon										
@@ -636,20 +636,20 @@ OG_CLASSDATA.HUNTER = { version = "1796561946-1c38", specs = {
 #R
 #S	Gloves	1
 16852		108.6	ok		mc										
-19157		106.0	ok		rep										
-16940		86.0	ok		bwl										
-19143		86.0	ok		mc										
+19157		113.0	ok		rep										
+16940		93.0	ok		bwl										
+19143		93.0	ok		mc										
 50191		84.8	ok		dungeon										
-22715		83.3	ok		zg										
+22715		90.3	ok		zg										
 61013		78.6	ok		rep										
 22015		67.8	ok		dungeon										
 22410		62.1	ok		dungeon										
-61274		62.0	ok		kara10										
+61274		69.0	ok		kara10										
 61266		59.9	ok		kara10										
-19692		59.0	ok		rep										
+19692		66.0	ok		rep										
 80525		51.0	ok		rep										
 80625		51.0	ok		rep										
-60351		48.2	pvp		pvp	p									
+60351		55.2	pvp		pvp	p									
 22343		38.0	ok		dungeon										
 20480		37.8	ok		rep										
 16676		37.8	ok		dungeon										
@@ -661,22 +661,22 @@ OG_CLASSDATA.HUNTER = { version = "1796561946-1c38", specs = {
 22666		22.0	ok		crafted										
 #R
 #S	Waist	1
-19380		90.0	ok		bwl										
+19380		97.0	ok		bwl										
 22232		86.7	ok		dungeon										
-16936		86.0	ok		bwl										
+16936		93.0	ok		bwl										
 55499		85.0	ok		world										
 19832		84.0	ok		zg										
-16851		80.6	ok		mc										
+16851		87.6	ok		mc										
 22010		75.9	ok		dungeon										
-61273		72.0	ok		kara10										
-20043		70.0	ok	A	pvp										
-20150		70.0	ok	H	pvp										
-18393		69.8	ok		dungeon										
+61273		79.0	ok		kara10										
+20043		77.0	ok	A	pvp										
+20150		77.0	ok	H	pvp										
+18393		76.8	ok		dungeon										
 80524		69.7	ok		rep										
 80624		69.7	ok		rep										
-22195		64.0	ok		rep										
+22195		71.0	ok		rep										
 19393		54.5	ok		bwl										
-83273		45.5	ok		rare										
+83273		52.5	ok		rare										
 12634		44.0	ok		dungeon										
 61041		40.5	ok		dungeon										
 22207		40.5	ok		dungeon										
@@ -688,19 +688,19 @@ OG_CLASSDATA.HUNTER = { version = "1796561946-1c38", specs = {
 22242		21.6	ok		dungeon										
 #R
 #S	Legs	1
-22673		156.5	pvp	H	pvp	p									
-22748		156.5	pvp	A	pvp	p									
-16938		145.7	ok		mc										
-65036		126.0	ok		dungeon										
-16847		118.4	ok		mc										
-22017		107.6	ok		dungeon										
-19887		96.8	ok		zg										
+22673		163.5	pvp	H	pvp	p									
+22748		163.5	pvp	A	pvp	p									
+16938		152.7	ok		mc										
+65036		133.0	ok		dungeon										
+16847		125.4	ok		mc										
+22017		114.6	ok		dungeon										
+19887		103.8	ok		zg										
 61279		96.0	ok		kara10										
-22690		86.0	ok		rep										
+22690		93.0	ok		rep										
 13130		72.9	ok		rare										
 60503		70.2	ok		dungeon										
 16678		70.2	ok		dungeon										
-18524		69.8	ok		dungeon										
+18524		76.8	ok		dungeon										
 80526		61.1	ok		rep										
 80626		61.1	ok		rep										
 15052		54.0	ok		dungeon										
@@ -709,7 +709,7 @@ OG_CLASSDATA.HUNTER = { version = "1796561946-1c38", specs = {
 61054		37.8	ok		dungeon										
 12964		34.0	ok		dungeon										
 14612		32.4	ok		dungeon										
-20668		32.0	ok		rep										
+20668		39.0	ok		rep										
 18378		16.2	ok		dungeon										
 16668		16.2	ok		dungeon										
 #R
@@ -721,7 +721,7 @@ OG_CLASSDATA.HUNTER = { version = "1796561946-1c38", specs = {
 22061		64.8	ok		dungeon										
 19919		56.7	ok		zg										
 16675		56.7	ok		dungeon										
-55039		56.3	ok		rep										
+55039		63.3	ok		rep										
 14616		54.3	ok		dungeon										
 61024		51.6	ok		dungeon										
 83455		51.3	ok		dungeon										
@@ -742,17 +742,17 @@ OG_CLASSDATA.HUNTER = { version = "1796561946-1c38", specs = {
 #S	Rings	2
 17063		103.2	ok		mc										
 19384		78.0	ok		bwl										
-19325		78.0	ok		rep										
+19325		85.0	ok		rep										
 18500		70.5	ok		dungeon										
 19925		67.8	ok		zg										
-18821		62.0	ok		mc										
+18821		69.0	ok		mc										
 61545		60.0	ok		rare										
 19432		59.4	ok		bwl										
-19898		52.0	ok		zg										
+19898		59.0	ok		zg										
 60499		48.6	ok		dungeon										
-13098		48.0	ok		dungeon										
-60739		47.4	ok		dungeon										
-60006		46.0	pvp		pvp	p									
+13098		55.0	ok		dungeon										
+60739		54.4	ok		dungeon										
+60006		53.0	pvp		pvp	p									
 80760		43.5	ok		dungeon										
 18701		40.5	ok		dungeon										
 22722		40.0	ok		zg										
@@ -784,7 +784,7 @@ OG_CLASSDATA.HUNTER = { version = "1796561946-1c38", specs = {
 #R
 #S	Trinkets	2
 19406		116.0	ok		bwl										
-13965		64.0	ok		dungeon										
+13965		78.0	ok		dungeon										
 60501		42.0	ok		dungeon										
 18537		34.0	ok		dungeon										
 61299		28.0	ok		kara10										
@@ -798,26 +798,26 @@ OG_CLASSDATA.HUNTER = { version = "1796561946-1c38", specs = {
 #R
 #S	2H Weapon	1
 33150		111.2	ok		ony										
-50429		100.0	ok		dungeon										
-2801		99.8	ok		rare										
+50429		107.0	ok		dungeon										
+2801		106.8	ok		rare										
 55495		96.0	ok		world										
 22314		94.5	ok		dungeon										
-18520		92.0	ok		dungeon										
-18725		88.0	ok		dungeon										
+18520		99.0	ok		dungeon										
+18725		95.0	ok		dungeon										
 13056		88.0	ok		rare										
 19364		86.0	ok		bwl										
-80534		82.0	ok		rep										
-80537		82.0	ok		rep										
-80538		82.0	ok		rep										
-80547		82.0	ok		rep										
-80634		82.0	ok		rep										
-80637		82.0	ok		rep										
-80638		82.0	ok		rep										
+80534		89.0	ok		rep										
+80537		89.0	ok		rep										
+80538		89.0	ok		rep										
+80547		89.0	ok		rep										
+80634		89.0	ok		rep										
+80637		89.0	ok		rep										
+80638		89.0	ok		rep										
 55037		77.9	ok		rep										
-19900		76.0	ok		zg										
+19900		83.0	ok		zg										
 19854		72.0	ok		zg										
 84603		68.5	ok		rep										
-11931		68.0	ok		dungeon										
+11931		75.0	ok		dungeon										
 61016		66.0	ok		dungeon										
 12784		62.0	ok		dungeon										
 19946		60.0	ok		zg										
@@ -829,8 +829,8 @@ OG_CLASSDATA.HUNTER = { version = "1796561946-1c38", specs = {
 17104		36.0	ok		mc										
 13163		32.4	ok		dungeon										
 20660		32.4	ok		rep										
-17076		32.0	ok		mc										
-60413		32.0	ok		dungeon										
+17076		39.0	ok		mc										
+60413		39.0	ok		dungeon										
 61030		27.0	ok		dungeon										
 18759		26.0	ok		dungeon										
 60383		24.3	ok		rare										
@@ -839,12 +839,12 @@ OG_CLASSDATA.HUNTER = { version = "1796561946-1c38", specs = {
 #R
 #S	1H Weapon	1
 19363		71.1	ok		bwl										
-58257		61.7	ok		rep										
-19859		60.0	ok		zg										
-19865		60.0	ok		zg										
-18832		56.3	ok		mc										
-18805		54.0	ok		mc										
-61452		46.0	ok		kara10										
+58257		68.7	ok		rep										
+19859		67.0	ok		zg										
+19865		67.0	ok		zg										
+18832		63.3	ok		mc										
+18805		61.0	ok		mc										
+61452		53.0	ok		kara10										
 19352		37.8	ok		bwl										
 19542		37.8	pvp		pvp	p									
 19546		37.8	pvp	A	pvp	p									
@@ -855,10 +855,10 @@ OG_CLASSDATA.HUNTER = { version = "1796561946-1c38", specs = {
 61001		32.4	ok		rep										
 83446		32.4	ok		dungeon										
 22317		32.4	ok		dungeon										
-19896		32.0	ok		zg										
-81260		32.0	ok		mc										
-83269		32.0	ok		rare										
-12774		32.0	ok		crafted										
+19896		39.0	ok		zg										
+81260		39.0	ok		mc										
+83269		39.0	ok		rare										
+12774		39.0	ok		crafted										
 13368		30.0	ok		dungeon										
 60410		28.1	ok		dungeon										
 17015		28.0	ok		dungeon										
@@ -893,7 +893,7 @@ OG_CLASSDATA.HUNTER = { version = "1796561946-1c38", specs = {
 60806		0.0	ok		dungeon										
 #R
 #S	Off-hand	1
-55133		62.0	ok		dungeon										
+55133		69.0	ok		dungeon										
 60431		44.2	ok		dungeon										
 58207		43.2	ok		mc										
 19866		40.0	ok		zg										
@@ -2012,6 +2012,18 @@ OG_CONS.HUNTER = { specs = { c1 = "c1", c2 = "c2", c3 = "c3" }, lists = {
           { n = "Elemental Sharpening Stone", id = 18262, ic = "INV_Stone_02", tag = { c1 = "n" }, fx = { Crit = 2 } },
           { n = "Consecrated Sharpening Stone", id = 23122, ic = "INV_Stone_SharpeningStone_02", tag = { c1 = "n", ["@c1"] = "n" } },
         } },
+        { id = "ammo", rule = "cOne", items = {
+          { n = "Miniature Cannon Balls", id = 13377, ic = "INV_Ammo_Bullet_02", tag = { c1 = "a" }, ak = "Bullet", dps = 20.5 },
+          { n = "Doomshot", id = 12654, ic = "Ability_Hunter_CriticalShot", tag = { c1 = "a" }, ak = "Arrow", dps = 20 },
+          { n = "Enchanted Thorium Shells", id = 42202, ic = "INV_Ammo_Bullet_03", tag = { c1 = "a" }, ak = "Bullet", dps = 19 },
+          { n = "Rockshard Pellets", id = 11630, ic = "INV_Ammo_Bullet_02", tag = { c1 = "a" }, ak = "Bullet", dps = 18 },
+          { n = "Thorium Shells", id = 15997, ic = "INV_Ammo_Bullet_03", tag = { c1 = "a" }, ak = "Bullet", dps = 17.5 },
+          { n = "Ice Threaded Bullet", id = 19317, ic = "Spell_Frost_FrostBlast", tag = { c1 = "a" }, ak = "Bullet", dps = 16.5, afac = "A" },
+          { n = "Ice Threaded Arrow", id = 19316, ic = "Spell_Frost_IceShard", tag = { c1 = "a" }, ak = "Arrow", dps = 16.5, afac = "A" },
+          { n = "Mithril Gyro-Shot", id = 10513, ic = "INV_Ammo_Bullet_01", tag = { c1 = "a" }, ak = "Bullet", dps = 15 },
+          { n = "Hi-Impact Mithril Slugs", id = 10512, ic = "INV_Ammo_Bullet_01", tag = { c1 = "a" }, ak = "Bullet", dps = 12.5 },
+          { n = "Precision Arrow", id = 9399, ic = "INV_Ammo_Arrow_01", tag = { c1 = "a" }, ak = "Arrow", dps = 11.5 },
+        } },
         { id = "pot", rule = "cShared", items = {
           { n = "Major Mana Potion", id = 13444, ic = "INV_Potion_76", tag = { c1 = "a" } },
           { n = "Major Healing Potion", id = 13446, ic = "INV_Potion_54", tag = { c1 = "s" } },
@@ -2104,6 +2116,18 @@ OG_CONS.HUNTER = { specs = { c1 = "c1", c2 = "c2", c3 = "c3" }, lists = {
           { n = "Elemental Sharpening Stone", id = 18262, ic = "INV_Stone_02", tag = { c2 = "n" }, fx = { Crit = 2 } },
           { n = "Consecrated Sharpening Stone", id = 23122, ic = "INV_Stone_SharpeningStone_02", tag = { c2 = "n", ["@c2"] = "n" } },
         } },
+        { id = "ammo", rule = "cOne", items = {
+          { n = "Miniature Cannon Balls", id = 13377, ic = "INV_Ammo_Bullet_02", tag = { c2 = "a" }, ak = "Bullet", dps = 20.5 },
+          { n = "Doomshot", id = 12654, ic = "Ability_Hunter_CriticalShot", tag = { c2 = "a" }, ak = "Arrow", dps = 20 },
+          { n = "Enchanted Thorium Shells", id = 42202, ic = "INV_Ammo_Bullet_03", tag = { c2 = "a" }, ak = "Bullet", dps = 19 },
+          { n = "Rockshard Pellets", id = 11630, ic = "INV_Ammo_Bullet_02", tag = { c2 = "a" }, ak = "Bullet", dps = 18 },
+          { n = "Thorium Shells", id = 15997, ic = "INV_Ammo_Bullet_03", tag = { c2 = "a" }, ak = "Bullet", dps = 17.5 },
+          { n = "Ice Threaded Bullet", id = 19317, ic = "Spell_Frost_FrostBlast", tag = { c2 = "a" }, ak = "Bullet", dps = 16.5, afac = "A" },
+          { n = "Ice Threaded Arrow", id = 19316, ic = "Spell_Frost_IceShard", tag = { c2 = "a" }, ak = "Arrow", dps = 16.5, afac = "A" },
+          { n = "Mithril Gyro-Shot", id = 10513, ic = "INV_Ammo_Bullet_01", tag = { c2 = "a" }, ak = "Bullet", dps = 15 },
+          { n = "Hi-Impact Mithril Slugs", id = 10512, ic = "INV_Ammo_Bullet_01", tag = { c2 = "a" }, ak = "Bullet", dps = 12.5 },
+          { n = "Precision Arrow", id = 9399, ic = "INV_Ammo_Arrow_01", tag = { c2 = "a" }, ak = "Arrow", dps = 11.5 },
+        } },
         { id = "pot", rule = "cShared", items = {
           { n = "Major Mana Potion", id = 13444, ic = "INV_Potion_76", tag = { c2 = "a" } },
           { n = "Major Healing Potion", id = 13446, ic = "INV_Potion_54", tag = { c2 = "s" } },
@@ -2195,6 +2219,18 @@ OG_CONS.HUNTER = { specs = { c1 = "c1", c2 = "c2", c3 = "c3" }, lists = {
         { id = "weap", rule = "cOne", items = {
           { n = "Elemental Sharpening Stone", id = 18262, ic = "INV_Stone_02", tag = { c3 = "a" }, fx = { Crit = 2 } },
           { n = "Consecrated Sharpening Stone", id = 23122, ic = "INV_Stone_SharpeningStone_02", tag = { c3 = "u" } },
+        } },
+        { id = "ammo", rule = "cOne", items = {
+          { n = "Miniature Cannon Balls", id = 13377, ic = "INV_Ammo_Bullet_02", tag = { c3 = "a" }, ak = "Bullet", dps = 20.5 },
+          { n = "Doomshot", id = 12654, ic = "Ability_Hunter_CriticalShot", tag = { c3 = "a" }, ak = "Arrow", dps = 20 },
+          { n = "Enchanted Thorium Shells", id = 42202, ic = "INV_Ammo_Bullet_03", tag = { c3 = "a" }, ak = "Bullet", dps = 19 },
+          { n = "Rockshard Pellets", id = 11630, ic = "INV_Ammo_Bullet_02", tag = { c3 = "a" }, ak = "Bullet", dps = 18 },
+          { n = "Thorium Shells", id = 15997, ic = "INV_Ammo_Bullet_03", tag = { c3 = "a" }, ak = "Bullet", dps = 17.5 },
+          { n = "Ice Threaded Bullet", id = 19317, ic = "Spell_Frost_FrostBlast", tag = { c3 = "a" }, ak = "Bullet", dps = 16.5, afac = "A" },
+          { n = "Ice Threaded Arrow", id = 19316, ic = "Spell_Frost_IceShard", tag = { c3 = "a" }, ak = "Arrow", dps = 16.5, afac = "A" },
+          { n = "Mithril Gyro-Shot", id = 10513, ic = "INV_Ammo_Bullet_01", tag = { c3 = "a" }, ak = "Bullet", dps = 15 },
+          { n = "Hi-Impact Mithril Slugs", id = 10512, ic = "INV_Ammo_Bullet_01", tag = { c3 = "a" }, ak = "Bullet", dps = 12.5 },
+          { n = "Precision Arrow", id = 9399, ic = "INV_Ammo_Arrow_01", tag = { c3 = "a" }, ak = "Arrow", dps = 11.5 },
         } },
         { id = "pot", rule = "cShared", items = {
           { n = "Major Mana Potion", id = 13444, ic = "INV_Potion_76", tag = { c3 = "a" } },
