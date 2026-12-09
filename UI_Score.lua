@@ -425,7 +425,41 @@ local function newCtx(mode, D, CHAR, TAL)
   X.SETBYID = {}
   for _, st in ipairs(D.sets) do for _, it in ipairs(st.items) do if it.id and not X.SETBYID[it.id] then X.SETBYID[it.id] = st end end end
   X.unscanned, X.unscannedN = {}, 0
+  S.hunterHaste(X)
   return X
+end
+
+-- Hunter haste by weapon speed (All classes site hHaste, live since 1796754161-19b3): haste only speeds up Auto Shot,
+-- and casts push part of it back, more with a fast weapon. Haste weight x 0.53 at speed 2.6 or less, x 0.60 at 2.9 or
+-- more, a straight line between; no ranged weapon known: x 0.60. Rounded to 0.1 like the site. The class lists carry
+-- values made with the full weight, so their rows lose (full - new weight) x their haste (prepSheet, S.Enchants).
+function S.hunterSpeed(CHAR)
+  for _, it in ipairs((CHAR or {}).items or {}) do
+    if has(it.where, "equipped") then
+      for _, k in ipairs(it.slotKeys or {}) do
+        if string.find(k, "Ranged", 1, true) then
+          local _, _, sp = string.find(it.tooltip or "", "Speed ([%d%.]+)")
+          return sp and tonumber(sp) or nil
+        end
+      end
+    end
+  end
+  return nil
+end
+function S.hasteShare(spd)
+  if not spd then return 0.60 end
+  if spd <= 2.6 then return 0.53 end
+  if spd >= 2.9 then return 0.60 end
+  return 0.53 + (spd - 2.6) / 0.3 * 0.07
+end
+function S.hunterHaste(X)
+  X.hcut = nil
+  if X.D.cls ~= "HUNTER" or not X.W or not X.W.Haste or X.W.Haste == 0 then return end
+  local f = S.hasteShare(S.hunterSpeed(X.CHAR))
+  local W = {}; for k, v in pairs(X.W) do W[k] = v end
+  W.Haste = math.floor(X.W.Haste * f * 10 + 0.5) / 10
+  X.hcut = X.W.Haste - W.Haste
+  X.W = W
 end
 
 local function setIdOf(X, name, id)
@@ -598,6 +632,8 @@ local function prepSheet(X)
           if o then for k, q in pairs(o) do if H and k == H.k and o == y.full then q = math.min(q, left) end; v = v + (X.W[k] or 0) * q end end
         end
         if sl.slot == "Idol" then y.value = nil else y.value = r2(v) end
+      elseif X.hcut and y.value and y.full and y.full.Haste then
+        y.value = r2(y.value - X.hcut * y.full.Haste)   -- hunter haste by weapon speed (S.hunterHaste)
       end
       return y
     end
@@ -698,7 +734,11 @@ function S.Enchants(X)
   local groups = {}
   for _, g0 in ipairs(X.D.ench[mode].groups) do
     local g = { slot = g0.slot, rows = {} }
-    for _, r in ipairs(g0.rows) do if r.cat == nil or X.SRC[r.cat] then table.insert(g.rows, copy(r)) end end
+    for _, r in ipairs(g0.rows) do if r.cat == nil or X.SRC[r.cat] then
+      local c = copy(r)
+      if X.hcut and c.value and type(c.stats) == "table" and type(c.stats.Haste) == "number" then c.value = r2(c.value - X.hcut * c.stats.Haste) end
+      table.insert(g.rows, c)
+    end end
     local mine = cur[g.slot] or {}
     g.current = mine
     for _, r in ipairs(g.rows) do
