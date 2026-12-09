@@ -63,10 +63,10 @@ function U.TimelineBuild(parent, RW, BODY_W, H)
     return b
   end
   P.zOut = zoomBtn("−", function() U.TimelineZoom(-1) end, 28); P.zOut:SetPoint("TOPLEFT", 0, 0)
-  P.zFit = zoomBtn("Fit", function() U.TimelineZoom(0) end); P.zFit:SetPoint("LEFT", P.zOut, "RIGHT", 6, 0)
+  P.zFit = zoomBtn(OG_L("Fit"), function() U.TimelineZoom(0) end); P.zFit:SetPoint("LEFT", P.zOut, "RIGHT", 6, 0)
   P.zIn = zoomBtn("+", function() U.TimelineZoom(1) end, 28); P.zIn:SetPoint("LEFT", P.zFit, "RIGHT", 6, 0)
   P.div = rect(F, "ARTWORK", U.C.line); P.div:SetWidth(1); P.div:SetHeight(18); P.div:SetPoint("LEFT", P.zIn, "RIGHT", 12, 0)
-  P.add = U.Button(F, "smallgrey", "Add player", function() U.TimelineAddMenu(this) end, true)
+  P.add = U.Button(F, "smallgrey", OG_L("Add player"), function() U.TimelineAddMenu(this) end, true)
   P.add:SetPoint("LEFT", P.zIn, "RIGHT", 25, 0)
   P.chips = pool(function()
     -- 6.1.2 (addendum 9 §1, §3): 24 px, radius 12, 1 px solid outline in the class colour, label centred
@@ -77,7 +77,7 @@ function U.TimelineBuild(parent, RW, BODY_W, H)
     b:SetScript("OnEnter", function()
       P.chipFocus = this.who; U.TimelineFocus()
       if table.getn(V.cur or {}) <= 1 then return end
-      GameTooltip:SetOwner(this, "ANCHOR_BOTTOM"); GameTooltip:SetText("Remove " .. (this.who or ""), 1, 1, 1); GameTooltip:Show()
+      GameTooltip:SetOwner(this, "ANCHOR_BOTTOM"); GameTooltip:SetText(OG_L("Remove %s", this.who or ""), 1, 1, 1); GameTooltip:Show()
     end)
     b:SetScript("OnLeave", function() GameTooltip:Hide(); P.chipFocus = nil; U.TimelineFocus() end)
     return b
@@ -116,7 +116,7 @@ function U.TimelineBuild(parent, RW, BODY_W, H)
     return f
   end)
   P.samples = pool(function() return rect(P.NC, "ARTWORK", U.C.fg) end)
-  P.othBtn = U.Button(P.NC, "more", "Show", function() V.all = not V.all; U.RefreshTimeline() end)
+  P.othBtn = U.Button(P.NC, "more", OG_L("Show"), function() V.all = not V.all; U.RefreshTimeline() end)
   -- hover: cursor line and time
   P.cur = rect(P.TR, "OVERLAY", U.C.fg, 0.55); P.cur:SetWidth(1); P.cur:Hide()
   P.curBg = rect(P.TR, "OVERLAY", U.C.bg); P.curBg:SetHeight(15); P.curBg:Hide()
@@ -149,7 +149,7 @@ function U.TimelineBuild(parent, RW, BODY_W, H)
   lb:SetScript("OnClick", function() V.list = not V.list; V.pxs = nil; V.off = 0; U.RefreshFights() end)
   lb:SetScript("OnEnter", function()
     GameTooltip:SetOwner(this, "ANCHOR_RIGHT")
-    GameTooltip:SetText(V.list and "Hide the pull list" or "Show the pull list", 1, 1, 1); GameTooltip:Show()
+    GameTooltip:SetText(OG_L(V.list and "Hide the pull list" or "Show the pull list"), 1, 1, 1); GameTooltip:Show()
   end)
   lb:SetScript("OnLeave", function() GameTooltip:Hide() end)
   lb:Hide()
@@ -302,15 +302,15 @@ function U.RefreshTimeline()
     P.T = nil
     P.msg:Show()
     if not T then P.msg:SetText("")
-    elseif T.empty then P.msg:SetText("This log has no full record, so there is no timeline for it.")
-    elseif not ready then P.msg:SetText("Reading the log for the timeline… it pauses in combat.")
-    else P.msg:SetText("The log has nothing to draw for this pull.") end
+    elseif T.empty then P.msg:SetText(OG_L("This log has no full record, so it has no timeline."))
+    elseif not ready then P.msg:SetText(OG_L("Reading the log… it pauses in combat."))
+    else P.msg:SetText(OG_L("Nothing to draw for this pull.")) end
     -- 6.1.8 (O42): the website's loading bars under the line while the log is read
     if T and not ready and not T.empty then
       if not P.skel then P.skel = U.Skeleton(F, 600); P.skel:SetPoint("TOPLEFT", P.msg, "BOTTOMLEFT", 0, -14) end
       P.skel:Show()
     elseif P.skel then P.skel:Hide() end
-    for _, b in ipairs({ P.zOut, P.zFit, P.zIn, P.add }) do b:SetOff(true, "Waiting for the log") end
+    for _, b in ipairs({ P.zOut, P.zFit, P.zIn, P.add }) do b:SetOff(true, OG_L("Waiting for the log")) end
     P.note:SetText("")
     P.cur:Hide(); P.curBg:Hide(); P.curT:Hide()
     finishPools()
@@ -334,8 +334,8 @@ function U.RefreshTimeline()
   local off = V.off
   local function X(t) return (t - off) * pxs end
   P.X = X
-  P.zIn:SetOff(pxs >= MAXPXS, "Zoomed in all the way")
-  P.zOut:SetOff(not P.zoomed, "The whole fight shows")
+  P.zIn:SetOff(pxs >= MAXPXS, OG_L("Zoomed in all the way"))
+  P.zOut:SetOff(not P.zoomed, OG_L("The whole fight shows"))
 
   -- top row: chips (every player: solid outline in the class colour; you: filled with it at 12%) and the note
   local prev = P.add
@@ -350,8 +350,8 @@ function U.RefreshTimeline()
     b:ClearAllPoints(); b:SetPoint("LEFT", prev, "RIGHT", 6, 0)
     prev = b
   end
-  if P.zoomed then P.note:SetText(string.format("Zoom %.1f× · scroll sideways", pxs / fit))
-  else P.note:SetText("Whole fight · 0:00 – " .. mmss(dur)) end
+  if P.zoomed then P.note:SetText(OG_L("Zoom %s× · scroll sideways", string.format("%.1f", pxs / fit)))
+  else P.note:SetText(OG_L("Whole fight · 0:00 – %s", mmss(dur))) end
 
   local NC, TR = P.NC, P.TR
   local function hline(y, color)
@@ -461,7 +461,7 @@ function U.RefreshTimeline()
   local lanes = nSel
   local rowH = math.max(ROW, lanes * 8 + 10)
   if table.getn(btn) > 0 then
-    table.insert(rows, { kind = "label", text = "Buttons and items", h = LBLH })
+    table.insert(rows, { kind = "label", text = OG_L("Buttons and items"), h = LBLH })
     for _, b in ipairs(btn) do table.insert(rows, { kind = "buff", b = b, h = rowH }) end
   end
   table.insert(rows, { kind = "other", n = table.getn(rest), h = OTHH })
@@ -483,8 +483,8 @@ function U.RefreshTimeline()
         if r.kind == "casts" then
           local nm = text("sansM", 13, colOf(o), r.n, "LEFT", 0, mid)
           if nm:GetWidth() > 100 then nm:SetWidth(100) end
-          text("mono", 11, U.C.muted, "casts", "LEFT", nm:GetWidth() + 4, mid)
-        else text("sans", 12, U.C.muted, "Procs", "LEFT", 10, mid) end
+          text("mono", 11, U.C.muted, OG_L("casts"), "LEFT", nm:GetWidth() + 4, mid)
+        else text("sans", 12, U.C.muted, OG_L("Procs"), "LEFT", 10, mid) end
         local list = r.kind == "casts" and o.casts or o.procs
         for _, c in ipairs(list) do
           local x = X(c.t)
@@ -501,8 +501,8 @@ function U.RefreshTimeline()
       elseif r.kind == "label" then
         text("sansB", 12, U.C.muted, OG_Upper(r.text), "LEFT", 0, top + r.h - 10)
       elseif r.kind == "other" then
-        local l = text("sansB", 12, U.C.muted, "OTHER BUFFS (" .. r.n .. ")", "LEFT", 0, mid)
-        P.othBtn:SetLabel(V.all and "Hide" or "Show")
+        local l = text("sansB", 12, U.C.muted, OG_Upper(OG_L("Other buffs (%d)", r.n)), "LEFT", 0, mid)
+        P.othBtn:SetLabel(OG_L(V.all and "Hide" or "Show"))
         P.othBtn:ClearAllPoints(); P.othBtn:SetPoint("LEFT", NC, "TOPLEFT", l:GetWidth() + 10, -mid)
         if r.n > 0 then P.othBtn:Show() end
       elseif r.kind == "buff" then
@@ -552,7 +552,7 @@ local function tipFor(h)
   local o = P.T and P.T.D[h.who]
   if not o then return end
   GameTooltip:SetOwner(P.TR, "ANCHOR_CURSOR")
-  local function row(k, v) GameTooltip:AddLine("|cff97a0b5" .. k .. "|r " .. v, 0.89, 0.91, 0.95) end
+  local function row(k, v) GameTooltip:AddLine("|cff97a0b5" .. OG_L(k) .. "|r " .. v, 0.89, 0.91, 0.95) end
   if h.kind == "buff" then
     GameTooltip:SetText(h.b, 1, 1, 1)
     row("Who", h.who)
@@ -575,14 +575,14 @@ local function tipFor(h)
     row("At", mm1(c.t))
     if h.kind == "casts" then
       local hit = U.TLHitOf(o, c)
-      if hit then row("Hit", U.Comma(hit.v) .. (hit.crit and " (crit)" or "")) end
-      if c.on and c.on ~= "" then row("On", c.on) end
+      if hit then row("Hit (amount)", U.Comma(hit.v) .. (hit.crit and (" " .. OG_L("(crit)")) or "")) end
+      if c.on and c.on ~= "" then row("On (target)", c.on) end
     end
     -- Clearcasting (druids): which ability used it, or that it ran out
     if c.n == "Clearcasting" then
       local r, by = U.TLCCUse(o, c.t)
       if r == "used" then row("Used by", by)
-      elseif r == "out" then GameTooltip:AddLine("Ran out", 0.59, 0.63, 0.71) end
+      elseif r == "out" then GameTooltip:AddLine(OG_L("Ran out"), 0.59, 0.63, 0.71) end
     end
   end
   GameTooltip:Show()
@@ -609,7 +609,7 @@ function U.TimelineHover()
     if P.dpsLbl and P.legend then
       local sel = V.cur or {}
       local first = sel[1] and P.T.D[sel[1]]
-      P.dpsLbl:SetText(hx and first and (unit(first) .. " at " .. mm1(hx)) or P.dpsLbl.base or "DPS")
+      P.dpsLbl:SetText(hx and first and OG_L("%s at %s", unit(first), mm1(hx)) or P.dpsLbl.base or "DPS")
       for i, n in ipairs(sel) do
         local o, sm = P.T.D[n], P.SM and P.SM[n]
         if o and sm and P.legend[i] then

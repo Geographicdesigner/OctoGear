@@ -13,8 +13,8 @@ local ROW_H = 28
 local PER = 12
 local STEP = 1000       -- lines read per frame
 -- columns: name 150 · Damage 70 · DPS 48 · Healing 70 · HPS 48 · Taken 70 · Deaths 40, 10 px apart (556 px)
-local COLS = { { "name", 150 }, { "d", 70, "DAMAGE" }, { "dps", 48, "DPS" }, { "h", 70, "HEALING" }, { "hps", 48, "HPS" },
-  { "t", 70, "TAKEN" }, { "x", 40, "DEATHS" } }
+local COLS = { { "name", 150 }, { "d", 70, "Damage" }, { "dps", 48, "DPS" }, { "h", 70, "Healing" }, { "hps", 48, "HPS" },
+  { "t", 70, "Taken" }, { "x", 40, "Deaths" } }   -- 6.1.8 (O33): shown uppercase, in the player's language
 local SORTCOL = { d = "d", t = "t", h = "h" }
 
 local P = {}
@@ -329,17 +329,17 @@ function U.PlayersBuild(parent, RW)
   f:Hide()
   P.frame = f
   -- top row: title, 10 px, the chips, Back on the right
-  P.title = U.Text(f, "sc", 17, U.C.fg); P.title:SetText("All players"); P.title:SetPoint("TOPLEFT", 0, -4)
+  P.title = U.Text(f, "sc", 17, U.C.fg); P.title:SetText(OG_L("All players")); P.title:SetPoint("TOPLEFT", 0, -4)
   P.chips = {}
   local prev
   for _, c in ipairs({ { "Damage", "d" }, { "Taken", "t" }, { "Healing", "h" } }) do
     local k = c[2]
-    local ch = U.Chip(f, c[1], function() V.sort = k; V.page = 0; U.RefreshPlayers() end)
+    local ch = U.Chip(f, OG_L(c[1]), function() V.sort = k; V.page = 0; U.RefreshPlayers() end)
     if prev then ch:SetPoint("LEFT", prev, "RIGHT", 6, 0) else ch:SetPoint("LEFT", P.title, "RIGHT", 10, 0) end
     prev = ch
     P.chips[k] = ch
   end
-  P.back = U.Button(f, "small", "Back", function()
+  P.back = U.Button(f, "small", OG_L("Back (button)"), function()
     if V.who then V.who = nil else U.FightsShowPlayers(false) end
     U.RefreshFights()
   end)
@@ -351,14 +351,14 @@ function U.PlayersBuild(parent, RW)
   for i, c in ipairs(COLS) do
     if i > 1 then
       local h = U.Text(f, "sansB", 12, U.C.muted)
-      h:SetText(c[3]); h:SetJustifyH("RIGHT"); h:SetWidth(c[2])
+      h:SetText(OG_Upper(OG_L(c[3]))); h:SetJustifyH("RIGHT"); h:SetWidth(c[2])
       h:SetPoint("TOPLEFT", x, -y)
       P.heads[c[1]] = h
     end
     c.x = x
     x = x + c[2] + 10
   end
-  P.nameHead = U.Text(f, "sansB", 12, U.C.muted); P.nameHead:SetText("NAME"); P.nameHead:SetPoint("TOPLEFT", 8, -y)
+  P.nameHead = U.Text(f, "sansB", 12, U.C.muted); P.nameHead:SetText(OG_Upper(OG_L("Name"))); P.nameHead:SetPoint("TOPLEFT", 8, -y)
   y = y + U.LH.lbl + 6
   P.rowsTop = y
   P.rows = {}
@@ -406,15 +406,15 @@ local function playerSum(t)
   if dur and U.IsHealer(t.name, t.cls, t.d, t.h) then rateTxt = U.Comma(t.h / dur) .. " HPS"
   elseif t.d > 0 and dur then rateTxt = U.Comma(t.d / dur) .. " DPS" end
   if rateTxt then table.insert(parts, rateTxt) end
-  if t.t > 0 then table.insert(parts, U.Comma(t.t) .. " taken") end
-  table.insert(parts, t.x .. " deaths")
+  if t.t > 0 then table.insert(parts, OG_L("%s taken", U.Comma(t.t))) end
+  table.insert(parts, OG_L("%d deaths", t.x))
   o.stats = table.concat(parts, " · ")
   -- 6.1.2 (addendum 9 §2): the same parts with their keys, for the title row's shortening
   o.statParts = {}
   if dur then table.insert(o.statParts, { "time", U.Clock(dur) }) end
   if rateTxt then table.insert(o.statParts, { "dps", rateTxt }) end
-  if t.t > 0 then table.insert(o.statParts, { "taken", U.Comma(t.t) .. " taken" }) end
-  table.insert(o.statParts, { "deaths", t.x .. " deaths" })
+  if t.t > 0 then table.insert(o.statParts, { "taken", OG_L("%s taken", U.Comma(t.t)) }) end
+  table.insert(o.statParts, { "deaths", OG_L("%d deaths", t.x) })
   -- which targets are bosses: the fight summaries of the pulls counted know
   local boss = {}
   for _, f in ipairs(list or {}) do for n, x in pairs(f.tg or {}) do if x.boss then boss[n] = true end end end
@@ -485,7 +485,7 @@ function U.RefreshPlayers()
   P.nameHead:Show(); for _, h in pairs(P.heads) do h:Show() end
   for key, h in pairs(P.heads) do h:SetTextColor(U.hex(key == SORTCOL[V.sort] and U.C.fg or U.C.muted)) end
   local n = table.getn(list)
-  if n == 0 then P.empty:SetText(LD and LD.done and "No players in these fights." or "Not loaded yet.") return end
+  if n == 0 then P.empty:SetText(OG_L(LD and LD.done and "No players in these fights." or "Not loaded yet.")) return end
   local pages = math.ceil(n / PER)
   if V.page >= pages then V.page = 0 end
   local first = V.page * PER
@@ -501,7 +501,7 @@ function U.RefreshPlayers()
   if n > PER then
     local rest = n - first - PER
     if rest <= 0 then rest = first end      -- last page: back to the top
-    P.more:SetLabel(rest .. " more")
+    P.more:SetLabel(OG_L("%d more", rest))
     P.more:ClearAllPoints(); P.more:SetPoint("TOPLEFT", 0, -(P.rowsTop + shown * ROW_H + 10))
     P.more:Show()
   end

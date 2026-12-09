@@ -37,7 +37,7 @@ function U.LogName(L)
       first = first or f.zone
     end
   end
-  return first or ((L.zone and L.zone ~= "") and L.zone) or L.label or "Log"
+  return first or ((L.zone and L.zone ~= "") and L.zone) or L.label or OG_L("Log")
 end
 local function shown(L)
   if not L.fights or table.getn(L.fights) == 0 then return false end
@@ -114,7 +114,7 @@ U.FightFiltered = function(L, kind, wipes) local k, w = S.kind, S.wipes; S.kind,
 local function summary(L)
   local bosses, seen = 0, {}
   for _, f in ipairs(L.fights or {}) do if f.boss and not seen[f.name] then seen[f.name] = true; bosses = bosses + 1 end end
-  return table.getn(L.fights or {}) .. " fights · " .. bosses .. " bosses"
+  return OG_L("%d fights · %d bosses", table.getn(L.fights or {}), bosses)
 end
 U.FightSummary = summary
 
@@ -205,17 +205,17 @@ end
 function U.FightTip(list, f)
   if not f then return "" end
   if table.getn(list) >= 2 then
-    if topBy(list, dps) == f then return "Your best DPS of this log." end
-    if topBy(list, function(x) return x.dur or 0 end, true) == f then return "Fastest kill of this log: " .. U.Clock(f.dur) .. "." end
-    if topBy(list, function(x) return x.taken or 0 end) == f then return "You took the most damage here: " .. U.Comma(f.taken or 0) .. "." end
-    if topBy(list, function(x) return x.dur or 0 end) == f then return "Longest fight of this log: " .. U.Clock(f.dur) .. "." end
+    if topBy(list, dps) == f then return OG_L("Your best DPS in this log.") end
+    if topBy(list, function(x) return x.dur or 0 end, true) == f then return OG_L("Fastest kill in this log: %s.", U.Clock(f.dur)) end
+    if topBy(list, function(x) return x.taken or 0 end) == f then return OG_L("You took the most damage here: %s.", U.Comma(f.taken or 0)) end
+    if topBy(list, function(x) return x.dur or 0 end) == f then return OG_L("Longest fight in this log: %s.", U.Clock(f.dur)) end
     if topBy(list, function(x) return table.getn(x.cons or {}) end) == f and table.getn(f.cons or {}) > 0 then
-      return "Most consumables used: " .. table.getn(f.cons) .. "."
+      return OG_L("Most consumables used: %d.", table.getn(f.cons))
     end
   end
   local n, d = topAbility(f)
   if not n or (f.dmg or 0) <= 0 then return "" end
-  return n .. " was " .. string.format("%.1f%%", d * 100 / f.dmg) .. " of your damage."
+  return OG_L("%s was %s of your damage.", n, string.format("%.1f%%", d * 100 / f.dmg))
 end
 
 -- ---------- the Summary's numbers ----------
@@ -291,7 +291,7 @@ function U.OnBossHL(W)
   local v = pct(W.db, W.d)
   local rows = {}
   for _, b in ipairs(W.bosses or {}) do table.insert(rows, { b.n, U.Comma(b.d) .. " · " .. pct(b.d, W.d) .. "%" }) end
-  return v, { string.format(U.T_HL.onBT, v), string.format(U.T_HL.onBS, U.Comma(W.db), U.Comma(W.d)), rows }
+  return v, { OG_L(U.T_HL.onBT, v), OG_L(U.T_HL.onBS, U.Comma(W.db), U.Comma(W.d)), rows }
 end
 -- Most damage, Over time and their hovers from an ability list (biggest first: { n, d, td, t }) and the damage
 function U.DamageHL(ab, dmg)
@@ -299,7 +299,7 @@ function U.DamageHL(ab, dmg)
   local top
   for _, a in ipairs(ab) do if a.n ~= "Auto attack" then top = a; break end end
   top = top or ab[1]
-  if top then most = top.n; mostTip = { top.n, nil, { { U.T_HL.dmg, U.Comma(top.d) .. " (" .. (pct(top.d, dmg) or 0) .. "%)" } } } end
+  if top then most = top.n; mostTip = { top.n, nil, { { OG_L(U.T_HL.dmg), U.Comma(top.d) .. " (" .. (pct(top.d, dmg) or 0) .. "%)" } } } end
   -- tick damage per ability (older data without it: an ability that only ticked counts whole)
   local function tdOf(a)
     if (a.td or 0) > 0 then return a.td end
@@ -314,8 +314,8 @@ function U.DamageHL(ab, dmg)
     for _, a in ipairs(ab) do if tdOf(a) > 0 then table.insert(L, { n = a.n, td = tdOf(a), t = a.t }) end end
     table.sort(L, function(a, b) if a.td ~= b.td then return a.td > b.td end return a.n < b.n end)
     local rows = {}
-    for i = 1, math.min(6, table.getn(L)) do table.insert(rows, { L[i].n, string.format(U.T_HL.ticks, U.Comma(L[i].td), L[i].t or 0) }) end
-    ovtTip = { string.format(U.T_HL.ovtT, ovt), U.T_HL.ovtS, rows }
+    for i = 1, math.min(6, table.getn(L)) do table.insert(rows, { L[i].n, OG_L(U.T_HL.ticks, U.Comma(L[i].td), L[i].t or 0) }) end
+    ovtTip = { OG_L(U.T_HL.ovtT, ovt), OG_L(U.T_HL.ovtS), rows }
   end
   return most, mostTip, ovt, ovtTip
 end
@@ -326,9 +326,9 @@ function U.DeathsHL(n, list)
   for _, d in ipairs(list or {}) do
     local h = d.last and d.last[table.getn(d.last)]
     if h then table.insert(rows, { U.Clock(d.t or 0), (h.a or "?") .. " · " .. (h.s or "?") .. " " .. U.Comma(h.d or 0) })
-    else table.insert(rows, { U.T_HL.killedBy, U.T_HL.notIn }) end
+    else table.insert(rows, { OG_L(U.T_HL.killedBy), OG_L(U.T_HL.notIn) }) end
   end
-  return n, { n == 1 and U.T_HL.death1 or string.format(U.T_HL.deathN, n), nil, rows }
+  return n, { n == 1 and OG_L(U.T_HL.death1) or OG_L(U.T_HL.deathN, n), nil, rows }
 end
 
 -- one saved fight -> what the Summary card shows
@@ -341,16 +341,15 @@ function U.FightSum(f, L)
   local o = { dur = f.dur or 0 }
   local dur = (f.dur and f.dur > 0) and f.dur or 1
   local dmg = f.dmg or 0
-  o.title = f.name or "Fight"
+  o.title = f.name or OG_L("Fight")
   o.color = f.boss and U.C.boss or U.C.fg
   -- 6.1.8 (O37): a healer's own fight shows HPS in place of DPS (you: your talents, else more healing than damage)
   local _, myCls = UnitClass("player")
   local rateTxt = U.IsHealer(UnitName("player"), myCls, dmg, f.heal or 0) and (U.Comma((f.heal or 0) / dur) .. " HPS")
     or (U.Comma(dmg / dur) .. " DPS")
-  o.stats = U.Clock(f.dur) .. " · " .. rateTxt .. " · " .. U.Comma(f.taken or 0) .. " taken · " ..
-    table.getn(f.deaths or {}) .. " deaths"
-  o.statParts = { { "time", U.Clock(f.dur) }, { "dps", rateTxt },
-    { "taken", U.Comma(f.taken or 0) .. " taken" }, { "deaths", table.getn(f.deaths or {}) .. " deaths" } }
+  local tk, dd = OG_L("%s taken", U.Comma(f.taken or 0)), OG_L("%d deaths", table.getn(f.deaths or {}))
+  o.stats = U.Clock(f.dur) .. " · " .. rateTxt .. " · " .. tk .. " · " .. dd
+  o.statParts = { { "time", U.Clock(f.dur) }, { "dps", rateTxt }, { "taken", tk }, { "deaths", dd } }
   -- damage by ability, biggest first
   o.ab, o.total = {}, dmg
   local ticks = 0
@@ -408,7 +407,7 @@ local PILL = {
   deaths = { "Deaths", "3a3f4d", "191d27", "97a0b5" },
 }
 local function lbl(parent, text, size)
-  local t = U.Text(parent, "sansB", size or 12, U.C.muted); t:SetText(OG_Upper(text)); return t
+  local t = U.Text(parent, "sansB", size or 12, U.C.muted); t:SetText(OG_Upper(OG_L(text))); return t
 end
 local function rLbl(parent, text, w)
   local t = lbl(parent, text, 11); t:SetJustifyH("RIGHT"); t:SetWidth(w); return t
@@ -426,13 +425,13 @@ local function pill(parent, k)
   local p = CreateFrame("Frame", nil, parent); p:SetHeight(26)
   -- 6.1.2 (addendum 9 §1, §3): a pill's radius is half its height (13); 11 px each side, centred up-down
   p.box = U.Box(p, { r = 13, fill = s[3], line = s[2] })
-  p.l = U.Text(p, "sans", 12.5, s[4]); p.l:SetText(s[1]); p.l:SetPoint("LEFT", 11 + 1, U.DY(p.l))
+  p.l = U.Text(p, "sans", 12.5, s[4]); p.l:SetText(OG_L(s[1])); p.l:SetPoint("LEFT", 11 + 1, U.DY(p.l))
   p.v = U.Text(p, "sansB", 12.5, U.C.fg); p.v:SetPoint("LEFT", p.l, "RIGHT", 4, 0)
   U.TipOn(p)
   -- 6.1.7 (item 15): the value gets what is left in the column after the label, 4 px and 11 px padding each side;
   -- a longer name ends in "…" and the hover names it in full. tip = { title, sub, rows } (the site's hover texts)
   function p:Set(v, tip)
-    U.Num(self.l, s[1])
+    U.Num(self.l, OG_L(s[1]))
     local avail = CW1 - 2 * 11 - 2 - self.l:GetWidth() - 4
     local cut = false
     if string.find(v, "^[%d,%.%%]+$") then U.Num(self.v, v)   -- a number is never cut
@@ -464,7 +463,7 @@ function U.SummaryCard(parent, W, H)
   for i, w in ipairs({ "Damage", "Taken" }) do
     local x = (i - 1) * (half + 10)
     local t = { x = x }
-    t.l = U.Text(c1, "sans", 12, U.C.muted); t.l:SetText(w)
+    t.l = U.Text(c1, "sans", 12, U.C.muted); t.l:SetText(OG_L(w))
     t.n = U.Text(c1, "mono", 15, U.C.fg)
     t.s = U.Text(c1, "mono", 15, U.C.fg)
     K.tot[i] = t
@@ -627,7 +626,7 @@ function U.SummaryCard(parent, W, H)
   local function button(k, show, y, hidden)
     local b = K.more[k]
     if not show then b:Hide() return end
-    b:SetLabel(K.open[COLOF[k]] == k and "Show less" or (hidden .. " more"))
+    b:SetLabel(K.open[COLOF[k]] == k and OG_L("Show less") or OG_L("%d more", hidden))
     b:ClearAllPoints(); b:SetPoint("TOPLEFT", 0, -(y + 8)); b:Show()
   end
 
@@ -845,12 +844,12 @@ local function build(page)
   local chipY = 30 + 6 + U.LH.nt + 10
   for _, c in ipairs(chips) do
     local k = c[2]
-    local ch = U.Chip(left, c[1], function() S.kind = k; S.sel = nil; S.picked = false; S.page = 0; U.RefreshFights() end)
+    local ch = U.Chip(left, OG_L(c[1]), function() S.kind = k; S.sel = nil; S.picked = false; S.page = 0; U.RefreshFights() end)
     if prev then ch:SetPoint("LEFT", prev, "RIGHT", 6, 0) else ch:SetPoint("TOPLEFT", 0, -chipY) end
     prev = ch
     P.chips[k] = ch
   end
-  P.wipeChip = U.Chip(left, "Include wipes", function() S.wipes = not S.wipes; S.sel = nil; S.picked = false; S.page = 0; U.RefreshFights() end)
+  P.wipeChip = U.Chip(left, OG_L("Include wipes"), function() S.wipes = not S.wipes; S.sel = nil; S.picked = false; S.page = 0; U.RefreshFights() end)
   P.wipeChip:SetPoint("LEFT", prev, "RIGHT", 6, 0)
   -- 6.1.7: "N deaths in hidden pulls · Include wipes" under the chips, only when the chips hide a pull with a death
   P.hidLine = CreateFrame("Frame", nil, left); P.hidLine:SetWidth(LEFT_W); P.hidLine:SetHeight(18)
@@ -906,9 +905,12 @@ local function build(page)
   -- Dummy tests, at the bottom of the left column (the board has no place for them; they stay as they were)
   local dm = CreateFrame("Frame", nil, left); dm:SetPoint("BOTTOMLEFT", 0, 0); dm:SetWidth(LEFT_W); dm:SetHeight(DM_H)
   U.HLine(dm, 0, U.C.line)
-  local dmT = U.Text(dm, "sc", 17, U.C.fg); dmT:SetText("Dummy tests"); dmT:SetPoint("LEFT", 0, -5)
+  local dmT = U.Text(dm, "sc", 17, U.C.fg); dmT:SetText(OG_L("Dummy tests")); dmT:SetPoint("LEFT", 0, -5)
+  P.dmT = dmT
   P.dmNote = U.Text(dm, "sans", 12.5, U.C.muted); P.dmNote:SetPoint("LEFT", dmT, "RIGHT", 10, 0)
-  P.dmBtn = U.Button(dm, "small", "Start", function()
+  -- 6.1.8 (O33): the note fits between the title and the button (French words are longer); a cut note shows in full on hover
+  P.dmHit = CreateFrame("Frame", nil, dm); P.dmHit:SetAllPoints(P.dmNote); U.TipOn(P.dmHit)
+  P.dmBtn = U.Button(dm, "small", OG_L("Start"), function()
     if OG_Dummy then OG_Dummy("") end
     U.RefreshFights()
   end)
@@ -919,7 +921,7 @@ local function build(page)
   P.stats = U.Text(right, "mono", 12.5, U.C.muted); P.stats:SetPoint("LEFT", P.title, "RIGHT", 12, 0)
   P.titleHit = CreateFrame("Frame", nil, right); U.TipOn(P.titleHit); P.titleHit:EnableMouse(false)
   -- All players: loads the log out of combat (Stop while it reads), then shows the list
-  P.apBtn = U.Button(right, "small", "All players", function()
+  P.apBtn = U.Button(right, "small", OG_L("All players"), function()
     if U.PlayersLoading() then U.PlayersStop()
     elseif U.PlayersReady(S.log) then U.FightsShowPlayers(true)
     else U.PlayersLoad(S.log) end
@@ -931,9 +933,9 @@ local function build(page)
   P.card = U.SummaryCard(right, RW, U.BODY_H - 30 - 12)
   P.card:SetPoint("TOPLEFT", 0, -(30 + 12))
   -- 6.1 (addendum 6 §3): Summary · Timeline on the title row, for boss pulls
-  P.vTl = U.Chip(right, "Timeline", function() S.tl = true; U.RefreshFights() end)
+  P.vTl = U.Chip(right, OG_L("Timeline"), function() S.tl = true; U.RefreshFights() end)
   P.vTl:SetPoint("RIGHT", P.apBtn, "LEFT", -12, 0)
-  P.vSum = U.Chip(right, "Summary", function() S.tl = false; U.RefreshFights() end)
+  P.vSum = U.Chip(right, OG_L("Summary"), function() S.tl = false; U.RefreshFights() end)
   P.vSum:SetPoint("RIGHT", P.vTl, "LEFT", -6, 0)
   U.TimelineBuild(right, RW, U.BODY_W, U.BODY_H - 30 - 12)
 end
@@ -955,7 +957,7 @@ function U.RefreshFights()
   for k, ch in pairs(P.chips) do ch:SetPicked(S.kind == k) end
   P.wipeChip:SetPicked(S.wipes)
   if not L then
-    P.logBtn:SetLabel("No log"); P.logBtn:SetWidth(LEFT_W); P.logNote:SetText("")
+    P.logBtn:SetLabel(OG_L("No log")); P.logBtn:SetWidth(LEFT_W); P.logNote:SetText("")
     for _, r in ipairs(P.rows) do r:Hide() end
     P.more:Hide(); P.hidLine:Hide()
     P.title:SetText(""); P.stats:SetText(""); P.statParts = nil
@@ -974,7 +976,7 @@ function U.RefreshFights()
       P.hidKind = kindHides
       P.hidText:SetText((hid == 1 and OG_L(U.T_HIDDEN_DEATHS1) or OG_L(U.T_HIDDEN_DEATHS, hid)) .. " · ")
       U.Num(P.hidText, P.hidText:GetText())
-      local lk = kindHides and "Show all" or "Include wipes"
+      local lk = OG_L(kindHides and "Show all" or "Include wipes")
       P.hidLink:SetText(lk); U.Num(P.hidLink, lk); P.hidBtn:SetWidth(P.hidLink:GetWidth())
       P.hidLine:Show()
       dy = P.HID_H
@@ -995,12 +997,12 @@ function U.RefreshFights()
       if p then
         local f = p.f
         r.fight = f
-        U.FitName(r.name, f.name or "Fight", 128, r)
+        U.FitName(r.name, f.name or OG_L("Fight"), 128, r)
         r.name:SetTextColor(U.hex(f.boss and U.C.boss or U.C.fg))
         local nd = table.getn(f.deaths or {})
         if nd > 0 then
           r.dead:Show()
-          r.tipT = { f.name or "Fight", nd == 1 and OG_L(U.T_PULL_DEATH1) or OG_L(U.T_PULL_DEATHS, nd) }
+          r.tipT = { f.name or OG_L("Fight"), nd == 1 and OG_L(U.T_PULL_DEATH1) or OG_L(U.T_PULL_DEATHS, nd) }
         else r.dead:Hide() end
         U.Num(r.time, U.Clock(f.dur))
         local d = dps(f)
@@ -1015,7 +1017,7 @@ function U.RefreshFights()
     if n > per then
       local rest = n - (first + shown)
       if rest <= 0 then rest = first end      -- last page: the button goes back to the first rows
-      P.more:SetLabel(rest .. " more")
+      P.more:SetLabel(OG_L("%d more", rest))
       P.more:ClearAllPoints(); P.more:SetPoint("TOPLEFT", 0, -(P.rowsTop + dy + shown * ROW_H + 10))
       P.more:Show()
     else P.more:Hide() end
@@ -1048,11 +1050,11 @@ function U.RefreshFights()
 
   -- All players: the button and note, and which view the right column shows
   if U.PlayersLoading() then
-    P.apBtn:SetLabel("Stop"); P.apNote:SetText("Loading… pauses in combat")
+    P.apBtn:SetLabel(OG_L("Stop")); P.apNote:SetText(OG_L("Loading… pauses in combat"))
   else
-    P.apBtn:SetLabel("All players"); P.apNote:SetText("")
+    P.apBtn:SetLabel(OG_L("All players")); P.apNote:SetText("")
   end
-  if L then P.apBtn:SetOff(false) else P.apBtn:SetOff(true, "No log") end
+  if L then P.apBtn:SetOff(false) else P.apBtn:SetOff(true, OG_L("No log")) end
   if S.players and L and U.PlayersReady(L) then
     P.view:Hide(); U.PlayersParts.frame:Show(); U.RefreshPlayers()
   else
@@ -1080,10 +1082,12 @@ function U.RefreshFights()
   local c = U.Char()
   local runs = c and c.runs or {}
   local last = runs[table.getn(runs)]
-  if last and last.dur and last.dur > 0 then
-    P.dmNote:SetText((last.label or U.Day(last.date or time())) .. " · " .. U.Comma(last.total / last.dur))
-  else P.dmNote:SetText("No runs yet") end
-  P.dmBtn:SetLabel(OG_DummyRecording and OG_DummyRecording() and "Stop" or "Start")
+  P.dmBtn:SetLabel(OG_L(OG_DummyRecording and OG_DummyRecording() and "Stop" or "Start"))
+  local note = OG_L("No runs yet")
+  if last and last.dur and last.dur > 0 then note = (last.label or U.Day(last.date or time())) .. " · " .. U.Comma(last.total / last.dur) end
+  local room = LEFT_W - U.LabelW(P.dmT, P.dmT:GetText()) - 10 - (P.dmBtn:GetWidth() or 0) - 8
+  local _, cut = U.FitText(P.dmNote, note, math.max(20, room))
+  P.dmHit.tipT = cut and { note } or nil
 end
 U.FightsParts = P
 

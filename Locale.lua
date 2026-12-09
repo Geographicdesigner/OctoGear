@@ -4,6 +4,8 @@
 -- The language: OctoGearDB.lang ("en" / "fr"; nil = Auto, follows the game client). Changes apply after /reload.
 
 OG_FR = OG_FR or {}
+-- a key whose English words differ from the key (the same English word with two meanings): OG_EN[key] = English
+OG_EN = { ["Hit (amount)"] = "Hit", ["Back (button)"] = "Back", ["On (target)"] = "On" }
 
 local cached
 function OG_Lang()
@@ -19,13 +21,14 @@ function OG_LangReset() cached = nil end   -- tests
 
 function OG_L(key, ...)
   if OG_L_SEEN then OG_L_SEEN[key] = true end   -- tests: every text asked for
-  local t = key
-  if OG_Lang() == "fr" then t = OG_FR[key] or key end
+  local t = OG_EN[key] or key
+  if OG_Lang() == "fr" then t = OG_FR[key] or t end
   if arg.n > 0 then
     local ok, s = pcall(string.format, t, unpack(arg))
     if ok then return s end
-    if t ~= key then ok, s = pcall(string.format, key, unpack(arg)); if ok then return s end end
-    return key
+    local e = OG_EN[key] or key
+    if t ~= e then ok, s = pcall(string.format, e, unpack(arg)); if ok then return s end end
+    return e
   end
   return t
 end
