@@ -34,15 +34,26 @@ local MAXERR = 30
 local VER = GetAddOnMetadata and GetAddOnMetadata("OctoGear", "Version") or nil
 local lastEv
 local function oneLine(s, n) s = string.gsub(tostring(s or ""), "[\t\r\n]+", " "); return string.sub(s, 1, n or 200) end
-local function keepError(msg, stack)
+local function keepError(msg, stack, printed)
   if type(msg) ~= "string" then return end
   if type(OctoGearDB) ~= "table" then return end
   if type(OctoGearDB.errors) ~= "table" then OctoGearDB.errors = {} end
   local E = OctoGearDB.errors
   -- Interface\AddOns\<add-on>\<file>:<line>: <text>
   local _, _, addon, where, text = string.find(msg, "[Ii]nterface\\[Aa]dd[Oo]ns\\([^\\]+)\\(.-:%d+):%s*(.*)$")
+  -- 6.1.8 (O38): a message with no file and line (an add-on's own error(...) call that pfUI or ShaguError only
+  -- prints): the first add-on line of the stack, past this catcher, says where it came from
+  if not addon and type(stack) == "string" then
+    for l in string.gfind(stack, "[^\n]+") do
+      if not string.find(l, "OctoGear\\Report.lua", 1, true) then
+        local _, _, a2, w2 = string.find(l, "[Ii]nterface\\[Aa]dd[Oo]ns\\([^\\]+)\\(.-:%d+):")
+        if a2 then addon, where = a2, w2; break end
+      end
+    end
+  end
   local ours = addon == "OctoGear"
   text = oneLine(text or msg, 200)
+  if printed then text = oneLine("[printed, not thrown] " .. text, 200) end
   -- OctoGear's keep the 6.1.5 key, so older saves count on
   local key = (ours and "" or ((addon or "?") .. "/")) .. (where or "?") .. "\t" .. text
   local now = time and time() or nil
@@ -99,20 +110,48 @@ OG_ReportLastEvent = function() return lastEv end   -- tests
 -- add-on has loaded (each PLAYER_ENTERING_WORLD), around whatever handler is there then: that one still gets every
 -- error and shows it as before.
 local mine, lastMsg, lastAt
+local inHandler = false
+-- one error kept; the handler's errors once even if another add-on's handler ends up around this one twice
+local function catch(msg, printed)
+  if not printed then
+    local now = GetTime and GetTime() or 0
+    if msg == lastMsg and now == lastAt then return end
+    lastMsg, lastAt = msg, now
+  end
+  local stack
+  if type(debugstack) == "function" then local ok, st = pcall(debugstack, 3, 16, 0); if ok then stack = st end end
+  pcall(keepError, msg, stack, printed)
+end
+-- 6.1.8 (O38): pfUI (pfUI.lua line 497) and ShaguError (ShaguError.lua line 6) replace the global error() with a
+-- function that only prints "ERROR: ..." to chat. An add-on's own error(...) call then never reaches any error
+-- handler, so /og report missed it (Geo, 7 Dec: ~50 such lines, no file, no line). The game's own error() is kept at
+-- load; when it has been replaced, the one there is wrapped: the message and the caller's stack are kept first, then
+-- it runs as before, with the same arguments and results. Without pfUI or ShaguError nothing is wrapped.
+local ORIGERR = error
+local errWrap, errPrev
+local function hookError()
+  if type(error) ~= "function" or error == ORIGERR or error == errWrap then return end
+  errPrev = error
+  errWrap = function(...)
+    -- an add-on's own error(...) call; skipped while the handler passes an error on to it (kept there already)
+    if type(arg[1]) == "string" and not inHandler then catch(arg[1], true) end
+    return errPrev(unpack(arg))
+  end
+  error = errWrap
+end
 local function hook()
+  pcall(hookError)
   if type(seterrorhandler) ~= "function" then return end
   local prev = (type(geterrorhandler) == "function" and geterrorhandler()) or _ERRORMESSAGE
   if prev == mine then return end
   mine = function(msg)
-    -- the same error once, even if another add-on's handler that passes errors on ends up around this one twice
-    local now = GetTime and GetTime() or 0
-    if not (msg == lastMsg and now == lastAt) then
-      lastMsg, lastAt = msg, now
-      local stack
-      if type(debugstack) == "function" then local ok, st = pcall(debugstack, 2, 16, 0); if ok then stack = st end end
-      pcall(keepError, msg, stack)
-    end
-    if type(prev) == "function" then return prev(msg) end
+    catch(msg)
+    if type(prev) ~= "function" then return end
+    inHandler = true
+    local ok, r = pcall(prev, msg)
+    inHandler = false
+    if not ok then ORIGERR(r, 0) end   -- an error inside that handler goes on as before
+    return r
   end
   seterrorhandler(mine)
 end
