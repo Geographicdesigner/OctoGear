@@ -408,7 +408,7 @@ local PILL = {
   deaths = { "Deaths", "3a3f4d", "191d27", "97a0b5" },
 }
 local function lbl(parent, text, size)
-  local t = U.Text(parent, "sansB", size or 12, U.C.muted); t:SetText(string.upper(text)); return t
+  local t = U.Text(parent, "sansB", size or 12, U.C.muted); t:SetText(OG_Upper(text)); return t
 end
 local function rLbl(parent, text, w)
   local t = lbl(parent, text, 11); t:SetJustifyH("RIGHT"); t:SetWidth(w); return t
@@ -972,7 +972,7 @@ function U.RefreshFights()
     local dy = 0
     if hid > 0 then
       P.hidKind = kindHides
-      P.hidText:SetText((hid == 1 and U.T_HIDDEN_DEATHS1 or string.format(U.T_HIDDEN_DEATHS, hid)) .. " · ")
+      P.hidText:SetText((hid == 1 and OG_L(U.T_HIDDEN_DEATHS1) or OG_L(U.T_HIDDEN_DEATHS, hid)) .. " · ")
       U.Num(P.hidText, P.hidText:GetText())
       local lk = kindHides and "Show all" or "Include wipes"
       P.hidLink:SetText(lk); U.Num(P.hidLink, lk); P.hidBtn:SetWidth(P.hidLink:GetWidth())
@@ -1000,7 +1000,7 @@ function U.RefreshFights()
         local nd = table.getn(f.deaths or {})
         if nd > 0 then
           r.dead:Show()
-          r.tipT = { f.name or "Fight", nd == 1 and U.T_PULL_DEATH1 or string.format(U.T_PULL_DEATHS, nd) }
+          r.tipT = { f.name or "Fight", nd == 1 and OG_L(U.T_PULL_DEATH1) or OG_L(U.T_PULL_DEATHS, nd) }
         else r.dead:Hide() end
         U.Num(r.time, U.Clock(f.dur))
         local d = dps(f)

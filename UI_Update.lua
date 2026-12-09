@@ -65,20 +65,20 @@ function U.ShowUpdateBox()
     e:SetScript("OnEnterPressed", function() this:ClearFocus() end)
     box.edit = e
     put(lb, 28, 4, PAD)
-    local hint = U.Text(box, "sans", 12.5, U.C.muted); hint:SetJustifyH("LEFT"); hint:SetText("Click the link, then Ctrl+C to copy it.")
+    local hint = U.Text(box, "sans", 12.5, U.C.muted); hint:SetJustifyH("LEFT"); hint:SetText(OG_L("Click the link, then Ctrl+C to copy it."))
     put(hint, U.LH.nt, 10, PAD)
     for i, t in ipairs(U.UPDATE_STEPS) do
-      local l = U.Text(box, "sans", 14, U.C.fg); l:SetJustifyH("LEFT"); l:SetWidth(W - 2 * PAD); l:SetText(t)
+      local l = U.Text(box, "sans", 14, U.C.fg); l:SetJustifyH("LEFT"); l:SetWidth(W - 2 * PAD); l:SetText(OG_L(t))
       put(l, U.LH.t14 + 2, i == table.getn(U.UPDATE_STEPS) and 12 or 4, PAD)
     end
     local bb = CreateFrame("Frame", nil, box); bb:SetWidth(W - 2 * PAD)
-    box.close = U.Button(bb, "button", "Close", function() box:Hide() end)
+    box.close = U.Button(bb, "button", OG_L("Close"), function() box:Hide() end)
     box.close:SetPoint("RIGHT", 0, 0)
     local y = put(bb, 30, 0, PAD)
     box:SetHeight(y + PAD)
     box.pad = PAD
   end
-  box.title:SetText(U.NewerVersion and U.NewerVersion() and ("Update to " .. U.NewerVersion()) or "Update OctoGear")
+  box.title:SetText(U.NewerVersion and U.NewerVersion() and OG_L("Update to %s", U.NewerVersion()) or OG_L("Update OctoGear"))
   box.edit:SetText(U.UPDATE_URL)
   box:Show()
 end
@@ -98,7 +98,7 @@ local function heard(v)
   -- once per new version
   if d.updTold and U.CompareVersion(v, d.updTold) ~= 1 then return end
   d.updTold = v
-  DEFAULT_CHAT_FRAME:AddMessage("|cff9f7aea[OctoGear]|r " .. v .. " is out (you have " .. U.Version() .. "). Get it: " .. LINK)
+  DEFAULT_CHAT_FRAME:AddMessage("|cff9f7aea[OctoGear]|r " .. OG_L("%s is out (you have %s). Get it: %s", v, U.Version(), LINK))
   if U.RefreshStrip then U.RefreshStrip() end
 end
 U._heard = heard   -- for the tests

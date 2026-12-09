@@ -91,7 +91,7 @@ local ENCHFOR = { Head = "Head", Neck = "Neck/Ring", Rings = "Neck/Ring", Should
 local STATWORD = { AP = "Attack Power", SpellPower = "Spell Power", SpellDmg = "Spell Damage", SpellHit = "Spell Hit", SpellCrit = "Spell Crit",
   ["Crit +"] = "Crit", CastRegen = "Casting Regen", SpellPen = "Spell Penetration" }
 local PCT = { Hit = 1, Crit = 1, ["Crit +"] = 1, Haste = 1, Dodge = 1, SpellHit = 1, SpellCrit = 1, CastRegen = 1 }
-function M.StatText(k, v) return "+" .. M.Num(v, 2) .. (PCT[k] and "%" or "") .. " " .. (STATWORD[k] or k) end
+function M.StatText(k, v) return "+" .. M.Num(v, 2) .. (PCT[k] and "%" or "") .. " " .. OG_L(STATWORD[k] or k) end
 local function whereWord(owned)
   if has(owned, "equipped") then return "Equipped", "ok" end
   if has(owned, "bags") then return "In bags", "bags" end
@@ -120,7 +120,7 @@ function M.HitNote(X, a, b)
   local ha, hb = S.planHit(X, a), S.planHit(X, b)
   if not ha or not hb then return nil end
   if hb < cap - 0.001 and hb < ha - 0.001 then
-    return "Hit drops to " .. M.Num(math.max(0, hb), 1) .. "% (cap " .. M.Num(cap, 1) .. "%)"
+    return OG_L("Hit drops to %s%% (cap %s%%)", M.Num(math.max(0, hb), 1), M.Num(cap, 1))
   end
   return nil
 end
@@ -214,16 +214,16 @@ function M.Upgrades(X, P, cur, plan, idx)
       end
       if best and best.eff > 0 and not (seen[best.o.key] and seen[best.o.key].eff >= best.eff) then
         local o = best.o
-        local slot = UPWORD[s] or s
+        local slot = OG_L(UPWORD[s] or s)   -- 6.1.8 (O33): words only, nothing reads them back
         -- 6.1.6 (G29): which pair the gain is counted on
-        if s == "Weapon" and o.twoH then slot = "Two-hand · replaces Weapon + Off-hand"
-        elseif best.wOH then slot = slot .. " · + " .. (best.wOH == "none" and "no off-hand" or best.wOH.name)
-        elseif best.wW then slot = slot .. " · with " .. best.wW.name end
+        if s == "Weapon" and o.twoH then slot = OG_L("Two-hand · replaces Weapon + Off-hand")
+        elseif best.wOH then slot = OG_L("%s · + %s", slot, best.wOH == "none" and OG_L("no off-hand") or best.wOH.name)
+        elseif best.wW then slot = OG_L("%s · with %s", slot, best.wW.name) end
         -- "Legs · breaks 8/8" when this item takes away a set bonus you have
         if c and c.setId and o.setId ~= c.setId then
           local n = (S.planSets(base))[c.setId] or 0
           local st = X.D.setById[c.setId]
-          if st then for _, t in ipairs(st.n) do if n >= t and n - 1 < t then slot = slot .. " · breaks " .. n .. "/" .. st.size; break end end end
+          if st then for _, t in ipairs(st.n) do if n >= t and n - 1 < t then slot = OG_L("%s · breaks %d/%d", slot, n, st.size); break end end end
         end
         local x = idx[o.id]
         -- 6.1 (addendum 7 §3): where it drops, from Atlas-CFM, else AtlasLoot, else the shipped list (UI_Sources.lua)
@@ -289,7 +289,7 @@ function M.Enchants(X, groups)
             for _, l in ipairs(cu.lines or {}) do if not now then now = l end end
           end
           local gain = bis.value and r1(bis.value - (haveV or 0)) or nil
-          table.insert(rows, { slot = w, name = bis.name, now = now or "None", gain = gain })
+          table.insert(rows, { slot = w, name = bis.name, now = now or OG_L("None"), gain = gain })
         end
         if bis and bis.value then
           local gap = bis.value - (haveV or 0)
@@ -303,7 +303,7 @@ function M.Enchants(X, groups)
     if a.gain and b.gain then return b.gain < a.gain end
     return a.gain ~= nil and b.gain == nil
   end)
-  return { n = n, total = total, line1 = "Best on " .. n .. " of " .. total .. " slots", rows = rows }
+  return { n = n, total = total, line1 = OG_L("Best on %d of %d slots", n, total), rows = rows }
 end
 -- "+69.0": the enchant gain always with one decimal, as the board writes it
 function M.Gain1(v)
@@ -380,7 +380,7 @@ local function nameOf(id)
   if i.name then return i.name end
   local x = itemDB(id); local t = x and x.t
   if t then local nl = string.find(t, "\n", 1, true); return nl and string.sub(t, 1, nl - 1) or t end
-  return "Item " .. id
+  return OG_L("Item %s", id)
 end
 
 -- the newest gear item looted in a log ("You receive loot" lines, the 10 minutes after included): { id, t, z }
@@ -479,13 +479,12 @@ function M.Bag(X)
     for _, it in ipairs(X.CHAR and X.CHAR.items or {}) do have[tonumber(it.id) or 0] = true end
     for _, q in ipairs(QV) do
       if (not kind or q[3] == kind) and (q[7] == "" or q[7] == fac) and (not X.SRC or X.SRC[q[6]]) then
-        return { kind = "row", id = q[1], name = q[2], slot = kind and q[3] or "Quiver / Ammo pouch",
-          sub = q[3] .. " · " .. q[5] .. (have[q[1]] and " · You have it" or ""), gain = "+" .. q[4] .. "%" }
+        return { kind = "row", id = q[1], name = q[2], slot = OG_L(kind and q[3] or "Quiver / Ammo pouch"),
+          sub = OG_L(q[3]) .. " · " .. q[5] .. (have[q[1]] and (" · " .. OG_L("You have it")) or ""), gain = "+" .. q[4] .. "%" }
       end
     end
   elseif cls == "WARLOCK" then
-    return { kind = "note", text = "Soul bags: Core Felcloth Bag (25%), Felcloth Bag (20%), Soul Pouch (15%) chance not to use a reagent. "
-      .. "All made with Tailoring; the Core Felcloth Bag pattern drops in Molten Core." }
+    return { kind = "note", text = OG_L("Soul bags give a chance not to use a reagent: Core Felcloth Bag 25%, Felcloth Bag 20%, Soul Pouch 15%. Tailors make them; the Core Felcloth Bag pattern drops in Molten Core.") }
   end
   return nil
 end
@@ -503,11 +502,11 @@ function M.Loot(X, R, cur, groups, c, D)
   -- the line under the name: slot · type · main stats
   local tip = tipOf(id) or ""
   for _, it in ipairs(X.CHAR.items) do if it.id == id and string.len(it.tooltip or "") > string.len(tip) then tip = it.tooltip end end
-  local parts = { (sl and (GAMEWORD[sl.slot] or sl.slot)) or LOCWORD[info.loc or ""] or "" }
+  local parts = { OG_L((sl and (GAMEWORD[sl.slot] or sl.slot)) or LOCWORD[info.loc or ""] or "") }
   if parts[1] == "" then parts = {} end
   if info.sub and info.sub ~= "" and info.sub ~= "Miscellaneous" and info.sub ~= parts[1] then table.insert(parts, info.sub) end
   local st = S.parseTooltip(tip).stats
-  for _, k in ipairs({ "Strength", "Agility", "Stamina", "Intellect", "Spirit" }) do if st[k] then table.insert(parts, "+" .. st[k] .. " " .. k) end end
+  for _, k in ipairs({ "Strength", "Agility", "Stamina", "Intellect", "Spirit" }) do if st[k] then table.insert(parts, "+" .. st[k] .. " " .. OG_L(k)) end end
   o.line = table.concat(parts, " · ")
   for l in string.gfind(tip, "[^\n]+") do if string.find(l, "^Equip:") then o.equip = l; break end end
   if x then
@@ -517,27 +516,27 @@ function M.Loot(X, R, cur, groups, c, D)
     elseif x.owned then o.tag, o.tagKind = whereWord(x.owned) end
     -- gain over what you wear in that slot (rings and trinkets: the weaker one)
     local worn = wornIn(R, sl.slot)
-    if worn and (worn.ownedId or worn.id) ~= id then o.gain = r2(x.value - worn.value); o.vs = "vs " .. worn.name
+    if worn and (worn.ownedId or worn.id) ~= id then o.gain = r2(x.value - worn.value); o.vs = OG_L("vs %s", worn.name)
     elseif worn then o.gain = nil; o.vs = nil
     else o.gain = r2(x.value) end
     -- rank among your own items of that slot
     local rank = 1
     for _, y in ipairs(sl.items) do if y ~= x and y.owned and y.value and y.value > x.value then rank = rank + 1 end end
-    o.rank = "#" .. rank; o.rankL = "of your " .. (PLURAL[sl.slot] or "items")
+    o.rank = "#" .. rank; o.rankL = OG_L("of your " .. (PLURAL[sl.slot] or "items"))
     -- a better one already in your bank
     if o.tag ~= "BIS" then
       local best
       for _, y in ipairs(sl.items) do
         if y ~= x and y.owned and not has(y.owned, "equipped") and has(y.owned, "bank") and y.value and y.value > x.value and (not best or y.value > best.value) then best = y end
       end
-      if best then o.verdict = "Better in bank: " .. best.name .. " (" .. M.Gain(r2(best.value - (worn and worn.value or 0)), 2) .. ")" end
+      if best then o.verdict = OG_L("Better in bank: %s (%s)", best.name, M.Gain(r2(best.value - (worn and worn.value or 0)), 2)) end
     end
     o.ench = enchLine(X, groups, sl.slot, x.owned and has(x.owned, "equipped"))
   else
     -- not for this spec: shown all the same; Other specs says who it's for
     o.gain, o.vs, o.rank, o.rankL = nil, nil, "—", ""
     -- 6.1 (addendum 7 §2): the game hasn't shown this item yet: no score, and the card says so
-    if tip == "" then o.tag, o.tagKind = "Not scanned yet", "muted" end
+    if tip == "" then o.tag, o.tagKind = OG_L("Not scanned yet"), "muted" end
   end
   -- the other specs of the class
   local better, notFor = {}, {}
@@ -551,13 +550,13 @@ function M.Loot(X, R, cur, groups, c, D)
       if not x2 or not x2.value or x2.value <= 0 then table.insert(notFor, SHORT[m])
       else
         local w2 = wornIn(R2, sl2.slot)
-        if w2 and w2.value > x2.value and (w2.ownedId or w2.id) ~= id then table.insert(better, SHORT[m] .. ": " .. w2.name .. " is better")
-        else table.insert(better, SHORT[m] .. ": " .. x2.name .. " is better") end
+        if w2 and w2.value > x2.value and (w2.ownedId or w2.id) ~= id then table.insert(better, OG_L("%s: %s is better", OG_L(SHORT[m]), w2.name))
+        else table.insert(better, OG_L("%s: %s is better", OG_L(SHORT[m]), x2.name)) end
       end
     end
   end
   if table.getn(better) > 0 then o.other = table.concat(better, " · ")
-  elseif table.getn(notFor) > 0 then o.other = table.concat(notFor, ", ") .. ": not for them" end
+  elseif table.getn(notFor) > 0 then local nf = {}; for i, v in ipairs(notFor) do nf[i] = OG_L(v) end; o.other = OG_L("%s: not for them", table.concat(nf, ", ")) end
   return o
 end
 

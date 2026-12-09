@@ -569,8 +569,8 @@ function U.SizeSlider(parent, w)
     this:SetValue(v); if U.SetSize then U.SetSize(v) end
   end)
   s:SetScript("OnEnter", function()
-    GameTooltip:SetOwner(this, "ANCHOR_RIGHT"); GameTooltip:SetText("Window size", 1, 1, 1)
-    GameTooltip:AddLine("Also from chat: /og size 80 to 200", 0.59, 0.63, 0.71, 1); GameTooltip:Show()
+    GameTooltip:SetOwner(this, "ANCHOR_RIGHT"); GameTooltip:SetText(OG_L("Window size"), 1, 1, 1)
+    GameTooltip:AddLine(OG_L("Also in chat: /og size 80 to 200"), 0.59, 0.63, 0.71, 1); GameTooltip:Show()
   end)
   s:SetScript("OnLeave", function() GameTooltip:Hide() end)
   s:SetValue(100)
@@ -721,7 +721,8 @@ function U.Comma(n)
   local neg = n < 0
   local s = string.format("%d", math.floor(math.abs(n) + 0.5))
   local out = ""
-  while string.len(s) > 3 do out = "," .. string.sub(s, -3) .. out; s = string.sub(s, 1, -4) end
+  local sep = OG_Lang and OG_Lang() == "fr" and " " or ","   -- 6.1.8 (O33): French writes 1 234
+  while string.len(s) > 3 do out = sep .. string.sub(s, -3) .. out; s = string.sub(s, 1, -4) end
   return (neg and "-" or "") .. s .. out
 end
 function U.Clock(secs)
@@ -729,7 +730,11 @@ function U.Clock(secs)
   return string.format("%d:%02d", math.floor(secs / 60), math.mod(secs, 60))
 end
 local MON = { "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec" }
-function U.Day(t) return tonumber(date("%d", t)) .. " " .. MON[tonumber(date("%m", t))] end      -- 3 Dec
+local MON_FR = { "janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc." }
+function U.Day(t)                                                                               -- 3 Dec / 3 déc.
+  local m = tonumber(date("%m", t))
+  return tonumber(date("%d", t)) .. " " .. ((OG_Lang and OG_Lang() == "fr") and MON_FR[m] or MON[m])
+end
 function U.DayTime(t) return U.Day(t) .. ", " .. date("%H:%M", t) end                          -- 3 Dec, 01:56
 
 -- tooltips: items by link, abilities by spell name from the saved spellbook

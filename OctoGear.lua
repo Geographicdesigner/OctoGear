@@ -456,11 +456,11 @@ SlashCmdList["OCTOGEAR"] = function(msg)
     local did = OG_StopLog and OG_StopLog()
     if db.scan.running then
       db.scan.running = false; scanner:Hide()
-      say(string.format(OG_T_STOP_SCAN, comma(db.scan.pos), comma(total())))
+      say(OG_L(OG_T_STOP_SCAN, comma(db.scan.pos), comma(total())))
       did = true
     end
     scanner:Hide()
-    if not did then say(OG_T_STOP_NONE) end
+    if not did then say(OG_L(OG_T_STOP_NONE)) end
   elseif cmd == "speed" then
     local n = tonumber(arg)
     if n and n >= 1 and n <= 10 then db.scan.rate = n; say("Speed set to " .. n .. " items per second.")

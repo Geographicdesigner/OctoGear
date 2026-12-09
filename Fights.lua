@@ -778,11 +778,11 @@ function OG_Log(arg)
     if fights == 0 and ((table.getn(LOG.ev or {}) < 200 and not LOG.parts) or lasted < SHORT_EMPTY) then
       for i = table.getn(c.logs), 1, -1 do if c.logs[i] == LOG then table.remove(c.logs, i) end end
       LOG = nil
-      if og then say(string.format(OG_T_STOP_EMPTY, shown)) else quiet("Stopped \"" .. old .. "\". It had no fights, so it wasn't kept.") end
+      if og then say(OG_L(OG_T_STOP_EMPTY, shown)) else quiet("Stopped \"" .. old .. "\". It had no fights, so it wasn't kept.") end
       if not name then return end
     else
       LOG = nil
-      if og then say(fights == 1 and string.format(OG_T_STOP_SAVED1, shown) or string.format(OG_T_STOP_SAVED, shown, fights))
+      if og then say(fights == 1 and OG_L(OG_T_STOP_SAVED1, shown) or OG_L(OG_T_STOP_SAVED, shown, fights))
       else quiet("Saved \"" .. old .. "\": " .. fights .. " fights. /reload or log out to write the file, then upload it to the planner.") end
     end
     if not name then return end

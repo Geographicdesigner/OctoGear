@@ -270,14 +270,14 @@ function U.RefreshCons()
   for _, l in ipairs(P.lbls) do l:Hide() end
   for _, r in ipairs(P.rows) do r:Hide() end
   if not groups then
-    local cls = UnitClass("player") or "your class"
-    P.title:SetText("Consumables"); P.note:SetText(""); P.wip:Hide()
-    P.none:SetText("The Consumables list for " .. cls .. " isn't on the OctoGear site yet. It shows here, with your bag counts, as soon as the site has it.")
+    local cls = UnitClass("player") or "?"
+    P.title:SetText(OG_L("Consumables")); P.note:SetText(""); P.wip:Hide()
+    P.none:SetText(OG_L("The site has no Consumables list for %s yet. It shows here once it does.", cls))
     P.none:Show()
     return
   end
   P.none:Hide()
-  P.title:SetText("Consumables for " .. (U.SpecName and U.SpecName() or ""))
+  P.title:SetText(OG_L("Consumables for %s", U.SpecName and U.SpecName() or ""))
   local _, me = UnitClass("player")
   P.note:ClearAllPoints()
   if me ~= "DRUID" then P.wip:Show(); P.note:SetPoint("BOTTOMLEFT", P.title, "BOTTOMRIGHT", 12 + P.wip:GetWidth() + 8, 1)
@@ -287,7 +287,7 @@ function U.RefreshCons()
   for _, g in ipairs(groups) do for _, it in ipairs(g.items) do
     if it.best then best = best + 1; if (have[it.n] or 0) > 0 then got = got + 1 end end
   end end
-  P.note:SetText("Best picks in your bags: " .. got .. " of " .. best .. " · counts from your bags and bank")
+  P.note:SetText(OG_L("Best picks in your bags: %d of %d · counts from bags and bank", got, best))
   local placed = U.ConsLayout(groups, U.BODY_H - TOP)
   local nl, nr = 0, 0
   for _, p in ipairs(placed) do
@@ -295,7 +295,7 @@ function U.RefreshCons()
     if p.label then
       nl = nl + 1
       local l = lblAt(nl); l:SetParent(col); l:ClearAllPoints(); l:SetPoint("TOPLEFT", col, "TOPLEFT", 0, -p.y)
-      l:SetText(string.upper(p.label)); l:Show()
+      l:SetText(OG_Upper(OG_L(p.label))); l:Show()
     else
       nr = nr + 1
       local r, it = rowAt(nr), p.item

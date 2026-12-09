@@ -88,13 +88,14 @@ function U.EstLine(key)
   local s = U.SpecRec and U.SpecRec(key or U.Spec())
   local spec = (s and s.name) or (U.SpecName and U.SpecName()) or ""
   local why = EST_WHY[CLS or ""] and EST_WHY[CLS or ""][spec]
-  return "Weights for " .. (cls or "") .. " " .. spec .. " are estimated and not yet reviewed, so scores and best picks may change." .. (why and (" " .. why) or "")
+  local s = OG_L("Weights for %s %s are estimated, not reviewed yet. Scores and best picks may change.", cls or "", OG_L(spec))
+  return why and (s .. " " .. OG_L(why)) or s
 end
 function U.HasGear() return table.getn(U.Specs()) > 0 end
 function U.SpecName()
   if not U.HasGear() then return (UnitClass("player")) or "—" end
   local m = U.Spec()
-  for _, s in ipairs(U.Specs()) do if s[2] == m then return s[1] end end
+  for _, s in ipairs(U.Specs()) do if s[2] == m then return OG_L(s[1]) end end
   return "—"
 end
 function U.SetSpec(m)
@@ -144,7 +145,8 @@ local function copy(v, seen)
   end
   return o
 end
-local function fullKey(c, mode) return gearKey(c) .. "|" .. tostring(mode) .. "|" .. U.Version() end
+-- 6.1.8 (O33): the language too, since the saved result holds words
+local function fullKey(c, mode) return gearKey(c) .. "|" .. tostring(mode) .. "|" .. U.Version() .. "|" .. (OG_Lang and OG_Lang() or "en") end
 local function keep(c, mode, m)
   if not c or not m then return end
   local seen, snap = {}, {}
@@ -293,9 +295,9 @@ function U.HeaderNumbers()
 end
 
 -- ---------- small builders ----------
-local function cardTitle(parent, text) local t = U.Text(parent, "sc", 17, U.C.fg); t:SetText(text); return t end
+local function cardTitle(parent, text) local t = U.Text(parent, "sc", 17, U.C.fg); t:SetText(OG_L(text)); return t end
 local function note(parent, size) local t = U.Text(parent, "sans", size or 12.5, U.C.muted); t:SetJustifyH("LEFT"); return t end
-local function label(parent, text) local t = U.Text(parent, "sansB", 12, U.C.muted); t:SetText(string.upper(text)); return t end
+local function label(parent, text) local t = U.Text(parent, "sansB", 12, U.C.muted); t:SetText(OG_Upper(OG_L(text))); return t end
 local function line1(fs, w, h) fs:SetWidth(w); fs:SetHeight(h); fs:SetJustifyH("LEFT") end   -- one line; the game cuts it with "..."
 
 -- an item row: icon · name over "slot · where" · gain (· Atlas)
@@ -309,7 +311,7 @@ local function itemRow(parent, w, h, withAtlas)
   U.HLine(r, h - 1, U.C.rowline)
   r.icon = U.Icon(r, 32); r.icon:SetPoint("LEFT", 0, 0)
   if withAtlas then
-    r.atlas = U.Button(r, "small", "Atlas", function() local it = this:GetParent().item; if U.OpenAtlas and it then U.OpenAtlas(it) end end)
+    r.atlas = U.Button(r, "small", OG_L("Atlas"), function() local it = this:GetParent().item; if U.OpenAtlas and it then U.OpenAtlas(it) end end)
     r.atlas:SetPoint("RIGHT", 0, 0)
   end
   r.gain = U.Text(r, "mono", 13, U.C.eq); r.gain:SetJustifyH("RIGHT")
@@ -363,8 +365,9 @@ local function fillRow(r, it, slotText, gain, reset, hit, why)
   -- 6.1.4 (G28): the hit floor note in yellow at the end of the line
   -- 6.1.5 (O25): a weapon's own bonuses for you ("+5 Axe skill (Orc)") after the slot words
   if why then slotText = slotText .. " · " .. why end
-  r.sub:SetText(slotText .. (reset and ("|cffe0a066 · reset " .. reset .. "|r") or "") .. (hit and ("|cff" .. U.C.check .. " · " .. hit .. "|r") or ""))
-  r.subFull = slotText .. (reset and (" · reset " .. reset) or "") .. (hit and (" · " .. hit) or "")
+  local rs = reset and OG_L("reset %s", reset)
+  r.sub:SetText(slotText .. (rs and ("|cffe0a066 · " .. rs .. "|r") or "") .. (hit and ("|cff" .. U.C.check .. " · " .. hit .. "|r") or ""))
+  r.subFull = slotText .. (rs and (" · " .. rs) or "") .. (hit and (" · " .. hit) or "")
   U.Num(r.gain, gain)
   if r.atlas then if U.AtlasOK and U.AtlasOK() then r.atlas:Show() else r.atlas:Hide() end end
   r:Layout()
@@ -380,7 +383,7 @@ local function build(page)
 
   -- New loot
   P.lootTitle = cardTitle(c1, "New loot"); P.lootTitle:SetPoint("TOPLEFT", 0, 0)
-  P.lootNone = note(c1); P.lootNone:SetText("No loot yet"); P.lootNone:SetPoint("TOPLEFT", 0, -(U.LH.ct + 10))
+  P.lootNone = note(c1); P.lootNone:SetText(OG_L("No loot yet")); P.lootNone:SetPoint("TOPLEFT", 0, -(U.LH.ct + 10))
   P.lootWhen = note(c1); P.lootWhen:SetJustifyH("RIGHT"); P.lootWhen:SetPoint("TOPRIGHT", 0, -3)
   local L = CreateFrame("Frame", nil, c1); L:SetWidth(C1); L:SetHeight(U.BODY_H - U.LH.ct - 10)
   L:SetPoint("TOPLEFT", 0, -(U.LH.ct + 10))
@@ -432,7 +435,7 @@ local function build(page)
   local y = 0
   local t2 = cardTitle(c2, "Swap now"); t2:SetPoint("LEFT", c2, "TOPLEFT", 0, -12)
   -- Equip is the main button (addendum 4 §1-2); faded in combat with "Not in combat" on hover
-  P.equip = U.Button(c2, "primary", "Equip", function() U.GearEquip() end)
+  P.equip = U.Button(c2, "primary", OG_L("Equip"), function() U.GearEquip() end)
   P.equipNote = note(c2, 12)
   P.equipNote:SetPoint("LEFT", P.equip, "RIGHT", 8, 0)
   y = 24 + 10
@@ -451,7 +454,7 @@ local function build(page)
 
   -- Upgrades: a 24 px title row with the source menu on its right (addendum 6 §2)
   local t3 = cardTitle(c3, "Upgrades"); t3:SetPoint("LEFT", c3, "TOPLEFT", 0, -12)
-  P.src = U.Button(c3, "more", "All sources ▾", function() U.GearSourceMenu(this) end)
+  P.src = U.Button(c3, "more", OG_L("All sources") .. " ▾", function() U.GearSourceMenu(this) end)
   P.src:SetPoint("TOPRIGHT", 0, 0)
   -- 6.1 (addendum 7 §2): list items the game hasn't shown yet get no score and stay out of Swap now; their count here
   P.upTitle = t3
@@ -474,7 +477,7 @@ local function build(page)
   if ng.text.SetSpacing then ng.text:SetSpacing(6) end
   ng.text:SetHeight(2 * 20 + 2); ng.text:SetPoint("TOPLEFT", nt, "BOTTOMLEFT", 0, -10)
   ng.note = note(ng); ng.note:SetWidth(640); ng.note:SetPoint("TOPLEFT", ng.text, "BOTTOMLEFT", 0, -10)
-  ng.note:SetText("New loot still shows here: the newest item you looted, with its tooltip.")
+  ng.note:SetText(OG_L("Your newest loot shows here."))   -- O43 sample (Geo OK)
   ng.icon = U.Icon(ng, 36); ng.icon:SetPoint("TOPLEFT", ng.note, "BOTTOMLEFT", 0, -14)
   U.ItemHover(ng.icon, function() return ng.link end)
   U.ShiftLink(ng.icon, function() return ng.link end)
@@ -492,7 +495,7 @@ local function kindOf(r)
   return "other"
 end
 U.GearKindOf = kindOf
-local srcPick, srcName = "all", "All sources"
+local srcPick, srcName = "all", nil   -- nil: "All sources" in the player's language
 local function srcMatch(r)
   if srcPick == "all" then return true end
   if srcPick == "raid" or srcPick == "dungeon" or srcPick == "other" then return kindOf(r) == srcPick end
@@ -506,13 +509,13 @@ function U.GearSourceItems(ups)
     local k, n = kindOf(r), r.src or "?"
     if not seen[n] then seen[n] = true; table.insert(subs[k], n) end
   end
-  local items = { { "All sources", "all" } }
+  local items = { { OG_L("All sources"), "all" } }
   local function kind(k, label)
-    if table.getn(subs[k]) == 0 and k == "dungeon" then table.insert(items, { "Dungeons (none for you)", "dungeon", true }) return end
+    if table.getn(subs[k]) == 0 and k == "dungeon" then table.insert(items, { OG_L("Dungeons (none for you)"), "dungeon", true }) return end
     table.insert(items, { label, k })
     for _, n in ipairs(subs[k]) do table.insert(items, { "    " .. n, n }) end
   end
-  kind("raid", "Raids"); kind("dungeon", "Dungeons"); kind("other", "Other")
+  kind("raid", OG_L("Raids")); kind("dungeon", OG_L("Dungeons")); kind("other", OG_L("Other"))
   return items
 end
 function U.GearSourceMenu(anchor)
@@ -524,7 +527,7 @@ function U.GearSourceMenu(anchor)
     U.RefreshGear()
   end, { w = 200, right = true })
 end
-function U.GearSource(v, name) srcPick, srcName = v or "all", name or "All sources"; upOff = 0 end
+function U.GearSource(v, name) srcPick, srcName = v or "all", name; upOff = 0 end
 
 -- ---------- refresh ----------
 -- the page of rows to show and the number for "N more" (on the last page it counts the rows it goes back to)
@@ -538,7 +541,7 @@ end
 local function bankOpen() return U.atBank end
 local function swapNote(m)
   if not m or bankOpen() then return "" end
-  for _, r in ipairs(m.swaps) do if r.where == "In bank" then return "Open your bank first" end end
+  for _, r in ipairs(m.swaps) do if r.where == "In bank" then return OG_L("Open your bank first") end end
   return ""
 end
 U.GearSwapNote = swapNote
@@ -554,7 +557,7 @@ local function drawLoot(m)
   L.icon:SetIcon(o.tex, o.q)
   L.name:SetText(o.name); L.name:SetTextColor(U.hex(o.q and U.QUALITY[o.q] or U.C.fg))
   L.name:SetWidth(math.min(math.ceil(L.name:GetStringWidth()) + 1, C1 - 48 - (o.tag and 70 or 0)))
-  if o.tag then L.tag:Set(o.tagKind, o.tag); L.tag:Show() else L.tag:Hide() end
+  if o.tag then L.tag:Set(o.tagKind, OG_L(o.tag)); L.tag:Show() else L.tag:Hide() end
   L.line:SetText(o.line)
   L.equip:SetText(o.equip or "")
   -- the Equip: line may wrap; measure it, else count one line per 45 characters
@@ -589,15 +592,15 @@ end
 -- the newest loot for a class without a gear list: icon, name and hover only
 local function drawNoGear()
   local ng = P.noGear
-  local cls = UnitClass("player") or "your class"
-  ng.text:SetText("Gear lists for " .. cls .. " aren't on the OctoGear site yet, so there is no gear score, swaps or upgrades. They show here as soon as the site has them.")
+  local cls = UnitClass("player") or "?"
+  ng.text:SetText(OG_L("The site has no gear lists for %s yet, so there is no gear score, swaps or upgrades. They show here once it does.", cls))
   local c = U.Char()
   local l = c and c.loot and c.loot[table.getn(c.loot)]
   if l and l.id then
     local name, _, q, _, _, _, _, _, tex = GetItemInfo(l.id)
     ng.link = "item:" .. l.id .. ":0:0:0"
     ng.icon:SetIcon(tex, q); ng.icon:Show()
-    ng.name:SetText(name or ("Item " .. l.id)); ng.name:SetTextColor(U.hex(q and U.QUALITY[q] or U.C.fg)); ng.name:Show()
+    ng.name:SetText(name or OG_L("Item %s", l.id)); ng.name:SetTextColor(U.hex(q and U.QUALITY[q] or U.C.fg)); ng.name:Show()
     ng.when:SetText((l.z or "") .. (l.t and (" · " .. U.Day(l.t)) or "")); ng.when:Show()
     if not tex then U.AskItem(l.id, function() if U.cur == "gear" then U.RefreshGear() end end) end
   else ng.icon:Hide(); ng.name:Hide(); ng.when:Hide(); ng.link = nil end
@@ -622,7 +625,7 @@ function U.RefreshGear()
     P.skel = { U.Skeleton(P.cols[1], C1, { 1, 0.8, 0.6 }), U.Skeleton(P.cols[2], C2), U.Skeleton(P.cols[3], C3), U.Skeleton(P.cols[1], C1, { 1, 0.86, 0.94, 0.7 }) }
     P.skel[1]:SetPoint("TOPLEFT", 0, -(U.LH.ct + 10)); P.skel[2]:SetPoint("TOPLEFT", 0, -P.swapY); P.skel[3]:SetPoint("TOPLEFT", 0, -(24 + 10))
     P.fail = note(P.cols[1], 12.5); P.fail:SetPoint("TOPLEFT", 0, -(U.LH.ct + 10)); P.fail:SetWidth(C1)
-    P.fail:SetText("Gear couldn't load. Type /og report.")
+    P.fail:SetText(OG_L("Gear couldn't load. Type /og report."))
   end
   -- 6.1.8 (FIX FIRST 5): a build that failed shows one line instead of loading bars forever
   local failedNow = not m and U.GearFailed(mode) and not U.GearBusy()
@@ -644,11 +647,11 @@ function U.RefreshGear()
   for i = 1, 6 do
     local r = swaps[off + i]
     P.swapRows[i]:ClearAllPoints(); P.swapRows[i]:SetPoint("TOPLEFT", 0, -(P.swapY + hitH + (i - 1) * 40))
-    if r then fillRow(P.swapRows[i], r.item, r.slot .. (r.where and (" · " .. r.where) or ""), M.Gain(r.eff, 1), nil, r.hit, r.why) else P.swapRows[i]:Hide() end
+    if r then fillRow(P.swapRows[i], r.item, OG_L(r.slot) .. (r.where and (" · " .. OG_L(r.where)) or ""), M.Gain(r.eff, 1), nil, r.hit, r.why) else P.swapRows[i]:Hide() end
   end
   local shown = math.max(0, math.min(6, table.getn(swaps) - off))
   local y = P.swapY + hitH + shown * 40 + 10
-  if moreN > 0 then P.swapMore:SetLabel(moreN .. " more"); P.swapMore:ClearAllPoints(); P.swapMore:SetPoint("TOPLEFT", 0, -y); P.swapMore:Show(); y = y + 24 + 10
+  if moreN > 0 then P.swapMore:SetLabel(OG_L("%d more", moreN)); P.swapMore:ClearAllPoints(); P.swapMore:SetPoint("TOPLEFT", 0, -y); P.swapMore:Show(); y = y + 24 + 10
   else P.swapMore:Hide() end
   -- Equip right under the list
   P.equip:ClearAllPoints(); P.equip:SetPoint("TOPLEFT", 0, -y)
@@ -675,9 +678,9 @@ function U.RefreshGear()
     local row, e = P.enchRows[i], er[eoff + i]
     if e and i <= fit then
       row:ClearAllPoints(); row:SetPoint("TOPLEFT", 0, -(y + (i - 1) * 40)); row.y = y + (i - 1) * 40
-      row.slot:SetText(string.upper(e.slot))
+      row.slot:SetText(OG_Upper(OG_L(e.slot)))
       row.name:SetText(e.name)
-      row.now:SetText("Now: " .. e.now)
+      row.now:SetText(OG_L("Now: %s", e.now))
       U.Num(row.gain, M.Gain1(e.gain))
       row.gain:SetTextColor(U.hex(e.gain and U.C.eq or U.C.fg))
       -- 6.1.2 (addendum 9 §2): the gain keeps the width it needs; the name and "Now:" line take the rest
@@ -690,18 +693,18 @@ function U.RefreshGear()
   end
   local eshown = math.max(0, math.min(fit, table.getn(er) - eoff))
   if emore > 0 then
-    P.enchMore:SetLabel(emore .. " more"); P.enchMore:ClearAllPoints(); P.enchMore:SetPoint("TOPLEFT", 0, -(y + eshown * 40 + 10)); P.enchMore:Show()
+    P.enchMore:SetLabel(OG_L("%d more", emore)); P.enchMore:ClearAllPoints(); P.enchMore:SetPoint("TOPLEFT", 0, -(y + eshown * 40 + 10)); P.enchMore:Show()
   else P.enchMore:Hide() end
   -- Equip: shown when there's something to swap
   if m and table.getn(swaps) > 0 then P.equip:Show() else P.equip:Hide() end
-  P.equip:SetOff(U.InCombat(), "Not in combat")
+  P.equip:SetOff(U.InCombat(), OG_L("Not in combat"))
   P.equipNote:SetText(P.equip:IsShown() and swapNote(m) or "")
   -- Upgrades, filtered by the source menu
   local ups = {}
   for _, r in ipairs(m and m.ups or {}) do if srcMatch(r) then table.insert(ups, r) end end
-  P.src:SetLabel(srcName .. " ▾")
-  if m and (m.unscanned or 0) > 0 then P.upScan:SetText("Not scanned yet: " .. m.unscanned); P.upScan:Show() else P.upScan:Hide() end
-  if m and table.getn(ups) == 0 and srcPick ~= "all" then P.upEmpty:SetText("No upgrades from " .. srcName .. " for your spec."); P.upEmpty:Show()
+  P.src:SetLabel((srcName or OG_L("All sources")) .. " ▾")
+  if m and (m.unscanned or 0) > 0 then P.upScan:SetText(OG_L("Not scanned yet: %d", m.unscanned)); P.upScan:Show() else P.upScan:Hide() end
+  if m and table.getn(ups) == 0 and srcPick ~= "all" then P.upEmpty:SetText(OG_L("No upgrades from %s for your spec.", srcName or OG_L("All sources"))); P.upEmpty:Show()
   else P.upEmpty:Hide() end
   local uoff, umore = page(ups, upOff, 7); upOff = uoff
   for i = 1, 7 do
@@ -714,7 +717,7 @@ function U.RefreshGear()
   local ushown = math.max(0, math.min(7, table.getn(ups) - uoff))
   local by = 24 + 10 + ushown * 50 + ((m and table.getn(ups) == 0 and P.upEmpty:IsShown()) and (U.LH.nt + 10) or 0)
   if umore > 0 then
-    P.upMore:SetLabel(umore .. " more"); P.upMore:ClearAllPoints()
+    P.upMore:SetLabel(OG_L("%d more", umore)); P.upMore:ClearAllPoints()
     P.upMore:SetPoint("TOPLEFT", 0, -(24 + 10 + ushown * 50 + 10)); P.upMore:Show()
     by = by + 10 + 24
   else P.upMore:Hide() end
@@ -784,7 +787,7 @@ function U.GearEquip()
   local list, skipped = U.GearEquipList(m, bankOpen())
   queue = list; qWait = 0
   if table.getn(queue) > 0 then eq:Show() end
-  if P.equipNote then P.equipNote:SetText(skipped and "Open your bank first" or "") end
+  if P.equipNote then P.equipNote:SetText(skipped and OG_L("Open your bank first") or "") end
   return true, table.getn(list), skipped
 end
 
@@ -797,7 +800,7 @@ ev:RegisterEvent("PLAYER_REGEN_ENABLED")
 ev:SetScript("OnEvent", function()
   -- Equip fades in combat and comes back after
   if event == "PLAYER_REGEN_DISABLED" or event == "PLAYER_REGEN_ENABLED" then
-    if P.equip then P.equip:SetOff(event == "PLAYER_REGEN_DISABLED", "Not in combat") end
+    if P.equip then P.equip:SetOff(event == "PLAYER_REGEN_DISABLED", OG_L("Not in combat")) end
     if event == "PLAYER_REGEN_ENABLED" and pendingGear then U.GearChanged() end
     return
   end

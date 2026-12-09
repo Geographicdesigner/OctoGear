@@ -20,19 +20,19 @@ local function stack(col)
 end
 U.Stack = stack
 
-local function cardTitle(parent, text) local t = U.Text(parent, "sc", 17, U.C.fg); t:SetText(text); return t end
-local function note(parent, text) local t = U.Text(parent, "sans", 12.5, U.C.muted); t:SetText(text or ""); return t end
+local function cardTitle(parent, text) local t = U.Text(parent, "sc", 17, U.C.fg); t:SetText(OG_L(text)); return t end
+local function note(parent, text) local t = U.Text(parent, "sans", 12.5, U.C.muted); t:SetText(text and text ~= "" and OG_L(text) or ""); return t end
 local function label(parent, text, w)
-  local t = U.Text(parent, "sansB", 12, U.C.muted); t:SetText(string.upper(text)); if w then t:SetWidth(w) end; return t
+  local t = U.Text(parent, "sansB", 12, U.C.muted); t:SetText(OG_Upper(OG_L(text))); if w then t:SetWidth(w) end; return t
 end
 
--- 6.1.7 (O32): the update banner's texts, one place each (French comes with O33)
+-- 6.1.7 (O32): the update banner's texts, one place each. 6.1.8 (O33): English keys, shown through OG_L
 U.T_UPD_BANNER = "Show minimap strip"   -- 6.1.7 (item 14): one switch for the whole strip
 -- 6.1.7 (item 14): with the strip off, these go to chat (one place each, for French later)
 U.T_STRIP_REC = "Recording \"%s\" (since %s)."
-U.T_STRIP_PAUSE = "Paused \"%s\" at %s. It stops by itself after 5 minutes outside."
+U.T_STRIP_PAUSE = "Paused \"%s\" at %s. It stops after 5 minutes outside."
 U.T_STRIP_SCAN = "Item scan started at item %s of %s. /og stop pauses it."
-U.T_UPD_CHAT = "OctoGear %s is out (you have %s). Settings shows how to update."
+U.T_UPD_CHAT = "OctoGear %s is out (you have %s). See Settings to update."
 U.T_UPD_ROW = "Update %s"
 U.T_UPD_YOU = "you %s"
 
@@ -44,7 +44,7 @@ local SWITCHES = {
   { "Gear check", "Nearby players, out of combat",
     function() return not (OctoGearDB and OctoGearDB.gearOff) end,
     function(on) if OctoGearDB then OctoGearDB.gearOff = (not on) and true or nil end end },
-  { "Chat record", "Saved apart from logs",
+  { "Chat record", "Saved apart from fight logs",
     function() local a = OG_ChatState and OG_ChatState(); return a end,
     function(on) if OG_ChatSet then OG_ChatSet("on", on) end end },
   { "Chat log file", "Logs/WoWChatLog.txt",
@@ -66,9 +66,9 @@ local function build(page)
     local rowF = CreateFrame("Frame", nil, c1); rowF:SetWidth(COLW)
     local l = label(rowF, sw[1], 130); l:SetPoint("LEFT", 0, 0)
     local idx = i
-    local on = U.Chip(rowF, "On", function() if U.InCombat() then return end SWITCHES[idx][4](true); U.RefreshSettings() end)
+    local on = U.Chip(rowF, OG_L("On"), function() if U.InCombat() then return end SWITCHES[idx][4](true); U.RefreshSettings() end)
     on:SetPoint("LEFT", 136, 0)
-    local off = U.Chip(rowF, "Off", function() if U.InCombat() then return end SWITCHES[idx][4](false); U.RefreshSettings() end)
+    local off = U.Chip(rowF, OG_L("Off"), function() if U.InCombat() then return end SWITCHES[idx][4](false); U.RefreshSettings() end)
     off:SetPoint("LEFT", on, "RIGHT", 6, 0)
     put(rowF, 28, 6)
     P.recBottom = put(note(c1, sw[2]), U.LH.nt, i < table.getn(SWITCHES) and 12 or 0)
@@ -81,9 +81,9 @@ local function build(page)
   P.scanText = U.Text(c2, "sans", 14, U.C.fg); P.scanText:SetWidth(COLW)
   put(P.scanText, U.LH.t14, 12)
   local btns = CreateFrame("Frame", nil, c2); btns:SetWidth(COLW)
-  local scanNew = U.Button(btns, "small", "Scan new", function() if U.InCombat() then return end if OG_ScanNew then OG_ScanNew() end U.RefreshSettings(); U.RefreshStrip() end)
+  local scanNew = U.Button(btns, "small", OG_L("Scan new"), function() if U.InCombat() then return end if OG_ScanNew then OG_ScanNew() end U.RefreshSettings(); U.RefreshStrip() end)
   scanNew:SetPoint("LEFT", 0, 0)
-  local over = U.Button(btns, "smallgrey", "Start over", function() if U.InCombat() then return end if OG_ScanRestart then OG_ScanRestart() end U.RefreshSettings(); U.RefreshStrip() end)
+  local over = U.Button(btns, "smallgrey", OG_L("Start over"), function() if U.InCombat() then return end if OG_ScanRestart then OG_ScanRestart() end U.RefreshSettings(); U.RefreshStrip() end)
   over:SetPoint("LEFT", scanNew, "RIGHT", 8, 0)
   put(btns, 24, 12)
   local sp = CreateFrame("Frame", nil, c2); sp:SetWidth(COLW)
@@ -92,7 +92,7 @@ local function build(page)
   local prev
   for _, n in ipairs({ 2, 4, 8 }) do
     local v = n
-    local ch = U.Chip(sp, n .. " / s", function() if OG_ScanSpeed then OG_ScanSpeed(v) end U.RefreshSettings() end)
+    local ch = U.Chip(sp, OG_L("%d / s", n), function() if OG_ScanSpeed then OG_ScanSpeed(v) end U.RefreshSettings() end)
     if prev then ch:SetPoint("LEFT", prev, "RIGHT", 6, 0) else ch:SetPoint("LEFT", 76, 0) end
     prev = ch
     P.speed[n] = ch
@@ -105,22 +105,22 @@ local function build(page)
   -- 6.1.4 (W27): a note takes the height of its real wrapped lines (both fit one line; they reserved two before)
   local function noteH(n) return math.max(1, U.TextLines(n, n:GetText(), COLW)) * U.LH.nt end
   put(cardTitle(c2, "Minimap strip"), U.LH.ct, 8)
-  local n1 = wrapNote("The small box under the minimap: recording, uploads and updates."); put(n1, noteH(n1), 10)
+  local n1 = wrapNote("Shows recording, uploads and updates."); put(n1, noteH(n1), 10)
   -- 6.1.7 (O32 + strip notices): the update and upload rows, on by default, saved for the account
   -- (OctoGearDB.stripNotices = false is off; off sends them to chat);
   -- a 28 px row (the chips' height), 6 px above the Move strip button, like the Recording switches
   local ub2 = CreateFrame("Frame", nil, c2); ub2:SetWidth(COLW)
   local ul = label(ub2, U.T_UPD_BANNER, 160); ul:SetPoint("LEFT", 0, 0)
-  P.bannerOn = U.Chip(ub2, "On", function() U.SetStripOn(true); U.RefreshSettings() end)
+  P.bannerOn = U.Chip(ub2, OG_L("On"), function() U.SetStripOn(true); U.RefreshSettings() end)
   P.bannerOn:SetPoint("LEFT", 166, 0)
-  P.bannerOff = U.Chip(ub2, "Off", function() U.SetStripOn(false); U.RefreshSettings() end)
+  P.bannerOff = U.Chip(ub2, OG_L("Off"), function() U.SetStripOn(false); U.RefreshSettings() end)
   P.bannerOff:SetPoint("LEFT", P.bannerOn, "RIGHT", 6, 0)
   P.bannerRow = ub2
   put(ub2, 28, 6)
   local mb = CreateFrame("Frame", nil, c2); mb:SetWidth(COLW)
-  P.move = U.Button(mb, "button", "Move strip", function()
+  P.move = U.Button(mb, "button", OG_L("Move strip"), function()
     U.stripUnlocked = not U.stripUnlocked
-    P.move:SetLabel(U.stripUnlocked and "Done" or "Move strip")
+    P.move:SetLabel(OG_L(U.stripUnlocked and "Done" or "Move strip"))
     P.move.lit = U.stripUnlocked; P.move:Paint()
     if U.RefreshStrip then U.RefreshStrip() end
   end)
@@ -128,9 +128,9 @@ local function build(page)
   put(mb, 30, 12)
 
   put(cardTitle(c2, "Site upload"), U.LH.ct, 8)
-  local n2 = wrapNote("Saves your gear, bags, bank and talents for the OctoGear site."); put(n2, noteH(n2), 10)
+  local n2 = wrapNote("Saves your gear, bags, bank and talents for the site."); put(n2, noteH(n2), 10)
   local sb = CreateFrame("Frame", nil, c2); sb:SetWidth(COLW)
-  P.save = U.Button(sb, "button", "Save now", function() if U.InCombat() then return end if OG_SaveAll then OG_SaveAll() end end)
+  P.save = U.Button(sb, "button", OG_L("Save now"), function() if U.InCombat() then return end if OG_SaveAll then OG_SaveAll() end end)
   P.save:SetPoint("LEFT", 0, 0)
   put(sb, 30, 10)
   P.lastUp = note(c2, "")
@@ -156,12 +156,34 @@ local function build(page)
   P.c3x = X3
   local xput = stack(X3)
   local ub = CreateFrame("Frame", nil, X3); ub:SetWidth(c3:GetWidth())
-  P.upd = U.Button(ub, "update", "Up to date", function() if U.ShowUpdateBox then U.ShowUpdateBox() end end)
+  P.upd = U.Button(ub, "update", OG_L("Up to date"), function() if U.ShowUpdateBox then U.ShowUpdateBox() end end)
   P.upd:SetPoint("LEFT", 0, 0)
   xput(ub, 30, 12)
   xput(cardTitle(X3, "Window size"), U.LH.ct, 8)
   P.size = U.SizeSlider(X3, c3:GetWidth())
-  X3.h = xput(P.size, 24, 0)
+  xput(P.size, 24, 12)
+  -- 6.1.8 (O33): Language, saved for the account (OctoGearDB.lang; nil = Auto, follows the game client).
+  -- It applies after a reload: the window's words are set when it's made. One row like the switches (label, chips);
+  -- after a change, a "Reload" button takes the label's place until the reload (the column has no room for a line).
+  local lr = CreateFrame("Frame", nil, X3); lr:SetWidth(c3:GetWidth())
+  local ll = label(lr, "Language", 80); ll:SetPoint("LEFT", 0, 0)
+  P.langLbl = ll
+  P.lang = {}
+  local lprev
+  for _, o in ipairs({ { "auto", OG_L("Auto") }, { "en", "English" }, { "fr", "Français" } }) do
+    local v = o[1]
+    local ch = U.Chip(lr, o[2], function()
+      if type(OctoGearDB) == "table" then OctoGearDB.lang = (v ~= "auto") and v or nil end
+      U.RefreshSettings()
+    end)
+    if lprev then ch:SetPoint("LEFT", lprev, "RIGHT", 6, 0) else ch:SetPoint("LEFT", 86, 0) end
+    lprev = ch
+    P.lang[v] = ch
+  end
+  X3.h = xput(lr, 28, 0)
+  P.reload = U.Button(lr, "small", OG_L("Reload"), function() if U.InCombat() then return end if ReloadUI then ReloadUI() end end)
+  P.reload:SetPoint("LEFT", 0, 0); P.reload:Hide()
+  P.reload.tip, P.reload.tipLine = OG_L("Language"), OG_L("Applies after a reload.")
   X3:SetHeight(X3.h)
 
   -- 6.1.4 (spec S5, Geo 5 Dec): Report in the left column under Recording: a section line 12 px under the
@@ -175,12 +197,12 @@ local function build(page)
   R:SetPoint("TOPLEFT", c1, "TOPLEFT", 0, -R.top)
   local rput = stack(R)
   rput(cardTitle(R, "Report"), U.LH.ct, 6)
-  R.note = note(R, "A file of the spells and items OctoGear has seen, for Geomaster.")
+  R.note = note(R, "A file of the spells and items OctoGear saw, for Geomaster.")
   R.note:SetWidth(W3); R.note:SetJustifyH("LEFT"); R.note:SetJustifyV("TOP")
   -- W27: the note's real wrapped height
   R.noteH = math.max(1, U.TextLines(R.note, R.note:GetText(), W3)) * U.LH.nt
   rput(R.note, R.noteH, 6)
-  R.btn = U.Button(R, "small", "Make report", function()
+  R.btn = U.Button(R, "small", OG_L("Make report"), function()
     if U.InCombat() then return end
     if OG_Report then OG_Report() end
     U.RefreshReportBlock()
@@ -226,9 +248,9 @@ function U.RefreshReportBlock()
   if not R then return end
   local running, pct, waiting = false, 0, false
   if OG_ReportState then running, pct, waiting = OG_ReportState() end
-  R.btn:SetLabel(running and ("Making… " .. (pct or 0) .. "%") or "Make report")
-  if U.InCombat() then R.btn:SetOff(true, "Waits until combat ends")
-  else R.btn:SetOff(running, "The report is being made") end
+  R.btn:SetLabel(running and OG_L("Making… %d%%", pct or 0) or OG_L("Make report"))
+  if U.InCombat() then R.btn:SetOff(true, OG_L("Waits until combat ends"))
+  else R.btn:SetOff(running, OG_L("Making the report")) end
   local path, how = "—", "saved"
   if OG_ReportTarget then path, how = OG_ReportTarget() end
   R.pathFull = path
@@ -238,9 +260,9 @@ function U.RefreshReportBlock()
   if how == "saved" then R.hint:Show() else R.hint:Hide() end
   local L = type(OctoGearDB) == "table" and OctoGearDB.reportLast
   if type(L) == "table" and L.t then
-    R.last:SetText("Last: " .. U.Day(L.t) .. " " .. date("%H:%M", L.t) .. " · " .. U.Comma(L.s or 0) .. " spells · " ..
-      U.Comma(L.i or 0) .. " items · " .. U.Comma(L.m or 0) .. " missing icons")
-  else R.last:SetText("No report yet") end
+    R.last:SetText(OG_L("Last: %s %s · %s spells · %s items · %s missing icons", U.Day(L.t), date("%H:%M", L.t),
+      U.Comma(L.s or 0), U.Comma(L.i or 0), U.Comma(L.m or 0)))
+  else R.last:SetText(OG_L("No report yet")) end
 end
 
 -- ---------- refresh ----------
@@ -248,9 +270,9 @@ local function dllRows()
   local I = OG_ClientInfo and OG_ClientInfo() or {}
   local rows = {}
   local mine, newer = U.Version(), U.NewerVersion and U.NewerVersion()
-  if newer then table.insert(rows, { "update", "UPDATE", "OctoGear", mine .. " → " .. newer })
+  if newer then table.insert(rows, { "update", OG_Upper(OG_L("Update")), "OctoGear", mine .. " → " .. newer })
   else table.insert(rows, { "ok", "OK", "OctoGear", mine }) end
-  local function mod(name, v) if v then table.insert(rows, { "ok", "OK", name, v }) else table.insert(rows, { "missing", "MISSING", name, "" }) end end
+  local function mod(name, v) if v then table.insert(rows, { "ok", "OK", name, v }) else table.insert(rows, { "missing", OG_Upper(OG_L("Missing")), name, "" }) end end
   mod("SuperWoW", I.superwow)
   mod("UnitXP Service Pack 3", I.unitxp)
   mod("Nampower", I.nampower)
@@ -258,7 +280,7 @@ local function dllRows()
   if sm and not buffed then sm = nil end   -- only the Turtle WoW SuperMacro counts
   if sm then sm = string.gsub(sm, " %(.*%)$", "") end
   mod("SuperMacro (Turtle WoW)", sm)
-  mod("Game client", I.client)
+  mod(OG_L("Game client"), I.client)
   return rows
 end
 U.DllRows = dllRows
@@ -272,14 +294,14 @@ function U.RefreshSettings()
   end
   local sc = OG_ScanInfo and OG_ScanInfo()
   if sc then
-    if sc.running then P.scanText:SetText("Scan " .. U.Comma(sc.pos) .. " / " .. U.Comma(sc.total))
-    elseif sc.finished then P.scanText:SetText("Finished " .. U.Day(sc.finished) .. " · " .. U.Comma(sc.total) .. " items in the list")
-    else P.scanText:SetText(U.Comma(sc.total) .. " items in the list") end
+    if sc.running then P.scanText:SetText(OG_L("Scan %s / %s", U.Comma(sc.pos), U.Comma(sc.total)))
+    elseif sc.finished then P.scanText:SetText(OG_L("Finished %s · %s items in the list", U.Day(sc.finished), U.Comma(sc.total)))
+    else P.scanText:SetText(OG_L("%s items in the list", U.Comma(sc.total))) end
     for n, ch in pairs(P.speed) do ch:SetPicked(sc.rate == n) end
   end
   local st = OG_StatusRead and OG_StatusRead()
-  local word = st and ({ ok = "done", failed = "failed", pending = "pending" })[st.state]
-  P.lastUp:SetText(st and word and ("Last upload: " .. word .. " · " .. date("%H:%M", st.t)) or "")
+  local word = st and ({ ok = "Last upload: done · %s", failed = "Last upload: failed · %s", pending = "Last upload: pending · %s" })[st.state]
+  P.lastUp:SetText(st and word and OG_L(word, date("%H:%M", st.t)) or "")
   local rows = dllRows()
   local shown = 0
   for i, r in ipairs(P.dll) do
@@ -296,10 +318,18 @@ function U.RefreshSettings()
   if P.c3x then
     P.c3x:ClearAllPoints(); P.c3x:SetPoint("TOPLEFT", P.cols[3], "TOPLEFT", 0, -(P.col3Bottom + 12))
     local newer = U.NewerVersion and U.NewerVersion()
-    if newer then P.upd:SetLabel("Update to " .. newer); P.upd:SetOff(false)
-    else P.upd:SetLabel("Up to date"); P.upd:SetOff(true, "No newer version heard from other players") end
+    if newer then P.upd:SetLabel(OG_L("Update to %s", newer)); P.upd:SetOff(false)
+    else P.upd:SetLabel(OG_L("Up to date")); P.upd:SetOff(true, OG_L("No newer version seen from other players")) end
     P.upd.newer = newer; P.upd:Paint()
     P.size:SetValue(U.SizePct())
+    local lv = type(OctoGearDB) == "table" and OctoGearDB.lang
+    if lv ~= "en" and lv ~= "fr" then lv = "auto" end
+    for v, ch in pairs(P.lang or {}) do ch:SetPicked(v == lv) end
+    -- a language other than the one shown: "Reload now" under the row
+    local want = (lv == "auto") and ((GetLocale and GetLocale() == "frFR") and "fr" or "en") or lv
+    if P.reload then
+      if want ~= OG_Lang() then P.reload:Show(); P.langLbl:Hide() else P.reload:Hide(); P.langLbl:Show() end
+    end
     P.col3Bottom = P.col3Bottom + 12 + P.c3x.h
   end
   if P.rep then U.RefreshReportBlock() end
@@ -308,14 +338,14 @@ end
 -- ---------- About (addendum 6 §7): at the bottom, full width, a section line above ----------
 -- 6.1.4 (S6, Geo 5 Dec): one line. (S6a) the estimated-weights line is its own block under it.
 -- (W27) every text takes its measured height and the block grows upward from the bottom.
-U.ABOUT = "A gear coach for Octo WoW: see how good your gear is, what to swap now, what to get next and where, and review your fights and raids."
+U.ABOUT = "Gear help for Octo WoW: what to wear, what to get, and how your fights went."   -- O43 sample (Geo OK)
 local ABOUT_LH, EST_LH = 20, 20
 local function about(page)
   local W = U.BODY_W
   local txt = U.Text(page, "sans", 14, U.C.fg)
   txt:SetWidth(W); txt:SetJustifyH("LEFT"); txt:SetJustifyV("TOP")
   P.aboutLH = U.SetLineHeight(txt, ABOUT_LH)   -- line height 20 (the font's own line box + spacing)
-  txt:SetText(U.ABOUT)
+  txt:SetText(OG_L(U.ABOUT))
   local t = cardTitle(page, "About"); t:SetPoint("BOTTOMLEFT", txt, "TOPLEFT", 0, 6)
   P.aboutNote = note(page, ""); P.aboutNote:SetPoint("BOTTOMLEFT", t, "BOTTOMRIGHT", 12, 2)
   local ln = U.Rect(page, "BORDER", U.C.line); ln:SetHeight(1)
@@ -347,7 +377,7 @@ function U.LayoutAbout(page)
     E:ClearAllPoints(); E:SetPoint("BOTTOMLEFT", page, "BOTTOMLEFT", 0, 0)
     E:Show()
   else E:Hide() end
-  local aH = math.max(1, U.TextLines(txt, U.ABOUT, txt:GetWidth())) * P.aboutLH
+  local aH = math.max(1, U.TextLines(txt, OG_L(U.ABOUT), txt:GetWidth())) * P.aboutLH
   txt:SetHeight(aH)
   txt:ClearAllPoints(); txt:SetPoint("BOTTOMLEFT", page, "BOTTOMLEFT", 0, l and (estH + 10) or 0)
   -- from the top of the page: section line, 12, title (21), 6, text, [10, estimated line]
@@ -360,7 +390,7 @@ function U.AboutLine()
   local _, me = UnitClass("player")
   local cd = me and me ~= "DRUID" and type(OG_CLASSDATA) == "table" and OG_CLASSDATA[me]
   if cd and cd.version then local _, _, n = string.find(cd.version, "^(%d+)"); if n then d = tonumber(n) end end
-  return "OctoGear " .. U.Version() .. " · by Geomaster" .. (d and (" · Data: " .. U.Day(d)) or "")
+  return d and OG_L("OctoGear %s · by Geomaster · Data: %s", U.Version(), U.Day(d)) or OG_L("OctoGear %s · by Geomaster", U.Version())
 end
 
 U.AddTab("set", "Settings", function(pg) build(pg); about(pg) end, function()

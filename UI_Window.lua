@@ -50,7 +50,7 @@ local busy = U.Text(tb, "sans", 12, U.C.muted)
 busy:SetPoint("LEFT", title, "RIGHT", 12, 0)
 busy:SetJustifyH("LEFT")
 U.busyFs = busy
-function U.SetUpdating(on, pct) busy:SetText(on and ("Updating gear… " .. (pct or 0) .. "%") or "") end
+function U.SetUpdating(on, pct) busy:SetText(on and OG_L("Updating gear… %d%%", pct or 0) or "") end
 if U.GearBusy then U.SetUpdating(U.GearBusy(), U.GearPct and U.GearPct()) end
 
 -- ---------- header (80) ----------
@@ -97,8 +97,8 @@ who:SetPoint("TOPLEFT", nameFs, "BOTTOMLEFT", 0, -7)
 -- four number boxes, 150 px each, 8 px apart, right edge; plain labels and a hover (addendum 2 §6)
 U.kpi = {}
 U.KPI = {
-  { "Gear score", "fg", "Everything you wear plus set bonuses, without hit past the cap." },
-  { "% of your best", "fg", "Your gear score out of the best possible score for your spec." },
+  { "Gear score", "fg", "Everything you wear plus set bonuses. Hit past the cap doesn't count." },
+  { "% of your best", "fg", "Your gear score out of the best score for your spec." },
   { "Better gear you own", "eq", "Items in your bags or bank that beat what you wear." },
   { "Gear to get", "fg", "Items you don't own yet that beat what you wear." },
 }
@@ -135,6 +135,7 @@ function U.AddTab(key, label, build, refresh)
   page:Hide()
   local t = { key = key, page = page, refresh = refresh, built = false, build = build }
   t.btn = U.Tab(tabRow, label, function() U.ShowTab(key) end)
+  t.label = label   -- 6.1.8 (O33): English; U.ApplyLang shows it in the player's language
   local n = table.getn(U.tabOrder)
   if n == 0 then t.btn:SetPoint("BOTTOMLEFT", tabRow, "BOTTOMLEFT", 21, 1)
   else t.btn:SetPoint("LEFT", U.tabs[U.tabOrder[n]].btn, "RIGHT", 4, 0) end
@@ -164,7 +165,7 @@ function U.RefreshHeader()
   local g = GetGuildInfo and GetGuildInfo("player")
   if g and g ~= "" then table.insert(parts, "<" .. g .. ">") end
   local cls = UnitClass("player")
-  table.insert(parts, "Level " .. (UnitLevel("player") or "?") .. " " .. (UnitRace("player") or "") .. " " .. (cls or ""))
+  table.insert(parts, OG_L("Level %s %s %s", UnitLevel("player") or "?", UnitRace("player") or "", cls or ""))
   table.insert(parts, GetRealmName() or "")
   who:SetText(table.concat(parts, " · "))
   specBtn:SetLabel(U.SpecName and U.SpecName() or "—")
@@ -179,7 +180,9 @@ function U.SpecMenu(anchor)
   if not U.Specs or U.InCombat() then return end
   local list = U.Specs()
   if not list or table.getn(list) == 0 then return end
-  U.Menu(anchor, list, function(v) U.SetSpec(v); U.RefreshHeader(); if U.cur and U.tabs[U.cur].refresh then U.tabs[U.cur].refresh(U.tabs[U.cur].page) end end)
+  local shown = {}   -- 6.1.8 (O33): spec names in the player's language
+  for i, s in ipairs(list) do shown[i] = { OG_L(s[1]), s[2], s[3] } end
+  U.Menu(anchor, shown, function(v) U.SetSpec(v); U.RefreshHeader(); if U.cur and U.tabs[U.cur].refresh then U.tabs[U.cur].refresh(U.tabs[U.cur].page) end end)
 end
 
 -- a small drop-down list under a button: items = { {label, value, off}, ... }; off = shown in grey, not clickable.
@@ -219,7 +222,7 @@ function U.Menu(anchor, items, pick, opt)
     e:SetAutoFocus(false)
     U.SetFont(e, "sans", 14); e:SetTextColor(U.hex(U.C.fg))
     e.inMenu = true
-    local ph = U.Text(sb, "sans", 14, U.C.muted); ph:SetPoint("LEFT", sb, "LEFT", 10, U.DY(ph)); ph:SetText("Search")
+    local ph = U.Text(sb, "sans", 14, U.C.muted); ph:SetPoint("LEFT", sb, "LEFT", 10, U.DY(ph)); ph:SetText(OG_L("Search"))
     e:SetScript("OnTextChanged", function()
       local q = this:GetText() or ""
       if q == "" then ph:Show() else ph:Hide() end
@@ -292,7 +295,7 @@ function U.Menu(anchor, items, pick, opt)
         local l = string.lower(string.gsub(tostring(it[1] or ""), "|c%x%x%x%x%x%x%x%x", ""))
         if string.find(l, q, 1, true) then table.insert(shown, it) end
       end
-      if table.getn(shown) == 0 then shown = { { "No match", nil, true } } end
+      if table.getn(shown) == 0 then shown = { { OG_L("No match"), nil, true } } end
     end
     menu.nf = table.getn(shown)
     local max = math.max(0, menu.nf - MENU_ROWS)
@@ -431,7 +434,7 @@ function U.Toggle(tab)
   place()
   U.RefreshHeader()
   if not win:IsShown() then U.opens = (U.opens or 0) + 1 end   -- 6.1.8: a failed Gear build tries again on the next open
-  win:Show()
+  U.ApplyLang(); win:Show()
   U.SnapWin()
   local c = U.Char()
   U.ShowTab(tab or (c and c.ui and c.ui.tab) or U.tabOrder[1])
@@ -445,7 +448,20 @@ ev:RegisterEvent("PLAYER_ENTERING_WORLD")
 ev:RegisterEvent("PLAYER_REGEN_ENABLED")
 pcall(function() ev:RegisterEvent("UI_SCALE_CHANGED") end)
 pcall(function() ev:RegisterEvent("DISPLAY_SIZE_CHANGED") end)
+-- 6.1.8 (O33): the parts made when the file loads (tabs, number boxes) get their words once the saved language is known
+local langDone
+function U.ApplyLang()
+  if langDone then return end
+  langDone = true
+  for _, k in ipairs(U.tabOrder) do
+    local t = U.tabs[k]
+    local w = OG_L(t.label)
+    t.btn.fs:SetText(w); t.btn:SetWidth(U.BoxW(t.btn.fs, w, 15))
+  end
+  for i, b in ipairs(U.kpi) do b.lbl:SetText(OG_L(U.KPI[i][1])); b.tip, b.tipLine = OG_L(U.KPI[i][1]), OG_L(U.KPI[i][3]) end
+end
 ev:SetScript("OnEvent", function()
+  if event == "PLAYER_ENTERING_WORLD" then U.ApplyLang() end
   if event == "PLAYER_REGEN_ENABLED" then
     if win:IsShown() then U.RefreshHeader(); if U.cur and U.tabs[U.cur].refresh then U.tabs[U.cur].refresh(U.tabs[U.cur].page) end end
     return

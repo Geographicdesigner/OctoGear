@@ -160,29 +160,29 @@ local function notice(L, st, sc)
       local pk = key .. " " .. L.paused
       if seen.pause ~= pk then
         seen.pause = pk; seen.rec = seen.rec or key
-        if not first then pop("pause", string.format(U.T_STRIP_PAUSE, logName(L), date("%H:%M", L.paused))) end
+        if not first then pop("pause", OG_L(U.T_STRIP_PAUSE, logName(L), date("%H:%M", L.paused))) end
       end
     elseif seen.rec ~= key then
       seen.rec = key
-      if not first then pop("rec", string.format(U.T_STRIP_REC, logName(L), date("%H:%M", L.date or time()))) end
+      if not first then pop("rec", OG_L(U.T_STRIP_REC, logName(L), date("%H:%M", L.date or time()))) end
     end
   end
   -- an upload finished
   if st and (st.state == "ok" or st.state == "failed") and (not d.pubShown or st.t > d.pubShown) then
     d.pubShown = st.t
-    if not first then pop("up", (OG_StatusWording and OG_StatusWording(st) or ("Upload " .. st.state)) .. ".") end
+    if not first then pop("up", (OG_StatusWording and OG_StatusWording(st) or OG_L("Upload status: %s", st.state)) .. ".") end
   end
   -- a newer version (once per version)
   local v = U.NewerVersion and U.NewerVersion()
   if v and not (d.updBannerSeen and U.CompareVersion(v, d.updBannerSeen) ~= 1) then
     d.updBannerSeen = v
-    if not first then pop("upd", string.format(U.T_UPD_CHAT, v, U.Version())) end
+    if not first then pop("upd", OG_L(U.T_UPD_CHAT, v, U.Version())) end
   end
   -- an item scan starts (one that resumes after a /reload or login was already seen)
   local running = sc and sc.running and sc.total > 0
   if running and not seen.scan then
     seen.scan = 1
-    if not first then pop("scan", string.format(U.T_STRIP_SCAN, U.Comma(sc.pos), U.Comma(sc.total))) end
+    if not first then pop("scan", OG_L(U.T_STRIP_SCAN, U.Comma(sc.pos), U.Comma(sc.total))) end
   elseif not running then seen.scan = nil end
 end
 local function live(kind)
@@ -204,30 +204,30 @@ function U.StripLines()
   s.failed = false
   if U.StripOn() then
     if L and L.paused and live("pause") then
-      table.insert(out, { dot = U.C.check, left = "Paused · " .. logName(L), right = date("%H:%M", L.paused) })
+      table.insert(out, { dot = U.C.check, left = OG_L("Paused · %s", logName(L)), right = date("%H:%M", L.paused) })
     elseif L and not L.paused and live("rec") then
       table.insert(out, { dot = U.C.pvp, bold = "REC", left = logName(L), right = L.date and date("%H:%M", L.date) or "" })
     end
     if st and live("up") then
       local hm = date("%H:%M", st.t)
-      if st.state == "ok" then table.insert(out, { dot = U.C.eq, left = "Upload done", right = hm })
+      if st.state == "ok" then table.insert(out, { dot = U.C.eq, left = OG_L("Upload done"), right = hm })
       elseif st.state == "failed" then
         s.failed = true
-        table.insert(out, { dot = U.C.pvp, bold = "Upload failed", leftColor = U.C.pvp, right = hm })
+        table.insert(out, { dot = U.C.pvp, bold = OG_L("Upload failed"), leftColor = U.C.pvp, right = hm })
       end
     end
     local v = U.NewerVersion and U.NewerVersion()
     if v and live("upd") then
-      table.insert(out, { dot = U.C.next, left = string.format(U.T_UPD_ROW, v), leftColor = U.C.next, right = string.format(U.T_UPD_YOU, U.Version()) })
+      table.insert(out, { dot = U.C.next, left = OG_L(U.T_UPD_ROW, v), leftColor = U.C.next, right = OG_L(U.T_UPD_YOU, U.Version()) })
     end
   end
   -- 6.1.3 (spec S3): while Settings › Move strip is on, a sample row keeps the strip on screen so it can be dragged
   if U.stripUnlocked and table.getn(out) == 0 then
-    table.insert(out, { dot = U.C.epic, left = "Drag to move", right = date("%H:%M") })
+    table.insert(out, { dot = U.C.epic, left = OG_L("Drag to move"), right = date("%H:%M") })
   end
   if U.StripOn() and sc and sc.running and sc.total > 0 and live("scan") then
     local p = sc.pos / sc.total
-    table.insert(out, { dot = U.C.epic, left = "Scan " .. U.Comma(sc.pos) .. " / " .. U.Comma(sc.total), right = math.floor(p * 100) .. "%", bar = p })
+    table.insert(out, { dot = U.C.epic, left = OG_L("Scan %s / %s", U.Comma(sc.pos), U.Comma(sc.total)), right = math.floor(p * 100) .. "%", bar = p })
   end
   return out
 end

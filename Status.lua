@@ -28,21 +28,23 @@ end
 -- 6.1.7: also used by the strip's chat lines when Settings › Show strip notices is off
 local function wording(s)
   local skipped = (string.find(s.why, "^Skipped:") and ". " .. s.why) or ""
+  -- 6.1.8 (O33): the frame is translated; what and why come from the Mac watcher as they are
   if s.state == "ok" then
-    return "Upload done: " .. (s.what ~= "" and s.what or "the new files") .. " is on the site" .. skipped
+    return OG_L("Upload done: %s is on the site%s", s.what ~= "" and s.what or OG_L("the new files"), skipped)
   elseif s.state == "skipped" then
-    return "Nothing uploaded" .. skipped
+    return OG_L("Nothing uploaded%s", skipped)
   elseif s.state == "failed" then
-    return "Upload failed: " .. (s.why ~= "" and s.why or "no reason given")
+    return OG_L("Upload failed: %s", s.why ~= "" and s.why or OG_L("no reason given"))
   elseif s.state == "pending" then
-    return "Upload pending: " .. (s.what ~= "" and s.what or "new files") .. " (the watcher is still working)" .. skipped
+    return OG_L("Upload pending: %s%s", s.what ~= "" and s.what or OG_L("new files"), skipped)
   end
-  return "Upload status: " .. s.state
+  return OG_L("Upload status: %s", s.state)
 end
 
 OG_StatusWording = wording
 
 local function when(t)
+  if OG_UI and OG_UI.Day and date then return OG_UI.Day(t) .. " " .. date("%H:%M", t) end   -- 6.1.8: French months too
   if date then return date("%d %b %H:%M", t) end
   return tostring(t)
 end
@@ -61,9 +63,9 @@ end
 
 -- /og status
 function OG_Status()
-  if not ImportFile then say("Upload status needs SuperWoW (it reads " .. STATUS_FILE .. " in the imports folder).") return end
+  if not ImportFile then say(OG_L("Upload status needs SuperWoW.")) return end
   local s = OG_StatusRead()
-  if not s then say("No upload status yet.") return end
+  if not s then say(OG_L("No upload status yet.")) return end
   say(wording(s) .. " (" .. when(s.t) .. ").")
 end
 

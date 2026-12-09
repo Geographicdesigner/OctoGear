@@ -5,6 +5,8 @@
 ## Version: 6.1.7
 ## SavedVariables: OctoGearDB, OctoGearChatDB
 
+Locale.lua
+Locale_FR.lua
 ItemList.lua
 SpellList.lua
 OctoGear.lua

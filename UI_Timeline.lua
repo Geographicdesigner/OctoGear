@@ -499,7 +499,7 @@ function U.RefreshTimeline()
           end
         end
       elseif r.kind == "label" then
-        text("sansB", 12, U.C.muted, string.upper(r.text), "LEFT", 0, top + r.h - 10)
+        text("sansB", 12, U.C.muted, OG_Upper(r.text), "LEFT", 0, top + r.h - 10)
       elseif r.kind == "other" then
         local l = text("sansB", 12, U.C.muted, "OTHER BUFFS (" .. r.n .. ")", "LEFT", 0, mid)
         P.othBtn:SetLabel(V.all and "Hide" or "Show")

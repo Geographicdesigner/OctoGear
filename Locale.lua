@@ -1,0 +1,43 @@
+-- OctoGear 6.1.8 (O33): French. OG_L("English text", ...) gives the text in the player's language.
+-- The English text is the key; OG_FR (Locale_FR.lua) holds the French. A missing French text shows the English.
+-- Blanks: %s and %d, filled from the extra arguments (string.format), only when there are some.
+-- The language: OctoGearDB.lang ("en" / "fr"; nil = Auto, follows the game client). Changes apply after /reload.
+
+OG_FR = OG_FR or {}
+
+local cached
+function OG_Lang()
+  if cached then return cached end
+  local db = OctoGearDB
+  local l = type(db) == "table" and db.lang
+  if l ~= "en" and l ~= "fr" then l = (GetLocale and GetLocale() == "frFR") and "fr" or "en" end
+  -- the saved setting is read once it's loaded (VARIABLES_LOADED); before that, don't keep the guess
+  if type(db) == "table" then cached = l end
+  return l
+end
+function OG_LangReset() cached = nil end   -- tests
+
+function OG_L(key, ...)
+  if OG_L_SEEN then OG_L_SEEN[key] = true end   -- tests: every text asked for
+  local t = key
+  if OG_Lang() == "fr" then t = OG_FR[key] or key end
+  if arg.n > 0 then
+    local ok, s = pcall(string.format, t, unpack(arg))
+    if ok then return s end
+    if t ~= key then ok, s = pcall(string.format, key, unpack(arg)); if ok then return s end end
+    return key
+  end
+  return t
+end
+
+-- Uppercase that also lifts French letters (é → É, œ → Œ); string.upper leaves them small.
+function OG_Upper(s)
+  s = string.upper(s or "")
+  s = string.gsub(s, "\195([\160-\190])", function(c)
+    local b = string.byte(c)
+    if b == 183 then return "\195" .. c end   -- ÷ has no capital
+    return "\195" .. string.char(b - 32)
+  end)
+  s = string.gsub(s, "\197\147", "\197\146")   -- œ → Œ
+  return s
+end
