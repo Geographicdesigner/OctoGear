@@ -1,7 +1,7 @@
--- OctoGear class data: Rogue. Built by ~/octo-logs/tools/build_classdata.py from the All classes site, version 1796754161-19b3. Do not edit.
+-- OctoGear class data: Rogue. Built by ~/octo-logs/tools/build_classdata.py from the All classes site, version 1796833226-d5d2. Do not edit.
 -- Item ids, values and tags only (spec O-2); names, stats and tooltips come from the game. UI_Data.lua keeps the player's class only.
 OG_CLASSDATA = OG_CLASSDATA or {}
-OG_CLASSDATA.ROGUE = { version = "1796754161-19b3", specs = {
+OG_CLASSDATA.ROGUE = { version = "1796833226-d5d2", specs = {
   { key = "c1", name = "Assassination", host = "cat", w = { ["AP"] = 1, ["Agility"] = 1.72, ["Strength"] = 1.01, ["Crit"] = 16.5, ["Hit"] = 13.4, ["Haste"] = 9.6, ["Armor Pen"] = 0.26, ["WSkill"] = 10.8 }, wsrc = "Combat Gum rogue sim (Turtle 1.18.1, combatgum.app), Sheinna's raid gear, preset 'Assassination | Noxious Assault (No Rupture)' 41/10/0, 20,000 runs per stat, 6 Dec 2026 (estimated, pinned for review)", sheet = [[
 #S	Head	1
 16908		82.13	ok		ony										
@@ -66,7 +66,7 @@ OG_CLASSDATA.ROGUE = { version = "1796754161-19b3", specs = {
 11755		6.06	ok		dungeon										
 #R
 #S	Shoulders	1
-19389		125.8	ok		bwl										
+19389		71.8	ok		bwl										
 16832		65.56	ok		bwl										
 16823		61.15	ok		mc										
 19835		59.92	ok		zg										
@@ -191,7 +191,7 @@ OG_CLASSDATA.ROGUE = { version = "1796754161-19b3", specs = {
 16714		7.07	ok		dungeon										
 #R
 #S	Gloves	1
-18823		85.65	ok		mc										
+18823		31.65	ok		mc										
 18544		66.08	ok		world										
 80520		61.8	ok		rep										
 80620		61.8	ok		rep										
@@ -223,8 +223,8 @@ OG_CLASSDATA.ROGUE = { version = "1796754161-19b3", specs = {
 18344		17.2	ok		dungeon										
 #R
 #S	Waist	1
-81265		97.8	ok		mc										
-18505		70.5	ok		dungeon										
+81265		43.8	ok		mc										
+18505		16.5	ok		dungeon										
 19396		70.0	ok		bwl										
 83447		65.64	ok		dungeon										
 16910		64.03	ok		bwl										
@@ -285,7 +285,7 @@ OG_CLASSDATA.ROGUE = { version = "1796754161-19b3", specs = {
 18298		11.11	ok		dungeon										
 #R
 #S	Boots	1
-33074		98.48	ok		bwl										
+33074		33.68	ok		bwl										
 19381		70.8	ok		bwl										
 16906		62.46	ok		bwl										
 65027		57.04	ok		crafted										
@@ -385,21 +385,21 @@ OG_CLASSDATA.ROGUE = { version = "1796754161-19b3", specs = {
 60570		8.6	ok		dungeon										
 #R
 #S	1H Weapon	1
-19346		76.36	ok		bwl										
-33157		71.2	ok		ony										
-19335		63.09	ok		bwl										
-61453		58.68	ok		kara10										
-19351		54.0	ok		bwl										
+19346		22.36	ok		bwl										
+33157		17.2	ok		ony										
+19335		9.09	ok		bwl										
+61453		15.48	ok		kara10										
+19351		0.0	ok		bwl										
 19859		44.5	ok		zg										
 19865		44.5	ok		zg										
-81003		43.2	ok		zg										
-83564		43.2	ok		rep										
-61001		42.24	ok		rep										
+81003		0.0	ok		zg										
+83564		0.0	ok		rep										
+61001		20.64	ok		rep										
 18832		41.07	ok		mc										
 18805		38.5	ok		mc										
 19352		38.22	ok		bwl										
 58257		35.42	ok		rep										
-60543		32.4	ok		dungeon										
+60543		0.0	ok		dungeon										
 83445		31.15	ok		dungeon										
 13368		30.0	ok		dungeon										
 22384		29.9	ok		crafted										
@@ -421,7 +421,7 @@ OG_CLASSDATA.ROGUE = { version = "1796754161-19b3", specs = {
 80628		21.84	ok		rep										
 80630		21.84	ok		rep										
 80636		21.84	ok		rep										
-19908		21.6	ok		zg										
+19908		0.0	ok		zg										
 55494		20.54	ok		world										
 12783		20.54	ok		dungeon										
 12940		20.54	ok		dungeon										
@@ -461,7 +461,7 @@ OG_CLASSDATA.ROGUE = { version = "1796754161-19b3", specs = {
 18816		0.0	ok		mc										
 #R
 #S	Off-hand	1
-18392		64.8	ok		dungeon										
+18392		0.0	ok		dungeon										
 55133		46.5	ok		dungeon										
 19866		40.0	ok		zg										
 60431		34.57	ok		dungeon										
@@ -593,7 +593,7 @@ OG_CLASSDATA.ROGUE = { version = "1796754161-19b3", specs = {
 11755		6.6	ok		dungeon										
 #R
 #S	Shoulders	1
-19389		147.1	ok		bwl										
+19389		93.1	ok		bwl										
 16832		104.0	ok		bwl										
 16823		98.64	ok		mc										
 19835		89.7	ok		zg										
@@ -718,7 +718,7 @@ OG_CLASSDATA.ROGUE = { version = "1796754161-19b3", specs = {
 16714		7.7	ok		dungeon										
 #R
 #S	Gloves	1
-18823		89.4	ok		mc										
+18823		35.4	ok		mc										
 18544		85.96	ok		world										
 16907		83.7	ok		bwl										
 16826		83.42	ok		mc										
@@ -750,7 +750,7 @@ OG_CLASSDATA.ROGUE = { version = "1796754161-19b3", specs = {
 61057		20.0	ok		dungeon										
 #R
 #S	Waist	1
-81265		115.3	ok		mc										
+81265		61.3	ok		mc										
 16910		96.0	ok		bwl										
 19163		87.92	ok		rep										
 16827		82.18	ok		mc										
@@ -759,7 +759,7 @@ OG_CLASSDATA.ROGUE = { version = "1796754161-19b3", specs = {
 61359		77.9	ok		crafted										
 20216		76.2	ok		zg										
 83447		75.88	ok		dungeon										
-18505		72.9	ok		dungeon										
+18505		18.9	ok		dungeon										
 19396		70.0	ok		bwl										
 22002		69.88	ok		dungeon										
 22325		69.08	ok		dungeon										
@@ -812,7 +812,7 @@ OG_CLASSDATA.ROGUE = { version = "1796754161-19b3", specs = {
 18298		12.1	ok		dungeon										
 #R
 #S	Boots	1
-33074		118.66	ok		bwl										
+33074		53.86	ok		bwl										
 16906		98.8	ok		bwl										
 65027		88.88	ok		crafted										
 83442		85.26	ok		dungeon										
@@ -912,22 +912,22 @@ OG_CLASSDATA.ROGUE = { version = "1796754161-19b3", specs = {
 60559		9.9	ok		dungeon										
 #R
 #S	1H Weapon	1
-19346		94.82	ok		bwl										
-33157		85.4	ok		ony										
-61453		71.46	ok		kara10										
-19335		63.9	ok		bwl										
+19346		40.82	ok		bwl										
+33157		31.4	ok		ony										
+61453		28.26	ok		kara10										
+19335		9.9	ok		bwl										
 19352		59.36	ok		bwl										
-61001		59.28	ok		rep										
+61001		37.68	ok		rep										
 18832		57.06	ok		mc										
-19351		54.0	ok		bwl										
+19351		0.0	ok		bwl										
 58257		53.44	ok		rep										
 83445		51.66	ok		dungeon										
 19859		46.9	ok		zg										
 19865		46.9	ok		zg										
 19542		43.96	pvp		pvp	p									
 19546		43.96	pvp	A	pvp	p									
-81003		43.2	ok		zg										
-83564		43.2	ok		rep										
+81003		0.0	ok		zg										
+83564		0.0	ok		rep										
 22317		43.18	ok		dungeon										
 18805		40.9	ok		mc										
 83446		39.88	ok		dungeon										
@@ -941,7 +941,7 @@ OG_CLASSDATA.ROGUE = { version = "1796754161-19b3", specs = {
 60410		33.82	ok		dungeon										
 19365		33.2	ok		bwl										
 22384		32.6	ok		crafted										
-60543		32.4	ok		dungeon										
+60543		0.0	ok		dungeon										
 19099		31.4	ok		rep										
 19100		31.4	ok		rep										
 5267		31.4	ok		rare										
@@ -958,7 +958,7 @@ OG_CLASSDATA.ROGUE = { version = "1796754161-19b3", specs = {
 60536		22.62	ok		dungeon										
 13036		22.2	ok		rare										
 61278		21.98	ok		kara10										
-19908		21.6	ok		zg										
+19908		0.0	ok		zg										
 61063		20.0	ok		dungeon										
 17015		19.8	ok		dungeon										
 19896		18.9	ok		zg										
@@ -988,7 +988,7 @@ OG_CLASSDATA.ROGUE = { version = "1796754161-19b3", specs = {
 18816		0.0	ok		mc										
 #R
 #S	Off-hand	1
-18392		64.8	ok		dungeon										
+18392		0.0	ok		dungeon										
 58207		50.24	ok		mc										
 55133		48.9	ok		dungeon										
 60431		44.14	ok		dungeon										
@@ -1120,7 +1120,7 @@ OG_CLASSDATA.ROGUE = { version = "1796754161-19b3", specs = {
 11755		6.66	ok		dungeon										
 #R
 #S	Shoulders	1
-19389		123.55	ok		bwl										
+19389		69.55	ok		bwl										
 83435		63.36	pvp		pvp	p									
 19835		62.52	ok		zg										
 16823		61.95	ok		mc										
@@ -1245,7 +1245,7 @@ OG_CLASSDATA.ROGUE = { version = "1796754161-19b3", specs = {
 16714		7.77	ok		dungeon										
 #R
 #S	Gloves	1
-18823		83.05	ok		mc										
+18823		29.05	ok		mc										
 18544		63.98	ok		world										
 60729		63.66	ok		rep										
 80520		59.55	ok		rep										
@@ -1277,10 +1277,10 @@ OG_CLASSDATA.ROGUE = { version = "1796754161-19b3", specs = {
 18344		15.7	ok		dungeon										
 #R
 #S	Waist	1
-81265		93.2	ok		mc										
+81265		39.2	ok		mc										
 19396		70.0	ok		bwl										
 83447		68.69	ok		dungeon										
-18505		66.4	ok		dungeon										
+18505		12.4	ok		dungeon										
 61359		58.34	ok		crafted										
 16910		58.23	ok		bwl										
 20216		56.89	ok		zg										
@@ -1339,7 +1339,7 @@ OG_CLASSDATA.ROGUE = { version = "1796754161-19b3", specs = {
 18298		12.21	ok		dungeon										
 #R
 #S	Boots	1
-33074		100.48	ok		bwl										
+33074		35.68	ok		bwl										
 19381		79.6	ok		bwl										
 16906		63.71	ok		bwl										
 65027		61.94	ok		crafted										
@@ -1439,20 +1439,20 @@ OG_CLASSDATA.ROGUE = { version = "1796754161-19b3", specs = {
 60570		7.85	ok		dungeon										
 #R
 #S	1H Weapon	1
-19346		74.41	ok		bwl										
-33157		69.7	ok		ony										
-19335		63.99	ok		bwl										
-61453		57.33	ok		kara10										
-19351		54.0	ok		bwl										
-81003		43.2	ok		zg										
-83564		43.2	ok		rep										
-61001		40.44	ok		rep										
+19346		20.41	ok		bwl										
+33157		15.7	ok		ony										
+19335		9.99	ok		bwl										
+61453		14.13	ok		kara10										
+19351		0.0	ok		bwl										
+81003		0.0	ok		zg										
+83564		0.0	ok		rep										
+61001		18.84	ok		rep										
 19859		40.4	ok		zg										
 19865		40.4	ok		zg										
 19352		37.52	ok		bwl										
 18832		36.52	ok		mc										
 18805		34.4	ok		mc										
-60543		32.4	ok		dungeon										
+60543		0.0	ok		dungeon										
 84600		31.12	ok		rep										
 22384		30.2	ok		crafted										
 13368		30.0	ok		dungeon										
@@ -1467,7 +1467,7 @@ OG_CLASSDATA.ROGUE = { version = "1796754161-19b3", specs = {
 20657		24.0	ok		rep										
 19542		21.98	pvp		pvp	p									
 19546		21.98	pvp	A	pvp	p									
-19908		21.6	ok		zg										
+19908		0.0	ok		zg										
 80528		21.44	ok		rep										
 80530		21.44	ok		rep										
 80536		21.44	ok		rep										
@@ -1515,7 +1515,7 @@ OG_CLASSDATA.ROGUE = { version = "1796754161-19b3", specs = {
 18816		0.0	ok		mc										
 #R
 #S	Off-hand	1
-18392		64.8	ok		dungeon										
+18392		0.0	ok		dungeon										
 55133		42.4	ok		dungeon										
 60431		42.37	ok		dungeon										
 19866		40.0	ok		zg										

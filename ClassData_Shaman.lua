@@ -1,7 +1,7 @@
--- OctoGear class data: Shaman. Built by ~/octo-logs/tools/build_classdata.py from the All classes site, version 1796754161-19b3. Do not edit.
+-- OctoGear class data: Shaman. Built by ~/octo-logs/tools/build_classdata.py from the All classes site, version 1796833226-d5d2. Do not edit.
 -- Item ids, values and tags only (spec O-2); names, stats and tooltips come from the game. UI_Data.lua keeps the player's class only.
 OG_CLASSDATA = OG_CLASSDATA or {}
-OG_CLASSDATA.SHAMAN = { version = "1796754161-19b3", specs = {
+OG_CLASSDATA.SHAMAN = { version = "1796833226-d5d2", specs = {
   { key = "c1", name = "Elemental", host = "bal", w = { ["SpellPower"] = 1, ["SpellDmg"] = 1, ["Nature"] = 1, ["Fire"] = 1, ["Intellect"] = 0.14, ["SpellHit"] = 12.37, ["SpellCrit"] = 7.57, ["Haste"] = 1.49 }, wsrc = "wowsims-turtle elemental shaman default weights (estimated, pinned for review)", sheet = [[
 #S	Head	1
 16947		43.79	ok		ony										
@@ -902,7 +902,7 @@ OG_CLASSDATA.SHAMAN = { version = "1796754161-19b3", specs = {
 18508		0.0	ok		dungeon										
 #R
 #S	Gloves	1
-19143		208.19	ok		mc										
+19143		78.9	ok		mc										
 47140		103.41	ok		bwl										
 47124		70.43	ok		mc										
 19157		68.9	ok		rep										
@@ -1209,8 +1209,8 @@ OG_CLASSDATA.SHAMAN = { version = "1796754161-19b3", specs = {
 11819		0.0	ok		dungeon										
 #R
 #S	2H Weapon	1
-19353		187.88	ok		bwl										
-61532		141.27	ok		rare										
+19353		40.12	ok		bwl										
+61532		85.86	ok		rare										
 19357		119.73	ok		bwl										
 19358		113.52	ok		bwl										
 83440		107.5	ok		dungeon										
@@ -1305,15 +1305,15 @@ OG_CLASSDATA.SHAMAN = { version = "1796754161-19b3", specs = {
 60546		0.66	ok		dungeon										
 #R
 #S	1H Weapon	1
-19335		113.59	ok		bwl										
-19362		112.28	ok		bwl										
-19346		110.94	ok		bwl										
-81003		73.88	ok		zg										
-18498		67.21	ok		dungeon										
-60543		58.14	ok		dungeon										
+19335		21.24	ok		bwl										
+19362		38.4	ok		bwl										
+19346		18.59	ok		bwl										
+81003		0.0	ok		zg										
+18498		11.8	ok		dungeon										
+60543		2.73	ok		dungeon										
 19365		55.58	ok		bwl										
 19363		54.59	ok		bwl										
-61001		54.1	ok		rep										
+61001		17.16	ok		rep										
 19859		52.9	ok		zg										
 18805		46.9	ok		mc										
 61452		45.96	ok		kara10										
@@ -1322,8 +1322,8 @@ OG_CLASSDATA.SHAMAN = { version = "1796754161-19b3", specs = {
 58257		40.63	ok		rep										
 17016		40.57	ok		dungeon										
 58216		37.76	ok		rep										
-19908		36.94	ok		zg										
-19921		36.94	ok		zg										
+19908		0.0	ok		zg										
+19921		0.0	ok		zg										
 83445		36.54	ok		dungeon										
 19103		35.4	ok		rep										
 19104		35.4	ok		rep										
@@ -1406,7 +1406,7 @@ OG_CLASSDATA.SHAMAN = { version = "1796754161-19b3", specs = {
 80632		0.24	ok		rep										
 #R
 #S	Off-hand	1
-18392		110.82	ok		dungeon										
+18392		0.0	ok		dungeon										
 60431		62.5	ok		dungeon										
 55133		54.9	ok		dungeon										
 13385		30.8	ok		dungeon										
@@ -2485,7 +2485,7 @@ OG_CLASSDATA.SHAMAN = { version = "1796754161-19b3", specs = {
 11765		0.0	ok		dungeon										
 #R
 #S	Gloves	1
-19143		208.19	ok		mc										
+19143		78.9	ok		mc										
 47140		103.41	ok		bwl										
 47124		70.43	ok		mc										
 19157		68.9	ok		rep										
@@ -2832,8 +2832,8 @@ OG_CLASSDATA.SHAMAN = { version = "1796754161-19b3", specs = {
 19024		0.0	ok		rep										
 #R
 #S	2H Weapon	1
-19353		187.88	ok		bwl										
-61532		141.27	ok		rare										
+19353		40.12	ok		bwl										
+61532		85.86	ok		rare										
 19357		119.73	ok		bwl										
 19358		113.52	ok		bwl										
 83440		107.5	ok		dungeon										
@@ -2930,15 +2930,15 @@ OG_CLASSDATA.SHAMAN = { version = "1796754161-19b3", specs = {
 12776		0.0	ok		dungeon										
 #R
 #S	1H Weapon	1
-19335		113.59	ok		bwl										
-19362		112.28	ok		bwl										
-19346		110.94	ok		bwl										
-81003		73.88	ok		zg										
-18498		67.21	ok		dungeon										
-60543		58.14	ok		dungeon										
+19335		21.24	ok		bwl										
+19362		38.4	ok		bwl										
+19346		18.59	ok		bwl										
+81003		0.0	ok		zg										
+18498		11.8	ok		dungeon										
+60543		2.73	ok		dungeon										
 19365		55.58	ok		bwl										
 19363		54.59	ok		bwl										
-61001		54.1	ok		rep										
+61001		17.16	ok		rep										
 19859		52.9	ok		zg										
 18805		46.9	ok		mc										
 61452		45.96	ok		kara10										
@@ -2947,8 +2947,8 @@ OG_CLASSDATA.SHAMAN = { version = "1796754161-19b3", specs = {
 58257		40.63	ok		rep										
 17016		40.57	ok		dungeon										
 58216		37.76	ok		rep										
-19908		36.94	ok		zg										
-19921		36.94	ok		zg										
+19908		0.0	ok		zg										
+19921		0.0	ok		zg										
 83445		36.54	ok		dungeon										
 19103		35.4	ok		rep										
 19104		35.4	ok		rep										

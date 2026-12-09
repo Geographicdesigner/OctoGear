@@ -1,7 +1,7 @@
--- OctoGear class data: Warrior. Built by ~/octo-logs/tools/build_classdata.py from the All classes site, version 1796754161-19b3. Do not edit.
+-- OctoGear class data: Warrior. Built by ~/octo-logs/tools/build_classdata.py from the All classes site, version 1796833226-d5d2. Do not edit.
 -- Item ids, values and tags only (spec O-2); names, stats and tooltips come from the game. UI_Data.lua keeps the player's class only.
 OG_CLASSDATA = OG_CLASSDATA or {}
-OG_CLASSDATA.WARRIOR = { version = "1796754161-19b3", specs = {
+OG_CLASSDATA.WARRIOR = { version = "1796833226-d5d2", specs = {
   { key = "c1", name = "Arms", host = "cat", w = { ["AP"] = 1, ["Strength"] = 2.26, ["Agility"] = 1.86, ["Crit"] = 37, ["Hit"] = 19.5, ["Haste"] = 20.7, ["Armor Pen"] = 0.42, ["WSkill"] = 10.8 }, wsrc = "Fury sim values (WarriorSim-TurtleWoW) with crit from Khoni's guide (Arms: 1% crit = 37 AP) (estimated, pinned for review)", sheet = [[
 #S	Head	1
 19372		133.0	ok		bwl										
@@ -285,7 +285,7 @@ OG_CLASSDATA.WARRIOR = { version = "1796754161-19b3", specs = {
 13498		27.12	ok		dungeon										
 #R
 #S	Boots	1
-58215		118.06	ok		mc										
+58215		64.06	ok		mc										
 19387		101.9	ok		bwl										
 47255		93.3	ok		bwl										
 61367		75.98	ok		crafted										
@@ -382,9 +382,9 @@ OG_CLASSDATA.WARRIOR = { version = "1796754161-19b3", specs = {
 60570		9.3	ok		dungeon										
 #R
 #S	2H Weapon	1
-18822		181.32	ok		mc										
+18822		94.92	ok		mc										
 19358		135.02	ok		bwl										
-19353		124.82	ok		bwl										
+19353		38.42	ok		bwl										
 18538		123.72	ok		dungeon										
 19357		122.38	ok		bwl										
 19323		116.94	ok		rep										
@@ -392,7 +392,7 @@ OG_CLASSDATA.WARRIOR = { version = "1796754161-19b3", specs = {
 83440		116.1	ok		dungeon										
 2801		114.18	ok		rare										
 81369		112.42	ok		rare										
-61532		112.16	ok		rare										
+61532		79.76	ok		rare										
 20696		110.16	ok		rare										
 18420		104.8	ok		dungeon										
 84603		103.2	ok		rep										
@@ -460,33 +460,33 @@ OG_CLASSDATA.WARRIOR = { version = "1796754161-19b3", specs = {
 33140		11.16	ok		rep										
 #R
 #S	1H Weapon	1
-19362		85.86	ok		bwl										
-19346		78.18	ok		bwl										
-19335		74.34	ok		bwl										
+19362		42.66	ok		bwl										
+19346		24.18	ok		bwl										
+19335		20.34	ok		bwl										
 18832		74.08	ok		mc										
-33157		72.6	ok		ony										
+33157		18.6	ok		ony										
 19365		66.38	ok		bwl										
 19859		65.0	ok		zg										
 19865		65.0	ok		zg										
 19363		60.18	ok		bwl										
-61453		59.94	ok		kara10										
+61453		16.74	ok		kara10										
 18805		59.0	ok		mc										
 61452		57.7	ok		kara10										
 19352		57.68	ok		bwl										
 58257		57.46	ok		rep										
 22384		56.5	ok		crafted										
-19351		54.0	ok		bwl										
+19351		0.0	ok		bwl										
 55041		52.82	ok		rep										
 2244		52.82	ok		rare										
 84600		46.62	ok		rep										
 55494		46.04	ok		world										
 12783		46.04	ok		dungeon										
 12940		46.04	ok		dungeon										
-61001		43.92	ok		rep										
+61001		22.32	ok		rep										
 13036		43.78	ok		rare										
-18498		43.7	ok		dungeon										
-81003		43.2	ok		zg										
-83564		43.2	ok		rep										
+18498		11.3	ok		dungeon										
+81003		0.0	ok		zg										
+83564		0.0	ok		rep										
 83445		41.86	ok		dungeon										
 17015		41.4	ok		dungeon										
 17016		37.62	ok		dungeon										
@@ -511,7 +511,7 @@ OG_CLASSDATA.WARRIOR = { version = "1796754161-19b3", specs = {
 80633		32.96	ok		rep										
 80636		32.96	ok		rep										
 60536		32.7	ok		dungeon										
-60543		32.4	ok		dungeon										
+60543		0.0	ok		dungeon										
 19550		31.64	pvp	H	pvp	p									
 19554		31.64	pvp		pvp	p									
 13368		30.0	ok		dungeon										
@@ -526,8 +526,8 @@ OG_CLASSDATA.WARRIOR = { version = "1796754161-19b3", specs = {
 20657		24.0	ok		rep										
 60416		22.6	ok		dungeon										
 13006		22.6	ok		rare										
-19908		21.6	ok		zg										
-19921		21.6	ok		zg										
+19908		0.0	ok		zg										
+19921		0.0	ok		zg										
 13015		20.34	ok		rare										
 13204		20.34	ok		dungeon										
 61063		20.0	ok		dungeon										
@@ -555,7 +555,7 @@ OG_CLASSDATA.WARRIOR = { version = "1796754161-19b3", specs = {
 #R
 #S	Off-hand	1
 55133		67.0	ok		dungeon										
-18392		64.8	ok		dungeon										
+18392		0.0	ok		dungeon										
 60431		63.86	ok		dungeon										
 19866		40.0	ok		zg										
 13385		32.96	ok		dungeon										
@@ -917,7 +917,7 @@ OG_CLASSDATA.WARRIOR = { version = "1796754161-19b3", specs = {
 13498		27.12	ok		dungeon										
 #R
 #S	Boots	1
-58215		118.06	ok		mc										
+58215		64.06	ok		mc										
 19387		101.9	ok		bwl										
 47255		93.3	ok		bwl										
 61367		75.98	ok		crafted										
@@ -1014,14 +1014,14 @@ OG_CLASSDATA.WARRIOR = { version = "1796754161-19b3", specs = {
 60570		9.3	ok		dungeon										
 #R
 #S	2H Weapon	1
-18822		181.32	ok		mc										
+18822		94.92	ok		mc										
 19358		129.02	ok		bwl										
-19353		124.82	ok		bwl										
+19353		38.42	ok		bwl										
 19357		122.38	ok		bwl										
 18538		117.72	ok		dungeon										
 19167		113.1	ok		dungeon										
 83440		113.1	ok		dungeon										
-61532		112.16	ok		rare										
+61532		79.76	ok		rare										
 2801		111.18	ok		rare										
 19323		110.94	ok		rep										
 81369		106.42	ok		rare										
@@ -1092,29 +1092,29 @@ OG_CLASSDATA.WARRIOR = { version = "1796754161-19b3", specs = {
 33140		11.16	ok		rep										
 #R
 #S	1H Weapon	1
-19362		85.86	ok		bwl										
-19346		78.18	ok		bwl										
-19335		74.34	ok		bwl										
-33157		72.6	ok		ony										
+19362		42.66	ok		bwl										
+19346		24.18	ok		bwl										
+19335		20.34	ok		bwl										
+33157		18.6	ok		ony										
 18832		71.08	ok		mc										
 19365		63.38	ok		bwl										
 19859		62.0	ok		zg										
 19865		62.0	ok		zg										
 19363		60.18	ok		bwl										
-61453		59.94	ok		kara10										
+61453		16.74	ok		kara10										
 19352		57.68	ok		bwl										
 18805		56.0	ok		mc										
 61452		54.7	ok		kara10										
 58257		54.46	ok		rep										
-19351		54.0	ok		bwl										
+19351		0.0	ok		bwl										
 22384		53.5	ok		crafted										
 55041		49.82	ok		rep										
 2244		49.82	ok		rare										
 84600		46.62	ok		rep										
-61001		43.92	ok		rep										
-18498		43.7	ok		dungeon										
-81003		43.2	ok		zg										
-83564		43.2	ok		rep										
+61001		22.32	ok		rep										
+18498		11.3	ok		dungeon										
+81003		0.0	ok		zg										
+83564		0.0	ok		rep										
 55494		43.04	ok		world										
 12783		43.04	ok		dungeon										
 12940		43.04	ok		dungeon										
@@ -1143,7 +1143,7 @@ OG_CLASSDATA.WARRIOR = { version = "1796754161-19b3", specs = {
 80633		32.96	ok		rep										
 80636		32.96	ok		rep										
 60536		32.7	ok		dungeon										
-60543		32.4	ok		dungeon										
+60543		0.0	ok		dungeon										
 19550		31.64	pvp	H	pvp	p									
 19554		31.64	pvp		pvp	p									
 13368		30.0	ok		dungeon										
@@ -1158,8 +1158,8 @@ OG_CLASSDATA.WARRIOR = { version = "1796754161-19b3", specs = {
 20657		24.0	ok		rep										
 60416		22.6	ok		dungeon										
 13006		22.6	ok		rare										
-19908		21.6	ok		zg										
-19921		21.6	ok		zg										
+19908		0.0	ok		zg										
+19921		0.0	ok		zg										
 13015		20.34	ok		rare										
 13204		20.34	ok		dungeon										
 61063		20.0	ok		dungeon										
@@ -1186,7 +1186,7 @@ OG_CLASSDATA.WARRIOR = { version = "1796754161-19b3", specs = {
 18348		0.0	ok		ony										
 #R
 #S	Off-hand	1
-18392		64.8	ok		dungeon										
+18392		0.0	ok		dungeon										
 55133		64.0	ok		dungeon										
 60431		63.86	ok		dungeon										
 19866		40.0	ok		zg										

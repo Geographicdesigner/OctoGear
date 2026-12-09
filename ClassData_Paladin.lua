@@ -1,7 +1,7 @@
--- OctoGear class data: Paladin. Built by ~/octo-logs/tools/build_classdata.py from the All classes site, version 1796754161-19b3. Do not edit.
+-- OctoGear class data: Paladin. Built by ~/octo-logs/tools/build_classdata.py from the All classes site, version 1796833226-d5d2. Do not edit.
 -- Item ids, values and tags only (spec O-2); names, stats and tooltips come from the game. UI_Data.lua keeps the player's class only.
 OG_CLASSDATA = OG_CLASSDATA or {}
-OG_CLASSDATA.PALADIN = { version = "1796754161-19b3", specs = {
+OG_CLASSDATA.PALADIN = { version = "1796833226-d5d2", specs = {
   { key = "c1", name = "Holy", host = "resto", w = { ["Healing"] = 1, ["SpellPower"] = 1, ["MP5"] = 1.5, ["Intellect"] = 0.6, ["Spirit"] = 0.1, ["SpellCrit"] = 10, ["Haste"] = 8 }, wsrc = "Healer estimate from the approved Restoration Druid weights, more crit for Illumination (estimated, pinned for review)", sheet = [[
 #S	Head	1
 16955		74.6	ok		ony										
@@ -1684,7 +1684,7 @@ OG_CLASSDATA.PALADIN = { version = "1796754161-19b3", specs = {
 16954		0.0	ok		mc										
 #R
 #S	Boots	1
-58215		118.9	ok		mc										
+58215		68.9	ok		mc										
 19387		108.0	ok		bwl										
 47015		93.2	ok		mc										
 61367		89.9	ok		crafted										
@@ -1835,14 +1835,14 @@ OG_CLASSDATA.PALADIN = { version = "1796754161-19b3", specs = {
 61531		0.0	ok		rare										
 #R
 #S	2H Weapon	1
-18822		201.8	ok		mc										
+18822		121.8	ok		mc										
 19358		138.3	ok		bwl										
 19357		133.4	ok		bwl										
 58232		132.5	ok		rep										
 19167		131.5	ok		dungeon										
 83440		131.5	ok		dungeon										
-19353		129.3	ok		bwl										
-61532		125.4	ok		rare										
+19353		49.3	ok		bwl										
+61532		95.4	ok		rare										
 18538		123.8	ok		dungeon										
 18420		117.0	ok		dungeon										
 19323		115.1	ok		rep										
@@ -1910,29 +1910,29 @@ OG_CLASSDATA.PALADIN = { version = "1796754161-19b3", specs = {
 33140		9.0	ok		rep										
 #R
 #S	1H Weapon	1
-19362		84.1	ok		bwl										
-19335		76.1	ok		bwl										
+19362		44.1	ok		bwl										
+19335		26.1	ok		bwl										
 18832		69.6	ok		mc										
-33157		65.0	ok		ony										
+33157		15.0	ok		ony										
 19352		61.6	ok		bwl										
 19865		58.0	ok		zg										
 19363		55.5	ok		bwl										
 84600		54.8	ok		rep										
-61453		53.5	ok		kara10										
+61453		13.5	ok		kara10										
 55041		50.3	ok		rep										
 2244		50.3	ok		rare										
-19351		50.0	ok		bwl										
+19351		0.0	ok		bwl										
 22384		50.0	ok		crafted										
 61452		48.0	ok		kara10										
 58216		46.4	ok		rep										
 17016		44.8	ok		dungeon										
-18498		44.5	ok		dungeon										
+18498		14.5	ok		dungeon										
 19103		43.5	ok		rep										
 19104		43.5	ok		rep										
 12940		41.6	ok		dungeon										
 19550		40.6	pvp	H	pvp	p									
 19554		40.6	pvp		pvp	p									
-83564		40.0	ok		rep										
+83564		0.0	ok		rep										
 15806		39.6	ok		dungeon										
 60536		39.3	ok		dungeon										
 13036		38.7	ok		rare										
@@ -1950,7 +1950,7 @@ OG_CLASSDATA.PALADIN = { version = "1796754161-19b3", specs = {
 81260		30.0	ok		mc										
 83269		30.0	ok		rare										
 22322		30.0	ok		dungeon										
-60543		30.0	ok		dungeon										
+60543		0.0	ok		dungeon										
 12774		30.0	ok		crafted										
 60416		29.0	ok		dungeon										
 13006		29.0	ok		rare										
@@ -1962,8 +1962,8 @@ OG_CLASSDATA.PALADIN = { version = "1796754161-19b3", specs = {
 18376		20.3	ok		dungeon										
 18683		20.3	ok		dungeon										
 13182		20.3	ok		dungeon										
-19908		20.0	ok		zg										
-19921		20.0	ok		zg										
+19908		0.0	ok		zg										
+19921		0.0	ok		zg										
 18737		19.5	ok		dungeon										
 17103		16.0	ok		mc										
 61006		14.8	ok		rep										
