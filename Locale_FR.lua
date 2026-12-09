@@ -465,4 +465,12 @@ OG_FR = {
   ["Start after"] = "Commencer après",
   ["Set up once"] = "À régler une fois",
   ["Works by itself, never press it."] = "Marche tout seul, n’appuie jamais dessus.",
+  -- O45 round 3: sub-tabs and Make macro
+  ["Utility"] = "Utilitaire",
+  ["Make macro"] = "Créer la macro",
+  ["Makes the game macro %s with %s and this card's icon, then puts it on your cursor: drop it on your action bar. Click again later to pick up the same macro."] = "Crée la macro du jeu %s avec %s et l’icône de cette carte, puis la met sur ton curseur : pose-la sur ta barre d’action. Reclique plus tard pour reprendre la même macro.",
+  ["Your character's macro list is full (%d). Delete one, then click again."] = "La liste de macros de ton personnage est pleine (%d). Supprimes-en une, puis reclique.",
+  ["The macro couldn't be made: %s"] = "La macro n’a pas pu être créée : %s",
+  ["Made the macro %s: drop it on your action bar."] = "Macro %s créée : pose-la sur ta barre d’action.",
+  ["On: OctoGear runs it, no SuperMacro needed. Changes work at once."] = "Oui : OctoGear la lance, pas besoin de SuperMacro. Les changements marchent tout de suite.",
 }

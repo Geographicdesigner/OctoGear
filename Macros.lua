@@ -52,6 +52,55 @@ function MAC.IsOn(k)
   return m.on[k] and true or false
 end
 
+-- ---------- "Make macro" (O45 round 3, Geo 10 Dec) ----------
+-- One click: a normal game macro (not SuperMacro) in the character's own list, with the card's one line, a short
+-- name and the card's icon, then on the cursor to drop on the action bar. Never made twice: an existing macro of
+-- that name is picked up. Out of combat only.
+MAC.MACNAME = { mCatBleed = "OG Bleeds", mCatOpen = "OG Bleeds Open", mCatNoBleed = "OG Shred", mCatNBOpen = "OG Shred Open",
+  mCharge = "OG Charge", mCatVael = "OG Vael", mNefHoly = "OG Nef Water", mBearST = "OG Bear", mBearAoE = "OG Bear Pack",
+  mBirdStar = "OG Moonkin", mTreeAoE = "OG Tree", mTreeOne = "OG Tree One", mRestoHT = "OG HT" }
+MAC.MAX_CHAR_MACROS = 18
+function MAC.MacroName(c) return MAC.MACNAME[c.k] or string.sub("OG " .. (c.k or "?"), 1, 16) end
+-- the card's first icon, spelled as the game's macro icon list has it: this client keeps a macro icon only when it
+-- gets the icon's NAME (the same fix SuperMacro needs here); no match: the name as the data has it
+function MAC.IconName(c)
+  local want
+  for _, t in ipairs(c.icons or {}) do if t and t ~= "" then want = t; break end end
+  if not want then return "INV_Misc_QuestionMark" end
+  local lw = string.lower(want)
+  for i = 1, (GetNumMacroIcons and GetNumMacroIcons() or 0) do
+    local t = GetMacroIconInfo(i)
+    local _, _, short = string.find(t or "", "([^\\]+)$")
+    if short and string.lower(short) == lw then return short end
+  end
+  return want
+end
+local function say(text) if DEFAULT_CHAT_FRAME then DEFAULT_CHAT_FRAME:AddMessage(PREFIX .. text) end end
+-- returns "made" | "picked" | "full" | "combat" | "failed"
+function MAC.Make(c)
+  if not c or not c.code or c.code == "" then return "failed" end
+  if UnitAffectingCombat and UnitAffectingCombat("player") then return "combat" end
+  local name = MAC.MacroName(c)
+  local i = GetMacroIndexByName(name)
+  if i and i > 0 then
+    if CursorHasItem and CursorHasItem() then ClearCursor() end
+    PickupMacro(i)
+    return "picked", i
+  end
+  local _, nChar = GetNumMacros()
+  if (nChar or 0) >= MAC.MAX_CHAR_MACROS then
+    say(OG_L("Your character's macro list is full (%d). Delete one, then click again.", MAC.MAX_CHAR_MACROS))
+    return "full"
+  end
+  i = CreateMacro(name, MAC.IconName(c), c.code, nil, 1)
+  if not i or i == 0 then i = GetMacroIndexByName(name) end
+  if not i or i == 0 then say(OG_L("The macro couldn't be made: %s", name)); return "failed" end
+  if CursorHasItem and CursorHasItem() then ClearCursor() end
+  PickupMacro(i)
+  say(OG_L("Made the macro %s: drop it on your action bar.", name))
+  return "made", i
+end
+
 -- ---------- buffed(name, unit) for players without SuperMacro ----------
 local tip
 local function scan(unit, i, debuff)
