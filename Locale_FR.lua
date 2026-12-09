@@ -455,4 +455,14 @@ OG_FR = {
   ["Two-hand sword"] = "Épées à deux mains",
   ["Two-hand axe"] = "Haches à deux mains",
   ["Two-hand mace"] = "Masses à deux mains",
+  -- O45/O46: Macros tab and the buff line after a boss
+  ["Macros"] = "Macros",
+  ["A macro couldn't load: %s"] = "Une macro n’a pas pu se charger : %s",
+  ["%s missed"] = "%s manqué",
+  ["%s pre-pull"] = "%s avant le pull",
+  ["Buffs"] = "Buffs",
+  ["Your cat buttons use these on bosses."] = "Tes boutons félin les utilisent sur les boss.",
+  ["Start after"] = "Commencer après",
+  ["Set up once"] = "À régler une fois",
+  ["Works by itself, never press it."] = "Marche tout seul, n’appuie jamais dessus.",
 }

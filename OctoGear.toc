@@ -46,6 +46,9 @@ UI_Icons.lua
 UI_TimelineData.lua
 UI_Timeline.lua
 UI_Cons.lua
+MacroData.lua
+Macros.lua
+UI_Macros.lua
 UI_Settings.lua
 UI_Strip.lua
 UI_Minimap.lua

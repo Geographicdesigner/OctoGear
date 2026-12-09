@@ -1027,6 +1027,11 @@ function U.RefreshFights()
     if f then
       local o = U.FightSum(f)
       o.tip = U.FightTip(list, f)
+      -- O46 (Macros.lua): the buffs you used on this boss, or missed, first in the Tip box
+      if f.mb and OG_Mac then
+        local b = OG_L("Buffs") .. ": " .. OG_Mac.LineParts(f.mb, U.C.eq, U.C.pvp, U.C.muted)
+        o.tip = (o.tip and o.tip ~= "") and (b .. "\n" .. o.tip) or b
+      end
       P.title:SetText(o.title); P.title:SetTextColor(U.hex(o.color))
       U.Num(P.title, o.title); P.titleFull = o.title
       P.statParts = o.statParts   -- fitted at the end, once the right side of the row is known
