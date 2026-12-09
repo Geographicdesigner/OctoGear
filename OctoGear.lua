@@ -125,7 +125,15 @@ local function saveEquipped()
     local link = GetInventoryItemLink("player", slot)
     if link then
       n = n + 1
-      out[sk] = { link = link, icon = GetInventoryItemTexture("player", slot), t = gearTooltip(function(t) t:SetInventoryItem("player", slot) end) }
+      local e = { link = link, icon = GetInventoryItemTexture("player", slot), t = gearTooltip(function(t) t:SetInventoryItem("player", slot) end) }
+      -- 6.1.8 (O34): the enchant line as the game words it: the worn tooltip minus the same item without its enchant
+      -- (same random suffix), so the Gear tab never has to guess which tooltip line is the enchant
+      local _, _, id, en, rest = string.find(link, "item:(%d+):(%d+)(:[%d:]*)")
+      if id and en ~= "0" and e.t and OG_EnchDiff then
+        local plain = gearTooltip(function(t) t:SetHyperlink("item:" .. id .. ":0" .. (rest or "")) end)
+        e.en = OG_EnchDiff(e.t, plain)
+      end
+      out[sk] = e
     end
   end
   if n > 0 then c.equipped = out; c.time = time(); OG_SaveZone(c) end

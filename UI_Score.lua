@@ -161,11 +161,29 @@ end
 local parseTooltip = S.parseTooltip
 
 -- GearEngine.enchStats
+-- 6.1.8 (O34): the enchant lines the old rules don't read ("Ranged Attack Power +24/Stamina +10/Hit +1%",
+-- "+30 Attack Power"): each "/" part is "Name +N" or "+N Name", names as the site's enchant rows use them
+local ENAME = { strength = "Strength", agility = "Agility", stamina = "Stamina", intellect = "Intellect", spirit = "Spirit",
+  ["attack power"] = "AP", ["ranged attack power"] = "RAP", hit = "Hit", ["spell hit"] = "SpellHit",
+  ["healing and spell damage"] = "SpellPower", ["healing spells"] = "Healing", healing = "Healing", defense = "Defense",
+  ["mana regen"] = "MP5", dodge = "Dodge", ["block value"] = "BlockValue", armor = "Armor", haste = "Haste", ["attack speed"] = "Haste",
+  ["fire spell damage"] = "Fire", ["frost spell damage"] = "Frost", ["arcane spell damage"] = "Arcane", ["nature spell damage"] = "Nature",
+  ["shadow spell damage"] = "Shadow", ["critical strike"] = "Crit", crit = "Crit", ["spell critical strike"] = "SpellCrit" }
+local function enchParts(l, add)
+  for part in string.gfind(l, "[^/]+") do
+    part = trim(part)
+    local _, _, n, b = string.find(part, "^(.-) %+(%d+)%%?$")
+    if not n then _, _, b, n = string.find(part, "^%+(%d+)%%? (.-)$") end
+    local k = n and ENAME[string.lower(n)]
+    if k then add(k, tonumber(b)) end
+  end
+end
 function S.enchStats(ls)
   local s = {}
   local function add(k, v) s[k] = (s[k] or 0) + v end
   for _, l in ipairs(ls or {}) do
     local _, a, b
+    if string.find(l, "/", 1, true) or string.find(l, "^%+%d+ [%a ]*Attack Power$") then enchParts(l, add) else
     _, _, a = string.find(l, "^All Stats %+(%d+)$")
     if a then add("Strength", tonumber(a)); add("Agility", tonumber(a)); add("Stamina", tonumber(a))
     else
@@ -186,10 +204,31 @@ function S.enchStats(ls)
         end
       end
     end
+    end
   end
   return s
 end
 local enchStats = S.enchStats
+
+-- 6.1.8 (O34): the enchant line = the first line of the worn tooltip the plain item doesn't have (not durability,
+-- soulbound, a maker's line, set lines or a stone or oil with its time left). nil when none is found.
+function S.EnchDiff(worn, plain)
+  if not worn or not plain then return nil end
+  local have = {}
+  for l in string.gfind(plain, "[^\n]+") do have[trim(l)] = true end
+  for l in string.gfind(worn, "[^\n]+") do
+    local t = trim(l)
+    if t ~= "" and not have[t] and not string.find(t, "^Durability") and not string.find(t, "^Soulbound") and not string.find(t, "^<")
+      and not string.find(t, "^Cooldown") and not string.find(t, "%(%d+/%d+%)") and not string.find(t, "Set:", 1, true)
+      and not string.find(t, "%(%d+ [mshd][a-z]*%)$") and not string.find(l, "^%s") then
+      return t
+    end
+  end
+end
+OG_EnchDiff = S.EnchDiff
+-- the enchant lines of a worn item: the saved enchant line when there is one, else the tooltip guess
+local function itemEnch(it, pt) if it.enLines then return it.enLines end; return (pt or parseTooltip(it.tooltip or "")).ench end
+S.itemEnch = itemEnch
 
 -- ---------- slots ----------
 local EQLOC = { INVTYPE_HEAD = "Head", INVTYPE_NECK = "Neck", INVTYPE_SHOULDER = "Shoulders", INVTYPE_CLOAK = "Cloak", INVTYPE_CHEST = "Chest",
@@ -255,6 +294,16 @@ function S.CharFrom(c, info, fallbackTip)
     local nl = string.find(t, "\n", 1, true)
     local tt = nl and string.sub(t, nl + 1) or ""
     if string.len(tt) > string.len(it.tooltip) then it.tooltip = tt end
+    -- 6.1.8 (O34): the worn enchant line, from the scan (e.en) or, for older saves, the worn tooltip minus the plain
+    -- item's (only without a random suffix, whose stat lines the plain item lacks too)
+    if where == "equipped" and en ~= "0" and not it.enLines then
+      local l = e.en
+      if not l and fallbackTip then
+        local _, _, sfx = string.find(e.link, "item:%d+:%d+:(%d+)")
+        if (sfx or "0") == "0" then l = S.EnchDiff(tt, fallbackTip(id)) end
+      end
+      if l then it.enLines = { l } end
+    end
   end
   local eq = c.equipped or {}
   for _, sk in ipairs(INVORDER) do if eq[sk] then add(eq[sk], "equipped", sk) end end
@@ -265,6 +314,12 @@ function S.CharFrom(c, info, fallbackTip)
   for _, it in ipairs(order) do
     if it.name ~= "" then
       if it.tooltip == "" and fallbackTip then it.tooltip = fallbackTip(it.id) or "" end
+      if it.enLines then
+        -- the enchant line is not one of the item's own stats
+        local keep, gone = {}, it.enLines[1]
+        for l in string.gfind(it.tooltip, "[^\n]+") do if trim(l) ~= gone then table.insert(keep, l) end end
+        it.tooltip = table.concat(keep, "\n")
+      end
       table.insert(out, it)
     end
   end
@@ -389,7 +444,7 @@ local function listHit(X)
   for _, it in ipairs(X.equipped) do
     local pt = parseTooltip(it.tooltip or "")
     local hv = pt.stats[L.k] or 0
-    gear = gear + hv + (enchStats(pt.ench)[L.k] or 0)
+    gear = gear + hv + (enchStats(itemEnch(it, pt))[L.k] or 0)
     local sl = itemSlot(it) or "undefined"
     by[sl] = by[sl] or {}; table.insert(by[sl], hv)
   end
@@ -409,7 +464,7 @@ local function manaFromInt(X, gi) local B = X.D.CSBASE[X.CHAR.race] or X.D.CSBAS
 local function markVal(X, gi) return r1(markC(X) * manaFromInt(X, gi)) end
 local function wornInt(X)
   local n = 0
-  for _, it in ipairs(X.equipped) do local p = parseTooltip(it.tooltip); n = n + (p.stats.Intellect or 0) + (enchStats(p.ench).Intellect or 0) end
+  for _, it in ipairs(X.equipped) do local p = parseTooltip(it.tooltip); n = n + (p.stats.Intellect or 0) + (enchStats(itemEnch(it, p)).Intellect or 0) end
   return n
 end
 
@@ -546,7 +601,8 @@ function S.Enchants(X)
     for _, sk in ipairs(it.slotKeys) do
       local g = ENCHGROUP[sk]
       if sk == "MainHandSlot" then g = (itemSlot(it) == "2H Weapon") and "2H Weapon" or "1H Weapon" end
-      if g then local e = parseTooltip(it.tooltip).ench; if getn(e) > 0 then cur[g] = cur[g] or {}; table.insert(cur[g], { item = it.name, lines = e }) end end
+      if sk == "SecondaryHandSlot" then g = "Off-hand" elseif sk == "RangedSlot" then g = "Ranged" end   -- 6.1.8 (O34)
+      if g then local e = itemEnch(it); if getn(e) > 0 then cur[g] = cur[g] or {}; table.insert(cur[g], { item = it.name, lines = e }) end end
     end
   end
   local groups = {}
@@ -557,6 +613,7 @@ function S.Enchants(X)
     g.current = mine
     for _, r in ipairs(g.rows) do
       r.have = some(mine, function(m)
+        if some(m.lines, function(l) return NRM(l) == NRM(r.name) end) then return true end   -- 6.1.8 (O34): the game's own words
         if some(m.lines, function(l)
           if string.find(l, "%d") then return false end
           local a = string.gsub(norm(l), "increase$", ""); local b = norm(r.name)
@@ -707,7 +764,7 @@ end
 local function enchTotals(X)
   if X._ench then return X._ench end
   local o = {}
-  for _, it in ipairs(X.equipped) do for k, v in pairs(enchStats(parseTooltip(it.tooltip).ench)) do o[k] = (o[k] or 0) + v end end
+  for _, it in ipairs(X.equipped) do for k, v in pairs(enchStats(itemEnch(it))) do o[k] = (o[k] or 0) + v end end
   X._ench = o
   return o
 end
