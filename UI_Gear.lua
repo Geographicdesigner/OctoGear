@@ -88,7 +88,7 @@ function U.EstLine(key)
   local s = U.SpecRec and U.SpecRec(key or U.Spec())
   local spec = (s and s.name) or (U.SpecName and U.SpecName()) or ""
   local why = EST_WHY[CLS or ""] and EST_WHY[CLS or ""][spec]
-  local s = OG_L("Weights for %s %s are estimated, not reviewed yet. Scores and best picks may change.", cls or "", OG_L(spec))
+  local s = OG_L("Weights for %s %s are estimates. Scores may change.", cls or "", OG_L(spec))
   return why and (s .. " " .. OG_L(why)) or s
 end
 function U.HasGear() return table.getn(U.Specs()) > 0 end
@@ -316,6 +316,9 @@ local function itemRow(parent, w, h, withAtlas)
   end
   r.gain = U.Text(r, "mono", 13, U.C.eq); r.gain:SetJustifyH("RIGHT")
   r.gain:SetPoint("RIGHT", 0, 0)
+  -- 6.1.8: gray "Optional" tag before the gain when the item's value depends on the case (sheet field situ), with a hover
+  r.opt = U.Tag(r); r.opt:Set("muted", OG_L("Optional")); r.opt:Hide()
+  U.TipOn(r.opt)
   local textW = w - 32 - 10 - 60 - 10
   r.name = U.Text(r, "sansM", 13.5, U.C.fg); line1(r.name, textW, 17)
   r.name:SetPoint("BOTTOMLEFT", r.icon, "RIGHT", 10, 0)
@@ -342,6 +345,10 @@ local function itemRow(parent, w, h, withAtlas)
       self.gain:SetPoint("RIGHT", self, "RIGHT", 0, 0)
     end
     local gw = self.gain:GetWidth() or 0
+    if self.opt:IsShown() then
+      self.opt:ClearAllPoints(); self.opt:SetPoint("RIGHT", self.gain, "LEFT", -8, 0)
+      gw = gw + 8 + self.opt:GetWidth()
+    end
     local tw = math.max(40, self.w - 32 - 10 - right - gw - 10)
     self.name:SetWidth(tw); self.sub:SetWidth(tw)
     self.nameCut = U.LabelW(self.name, self.name:GetText() or "") > tw
@@ -352,6 +359,13 @@ local function itemRow(parent, w, h, withAtlas)
   U.ShiftLink(r.icon, function() return r.link end)
   r.nameLink = U.NameLink(r, r.name, function() return r.link end)
   return r
+end
+-- 6.1.8: items whose value depends on the case (the sheet's situ field, per spec): OG_SITU from SiteData.lua
+OG_T_SITU = { lion = "Works only when you're hit (2% chance). Better for tanks." }
+function U.Situ(id)
+  local t = OG_SITU and OG_SITU[U.Spec and U.Spec() or ""]
+  local s = t and id and t[tonumber(id)]
+  if s and OG_T_SITU[s] then return s end
 end
 local function fillRow(r, it, slotText, gain, reset, hit, why)
   if not it then r:Hide() return end
@@ -370,6 +384,8 @@ local function fillRow(r, it, slotText, gain, reset, hit, why)
   r.subFull = slotText .. (rs and (" · " .. rs) or "") .. (hit and (" · " .. hit) or "")
   U.Num(r.gain, gain)
   if r.atlas then if U.AtlasOK and U.AtlasOK() then r.atlas:Show() else r.atlas:Hide() end end
+  local situ = U.Situ(it.id)
+  if situ then r.opt.tipT = { OG_L("Optional"), OG_L(OG_T_SITU[situ] or "") }; r.opt:Show() else r.opt:Hide() end
   r:Layout()
   r:Show()
 end
@@ -593,7 +609,7 @@ end
 local function drawNoGear()
   local ng = P.noGear
   local cls = UnitClass("player") or "?"
-  ng.text:SetText(OG_L("The site has no gear lists for %s yet, so there is no gear score, swaps or upgrades. They show here once it does.", cls))
+  ng.text:SetText(OG_L("No gear lists for %s yet. Scores and upgrades show here once the site has them.", cls))
   local c = U.Char()
   local l = c and c.loot and c.loot[table.getn(c.loot)]
   if l and l.id then

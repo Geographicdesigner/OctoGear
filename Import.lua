@@ -85,7 +85,7 @@ local function stopOld()
   if type(OPE_CurrentLog) == "function" and OPE_CurrentLog() then pcall(origLog, "stop") end
   -- then its log command (and its automatic start in raids, which uses the same command) is off for the session
   OPE_Log = function()
-    say(OG_L("The old OctoPlannerExport add-on doesn't record while OctoGear is on. OctoGear records your raids (/og log)."))
+    say(OG_L("OctoPlannerExport is off while OctoGear is on. OctoGear records your raids: /og log."))
   end
   return true
 end

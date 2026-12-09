@@ -572,7 +572,7 @@ local function save(text, path)
     if ok then say(OG_L("Report saved to Imports/%s — send this file to Geomaster.", file)); return "superwow" end
   end
   -- 6.1.6 (W28): no SuperWoW or Nampower file writing (or it failed): say so plainly, then keep it in the saved file
-  if path == "saved" then say(OG_L("Can't save the report as a file: SuperWoW and Nampower not found. See %s", "github.com/Geographicdesigner/OctoGear")) end
+  if path == "saved" then say(OG_L("Can't save the report: SuperWoW and Nampower are missing. Help: %s", "github.com/Geographicdesigner/OctoGear")) end
   OctoGearDB.report = text
   say(OG_L("Report saved. Type /reload, then send WTF/Account/<account>/SavedVariables/OctoGear.lua to Geomaster."))
   return "saved"

@@ -20,6 +20,8 @@ OG_DATA.MARKALI = "33147"
 OG_DATA.MITK = {["Armor"] = 0.33, ["Stamina"] = 2.2, ["Defense"] = 0.46}
 OG_DATA.EST = {[33149] = {["cat"] = 14, ["bear"] = 27}, [19949] = {["cat"] = 30, ["bear"] = 30}, [18853] = {["cat"] = 0, ["bear"] = 0}}
 OG_DATA.WBOSS = {"Azuregos", "Cla'ckora", "Concavius", "Dark Reaver of Karazhan", "Emeriss", "Lethon", "Lord Kazzak", "Moo", "Nerubian Overseer", "Ostarius", "Spirit of Azuregos", "Taerar", "Ysondre"}
+-- 6.1.8: added from data/p-sheet.json (live 89ad); build_sitedata.py --situ writes this line on the next rebuild
+OG_SITU = {cat = {[14557] = "lion"}}
 OG_DATA.parts = {}
 OG_DATA.parts.sheet_cat = [[
 #S	Head	1

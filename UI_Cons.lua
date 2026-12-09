@@ -272,7 +272,7 @@ function U.RefreshCons()
   if not groups then
     local cls = UnitClass("player") or "?"
     P.title:SetText(OG_L("Consumables")); P.note:SetText(""); P.wip:Hide()
-    P.none:SetText(OG_L("The site has no Consumables list for %s yet. It shows here once it does.", cls))
+    P.none:SetText(OG_L("No Consumables list for %s yet. It shows here once the site has one.", cls))
     P.none:Show()
     return
   end

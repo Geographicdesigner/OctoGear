@@ -155,9 +155,9 @@ function OG_Chat(arg)
   if arg == "off" then db.on = false; say(OG_L("Chat record is off. /og chat on turns it back on."))
   elseif arg == "on" then db.on = true; say(OG_L("Chat record is on."))
   elseif arg == "file off" then
-    db.file = false; if LoggingChat then LoggingChat(0) end; say(OG_L("The game's chat log file (Logs/WoWChatLog.txt) is off."))
+    db.file = false; if LoggingChat then LoggingChat(0) end; say(OG_L("The game's chat log file is off."))
   elseif arg == "file on" then
-    db.file = true; fileLog(); say(OG_L("The game's chat log file (Logs/WoWChatLog.txt) is on."))
+    db.file = true; fileLog(); say(OG_L("The game's chat log file is on: Logs/WoWChatLog.txt."))
   elseif arg == "clear" then
     db.sessions = {}; S = nil; startSession(); say(OG_L("Saved chat deleted."))
   else

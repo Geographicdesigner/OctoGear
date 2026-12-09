@@ -484,7 +484,7 @@ function M.Bag(X)
       end
     end
   elseif cls == "WARLOCK" then
-    return { kind = "note", text = OG_L("Soul bags give a chance not to use a reagent: Core Felcloth Bag 25%, Felcloth Bag 20%, Soul Pouch 15%. Tailors make them; the Core Felcloth Bag pattern drops in Molten Core.") }
+    return { kind = "note", text = OG_L("Soul bags can save a reagent: Core Felcloth Bag 25%, Felcloth Bag 20%, Soul Pouch 15%.") }
   end
   return nil
 end

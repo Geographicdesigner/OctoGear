@@ -17,7 +17,7 @@ local function say(msg) DEFAULT_CHAT_FRAME:AddMessage(PREFIX .. msg) end
 local function quiet() end
 -- 6.1.7: /og stop says what it stopped (texts kept in one place each, for French later; the log lines are in Fights.lua)
 OG_T_STOP_SCAN = "Item scan paused at item %s of %s. /og scan continues."
-OG_T_STOP_NONE = "Nothing to stop: no log is recording and the item scan isn't running."
+OG_T_STOP_NONE = "Nothing to stop: no log or item scan is running."
 local function comma(n)
   local s = tostring(math.floor(n or 0))
   while true do local k; s, k = string.gsub(s, "^(%d+)(%d%d%d)", "%1,%2"); if k == 0 then break end end
@@ -464,7 +464,7 @@ SlashCmdList["OCTOGEAR"] = function(msg)
   elseif cmd == "speed" then
     local n = tonumber(arg)
     if n and n >= 1 and n <= 10 then db.scan.rate = n; say(OG_L("Speed set to %d items per second.", n))
-    else say(OG_L("Use /og speed 1 to 10 (default %d). Lower is safer if you get disconnected.", DEFAULT_RATE)) end
+    else say(OG_L("Use /og speed 1 to 10, default %d. Go lower if you get disconnected.", DEFAULT_RATE)) end
   elseif cmd == "log" then
     OG_Log(arg)
   elseif cmd == "chat" then

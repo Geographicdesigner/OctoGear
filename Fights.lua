@@ -721,7 +721,7 @@ function OG_CurrentLog() return LOG end
 -- The log is called what the minimap strip calls it (a log with no name: its place).
 OG_T_STOP_SAVED = "Stopped recording \"%s\": %s fights saved. /reload or log out to write the file."
 OG_T_STOP_SAVED1 = "Stopped recording \"%s\": 1 fight saved. /reload or log out to write the file."
-OG_T_STOP_EMPTY = "Stopped recording \"%s\". It had no fights, so it wasn't kept."
+OG_T_STOP_EMPTY = "Stopped recording \"%s\". No fights, so nothing was kept."
 local function stopName(l)
   local n = OG_UI and OG_UI.LogName and OG_UI.LogName(l)
   if not n or n == "" then n = l.inst or l.label or l.zone end

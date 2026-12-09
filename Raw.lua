@@ -216,7 +216,7 @@ local function flush(force)
     end
     if not ok then
       exportBroken = true
-      DEFAULT_CHAT_FRAME:AddMessage("|cff9f7aea[OctoGear]|r " .. OG_L("Could not write the log to the game's CustomData folder. It stays in the saved file instead."))
+      DEFAULT_CHAT_FRAME:AddMessage("|cff9f7aea[OctoGear]|r " .. OG_L("Can't write the log to CustomData. It stays in the saved file."))
       return
     end
     LOG.file = first
@@ -230,7 +230,7 @@ local function flush(force)
     local okr, got = pcall(ImportFile, name)
     if not ok or not okr or type(got) ~= "string" or string.len(got) < string.len(text) - 2 then
       exportBroken = true
-      DEFAULT_CHAT_FRAME:AddMessage("|cff9f7aea[OctoGear]|r " .. OG_L("Could not write the log to the game's imports folder (make a folder named imports next to WoW.exe). It stays in the saved file instead."))
+      DEFAULT_CHAT_FRAME:AddMessage("|cff9f7aea[OctoGear]|r " .. OG_L("Can't write the log: make a folder named imports next to WoW.exe. The log stays in the saved file."))
       return
     end
     LOG.files = LOG.files or {}
@@ -348,7 +348,7 @@ local function put(code, text)
   local ev = LOG.ev
   if table.getn(ev) >= MAX_EV then
     full = true
-    DEFAULT_CHAT_FRAME:AddMessage("|cff9f7aea[OctoGear]|r " .. OG_L("The full record is full (%d lines). Fight summaries keep going. /og log <new name> starts a fresh one.", MAX_EV))
+    DEFAULT_CHAT_FRAME:AddMessage("|cff9f7aea[OctoGear]|r " .. OG_L("The full record is full at %d lines. /og log <new name> starts a new one.", MAX_EV))
     pcall(function() UIErrorsFrame:AddMessage(OG_L("Octo log is full. /og log <new name> starts a new one."), 1, 0.3, 0.3, 1, 8) end)
     return
   end

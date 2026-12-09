@@ -66,7 +66,7 @@ local function newCard(page)
     if passive then self.make:Hide(); self.desc:Hide(); self:SetHeight(U.MAC_LAYOUT.MOUNT_H)
     else
       self.make.tip = OG_L("Make macro")
-      self.make.tipLine = OG_L("Makes the game macro %s with %s and this card's icon, then puts it on your cursor: drop it on your action bar. Click again later to pick up the same macro.", MAC.MacroName(c), c.code or "")
+      self.make.tipLine = OG_L("Makes the macro %s (%s) and puts it on your cursor. Drop it on your action bar.", MAC.MacroName(c), c.code or "")
       self.make:SetOff(U.InCombat(), OG_L("Not in combat"))
       self.make:Show()
       U.FitText(self.desc, T(c.k .. "S") or "", CW - 2 * PAD - self.make:GetWidth() - 10)

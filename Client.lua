@@ -163,11 +163,11 @@ function OG_DllLine()
   local I = OG_ClientInfo()
   if I.superwow and I.nampower then return nil end
   if not I.superwow and not I.nampower then
-    return OG_L("SuperWoW and Nampower not found: logs and /og report can't be saved as files (they stay in the add-on's saved file). See %s", OG_DLL_URL)
+    return OG_L("SuperWoW and Nampower are missing: logs and reports stay in the saved file. Help: %s", OG_DLL_URL)
   elseif not I.superwow then
-    return OG_L("SuperWoW not found: logs miss casts and positions. See %s", OG_DLL_URL)
+    return OG_L("SuperWoW is missing: logs miss casts and positions. Help: %s", OG_DLL_URL)
   end
-  return OG_L("Nampower not found: logs go to the Imports folder, not CustomData. See %s", OG_DLL_URL)
+  return OG_L("Nampower is missing: logs go to the Imports folder. Help: %s", OG_DLL_URL)
 end
 local dllFrame = CreateFrame("Frame")
 dllFrame:RegisterEvent("PLAYER_ENTERING_WORLD")
