@@ -26,7 +26,12 @@ local RAIDZONE = { ["Molten Core"] = 1, ["Onyxia's Lair"] = 1, ["Blackwing Lair"
 -- the instance (Dark Reaver of Karazhan stands in Deadwind Pass; Geo: "it should say Karazhan")
 local BOSSPLACE = { ["Dark Reaver of Karazhan"] = "Karazhan" }
 U.BossPlace = BOSSPLACE
-function U.LogName(L)
+-- 6.1.9 (Geo, 10 Dec): the game calls Kara 10's zone "Tower of Karazhan"; its name on Octo is Lower Karazhan Halls
+local ZNAME = { ["Tower of Karazhan"] = "Lower Karazhan Halls" }
+U.ZoneName = function(z) return ZNAME[z or ""] or z end
+local logName0
+function U.LogName(L) return U.ZoneName(logName0(L)) end
+function logName0(L)
   if not L then return "" end
   if L.wb and BOSSPLACE[L.wb] then return BOSSPLACE[L.wb] end
   if L.inst and L.inst ~= "" then return L.inst end
