@@ -310,6 +310,7 @@ OG_FR = {
   ["On bosses"] = "Sur les boss",
   ["Over time"] = "Sur la durée",
   ["Deaths"] = "Morts",
+  ["Interrupts"] = "Interruptions",
   ["Totals"] = "Totaux",
   ["Damage"] = "Dégâts",
   ["Taken"] = "Subis",
