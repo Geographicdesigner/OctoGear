@@ -1,14 +1,17 @@
 -- OctoGear: meter (7.0 test, O47). WoW 1.12 / Lua 5.0
--- Damage, healing, deaths and interrupts of you, your group and your pets, read from the combat text.
+-- Damage, healing, deaths and interrupts of everyone friendly your combat log shows (about 40 yards): you, your group,
+-- your group's pets (counted for their owner) and other players nearby. Read from the combat text.
+-- 10 Dec (Geo): no tab; a small live window shown while you fight (UI_Meter.lua). Fights keeps the per-pull detail.
 -- The patterns are built from the game's own combat strings, so any client language works (English fallbacks below).
 -- Own idea from looking at ShaguDPS, DPSMate, DamageMeters, GreedMeter and Caw (10 Dec); no code copied.
--- Kept in memory only: the last 20 fights. Raw.lua and Fights.lua are not touched.
+-- Kept in memory only: the last 20 fights and the session's total (Overall). Raw.lua and Fights.lua are not touched.
 OG_Meter = {}
 local M = OG_Meter
 local MAX_FIGHTS = 20
 local QUIET_END = 3     -- a fight ends 3 s after the last line once nobody in the group is in combat
 M.fights = {}           -- newest first
 M.cur = nil             -- the fight going on now
+M.all = { players = {}, deaths = {}, kicks = {}, dur = 0, overall = true }   -- every fight since login or /og meter reset
 
 local PREFIX = "|cff9f7aea[OctoGear]|r "
 local function say(msg) DEFAULT_CHAT_FRAME:AddMessage(PREFIX .. msg) end
@@ -114,6 +117,7 @@ end
 -- ---------- your group: name -> class, pets -> owner ----------
 local me
 local group, pets = {}, {}
+local friends, classes = {}, {}   -- other friendly players seen in the combat log, and their class once seen
 local function readGroup()
   me = UnitName("player")
   group, pets = {}, {}
@@ -130,13 +134,21 @@ local function readGroup()
   for i = 1, GetNumRaidMembers() do add("raid" .. i, "raidpet" .. i) end
 end
 M.ReadGroup = readGroup
-function M.ClassOf(name) return group[name] end
+function M.ClassOf(name) return group[name] or classes[name] end
+-- a friendly player you target or mouse over: remember the class for their bar colour
+local function seen(u)
+  if UnitIsPlayer and UnitIsPlayer(u) and (not UnitIsFriend or UnitIsFriend("player", u)) then
+    local n = UnitName(u); local _, c = UnitClass(u)
+    if n and c then classes[n] = c; friends[n] = true end
+  end
+end
 
 -- the player a name counts for (a pet counts for its owner), and the spell's label
 local function owner(name)
   if not name then return nil end
   if group[name] then return name end
   if pets[name] then return pets[name], name end
+  if friends[name] then return name end
 end
 
 -- ---------- fights ----------
@@ -146,7 +158,8 @@ local function newFight()
 end
 local function actor(f, name)
   local p = f.players[name]
-  if not p then p = { dmg = 0, heal = 0, sp = {}, hs = {}, class = group[name] }; f.players[name] = p end
+  if not p then p = { dmg = 0, heal = 0, sp = {}, hs = {} }; f.players[name] = p end
+  p.class = p.class or M.ClassOf(name)
   return p
 end
 local function addSpell(t, spell, amt, crit)
@@ -171,7 +184,8 @@ M.IsBoss = isBoss
 
 -- the meter's lines go here (tests call it too): one combat text line
 local MELEE, SHIELD = "Melee", "Damage shield"
-function M.Line(text)
+-- hint: which side the channel says is a friendly player ("src", "tgt", "both")
+function M.Line(text, hint)
   if not text or text == "" then return end
   if not me then readGroup() end
   -- "You hit X for 100. (20 resisted)": the trailer is dropped
@@ -185,6 +199,8 @@ function M.Line(text)
       local function get(v) if v == "me" then return me elseif type(v) == "number" then return a[v] end return v end
       local src, spell, tgt, amt = get(r[3]), get(r[4]), get(r[5]), tonumber(get(r[6]))
       if spell == "melee" then spell = MELEE elseif spell == "shield" then spell = SHIELD end
+      if (hint == "src" or hint == "both") and src and not group[src] and not pets[src] then friends[src] = true end
+      if (hint == "tgt" or hint == "both") and tgt and not group[tgt] and not pets[tgt] then friends[tgt] = true end
       return M.Add(r[2], src, spell, tgt, amt, r[7])
     end
   end
@@ -197,9 +213,12 @@ function M.Add(kind, src, spell, tgt, amt, crit)
   if kind == "d" then
     if who and not victim then
       f = f or newFight()
-      local p = actor(f, who)
-      p.dmg = p.dmg + amt
-      addSpell(p.sp, pet and (pet .. ": " .. spell) or spell, amt, crit)
+      local sp = pet and (pet .. ": " .. spell) or spell
+      for _, x in ipairs({ f, M.all }) do
+        local p = actor(x, who)
+        p.dmg = p.dmg + amt
+        addSpell(p.sp, sp, amt, crit)
+      end
       f.foes[tgt] = (f.foes[tgt] or 0) + amt
       f.last = GetTime()
     elseif victim and not who and f then
@@ -207,18 +226,25 @@ function M.Add(kind, src, spell, tgt, amt, crit)
     end
   elseif kind == "h" then
     if who and victim and f then
-      local p = actor(f, who)
-      p.heal = p.heal + amt
-      addSpell(p.hs, pet and (pet .. ": " .. spell) or spell, amt, crit)
+      local sp = pet and (pet .. ": " .. spell) or spell
+      for _, x in ipairs({ f, M.all }) do
+        local p = actor(x, who)
+        p.heal = p.heal + amt
+        addSpell(p.hs, sp, amt, crit)
+      end
       f.last = GetTime()
     end
   elseif kind == "x" then
     if f and group[tgt] then
       local h = f.lastHit[tgt]
-      table.insert(f.deaths, { name = tgt, t = GetTime() - f.start, hit = h })
+      local d = { name = tgt, t = GetTime() - f.start, hit = h }
+      table.insert(f.deaths, d); table.insert(M.all.deaths, d)
     end
   elseif kind == "i" then
-    if f and who then table.insert(f.kicks, { name = who, spell = spell, foe = tgt, t = GetTime() - f.start }) end
+    if f and who then
+      local k = { name = who, spell = spell, foe = tgt, t = GetTime() - f.start }
+      table.insert(f.kicks, k); table.insert(M.all.kicks, k)
+    end
   end
 end
 
@@ -233,7 +259,11 @@ function M.Total(f, mode)
   for _, p in pairs(f.players) do t = t + (mode == "heal" and p.heal or p.dmg) end
   return t
 end
-function M.Dur(f) return math.max(1, (f.stop or GetTime()) - f.start) end
+function M.Dur(f)
+  if f.overall then return math.max(1, f.dur + (M.cur and (M.cur.last - M.cur.start) or 0)) end
+  return math.max(1, (f.stop or GetTime()) - f.start)
+end
+function M.Reset() M.fights, M.cur = {}, nil; M.all = { players = {}, deaths = {}, kicks = {}, dur = 0, overall = true } end
 
 -- the fight's name: the enemy that took the most damage
 local function close()
@@ -244,6 +274,7 @@ local function close()
   for n, v in pairs(f.foes) do if v > bv then best, bv = n, v end end
   if not best then return end   -- nothing was hit: not a fight
   f.stop = f.last
+  M.all.dur = M.all.dur + math.max(1, f.stop - f.start)
   f.name = best
   f.boss = isBoss(best)
   f.lastHit = nil
@@ -273,9 +304,21 @@ for _, e in ipairs(CHANNELS) do f:RegisterEvent(e) end
 for _, e in ipairs({ "PLAYER_ENTERING_WORLD", "PARTY_MEMBERS_CHANGED", "RAID_ROSTER_UPDATE", "UNIT_PET", "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED" }) do
   f:RegisterEvent(e)
 end
+-- which side of each channel's lines is a friendly player
+local function hintOf(ev)
+  if string.find(ev, "FRIENDLYPLAYER", 1, true) or string.find(ev, "PARTY", 1, true) then
+    if string.find(ev, "PERIODIC", 1, true) and string.find(ev, "DAMAGE", 1, true) then return "tgt" end
+    if string.find(ev, "BUFF", 1, true) then return "both" end
+    if string.find(ev, "CREATURE_VS", 1, true) then return "tgt" end
+    return "src"
+  end
+end
+f:RegisterEvent("PLAYER_TARGET_CHANGED"); f:RegisterEvent("UPDATE_MOUSEOVER_UNIT")
 f:SetScript("OnEvent", function()
-  if string.sub(event, 1, 9) == "CHAT_MSG_" then M.Line(arg1)
-  elseif event == "PLAYER_REGEN_DISABLED" then if not M.cur then newFight() end
+  if string.sub(event, 1, 9) == "CHAT_MSG_" then M.Line(arg1, hintOf(event))
+  elseif event == "PLAYER_REGEN_DISABLED" then if not M.cur then newFight() end; if M.OnCombat then M.OnCombat() end
+  elseif event == "PLAYER_TARGET_CHANGED" then seen("target")
+  elseif event == "UPDATE_MOUSEOVER_UNIT" then seen("mouseover")
   else readGroup() end
 end)
 local wait = 0
@@ -301,7 +344,7 @@ end
 function M.ChatLines(fi, mode, n)
   mode = mode or "dmg"
   local d, total = M.Dur(fi), M.Total(fi, mode)
-  local out = { L("OctoGear %s: %s, %s", L(MODES[mode]), fi.name or L("Current fight"), clock(d)) }
+  local out = { L("OctoGear %s: %s, %s", L(MODES[mode]), fi.overall and L("Overall") or fi.name or L("Current fight"), clock(d)) }
   for i, x in ipairs(M.Ranked(fi, mode)) do
     if i > (n or 5) then break end
     table.insert(out, string.format("%d. %s %s (%s/s, %d%%)", i, x.name, comma(x.v), comma(x.v / d), math.floor(x.v * 100 / math.max(1, total) + 0.5)))
@@ -320,24 +363,28 @@ end
 
 local function db()
   if not OctoGearDB then return {} end
-  OctoGearDB.meter = OctoGearDB.meter or { pop = "boss" }
+  OctoGearDB.meter = OctoGearDB.meter or {}
   return OctoGearDB.meter
 end
 M.DB = db
+M.view = { mode = "dmg", seg = "cur", only = false }   -- what the window shows; /og meter chat posts the same
 
--- /og meter [chat|say|party|raid|guild] [heal] · /og meter pop boss|all|off
+-- /og meter (show or hide the window) · on/off (show by itself in combat) · reset · chat|say|party|raid|guild [heal]
 function M.Slash(a)
   local _, _, w1, w2 = string.find(a or "", "^(%S*)%s*(%S*)")
-  if w1 == "pop" or w1 == "popup" then
-    if w2 == "all" or w2 == "boss" or w2 == "off" then db().pop = w2 end
-    say(L("Meter pop-up: %s. Type /og meter pop boss, all or off.", db().pop or "boss"))
+  if w1 == "on" or w1 == "off" then
+    db().auto = (w1 == "on")
+    say(w1 == "on" and L("The meter shows by itself when you fight.") or L("The meter stays hidden. Type /og meter to show it."))
     return
   end
-  local mode = (w1 == "heal" or w2 == "heal") and "heal" or "dmg"
+  if w1 == "reset" then M.Reset(); if M.Redraw then M.Redraw() end; say(L("Meter cleared.")); return end
   local CH = { chat = "me", say = "SAY", party = "PARTY", raid = "RAID", guild = "GUILD", group = "group" }
   local ch = CH[w1] or CH[w2]
-  if ch then M.Post(nil, mode, ch ~= "me" and ch or nil)
-  elseif OG_OpenWindow then OG_OpenWindow("meter") end
+  if ch then
+    local mode = (w1 == "heal" or w2 == "heal") and "heal" or (M.view.mode == "heal" and "heal" or "dmg")
+    local fi = M.view.seg == "all" and M.all or (M.cur or M.fights[1])
+    M.Post(fi, mode, ch ~= "me" and ch or nil)
+  elseif M.Toggle then M.Toggle() end
 end
 local oldSlash = SlashCmdList["OCTOGEAR"]
 if oldSlash then
@@ -347,7 +394,7 @@ if oldSlash then
   end
 end
 
--- ---------- after a fight: one chat line, and the pop-up ----------
+-- after a boss: one chat line with your DPS and place
 local function myLine(fi)
   local list, d = M.Ranked(fi, "dmg"), M.Dur(fi)
   for i, x in ipairs(list) do
@@ -357,9 +404,7 @@ end
 M.MyLine = myLine
 M.OnFightEnd = function(fi)
   if M.OnNewFight then M.OnNewFight(fi) end
-  local pop = db().pop or "boss"
-  if pop == "off" or (pop == "boss" and not fi.boss) then return end
+  if not fi.boss then return end
   local line = myLine(fi)
   if line then say(line .. " " .. L("/og meter chat for the top 5.")) end
-  if M.ShowPop then M.ShowPop(fi) end
 end
