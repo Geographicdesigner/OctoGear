@@ -200,7 +200,7 @@ local function buffsCard(page)
     for _, x in ipairs(MAC.Extras()) do
       local n = x.n
       table.insert(list, { name = n, extra = true, tex = (U.ItemIcon and U.ItemIcon(n)) or (x.tex ~= "" and x.tex) or tex("INV_Misc_QuestionMark"),
-        on = x.on, does = OG_L("Your own item: used once on a boss after %d s.", d),
+        on = x.on, does = OG_L("Your own item: used on a dungeon or raid boss after %d s, only when its buff isn't on you.", d),
         set = function(v) MAC.SetExtra(n, v); MAC.Rerun() end })
     end
     for i, it in ipairs(list) do

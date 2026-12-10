@@ -348,7 +348,7 @@ function MAC.Run(k)
   local fn, err = loadstring(code, "OctoGear " .. k)
   if fn then
     local ok, e = pcall(fn)
-    if ok then MAC.ran[k] = true; MAC.err[k] = nil; MAC.WrapExtras(k); return true end
+    if ok then MAC.ran[k] = true; MAC.err[k] = nil; MAC.WrapExtras(k); MAC.WrapBuffs(k); return true end
     err = e
   end
   MAC.err[k] = err
@@ -366,6 +366,17 @@ function MAC.WrapExtras(k)
   local w = function(a1, a2, a3) MAC.UseExtra(); return orig(a1, a2, a3) end
   wrapped[fn] = w
   G[fn] = w
+end
+-- 6.1.9 (Geo, 10 Dec): buffs only in dungeons and raids, never in the open world. The site's GeoBuffs is wrapped (its
+-- code stays byte for byte): outside an instance it does nothing.
+function MAC.InDungeon() return OG_InstNow and OG_InstNow() ~= nil or false end
+local wrappedBuffs
+function MAC.WrapBuffs(k)
+  if k ~= "mCatBuffs" then return end
+  local orig = G.GeoBuffs
+  if type(orig) ~= "function" or orig == wrappedBuffs then return end
+  wrappedBuffs = function(a1, a2, a3) if not MAC.InDungeon() then return end; return orig(a1, a2, a3) end
+  G.GeoBuffs = wrappedBuffs
 end
 function MAC.Title(k)
   local T = OG_MACTEXT and (OG_MACTEXT[OG_Lang and OG_Lang() or "en"] or OG_MACTEXT.en) or {}
@@ -436,13 +447,31 @@ UseInventoryItem = function(slot, a2)
   return origInv(slot, a2)
 end
 -- one extra item per press, on a boss, once "Start after" has passed, each once a fight, when its cooldown is ready
+-- 6.1.9 (Geo, 10 Dec): an extra is used only when its buff isn't on you, nor a buff it doesn't stack with (the site's
+-- consumables rules: one item of a "one only" card, the Juju Power / Elixir of Giants kind of pairs). Still at most
+-- once a fight. The buff's name where it isn't the item's name:
+MAC.XBUFF = { ["R.O.I.D.S."] = "Rage of Ages", ["Ground Scorpok Assay"] = "Strike of the Scorpok",
+  ["Elixir of Giants"] = "Elixir of the Giants" }
+function MAC.BuffOn(item)
+  local B = G.buffed
+  if type(B) ~= "function" or not item then return false end
+  return B(MAC.XBUFF[item] or item) and true or false
+end
+-- true when this item's buff, or one it doesn't stack with, is on you
+function MAC.Blocked(item)
+  if MAC.BuffOn(item) then return true end
+  local U = OG_UI
+  for _, r in ipairs((U and U.ConsRivals and U.ConsRivals(item)) or {}) do if MAC.BuffOn(r) then return true end end
+  return false
+end
 function MAC.UseExtra()
   local m = MAC.DB(); if not m or not T0 or not MAC.IsOn("mCatBuffs") then return end
   if not (UnitExists and UnitExists("target")) or UnitClassification("target") ~= "worldboss" then return end
   if OG_IsDummy and OG_IsDummy(UnitName("target")) then return end
+  if not MAC.InDungeon() then return end   -- dungeons and raids only (Geo, 10 Dec)
   if GetTime() - T0 < (m.vd or 10) then return end
   for _, x in ipairs(MAC.Extras()) do
-    if x.on and not used[x.n] then
+    if x.on and not used[x.n] and not MAC.Blocked(x.n) then
       local b, s = findBag(x.n)
       if b then
         local start = GetContainerItemCooldown and GetContainerItemCooldown(b, s)
@@ -529,6 +558,8 @@ ev:SetScript("OnEvent", function()
     local B = G.buffed
     if type(B) == "function" then
       for name, buff in pairs(BUFFNAME) do if not used[name] and B(buff) then used[name] = -1 end end
+      -- an extra whose buff is already on at the pull counts as used before the pull (and is never used again this fight)
+      for _, x in ipairs(MAC.Extras()) do if not used[x.n] and MAC.BuffOn(x.n) then used[x.n] = -1 end end
     end
   elseif event == "PLAYER_REGEN_ENABLED" then
     -- Fights.lua ends the fight on this same event; keep the uses a moment so OG_FightDone still sees them

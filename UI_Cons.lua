@@ -138,6 +138,23 @@ function U.ConsDamage()
   end
   return out
 end
+-- 6.1.9: the items whose buff doesn't stack with this one: the rest of a "one only" card (cOne), and its EXCL pair
+function U.ConsRivals(n)
+  local out = {}
+  local _, cls = UnitClass("player")
+  local C = type(OG_CONS) == "table" and OG_CONS[cls or ""]
+  local spec = U.Spec and U.Spec() or nil
+  local lname = C and C.specs and spec and C.specs[spec]
+  for _, card in ipairs((lname and C.lists and C.lists[lname]) or {}) do
+    if card.rule == "cOne" and inGroup((function() local t = {} for _, x in ipairs(card.items or {}) do table.insert(t, x.n) end return t end)(), n) then
+      for _, x in ipairs(card.items or {}) do if x.n ~= n then table.insert(out, x.n) end end
+    end
+  end
+  for _, g in ipairs(EXCL) do
+    if inGroup(g, n) then for _, x in ipairs(g) do if x ~= n then table.insert(out, x) end end end
+  end
+  return out
+end
 -- the list for this class and spec: { { label, items = { {n, id, best} } } }, or nil when the site has none
 function U.ConsList()
   local _, cls = UnitClass("player")
