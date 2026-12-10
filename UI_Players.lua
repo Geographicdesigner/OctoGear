@@ -252,7 +252,7 @@ runner:SetScript("OnUpdate", function()
   if U.InCombat() then return end
   step()
   if LD.done then
-    if not LD.empty and U.FightsShowPlayers then U.FightsShowPlayers(true) end
+    -- 7.0 test (option A): the log is read by itself in the background; the view changes only on a click
     U.RefreshFights()
   end
 end)
@@ -324,26 +324,24 @@ end
 -- ---------- build ----------
 function U.PlayersBuild(parent, RW)
   P.RW = RW
+  -- 7.0 test (Geo 10 Dec, option A): the Fights title row (boss · stats · Summary · Players · Timeline) stays above
+  -- this view, so the list starts 42 px down (30 px row + 12) and has no title or Back of its own
   local f = CreateFrame("Frame", nil, parent)
-  f:SetAllPoints(parent)
+  f:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, -(30 + 12)); f:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", 0, 0)
   f:Hide()
   P.frame = f
-  -- top row: title, 10 px, the chips, Back on the right
-  P.title = U.Text(f, "sc", 17, U.C.fg); P.title:SetText(OG_L("All players")); P.title:SetPoint("TOPLEFT", 0, -4)
+  -- one player open: their name in class colour where Damage · Taken · Healing sit (the Players chip goes back)
+  P.title = U.Text(f, "sc", 17, U.C.fg)
+  P.title:SetPoint("LEFT", f, "TOPLEFT", 0, -14)
   P.chips = {}
   local prev
   for _, c in ipairs({ { "Damage", "d" }, { "Taken", "t" }, { "Healing", "h" } }) do
     local k = c[2]
     local ch = U.Chip(f, OG_L(c[1]), function() V.sort = k; V.page = 0; U.RefreshPlayers() end)
-    if prev then ch:SetPoint("LEFT", prev, "RIGHT", 6, 0) else ch:SetPoint("LEFT", P.title, "RIGHT", 10, 0) end
+    if prev then ch:SetPoint("LEFT", prev, "RIGHT", 6, 0) else ch:SetPoint("LEFT", f, "TOPLEFT", 0, -14) end
     prev = ch
     P.chips[k] = ch
   end
-  P.back = U.Button(f, "small", OG_L("Back (button)"), function()
-    if V.who then V.who = nil else U.FightsShowPlayers(false) end
-    U.RefreshFights()
-  end)
-  P.back:SetPoint("TOPRIGHT", 0, -2)
   -- column labels
   local y = 28 + 12
   P.heads = {}
@@ -389,10 +387,12 @@ function U.PlayersBuild(parent, RW)
   -- one player: the Fights Summary card (addendum 5 §3), under a title row with their numbers and Back
   P.stats = U.Text(f, "mono", 12.5, U.C.muted); P.stats:SetPoint("LEFT", P.title, "RIGHT", 12, 0)
   P.titleHit = CreateFrame("Frame", nil, f); U.TipOn(P.titleHit); P.titleHit:EnableMouse(false)
-  P.card = U.SummaryCard(f, RW, U.BODY_H - 30 - 12)
+  P.card = U.SummaryCard(f, RW, U.BODY_H - 2 * (30 + 12))
   P.card:SetPoint("TOPLEFT", 0, -(30 + 12))
   P.card:Hide()
 end
+-- the Players chip clicked again while one player is open: back to the list
+function U.PlayersBackToList() V.who = nil end
 
 -- one player's numbers -> what the Summary card shows; only what the log has
 local function playerSum(t)
@@ -477,15 +477,20 @@ function U.RefreshPlayers()
     local o = playerSum(who)
     P.title:SetText(o.title)
     P.title:SetTextColor(U.hex(o.color))
-    U.FitTitleRow(P.title, P.titleHit, P.stats, o.title, o.statParts, P.RW - (P.back:GetWidth() or 0) - 12)
+    P.title:Show()
+    U.FitTitleRow(P.title, P.titleHit, P.stats, o.title, o.statParts, P.RW)
     P.card:Fill(o)
     return
   end
-  U.Num(P.title, "All players"); P.title:SetTextColor(U.hex(U.C.fg)); P.titleHit.tipT = nil; P.titleHit:EnableMouse(false)
+  P.title:SetText(""); P.title:Hide(); P.titleHit.tipT = nil; P.titleHit:EnableMouse(false)
   P.nameHead:Show(); for _, h in pairs(P.heads) do h:Show() end
   for key, h in pairs(P.heads) do h:SetTextColor(U.hex(key == SORTCOL[V.sort] and U.C.fg or U.C.muted)) end
   local n = table.getn(list)
-  if n == 0 then P.empty:SetText(OG_L(LD and LD.done and "No players in these fights." or "Not loaded yet.")) return end
+  if n == 0 then
+    local msg = "Not loaded yet."
+    if LD and LD.done then msg = "No players in these fights." elseif U.PlayersLoading() then msg = "Loading… pauses in combat" end
+    P.empty:SetText(OG_L(msg)) return
+  end
   local pages = math.ceil(n / PER)
   if V.page >= pages then V.page = 0 end
   local first = V.page * PER

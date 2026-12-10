@@ -406,10 +406,12 @@ end
 
 -- ---------- the Summary card (also used for one player in All players) ----------
 local CW1, CW3, CGAP = 176, 184, 20
+-- 6.1.9 item F (Geo 10 Dec): one warm family on the Damage card. Most damage amber, On bosses and Over time a
+-- quieter tan, no red or green; Deaths stays grey. Every label grey, the value white.
 local PILL = {
-  most = { "Most damage", "b5893a", "2b2416", "c9b48a" },
-  onBoss = { "On bosses", "8a3a44", "2a171c", "c99aa2" },
-  overTime = { "Over time", "3b6b4a", "16261c", "9fc2a9" },
+  most = { "Most damage", "b5893a", "2b2416", "97a0b5" },
+  onBoss = { "On bosses", "5c4a2c", "1d1a14", "97a0b5" },
+  overTime = { "Over time", "5c4a2c", "1d1a14", "97a0b5" },
   deaths = { "Deaths", "3a3f4d", "191d27", "97a0b5" },
 }
 local function lbl(parent, text, size)
@@ -469,12 +471,15 @@ function U.SummaryCard(parent, W, H)
   for i, w in ipairs({ "Damage", "Taken" }) do
     local x = (i - 1) * (half + 10)
     local t = { x = x }
+    -- item F: label 12 grey, value mono 12.5 white (the tables' size); DPS and per second left the column
+    -- (DPS and taken are in the title row; per second is in the Taken value's hover)
     t.l = U.Text(c1, "sans", 12, U.C.muted); t.l:SetText(OG_L(w))
-    t.n = U.Text(c1, "mono", 15, U.C.fg)
-    t.s = U.Text(c1, "mono", 15, U.C.fg)
+    t.n = U.Text(c1, "mono", 12.5, U.C.fg)
+    t.hit = CreateFrame("Frame", nil, c1); t.hit:SetHeight(16); t.hit:SetWidth(half); U.TipOn(t.hit)
     K.tot[i] = t
   end
   K.tipLbl = lbl(c1, "Tip")
+  -- item F, round 2 (Geo 10 Dec): the whole tip shows, wrapped in the room below; no hover
   K.tip = U.Text(c1, "sans", 13.5, U.C.fg); K.tip:SetWidth(CW1); K.tip:SetJustifyH("LEFT"); K.tip:SetJustifyV("TOP")
 
   -- 2. Damage by ability (HITS · CRITS · TICKS · DAMAGE · %), then Damage by target (DAMAGE · %)
@@ -658,28 +663,34 @@ function U.SummaryCard(parent, W, H)
           y = y + 26 + 8
         end
       end
-      y = y + 8
+      y = y - 8 + 14   -- item F: 14 px between blocks
     else self.hlLbl:Hide() end
     local T = o.tot or {}
     local shownT = 0
+    local half = math.floor((CW1 - 10) / 2)
+    local ty = y + U.LH.lbl + 8
     for i, t in ipairs(self.tot) do
-      local n, s
-      if i == 1 and T.dmg and T.dmg > 0 then n, s = U.Comma(T.dmg), U.Comma(T.dps) .. " DPS" end
-      if i == 2 and T.taken and T.taken > 0 then n, s = U.Comma(T.taken), U.Comma(T.tps) .. " / s" end
+      local n, tip
+      if i == 1 and T.dmg and T.dmg > 0 then n = U.Comma(T.dmg) end
+      if i == 2 and T.taken and T.taken > 0 then
+        n = U.Comma(T.taken)
+        if T.tps and T.tps > 0 then tip = { OG_L("Taken") .. " " .. n, OG_L("%s per second", U.Comma(T.tps)) } end
+      end
       if n then
-        local x = shownT * (math.floor((CW1 - 10) / 2) + 10)
-        t.l:ClearAllPoints(); t.l:SetPoint("TOPLEFT", x, -(y + U.LH.lbl + 8)); t.l:Show()
-        local half = math.floor((CW1 - 10) / 2)
-        U.NumIn(t.n, n, half); t.n:ClearAllPoints(); t.n:SetPoint("TOPLEFT", x, -(y + U.LH.lbl + 8 + 17 + 4)); t.n:Show()
-        U.NumIn(t.s, s, half); t.s:ClearAllPoints(); t.s:SetPoint("TOPLEFT", x, -(y + U.LH.lbl + 8 + 17 + 4 + 21 + 4)); t.s:Show()
+        local x = shownT * (half + 10)
+        t.l:ClearAllPoints(); t.l:SetPoint("TOPLEFT", x, -ty); t.l:Show()
+        U.NumIn(t.n, n, half); t.n:ClearAllPoints(); t.n:SetPoint("TOPLEFT", x, -(ty + 15 + 4)); t.n:Show()
+        t.hit:ClearAllPoints(); t.hit:SetPoint("TOPLEFT", x, -(ty + 15 + 4)); t.hit.tipT = tip
+        if tip then t.hit:Show() else t.hit:Hide() end
         shownT = shownT + 1
-      else t.l:Hide(); t.n:Hide(); t.s:Hide() end
+      else t.l:Hide(); t.n:Hide(); t.hit:Hide() end
     end
     if shownT > 0 then
       self.totLbl:ClearAllPoints(); self.totLbl:SetPoint("TOPLEFT", 0, -y); self.totLbl:Show()
-      y = y + U.LH.lbl + 8 + 17 + 4 + 21 + 4 + 21 + 8
+      y = ty + 15 + 4 + 16 + 14
     else self.totLbl:Hide() end
-    -- 6.1.7 (item 17): the tip wraps into the room left above the edge; under one line of room it hides
+    -- item F, round 2 (Geo 10 Dec): the whole tip, wrapped into the room left above the edge; it hides when the
+    -- column has under one line of room
     local tipRoom = H - self.BOT - (y + U.LH.lbl + 8)
     if o.tip and o.tip ~= "" and tipRoom >= 18 then
       self.tipLbl:ClearAllPoints(); self.tipLbl:SetPoint("TOPLEFT", 0, -y); self.tipLbl:Show()
@@ -907,27 +918,27 @@ local function build(page)
   end
   P.more = U.Button(left, "more", "", function() S.page = S.page + 1; U.RefreshFights() end)
 
-  -- right: the title row (30 px), then the Summary card
-  P.title = U.Text(right, "sc", 17, U.C.boss); P.title:SetPoint("LEFT", right, "TOPLEFT", 0, -15)
-  P.stats = U.Text(right, "mono", 12.5, U.C.muted); P.stats:SetPoint("LEFT", P.title, "RIGHT", 12, 0)
-  P.titleHit = CreateFrame("Frame", nil, right); U.TipOn(P.titleHit); P.titleHit:EnableMouse(false)
-  -- All players: loads the log out of combat (Stop while it reads), then shows the list
-  P.apBtn = U.Button(right, "small", OG_L("All players"), function()
-    if U.PlayersLoading() then U.PlayersStop()
-    elseif U.PlayersReady(S.log) then U.FightsShowPlayers(true)
-    else U.PlayersLoad(S.log) end
+  -- right: the title row (30 px), then the Summary card, the Timeline or All players.
+  -- 7.0 test (Geo 10 Dec, option A): the title row belongs to the whole right column, so it stays put whichever
+  -- view shows. Its right end is one set of round chips: Summary · Players · Timeline (Timeline on boss pulls with
+  -- a full record). No All players button, no Back button, no Live meter here (it moved to the window's top bar).
+  local row = P.right
+  P.title = U.Text(row, "sc", 17, U.C.boss); P.title:SetPoint("LEFT", row, "TOPLEFT", 0, -15)
+  P.stats = U.Text(row, "mono", 12.5, U.C.muted); P.stats:SetPoint("LEFT", P.title, "RIGHT", 12, 0)
+  P.titleHit = CreateFrame("Frame", nil, row); U.TipOn(P.titleHit); P.titleHit:EnableMouse(false)
+  P.vTl = U.Chip(row, OG_L("Timeline"), function() S.tl = true; S.players = false; U.RefreshFights() end)
+  P.vPl = U.Chip(row, OG_L("Players"), function()
+    -- a second click while one player is open goes back to the list
+    if S.players and U.PlayersBackToList then U.PlayersBackToList() end
+    S.players = true
+    if S.log and not U.PlayersReady(S.log) and not U.PlayersLoading() then U.PlayersLoad(S.log) end
     U.RefreshFights()
   end)
-  P.apBtn:SetPoint("RIGHT", right, "TOPRIGHT", 0, -15)
-  P.apNote = U.Text(right, "sans", 12.5, U.C.muted); P.apNote:SetJustifyH("RIGHT")
-  P.apNote:SetPoint("RIGHT", P.apBtn, "LEFT", -10, 0)
+  P.vSum = U.Chip(row, OG_L("Summary"), function() S.tl = false; S.players = false; U.RefreshFights() end)
+  P.apBtn = P.vPl   -- older tests and links call it by this name
+  P.apNote = U.Text(row, "sans", 12.5, U.C.muted); P.apNote:SetJustifyH("RIGHT")
   P.card = U.SummaryCard(right, RW, U.BODY_H - 30 - 12)
   P.card:SetPoint("TOPLEFT", 0, -(30 + 12))
-  -- 6.1 (addendum 6 §3): Summary · Timeline on the title row, for boss pulls
-  P.vTl = U.Chip(right, OG_L("Timeline"), function() S.tl = true; U.RefreshFights() end)
-  P.vTl:SetPoint("RIGHT", P.apBtn, "LEFT", -12, 0)
-  P.vSum = U.Chip(right, OG_L("Summary"), function() S.tl = false; U.RefreshFights() end)
-  P.vSum:SetPoint("RIGHT", P.vTl, "LEFT", -6, 0)
   U.TimelineBuild(right, RW, U.BODY_W, U.BODY_H - 30 - 12)
 end
 
@@ -1023,7 +1034,7 @@ function U.RefreshFights()
       U.Num(P.title, o.title); P.titleFull = o.title
       P.statParts = o.statParts   -- fitted at the end, once the right side of the row is known
       canTL = f.boss and hasRecord(L)
-      if canTL and S.tl then
+      if canTL and S.tl and not S.players then
         P.card:Hide()
         U.TimelineShow(L, f, U.TimelineListHidden() and not S.players)
       else
@@ -1035,22 +1046,29 @@ function U.RefreshFights()
     end
   end
   if not L then U.TimelineHide() end
-  P.vSum:SetPicked(not S.tl); P.vTl:SetPicked(S.tl and true or false)
-  if canTL then P.vSum:Show(); P.vTl:Show() else P.vSum:Hide(); P.vTl:Hide() end
-  P.apNote:ClearAllPoints()
-  P.apNote:SetPoint("RIGHT", canTL and P.vSum or P.apBtn, "LEFT", -10, 0)
-
-  -- All players: the button and note, and which view the right column shows
-  if U.PlayersLoading() then
-    P.apBtn:SetLabel(OG_L("Stop")); P.apNote:SetText(OG_L("Loading… pauses in combat"))
+  -- 7.0 test (option A): Players reads the whole log by itself, out of combat, as soon as a log is open, so the
+  -- list is ready when you click Players (the reading pauses in combat and is done once per log)
+  if L and not U.PlayersReady(L) and not U.PlayersLoading() and not U.InCombat() then U.PlayersLoad(L) end
+  if not L then S.players = false end
+  if S.players then S.tl = false end
+  -- the view chips, right to left: Timeline (when it can show), Players, Summary
+  P.vTl:ClearAllPoints(); P.vPl:ClearAllPoints(); P.vSum:ClearAllPoints()
+  if canTL then
+    P.vTl:SetPoint("RIGHT", P.right, "TOPRIGHT", 0, -15); P.vTl:Show()
+    P.vPl:SetPoint("RIGHT", P.vTl, "LEFT", -6, 0)
   else
-    P.apBtn:SetLabel(OG_L("All players")); P.apNote:SetText("")
+    P.vTl:Hide(); P.vPl:SetPoint("RIGHT", P.right, "TOPRIGHT", 0, -15)
   end
-  if L then P.apBtn:SetOff(false) else P.apBtn:SetOff(true, OG_L("No log")) end
-  if S.players and L and U.PlayersReady(L) then
+  P.vSum:SetPoint("RIGHT", P.vPl, "LEFT", -6, 0)
+  if L then P.vSum:Show(); P.vPl:Show() else P.vSum:Hide(); P.vPl:Hide(); P.vTl:Hide() end
+  P.vSum:SetPicked(not S.players and not (S.tl and canTL)); P.vPl:SetPicked(S.players and true or false)
+  P.vTl:SetPicked((S.tl and not S.players) and true or false)
+  P.apNote:ClearAllPoints(); P.apNote:SetPoint("RIGHT", P.vSum, "LEFT", -10, 0)
+  P.apNote:SetText("")   -- while it loads, the Players view itself says "Loading… pauses in combat"
+  if S.players then
     P.view:Hide(); U.PlayersParts.frame:Show(); U.RefreshPlayers()
   else
-    S.players = false; U.PlayersParts.frame:Hide(); P.view:Show()
+    U.PlayersParts.frame:Hide(); P.view:Show()
   end
   -- the pull list hides only while the Timeline shows (its "‹" button); the right column then takes the full width
   local wide = canTL and S.tl and not S.players and U.TimelineListHidden()
@@ -1062,8 +1080,8 @@ function U.RefreshFights()
   -- 6.1.2 (addendum 9 §2, option C): the stats fit between the boss name (+12) and the first part on the right (−12)
   if P.statParts then
     local rowW = wide and U.BODY_W or P.RW
-    local rightW = P.apBtn:GetWidth() or 0
-    if canTL then rightW = rightW + 12 + (P.vTl:GetWidth() or 0) + 6 + (P.vSum:GetWidth() or 0) end
+    local rightW = (P.vSum:GetWidth() or 0) + 6 + (P.vPl:GetWidth() or 0)
+    if canTL then rightW = rightW + 6 + (P.vTl:GetWidth() or 0) end
     if (P.apNote:GetText() or "") ~= "" then rightW = rightW + 10 + U.TextFits(P.apNote, P.apNote:GetText()) end
     -- 6.1.7 (item 15): a long name ends in "…" (full on hover) so the shortest stats still fit
     U.FitTitleRow(P.title, P.titleHit, P.stats, P.titleFull or P.title:GetText() or "", P.statParts, rowW - rightW - 12)
