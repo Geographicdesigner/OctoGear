@@ -314,7 +314,7 @@ function M.Post(fi, mode, where)
   if not fi then say(L("No fight yet.")); return end
   if where == "group" then where = GetNumRaidMembers() > 0 and "RAID" or GetNumPartyMembers() > 0 and "PARTY" or nil end
   for _, line in ipairs(M.ChatLines(fi, mode, 5)) do
-    if where then SendChatMessage(line, where) else say(line) end
+    if where then SendChatMessage(line, where) else say((string.gsub(line, "^OctoGear ", ""))) end
   end
 end
 
