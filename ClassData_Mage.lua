@@ -1,7 +1,7 @@
--- OctoGear class data: Mage. Built by ~/octo-logs/tools/build_classdata.py from the All classes site, version 1796866680-1c7e. Do not edit.
+-- OctoGear class data: Mage. Built by ~/octo-logs/tools/build_classdata.py from the All classes site, version 1796908153-c375. Do not edit.
 -- Item ids, values and tags only (spec O-2); names, stats and tooltips come from the game. UI_Data.lua keeps the player's class only.
 OG_CLASSDATA = OG_CLASSDATA or {}
-OG_CLASSDATA.MAGE = { version = "1796866680-1c7e", specs = {
+OG_CLASSDATA.MAGE = { version = "1796908153-c375", specs = {
   { key = "c1", name = "Arcane", host = "bal", w = { ["SpellPower"] = 1, ["SpellDmg"] = 1, ["Arcane"] = 1, ["Intellect"] = 1.79, ["SpellHit"] = 13.49, ["SpellCrit"] = 14.38, ["Haste"] = 6.94, ["MP5"] = 2.49, ["Spirit"] = 1.25 }, wsrc = "wowsims-turtle mage sim (alpha), solo: no other players' buffs or debuffs, no world buffs, real mana, own consumables, preset BiS gear, lvl 63 boss 2 min, 20,000 runs, 10 Dec 2026 (rule 22) — Arcane ST preset; hit from the Fire solo run (Arcane BiS gear is at the hit cap); Intellect, Spirit, MP5 and haste vary a lot between runs (estimated, pinned for review)", sheet = [[
 #S	Head	1
 60724		95.06	ok		rep										

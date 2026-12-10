@@ -1,7 +1,7 @@
--- OctoGear class data: Paladin. Built by ~/octo-logs/tools/build_classdata.py from the All classes site, version 1796866680-1c7e. Do not edit.
+-- OctoGear class data: Paladin. Built by ~/octo-logs/tools/build_classdata.py from the All classes site, version 1796908153-c375. Do not edit.
 -- Item ids, values and tags only (spec O-2); names, stats and tooltips come from the game. UI_Data.lua keeps the player's class only.
 OG_CLASSDATA = OG_CLASSDATA or {}
-OG_CLASSDATA.PALADIN = { version = "1796866680-1c7e", specs = {
+OG_CLASSDATA.PALADIN = { version = "1796908153-c375", specs = {
   { key = "c1", name = "Holy", host = "resto", w = { ["Healing"] = 1, ["SpellPower"] = 1, ["MP5"] = 1.5, ["Intellect"] = 0.6, ["Spirit"] = 0.1, ["SpellCrit"] = 10, ["Haste"] = 8 }, wsrc = "Healer estimate from the approved Restoration Druid weights, more crit for Illumination (estimated, pinned for review)", sheet = [[
 #S	Head	1
 16955		74.6	ok		ony										
