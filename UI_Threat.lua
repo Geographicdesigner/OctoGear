@@ -1,0 +1,254 @@
+-- OctoGear threat window (7.0 test, O49, Geo 10 Dec): its own small window, 280 px like the meter.
+-- Rows: everyone on your target, highest "% to pull aggro" first (the server's own %, so melee and ranged compare
+-- fairly). The bar is that %, gold (far) -> orange -> red (has aggro).
+-- Names light; your row is bold with the meter's purple outline. Foot: your % and how much more threat
+-- pulls aggro. Tank button (remembered per character): "Mobs you hold" on top, up to 5 mobs with the player closest
+-- to taking each one; click one to target it through that player. Opens by itself in group fights on an elite or
+-- boss and hides when the fight ends, unless you opened it yourself (/og threat).
+local U = OG_UI
+local T = OG_Threat
+if not (U and U.Box and T) then return end
+local W, ROWS, MOBS, RH, PAD = 280, 8, 5, 20, 6
+local win, rows, mobRows = nil, {}, {}
+local byCombat, closedThisFight = false, false
+
+-- gold e0b43a (0%) -> orange ec8a30 (50%) -> red e5544a (100%). Like the picked pill and the boss name (Geo, 10 Dec):
+-- the bar is a dark solid tint of its colour (28% over the background, no transparency), the bright colour is on the
+-- bar's edge and in the number, names stay light.
+local STOPS = { { 0, 224, 180, 58 }, { 50, 236, 138, 48 }, { 100, 229, 84, 74 } }
+function T.Heat(pc)
+  pc = math.max(0, math.min(100, pc or 0))
+  for i = 1, 2 do
+    local a, b = STOPS[i], STOPS[i + 1]
+    if pc <= b[1] then
+      local t = (pc - a[1]) / (b[1] - a[1])
+      return string.format("%02x%02x%02x", math.floor(a[2] + (b[2] - a[2]) * t), math.floor(a[3] + (b[3] - a[3]) * t),
+        math.floor(a[4] + (b[4] - a[4]) * t))
+    end
+  end
+  return "e5544a"
+end
+-- the dark tint: 28% of the colour over the background 0c111b
+function T.Tint(hexc)
+  local out = ""
+  local bg = { 12, 17, 27 }
+  for i = 1, 3 do
+    local v = tonumber(string.sub(hexc, i * 2 - 1, i * 2), 16)
+    out = out .. string.format("%02x", math.floor(bg[i] + (v - bg[i]) * 0.28))
+  end
+  return out
+end
+local function short(n)
+  if n >= 1000000 then return string.format("%.1fm", n / 1000000) end
+  if n >= 1000 then return string.format("%.1fk", n / 1000) end
+  return tostring(math.floor(n + 0.5))
+end
+local function classOf(name)
+  if OG_Meter and OG_Meter.ClassOf then
+    local c = OG_Meter.ClassOf(name)
+    if c then return c end
+  end
+  for _, u in ipairs({ "player", "party1", "party2", "party3", "party4" }) do
+    if UnitName(u) == name then local _, c = UnitClass(u); return c end
+  end
+  for i = 1, 40 do
+    local u = "raid" .. i
+    if UnitName(u) == name then local _, c = UnitClass(u); return c end
+  end
+  return nil
+end
+
+local function box(parent, onClick)
+  local b = CreateFrame("Button", nil, parent)
+  b:SetHeight(24)
+  b.bx = U.Box(b, { r = 12, fill = U.C.bg, line = U.C.line })
+  b.fs = U.Text(b, "sans", 12.5, U.C.fg); b.fs:SetPoint("CENTER", b, "CENTER", 0, U.DY(b.fs))
+  b:SetScript("OnClick", function() onClick(this) end)
+  b:SetScript("OnEnter", function() if this.tipT then U.TipRows(this, this.tipT) end end)
+  b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  -- picked = the picked-pill fill (24% purple), not solid purple (style guide)
+  function b:Set(text, on)
+    self.fs:SetText(text); self:SetWidth(U.BoxW(self.fs, text, 10))
+    self.bx:SetFill(on and U.C.picked or U.C.bg); self.bx:SetLine(on and U.C.picked or U.C.line)
+    self.fs:SetTextColor(U.hex(on and U.C.fg or U.C.muted))
+  end
+  return b
+end
+
+local function newRow(parent)
+  local r = CreateFrame("Button", nil, parent)
+  r:SetWidth(W - 2 * PAD); r:SetHeight(RH)
+  local bg = U.Rect(r, "BACKGROUND", U.C.bg); bg:SetAllPoints(r)
+  r.bar = U.Rect(r, "BORDER", U.C.fg); r.bar:SetPoint("TOPLEFT", 0, 0); r.bar:SetPoint("BOTTOMLEFT", 0, 0)
+  r.edge = U.Rect(r, "ARTWORK", U.C.fg); r.edge:SetWidth(2); r.edge:SetPoint("TOPRIGHT", r.bar, "TOPRIGHT", 0, 0); r.edge:SetPoint("BOTTOMRIGHT", r.bar, "BOTTOMRIGHT", 0, 0)
+  r.sel = U.Box(r, { r = 3, line = U.C.epic })
+  r.l = U.Text(r, "sans", 12.5, U.C.fg); r.l:SetPoint("LEFT", r, "LEFT", 6, U.DY(r.l))
+  r.lb = U.Text(r, "sansB", 12.5, U.C.fg); r.lb:SetPoint("LEFT", r, "LEFT", 6, U.DY(r.lb))
+  r.v = U.Text(r, "mono", 11, U.C.fg); r.v:SetPoint("RIGHT", r, "RIGHT", -6, U.DY(r.v))
+  r.m = U.Text(r, "sans", 11.5, U.C.fg); r.m:SetPoint("RIGHT", r.v, "LEFT", -8, 0)
+  if r.l.SetShadowOffset then r.l:SetShadowOffset(1, -1); r.lb:SetShadowOffset(1, -1); r.v:SetShadowOffset(1, -1); r.m:SetShadowOffset(1, -1) end
+  r:SetScript("OnEnter", function() if this.tipT then U.TipRows(this, this.tipT) end end)
+  r:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  return r
+end
+-- left text, its colour, bold (your row), right text, middle text and its colour, bar %
+local function fill(r, left, lc, bold, right, mid, mc, pc)
+  r.v:SetText(right or ""); r.m:SetText(mid or ""); r.m:SetTextColor(U.hex(mc or U.C.fg))
+  -- the name gets what the number (and the player, in the tank list) leave, cut with "…"
+  local avail = W - 2 * PAD - 12 - (right and right ~= "" and U.LabelW(r.v, right) + 8 or 0) - (mid and U.LabelW(r.m, mid) + 8 or 0)
+  local fs = bold and r.lb or r.l
+  r.l:SetText(""); r.lb:SetText("")
+  U.FitText(fs, left, avail)
+  r.l:SetTextColor(U.hex(lc)); r.lb:SetTextColor(U.hex(lc))
+  if pc and pc > 0 then
+    local c = T.Heat(pc)
+    r.bar:SetVertexColor(U.hex(T.Tint(c))); r.bar:SetWidth(math.max(2, math.min(100, pc) / 100 * (W - 2 * PAD))); r.bar:Show()
+    r.edge:SetVertexColor(U.hex(c)); r.edge:Show(); r.v:SetTextColor(U.hex(c))
+  else r.bar:Hide(); r.edge:Hide(); r.v:SetTextColor(U.hex(U.C.fg)) end
+  if r.sel.edgeFrame then if bold then r.sel.edgeFrame:Show() else r.sel.edgeFrame:Hide() end end
+  r:Show()
+end
+
+local function build()
+  win = CreateFrame("Frame", "OctoGear_Threat", UIParent)
+  win:SetWidth(W); win:SetHeight(100)
+  win:SetFrameStrata("MEDIUM")
+  U.Box(win, { r = 8, fill = U.C.panel, line = U.C.line })
+  local pos = T.DB().pos
+  if pos then win:SetPoint(pos[1], UIParent, pos[1], pos[2], pos[3]) else win:SetPoint("BOTTOMRIGHT", UIParent, "BOTTOMRIGHT", -24, 480) end
+  win:EnableMouse(true)
+  if win.SetMovable then win:SetMovable(true); win:RegisterForDrag("LeftButton") end
+  win:SetScript("OnDragStart", function() this:StartMoving() end)
+  win:SetScript("OnDragStop", function()
+    this:StopMovingOrSizing()
+    local p, _, _, x, y = this:GetPoint(1)
+    T.DB().pos = { p or "CENTER", x or 0, y or 0 }
+  end)
+  win.title = U.Text(win, "sansB", 13, U.C.fg); win.title:SetPoint("TOPLEFT", PAD + 4, -(PAD + 12) + 7); win.title:SetText(OG_L("Threat"))
+  win.mob = U.Text(win, "sans", 12, U.C.muted); win.mob:SetPoint("LEFT", win.title, "RIGHT", 6, 0); win.mob:SetJustifyH("LEFT")
+  win.x = box(win, function() win:Hide(); byCombat = false; closedThisFight = true end)
+  win.x:SetPoint("TOPRIGHT", -PAD, -PAD); win.x:Set("×", false); win.x:SetWidth(24)
+  win.tank = box(win, function()
+    T.SetTank(not T.Tank()); T.mobs = {}; T.Redraw()
+  end)
+  win.tank:SetPoint("RIGHT", win.x, "LEFT", -4, 0)
+  win.tank.tipT = { OG_L("Tank"), OG_L("Shows every mob you hold and the player closest to taking it. Remembered for this character.") }
+  win.hold = U.Text(win, "sansB", 10.5, U.C.muted)
+  win.yours = U.Text(win, "sansB", 10.5, U.C.muted)
+  for i = 1, MOBS do
+    local r = newRow(win)
+    r:SetScript("OnClick", function() if this.who and AssistByName then AssistByName(this.who) end end)
+    mobRows[i] = r
+  end
+  for i = 1, ROWS do rows[i] = newRow(win) end
+  win.hr = U.Rect(win, "ARTWORK", U.C.line); win.hr:SetHeight(1)
+  win.hr:SetPoint("BOTTOMLEFT", win, "BOTTOMLEFT", PAD, PAD + 22 + 5); win.hr:SetPoint("BOTTOMRIGHT", win, "BOTTOMRIGHT", -PAD, PAD + 22 + 5)
+  win.foot = U.Text(win, "sans", 11.5, U.C.muted); win.foot:SetPoint("LEFT", win, "BOTTOMLEFT", PAD + 2, PAD + 11)
+  win.foot:SetWidth(W - 2 * PAD - 4); win.foot:SetJustifyH("LEFT")
+  win:Hide()
+end
+
+function T.Redraw()
+  if not win or not win:IsShown() then return end
+  local tank = T.Tank()
+  win.tank:Set(OG_L("Tank"), tank)
+  local tname = UnitName("target") or ""
+  U.FitText(win.mob, tname, W - 2 * PAD - 8 - U.LabelW(win.title, OG_L("Threat")) - 6 - win.tank:GetWidth() - 4 - 24 - 6)
+  local me = UnitName("player")
+  local y = PAD + 24 + 8
+  for _, r in ipairs(mobRows) do r:Hide(); r.who = nil end
+  for _, r in ipairs(rows) do r:Hide(); r.tipT = nil end
+  win.hold:Hide(); win.yours:Hide()
+  if tank then
+    win.hold:ClearAllPoints(); win.hold:SetPoint("TOPLEFT", PAD + 2, -y); win.hold:SetText(string.upper(OG_L("Mobs you hold"))); win.hold:Show()
+    y = y + 16
+    local n = math.min(MOBS, table.getn(T.mobs))
+    if n == 0 then
+      local r = mobRows[1]
+      r:ClearAllPoints(); r:SetPoint("TOPLEFT", PAD, -y)
+      fill(r, OG_L("None yet."), U.C.muted, false, "", nil, nil, 0)
+      n = 1
+    end
+    for i = 1, math.min(MOBS, table.getn(T.mobs)) do
+      local m, r = T.mobs[i], mobRows[i]
+      r:ClearAllPoints(); r:SetPoint("TOPLEFT", PAD, -(y + (i - 1) * (RH + 2)))
+      fill(r, m.mob, U.C.fg, false, math.floor(m.perc + 0.5) .. "%", m.name, U.CLASS[classOf(m.name) or ""] or U.C.fg, m.perc)
+      r.who = m.name
+      r.tipT = { m.mob, OG_L("Click: target it (through %s).", m.name) }
+    end
+    y = y + n * (RH + 2) + 6
+    win.yours:ClearAllPoints(); win.yours:SetPoint("TOPLEFT", PAD + 2, -y); win.yours:SetText(string.upper(OG_L("Your target"))); win.yours:Show()
+    y = y + 16
+  end
+  local n = 0
+  for i = 1, math.min(ROWS, table.getn(T.list)) do
+    local x, r = T.list[i], rows[i]
+    r:ClearAllPoints(); r:SetPoint("TOPLEFT", PAD, -(y + (i - 1) * (RH + 2)))
+    local right = short(x.threat) .. " · " .. (x.tank and OG_L("tank") or (math.floor(x.perc + 0.5) .. "%"))
+    fill(r, x.name, U.C.fg, x.name == me, right, nil, nil, x.tank and 100 or x.perc)
+    r.tipT = { x.name, x.tank and OG_L("Has aggro.") or OG_L("%s%% of what pulls aggro.", math.floor(x.perc + 0.5)),
+      { { OG_L("Threat"), short(x.threat) }, { OG_L("Threat per second"), tostring(x.tps or 0) },
+        { OG_L("Range"), x.melee and OG_L("Melee (pulls at 110%)") or OG_L("Ranged (pulls at 130%)") } } }
+    n = i
+  end
+  if n == 0 then
+    local r = rows[1]
+    r:ClearAllPoints(); r:SetPoint("TOPLEFT", PAD, -y)
+    local why = (not T.Channel() and OG_L("Only in a party or raid."))
+      or (not UnitExists("target") and OG_L("No target."))
+      or (T.Wanted() and OG_L("Waiting for the server…")) or OG_L("Elites and bosses in combat only.")
+    fill(r, why, U.C.muted, false, "", nil, nil, 0)
+    n = 1
+  end
+  y = y + n * (RH + 2) + 4
+  win:SetHeight(y + 1 + 5 + 22 + PAD)
+  -- the foot: you
+  local mine, _, more = T.Mine()
+  if mine and mine.tank then
+    win.foot:SetText(OG_L("You have aggro.")); win.foot:SetTextColor(U.hex(T.Heat(100)))
+  elseif mine and more then
+    win.foot:SetText(OG_L("You: %s%% · %s more threat pulls aggro", math.floor(mine.perc + 0.5), short(more)))
+    win.foot:SetTextColor(U.hex(mine.perc >= 80 and T.Heat(mine.perc) or U.C.muted))
+  elseif tank and T.mobs[1] then
+    local m = T.mobs[1]
+    win.foot:SetText(OG_L("%s is %s%% from pulling %s", m.name, math.max(0, math.floor(100 - m.perc + 0.5)), m.mob))
+    win.foot:SetTextColor(U.hex(m.perc >= 80 and T.Heat(m.perc) or U.C.muted))
+  else
+    win.foot:SetText(""); win.foot:SetTextColor(U.hex(U.C.muted))
+  end
+end
+
+function T.Show(fromCombat)
+  if not win then build() end
+  if not win:IsShown() then byCombat = fromCombat and true or false end
+  win:Show(); T.Redraw()
+end
+function T.Toggle()
+  if win and win:IsShown() then win:Hide(); byCombat = false else closedThisFight = false; T.Show(false) end
+end
+function T.Shown() return win and win:IsShown() and true or false end
+T.rows, T.mobRows = rows, mobRows   -- for the tests
+OG_ThreatToggle = function() T.Toggle() end
+
+local last = 0
+T.OnData = function()
+  local now = GetTime()
+  if now - last < 0.2 then return end   -- at most 5 redraws a second
+  last = now; T.Redraw()
+end
+T.OnCombat = function(on)
+  if on then closedThisFight = false
+  elseif win and win:IsShown() and byCombat then win:Hide() end
+  if not on then T.Clear() end
+end
+-- by itself: in a group, in combat, your target an elite or boss in combat (checked a few times a second, since the
+-- target joins the fight a moment after you do)
+local f = CreateFrame("Frame")
+local nextT = 0
+f:SetScript("OnUpdate", function()
+  local now = GetTime()
+  if now < nextT then return end
+  nextT = now + 0.3
+  if T.Shown() or closedThisFight or T.DB().auto == false then return end
+  if UnitAffectingCombat("player") and T.Wanted() then T.Show(true) end
+end)
