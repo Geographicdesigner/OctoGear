@@ -69,7 +69,7 @@ function MAC.OffSpell(c)
   if v then for _, x in ipairs(c.fbl or {}) do if x == v then return v end end end   -- a pick no longer in the list: default
   return c.fb
 end
-function MAC.SetOffSpell(k, v) local m = MAC.DB(); if m then m.fb = m.fb or {}; m.fb[k] = v end end
+function MAC.SetOffSpell(k, v) local m = MAC.DB(); if m then m.fb = m.fb or {}; m.fb[k] = v; if MAC.Retune then MAC.Retune(k) end end end
 local function linkName(link) local _, _, n = string.find(link or "", "%[(.-)%]"); return n end
 -- bag and slot of an item by name, or nil
 local function findBag(name)
@@ -84,7 +84,10 @@ MAC.FindBag = findBag
 function MAC.UseOrCast(name)
   if not name then return end
   local b, s = findBag(name)
-  if b then UseContainerItem(b, s) else CastSpellByName(name) end
+  if b then UseContainerItem(b, s)
+  -- the game reads "(…)" at the end as a rank: "Faerie Fire (Feral)" cast nothing (Geo, 10 Dec). "()" = highest rank
+  elseif string.find(name, "%)$") and not string.find(name, "%(Rank") then CastSpellByName(name .. "()")
+  else CastSpellByName(name) end
 end
 MAC.offFn = {}
 -- the card's button casts its Off spell from now on (read on every press, so a new pick works at once)
@@ -158,7 +161,26 @@ MAC.MACICON = { mCatNBOpen = "ability_druid_ravage" }
 MAC.MAX_CHAR_MACROS = 18
 function MAC.MacroName(c) return MAC.MACNAME[c.k] or string.sub(c.k or "?", 1, 5) end
 -- the one icon of a card (the card and its macro show the same one)
+-- 6.1.9 (Geo, 10 Dec, in game): a card with an Off spell shows that spell's icon (Bleeds Opener: Prowl), and a new
+-- pick changes it; the game's own icon from the spellbook, else the item's, else the card's
+local function shortTex(path) local _, _, s = string.find(path or "", "([^\\]+)$"); return s end
+function MAC.SpellTex(name)
+  if not name or not GetSpellName then return nil end
+  local i = 1
+  while true do
+    local n = GetSpellName(i, "spell")
+    if not n then break end
+    if n == name then return GetSpellTexture(i, "spell") end
+    i = i + 1
+  end
+  local b, sl = MAC.FindBag and MAC.FindBag(name)
+  if b and GetContainerItemInfo then return (GetContainerItemInfo(b, sl)) end
+end
 function MAC.CardIcon(c)
+  if c.fb then
+    local t = shortTex(MAC.SpellTex(MAC.OffSpell(c)))
+    if t then return t end
+  end
   if MAC.MACICON[c.k] then return MAC.MACICON[c.k] end
   for _, t in ipairs(c.icons or {}) do if t and t ~= "" then return t end end
 end
@@ -177,13 +199,36 @@ function MAC.IconName(c)
 end
 local function say(text) if DEFAULT_CHAT_FRAME then DEFAULT_CHAT_FRAME:AddMessage(PREFIX .. text) end end
 local function trimEnd(t) return (string.gsub(t or "", "%s+$", "")) end
--- the macro called name whose body is exactly the card's line (spaces at the end don't count); 0 = none
-local function ownMacro(name, code)
+-- 6.1.9: the macro's text. A card with an Off spell starts with "#showtooltip <spell>": SuperCleveRoidMacros (and
+-- ClassicAPI) then show that spell's icon, hover and cooldown on the action bar; the game itself skips the line.
+function MAC.Body(c)
+  local sp = c.fb and MAC.OffSpell(c)
+  if sp then return "#showtooltip " .. sp .. "\n" .. c.code end
+  return c.code
+end
+-- the macro called name: 0 = none; same = exactly this card's text; ours = this card's line, with or without an older
+-- "#showtooltip" first line (the 10 Dec builds), so it's updated, never made twice
+local function ownMacro(name, c)
   local i = GetMacroIndexByName(name)
   if not i or i == 0 then return 0, false end
   local _, _, body = GetMacroInfo(i)
-  if trimEnd(body) == trimEnd(code) then return i, true end
+  body = trimEnd(body)
+  if body == trimEnd(MAC.Body(c)) then return i, true end
+  local code = trimEnd(c.code)
+  if body == code then return i, false, true end
+  local _, _, rest = string.find(body, "^#showtooltip[^\n]*\n(.*)$")
+  if rest and trimEnd(rest) == code then return i, false, true end
   return i, false
+end
+-- the card's macro, if you made one: its icon and #showtooltip line follow the Off pick (out of combat only)
+function MAC.Retune(k)
+  local c = MAC.Card(k)
+  if not c or not c.code or (UnitAffectingCombat and UnitAffectingCombat("player")) then return end
+  local i, same, ours = ownMacro(MAC.MacroName(c), c)
+  if i > 0 and not same and ours then EditMacro(i, MAC.MacroName(c), MAC.IconName(c), MAC.Body(c)); return true end
+end
+function MAC.RetuneAll()
+  for _, list in pairs(OG_MACTABS or {}) do for _, c in ipairs(list) do if c.fb then MAC.Retune(c.k) end end end
 end
 local function pickup(i)
   if CursorHasItem and CursorHasItem() then ClearCursor() end
@@ -194,8 +239,9 @@ function MAC.Make(c)
   if not c or not c.code or c.code == "" then return "failed" end
   if UnitAffectingCombat and UnitAffectingCombat("player") then return "combat" end
   local name = MAC.MacroName(c)
-  local i, same = ownMacro(name, c.code)
+  local i, same, ours = ownMacro(name, c)
   if i > 0 and same then pickup(i); return "picked", i end
+  if i > 0 and ours then EditMacro(i, name, MAC.IconName(c), MAC.Body(c)); pickup(i); return "picked", i end
   if i > 0 then
     say(OG_L("You already have a different macro called %s. Rename it, then click again.", name))
     return "taken"
@@ -203,9 +249,13 @@ function MAC.Make(c)
   -- the test build's "OG …" macro with this line: renamed and given the new icon, so there is never a second one
   local old = MAC.OLDNAME[c.k]
   local o, osame = 0, false
-  if old then o, osame = ownMacro(old, c.code) end
+  if old then
+    local oours
+    o, osame, oours = ownMacro(old, c)
+    osame = osame or oours
+  end
   if o > 0 and osame then
-    EditMacro(o, name, MAC.IconName(c))
+    EditMacro(o, name, MAC.IconName(c), MAC.Body(c))
     i = GetMacroIndexByName(name)
     if i and i > 0 then pickup(i); say(OG_L("Renamed the macro %s to %s.", old, name)); return "renamed", i end
   end
@@ -214,7 +264,7 @@ function MAC.Make(c)
     say(OG_L("Your character's macro list is full (%d). Delete one, then click again.", MAC.MAX_CHAR_MACROS))
     return "full"
   end
-  i = CreateMacro(name, MAC.IconName(c), c.code, nil, 1)
+  i = CreateMacro(name, MAC.IconName(c), MAC.Body(c), nil, 1)
   -- macros are kept in name order: the new one's place is looked up by name
   i = GetMacroIndexByName(name)
   if not i or i == 0 then say(OG_L("The macro couldn't be made: %s", name)); return "failed" end
@@ -474,6 +524,7 @@ ev:SetScript("OnEvent", function()
     started = true
     wait = 2   -- after SuperMacro has run its own copies at login
     MAC.QueueAll()
+    MAC.RetuneAll()   -- 6.1.9: macros made before get the #showtooltip line and the Off spell's icon
   elseif event == "PLAYER_REGEN_DISABLED" then
     T0, used, dead = GetTime(), {}, {}   -- only a boss that dies in this pull counts
     for name, at in pairs(pre) do if GetTime() - at <= 120 then used[name] = -1 end end

@@ -458,9 +458,6 @@ function U.SummaryCard(parent, W, H)
   K.hlLbl = lbl(c1, "Highlights")
   K.pills = {}
   for _, k in ipairs({ "most", "onBoss", "overTime", "deaths" }) do K.pills[k] = pill(c1, k) end
-  -- 6.1.9 (item 7 B): the buffs you used on this boss (green tags) or missed (red outline), under Highlights
-  K.bufLbl = lbl(c1, "Buffs")
-  K.btags = {}
   K.totLbl = lbl(c1, "Totals")
   local half = math.floor((CW1 - 10) / 2)
   K.tot = {}
@@ -658,25 +655,6 @@ function U.SummaryCard(parent, W, H)
       end
       y = y + 8
     else self.hlLbl:Hide() end
-    for _, t in ipairs(self.btags) do t:Hide() end
-    if o.mb and o.mb[1] and OG_Mac then
-      self.bufLbl:ClearAllPoints(); self.bufLbl:SetPoint("TOPLEFT", 0, -y); self.bufLbl:Show()
-      y = y + U.LH.lbl + 8
-      local x = 0
-      for i, b in ipairs(o.mb) do
-        local t = self.btags[i]
-        if not t then t = U.Tag(c1); self.btags[i] = t end
-        local txt
-        if b.miss then txt = OG_L("%s missed", OG_L(b.n))
-        elseif b.t and b.t < 0 then txt = OG_L("%s pre-pull", OG_L(b.n))
-        else txt = OG_L("%s %d s", OG_L(b.n), b.t or 0) end
-        t:Set(b.miss and "missing" or "ok", txt)
-        if x > 0 and x + t:GetWidth() > CW1 then x = 0; y = y + 20 + 6 end
-        t:ClearAllPoints(); t:SetPoint("TOPLEFT", x, -y); t:Show()
-        x = x + t:GetWidth() + 6
-      end
-      y = y + 20 + 16
-    else self.bufLbl:Hide() end
     local T = o.tot or {}
     local shownT = 0
     for i, t in ipairs(self.tot) do
@@ -1035,8 +1013,11 @@ function U.RefreshFights()
     if f then
       local o = U.FightSum(f)
       o.tip = U.FightTip(list, f)
-      -- O46 (Macros.lua): the buffs you used on this boss, or missed: their own block under Highlights (6.1.9, item 7 B)
-      o.mb = f.mb
+      -- O46 (Macros.lua): the buffs you used on this boss, or missed, first in the Tip box
+      if f.mb and OG_Mac then
+        local b = OG_L("Buffs") .. ": " .. OG_Mac.LineParts(f.mb, U.C.eq, U.C.pvp, U.C.muted)
+        o.tip = (o.tip and o.tip ~= "") and (b .. "\n" .. o.tip) or b
+      end
       P.title:SetText(o.title); P.title:SetTextColor(U.hex(o.color))
       U.Num(P.title, o.title); P.titleFull = o.title
       P.statParts = o.statParts   -- fitted at the end, once the right side of the row is known
