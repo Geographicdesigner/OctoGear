@@ -1,14 +1,15 @@
 -- OctoGear live meter window (7.0 test, O47). 10 Dec (Geo): no tab, a small window that shows while you fight,
 -- like ShaguDPS, GreedMeter and Caw (own code). Your group and pets; players nearby with the Settings switch.
--- Head: mode ▾ (Damage, Healing, Deaths, Interrupts) · segment ▾ (Current, Overall, Clear) · chat icon · person icon · ×.
+-- Head: mode ▾ (Damage, Healing) · segment ▾ (Current, Overall) · chat icon · person icon · ×. Foot: fight · time · Clear.
+-- Geo 10 Dec: only damage and healing live; interrupts and dispels stay in the log (Fights) for now.
 -- Opens by itself when a fight starts in a group, dungeon, raid, battleground or on a world boss (Geo, 10 Dec).
 -- Rows: class-colour bars, total · per second · share. Hover a bar for the top spells; click it for the Fights tab.
 local U = OG_UI
 local M = OG_Meter
 if not (U and U.Box and M) then return end
 local W, ROWS, RH, PAD = 280, 8, 20, 6
-local MODES = { "dmg", "heal", "dead", "kick" }
-local MODE_NAME = { dmg = "Damage", heal = "Healing", dead = "Deaths", kick = "Interrupts" }
+local MODES = { "dmg", "heal" }
+local MODE_NAME = { dmg = "Damage", heal = "Healing" }
 local V = M.view
 local win, rows, off = nil, {}, 0
 local byCombat = false   -- shown by the start of a fight (hides when it ends) or by you (stays)
@@ -56,9 +57,10 @@ local function dropList(anchor, items, pick)
       r:SetPoint("TOPLEFT", drop, "TOPLEFT", 4, -4 - (i - 1) * 22)
       drop.rows[i] = r
     end
-    r.fs:SetText(it[1]); r.fs:SetTextColor(U.hex(it[3] and U.C.epic or U.C.fg))
-    local v = it[2]
-    r:SetScript("OnClick", function() drop:Hide(); pick(v) end)
+    r.fs:SetText(it[1]); r.fs:SetTextColor(U.hex(it[4] and U.C.muted or (it[3] and U.C.epic or U.C.fg)))
+    local v, offItem = it[2], it[4]
+    r:SetScript("OnClick", function() if offItem then return end drop:Hide(); pick(v) end)
+    r:SetScript("OnEnter", function() if not offItem then this.hl:Show() end end)
     wmax = math.max(wmax, U.BoxW(r.fs, it[1], 8) + 8)
     r:Show()
   end
@@ -121,7 +123,7 @@ end
 
 local function build()
   win = CreateFrame("Frame", "OctoGear_Meter", UIParent)
-  win:SetWidth(W); win:SetHeight(PAD + 26 + 4 + ROWS * (RH + 2) + 4 + 15 + PAD)
+  win:SetWidth(W); win:SetHeight(PAD + 26 + 4 + ROWS * (RH + 2) + 4 + 22 + PAD)
   win:SetFrameStrata("MEDIUM")
   U.Box(win, { r = 8, fill = U.C.panel, line = U.C.line })
   local pos = M.DB().pos
@@ -144,11 +146,8 @@ local function build()
   end, true)
   win.mode:SetPoint("TOPLEFT", PAD, -PAD)
   win.seg = box(win, function(b)
-    dropList(b, { { OG_L("Current"), "cur", V.seg == "cur" }, { OG_L("Overall"), "all", V.seg == "all" }, { OG_L("Clear"), "clear" } },
-      function(v)
-        if v == "clear" then M.Reset() else V.seg = v end
-        off = 0; M.Redraw()
-      end)
+    dropList(b, { { OG_L("Current"), "cur", V.seg == "cur" }, { OG_L("Overall"), "all", V.seg == "all" } },
+      function(v) V.seg = v; off = 0; M.Redraw() end)
   end, true)
   win.seg:SetPoint("LEFT", win.mode, "RIGHT", 4, 0)
   win.x = box(win, function() win:Hide(); byCombat = false end)
@@ -156,7 +155,8 @@ local function build()
   -- who: the whole raid or party (default), your raid group (in a raid), or only you (Geo, 10 Dec)
   win.me = iconBtn(win, "person", function(b)
     local items = { { OG_L("Everyone"), "all", V.who == "all" } }
-    if M.InRaid() then table.insert(items, { OG_L("My group"), "sub", V.who == "sub" }) end
+    -- My group is always listed; outside a raid it is grey (a party is already your group)
+    table.insert(items, { OG_L("My group"), "sub", V.who == "sub", not M.InRaid() })
     table.insert(items, { OG_L("Only me"), "me", V.who == "me" })
     dropList(b, items, function(v) V.who = v; off = 0; M.Redraw() end)
   end)
@@ -186,8 +186,13 @@ local function build()
     r:SetScript("OnMouseWheel", function() off = math.max(0, off - arg1); M.Redraw() end)
     rows[i] = r
   end
-  win.foot = U.Text(win, "sans", 11.5, U.C.muted); win.foot:SetPoint("BOTTOMLEFT", PAD + 2, PAD + 2); win.foot:SetWidth(W - 70); win.foot:SetJustifyH("LEFT")
-  win.time = U.Text(win, "mono", 11, U.C.muted); win.time:SetPoint("BOTTOMRIGHT", -PAD - 2, PAD + 2)
+  -- Clear on its own at the bottom right, like other meters (Geo, 10 Dec)
+  win.clear = box(win, function() M.Reset(); off = 0; M.Redraw() end)
+  win.clear:SetHeight(22); win.clear:SetPoint("BOTTOMRIGHT", -PAD, PAD); win.clear:Set(OG_L("Clear"), true)
+  win.clear:SetScript("OnEnter", function() U.TipRows(this, { OG_L("Clear"), OG_L("Empties Current and Overall.") }) end)
+  win.clear:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  win.time = U.Text(win, "mono", 11, U.C.muted); win.time:SetPoint("RIGHT", win.clear, "LEFT", -8, 0)
+  win.foot = U.Text(win, "sans", 11.5, U.C.muted); win.foot:SetPoint("LEFT", win, "BOTTOMLEFT", PAD + 2, PAD + 11); win.foot:SetWidth(W - 120); win.foot:SetJustifyH("LEFT")
   win:Hide()
 end
 
@@ -217,7 +222,7 @@ function M.Redraw()
   end
   win.foot:SetText(name or "")
   local mine = me()
-  if V.mode == "dmg" or V.mode == "heal" then
+  do
     local list, d, total = M.Ranked(f, V.mode), M.Dur(f), M.Total(f, V.mode)
     local top = list[1] and list[1].v or 1
     local show = list
@@ -244,26 +249,6 @@ function M.Redraw()
         r.key = x.name
       end
     end
-  else
-    local list = V.mode == "dead" and f.deaths or f.kicks
-    if V.who ~= "all" then
-      local l2, sg = {}, M.SubOf(mine)
-      for _, x in ipairs(list) do
-        if x.name == mine or (V.who == "sub" and sg and M.SubOf(x.name) == sg) then table.insert(l2, x) end
-      end
-      list = l2
-    end
-    if not list[1] then win.foot:SetText(V.mode == "dead" and OG_L("No deaths.") or OG_L("No interrupts.")) end
-    off = math.min(off, math.max(0, table.getn(list) - ROWS))
-    for i, r in ipairs(rows) do
-      local x = list[i + off]
-      if x then
-        local right = V.mode == "dead" and (x.hit and (x.hit.spell .. "  " .. M.comma(x.hit.amt)) or "") or (x.spell or "")
-        row(r, M.clock(x.t) .. "  " .. x.name, right, nil, nil, x.name == mine)
-        r.l:SetTextColor(U.hex(U.CLASS[M.ClassOf(x.name) or ""] or U.C.fg))
-      end
-    end
-    return
   end
   for _, r in ipairs(rows) do r.l:SetTextColor(U.hex(U.C.fg)) end
 end

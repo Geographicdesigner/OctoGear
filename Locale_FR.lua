@@ -520,6 +520,7 @@ OG_FR = {
   ["Who"] = "Qui",
   ["Everyone, your raid group, or only you."] = "Tout le monde, ton groupe de raid, ou toi seul.",
   ["Group %s"] = "Groupe %s",
+  ["Empties Current and Overall."] = "Vide En cours et Total.",
   ["The meter shows by itself when you fight in a group."] = "Le compteur s'affiche tout seul en combat de groupe.",
   ["The meter stays hidden. Type /og meter to show it."] = "Le compteur reste caché. Tape /og meter pour l'afficher.",
 }
