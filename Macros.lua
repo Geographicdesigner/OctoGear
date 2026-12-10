@@ -201,9 +201,15 @@ local function say(text) if DEFAULT_CHAT_FRAME then DEFAULT_CHAT_FRAME:AddMessag
 local function trimEnd(t) return (string.gsub(t or "", "%s+$", "")) end
 -- 6.1.9: the macro's text. A card with an Off spell starts with "#showtooltip <spell>": SuperCleveRoidMacros (and
 -- ClassicAPI) then show that spell's icon, hover and cooldown on the action bar; the game itself skips the line.
+-- 6.1.9 (Geo, 10 Dec: Faerie Fire (Feral) showed no cooldown on the bar): the game's spell lookup reads "(Feral)" as a
+-- rank, for casting and for "#showtooltip" alike (ClassicAPI resolves both through it), so such names get "()" here too
+function MAC.SpellArg(n)
+  if n and string.find(n, "%)$") and not string.find(n, "%(Rank") then return n .. "()" end
+  return n
+end
 function MAC.Body(c)
   local sp = c.fb and MAC.OffSpell(c)
-  if sp then return "#showtooltip " .. sp .. "\n" .. c.code end
+  if sp then return "#showtooltip " .. MAC.SpellArg(sp) .. "\n" .. c.code end
   return c.code
 end
 -- the macro called name: 0 = none; same = exactly this card's text; ours = this card's line, with or without an older
