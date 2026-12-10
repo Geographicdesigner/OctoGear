@@ -1,7 +1,7 @@
--- OctoGear class data: Hunter. Built by ~/octo-logs/tools/build_classdata.py from the All classes site, version 1796833226-d5d2. Do not edit.
+-- OctoGear class data: Hunter. Built by ~/octo-logs/tools/build_classdata.py from the All classes site, version 1796859942-3368. Do not edit.
 -- Item ids, values and tags only (spec O-2); names, stats and tooltips come from the game. UI_Data.lua keeps the player's class only.
 OG_CLASSDATA = OG_CLASSDATA or {}
-OG_CLASSDATA.HUNTER = { version = "1796833226-d5d2", specs = {
+OG_CLASSDATA.HUNTER = { version = "1796859942-3368", specs = {
   { key = "c1", name = "Beast Mastery", host = "cat", w = { ["Agility"] = 2.7, ["Crit"] = 32, ["Haste"] = 14, ["Hit"] = 30, ["AP"] = 1, ["RAP"] = 1 }, wsrc = "Clown's MM Hunter sheet (OctoWoW Hub) (Marksmanship weights, no Beast Mastery weights yet)", sheet = [[
 #S	Head	1
 18817		108.0	ok		mc										

@@ -436,7 +436,9 @@ local function runStopped()
 end
 local RAIDS = { ["Molten Core"] = "mc", ["Onyxia's Lair"] = "ony", ["Blackwing Lair"] = "bwl", ["Zul'Gurub"] = "zg",
   ["Ruins of Ahn'Qiraj"] = "aq20", ["Ahn'Qiraj"] = "aq40", ["Temple of Ahn'Qiraj"] = "aq40", ["Naxxramas"] = "naxx",
-  ["Emerald Sanctum"] = "es", ["Karazhan"] = "kara10", ["Tower of Karazhan"] = "kara40", ["Lower Karazhan Halls"] = "kara10" }
+  ["Emerald Sanctum"] = "es", ["Karazhan"] = "kara10", ["Tower of Karazhan"] = "kara10", ["Lower Karazhan Halls"] = "kara10" }
+-- 6.1.9 (A): on Octo, Karazhan 10 (Moroes, Brood Queen Araxxna, Lord Blackwald II…) runs in the zone "Tower of Karazhan";
+-- Kara 40 isn't out yet. When it is, its zone gets "kara40" here and "K40" in Raw.lua.
 local function resumeAfterCrash(c)
   local R = OG_RunRead and OG_RunRead()
   if not R or not R.t0 or time() - R.t0 > 8 * 3600 then return end

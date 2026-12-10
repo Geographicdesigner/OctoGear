@@ -1,9 +1,9 @@
--- OctoGear site data. Built by ~/octo-logs/tools/build_sitedata.py from the live site, version 1796843377-5de0. Do not edit.
+-- OctoGear site data. Built by ~/octo-logs/tools/build_sitedata.py from the live site, version 1796860684-faf9. Do not edit.
 -- Records are one per line, tab-separated, inside long strings; UI_Data.lua reads them when the window first needs them.
-OG_DATA_VERSION = "1796843377-5de0"
-OG_DATA_DATE = 1796843377   -- 10 Dec 2026
+OG_DATA_VERSION = "1796860684-faf9"
+OG_DATA_DATE = 1796860684   -- 10 Dec 2026
 OG_DATA = {}
-OG_DATA.W = {["cat"] = {["AP"] = 1, ["Strength"] = 2.64, ["Agility"] = 2.76, ["Hit"] = 31.85, ["Crit"] = 30.13, ["Haste"] = 13.6, ["Armor Pen"] = 0.5, ["Stamina"] = 0, ["Armor"] = 0}, ["bear"] = {["Armor"] = 0.33, ["Stamina"] = 2.2, ["Defense"] = 0.46, ["AP"] = 1, ["Strength"] = 2.2, ["Agility"] = 1.57, ["Hit"] = 36.1, ["Crit +"] = 25.8, ["Haste"] = 26.6, ["Dodge"] = 0, ["Armor Pen"] = 0.5}, ["bal"] = {["SpellPower"] = 1, ["SpellDmg"] = 1, ["Nature"] = 0.47, ["Arcane"] = 0.53, ["SpellHit"] = 22.49, ["SpellCrit"] = 17, ["Haste"] = 12.85, ["SpellPen"] = 1.6, ["Intellect"] = 0.3, ["Spirit"] = 0.1, ["MP5"] = 0.2, ["Stamina"] = 0}, ["resto"] = {["SpellPower"] = 1, ["Healing"] = 1, ["MP5"] = 1, ["Intellect"] = 0.5, ["Spirit"] = 0.4, ["SpellCrit"] = 8, ["Haste"] = 8, ["Stamina"] = 0}}
+OG_DATA.W = {["cat"] = {["AP"] = 1, ["Strength"] = 2.4, ["Agility"] = 2.3, ["Hit"] = 49, ["Crit"] = 25, ["Haste"] = 22, ["Armor Pen"] = 0.5, ["Stamina"] = 0, ["Armor"] = 0}, ["bear"] = {["Armor"] = 0.33, ["Stamina"] = 2.2, ["Defense"] = 0.46, ["AP"] = 1, ["Strength"] = 2.2, ["Agility"] = 1.57, ["Hit"] = 36.1, ["Crit +"] = 25.8, ["Haste"] = 26.6, ["Dodge"] = 0, ["Armor Pen"] = 0.5}, ["bal"] = {["SpellPower"] = 1, ["SpellDmg"] = 1, ["Nature"] = 0.47, ["Arcane"] = 0.53, ["SpellHit"] = 22.49, ["SpellCrit"] = 17, ["Haste"] = 12.85, ["SpellPen"] = 1.6, ["Intellect"] = 0.3, ["Spirit"] = 0.1, ["MP5"] = 0.2, ["Stamina"] = 0}, ["resto"] = {["SpellPower"] = 1, ["Healing"] = 1, ["MP5"] = 1, ["Intellect"] = 0.5, ["Spirit"] = 0.4, ["SpellCrit"] = 8, ["Haste"] = 8, ["Stamina"] = 0}}
 OG_DATA.hc = {["cat"] = {8, 3}, ["bear"] = {8, 3}, ["bal"] = {16, 3}}
 OG_DATA.LHIT = {["bal"] = {["k"] = "SpellHit", ["on"] = true}, ["cat"] = {["k"] = "Hit", ["on"] = false}, ["bear"] = {["k"] = "Hit", ["on"] = false}, ["resto"] = {["k"] = "SpellHit", ["on"] = false}}
 OG_DATA.PVPHIDE = {"12584", "15196", "15197", "15198", "15199", "15200", "16335", "16341", "16342", "16345", "16437", "16440", "16441", "16442", "16443", "16444", "16446", "16448", "16449", "16450", "16451", "16452", "16453", "16454", "16455", "16456", "16457", "16459", "16462", "16463", "16465", "16466", "16467", "16468", "16471", "16472", "16473", "16474", "16475", "16476", "16477", "16478", "16479", "16480", "16483", "16484", "16486", "16497", "16504", "16532", "16533", "16534", "16535", "16536", "16539", "16540", "16541", "16542", "16543", "16544", "16545", "16548", "16549", "16550", "16551", "16552", "16554", "16555", "16558", "16560", "16561", "16562", "16563", "16564", "16565", "16566", "16567", "16568", "16569", "16571", "16573", "16574", "16577", "16578", "16579", "16580", "17578", "17579", "17580", "17581", "17583", "17584", "17586", "17588", "17590", "17591", "17592", "17593", "17602", "17603", "17604", "17605", "17607", "17608", "17618", "17620", "17622", "17623", "17624", "17625", "18427", "18428", "18429", "18430", "18432", "18434", "18435", "18436", "18437", "18440", "18441", "18442", "18443", "18444", "18445", "18447", "18448", "18449", "18452", "18453", "18454", "18455", "18456", "18457", "18461", "18606", "18607", "18825", "18826", "18827", "18828", "18830", "18831", "18833", "18834", "18835", "18836", "18837", "18838", "18839", "18840", "18841", "18843", "18844", "18845", "18846", "18847", "18848", "18849", "18850", "18851", "18852", "18853", "18854", "18855", "18856", "18857", "18858", "18859", "18860", "18862", "18863", "18864", "18865", "18866", "18867", "18868", "18869", "18871", "18873", "18874", "18876", "18877", "22843", "22852", "22855", "22856", "22857", "22858", "22859", "22860", "22862", "22863", "22864", "22865", "22867", "22868", "22869", "22870", "22872", "22873", "22874", "22875", "22876", "22877", "22878", "22879", "22880", "22881", "22882", "22883", "22884", "22885", "22886", "22887", "23243", "23244", "23251", "23252", "23253", "23254", "23255", "23256", "23257", "23258", "23259", "23260", "23261", "23262", "23263", "23264", "23272", "23273", "23274", "23275", "23276", "23277", "23278", "23279", "23280", "23281", "23282", "23283", "23284", "23285", "23286", "23287", "23288", "23289", "23290", "23291", "23292", "23293", "23294", "23295", "23296", "23297", "23298", "23299", "23300", "23301", "23302", "23303", "23304", "23305", "23306", "23307", "23308", "23309", "23310", "23311", "23312", "23313", "23314", "23315", "23316", "23317", "23318", "23319", "23451", "23452", "23453", "23454", "23455", "23456", "23464", "23465", "23466", "23467", "23468", "23469", "280589", "280590", "280591", "280592", "33542", "33543", "33544", "33545", "33546", "33547", "33554", "33555", "33556", "33557", "33558", "33559", "33560", "33561", "33562", "33563", "33564", "33565", "33572", "33573", "33574", "33575", "33576", "33577", "33578", "33579", "33580", "33581", "33582", "33583", "33764", "33765", "33766", "33767", "33768", "33769", "33776", "33777", "33778", "33779", "33780", "33781", "33782", "33783", "33784", "33785", "33786", "33787", "33794", "33795", "33796", "33797", "33798", "33799", "33800", "33801", "33802", "33803", "33804", "33805"}
@@ -24,467 +24,467 @@ OG_SITU = {cat = {[14557] = "lion"}}
 OG_DATA.parts = {}
 OG_DATA.parts.sheet_cat = [[
 #S	Head	1
-47354		154.02	ok		ony										
-51788		148.37	ok		world										
-65026		137.58	ok		crafted										
-61260		124.93	ok		kara10										
-22718		124.4	ok		zg										
-47338		118.93	ok		mc										
-60436		108.9	ok		dungeon										
-19945		104.26	ok		zg										
-33530		103.09	ok		pvp	pT			5,000 honor						
-61060		101.58	ok		dungeon										
-82951		97.93	ok		dungeon										
-12587		94.58	ok		dungeon										
-13404		93.83	ok		dungeon										
-83265		89.58	ok		rare										
-16707		89.52	ok		dungeon										
-11925		84.12	ok		dungeon										
-33128		80.9	ok		rep										
-83436		110.52	ok		pvp	p			Blood Ring reputation						
-33225		80.3	ok		pvp	p									
-55522		79.7	ok		crafted										
-11735		76.1	ok		dungeon										
-83244		73.28	ok		rare										
-58200		67.48	ok		dungeon										
-20623		66.2	ok		wbl										
-60612		64.97	ok		dungeon										
-16983		63.5	ok		rep										
-58099		63.48	ok		dungeon										
-60258		63.28	ok		dungeon										
-19998		60.3	ok		rep										
-18698		59.45	ok		dungeon										
-18325		57.96	ok		dungeon										
-60414		55	ok		dungeon										
+47354		153.7	ok		ony										
+51788		149.7	ok		world										
+65026		139.8	ok		crafted										
+61260		107	ok		kara10										
+22718		148.58	ok		zg										
+47338		102.8	ok		mc										
+60436		113.1	ok		dungeon										
+19945		94	ok		zg										
+33530		88.4	ok		pvp	pT			5,000 honor						
+61060		110	ok		dungeon										
+82951		83.5	ok		dungeon										
+12587		81.2	ok		dungeon										
+13404		123	ok		dungeon										
+83265		97	ok		rare										
+16707		77.2	ok		dungeon										
+11925		72.5	ok		dungeon										
+33128		70.62	ok		rep										
+83436		96.5	ok		pvp	p			Blood Ring reputation						
+33225		70.04	ok		pvp	p									
+55522		71.42	ok		crafted										
+11735		64.4	ok		dungeon										
+83244		64	ok		rare										
+58200		69.1	ok		dungeon										
+20623		55.16	ok		wbl										
+60612		76.6	ok		dungeon										
+16983		52.92	ok		rep										
+58099		58.3	ok		dungeon										
+60258		63.4	ok		dungeon										
+19998		50.04	ok		rep										
+18698		72	ok		dungeon										
+18325		48.3	ok		dungeon										
+60414		45.73	ok		dungeon										
 8345		28	ok		crafted										
-14539		29.64	ok		dungeon										
-16720		15.84	ok		dungeon										
-22759		33.12	ok		rep										
-23020		49.68	ok		naxx										
-81223		19.32	ok	H	rep										
+14539		25.9	ok		dungeon										
+16720		14.4	ok		dungeon										
+22759		27.6	ok		rep										
+23020		41.4	ok		naxx										
+81223		16.1	ok	H	rep										
 #R
 #S	Neck	1
-19377		114.65	ok		bwl										
-18404		95.1	ok		ony										
-19491		78.84	ok		rep										
-22340		73.25	ok		dungeon										
-19856		70.13	ok		zg										
-22150		55.85	ok		dungeon										
-61029		50.4	ok		dungeon										
-58234		49.64	ok		dungeon										
-33213		48.6	ok		pvp	p									
-17782		48.12	ok		mc										
-18205		45.13	ok		ony										
-19534		44.2	ok	H	pvp	p									
-19538		44.16	pvp		pvp	p	Battle Healer's / Outrider's equivalent (Warsong)		Warsong Outriders reputation (WSG)						
-61012		43.2	ok		rep										
-18381		41.4	ok		dungeon										
-19383		38.6	ok		bwl										
-81374		35.9	ok		rare										
-17111		35.88	ok		world										
-13177		35.88	ok		dungeon										
-83233		33.1	ok		wbl										
-56090		32.4	ok		crafted										
+19377		118	ok		bwl										
+18404		101.6	ok		ony										
+19491		67.7	ok		rep										
+22340		83.5	ok		dungeon										
+19856		65	ok		zg										
+22150		73	ok		dungeon										
+61029		48	ok		dungeon										
+58234		45.9	ok		dungeon										
+33213		42.3	ok		pvp	p									
+17782		42.7	ok		mc										
+18205		40	ok		ony										
+19534		36.84	ok	H	pvp	p									
+19538		36.8	pvp		pvp	p	Battle Healer's / Outrider's equivalent (Warsong)		Warsong Outriders reputation (WSG)						
+61012		37.6	ok		rep										
+18381		34.5	ok		dungeon										
+19383		32.16	ok		bwl										
+81374		29.92	ok		rare										
+17111		29.9	ok		world										
+13177		29.9	ok		dungeon										
+83233		27.58	ok		wbl										
+56090		28.2	ok		crafted										
 11933		32	ok		dungeon										
-12929		30.1	ok		dungeon										
+12929		24.97	ok		dungeon										
 17044		30	ok		dungeon										
-61662		29.8	ok		dungeon										
-35006		26.4	ok		pvp	pT			2,500 honor						
-11755		15.84	ok		dungeon										
+61662		36.1	ok		dungeon										
+35006		24	ok		pvp	pT			2,500 honor						
+11755		14.4	ok		dungeon										
 13091		0	ok		rare										
-17065		23.76	ok		mc										
-17109		13.6	ok		mc										
+17065		21.6	ok		mc										
+17109		22	ok		mc										
 19095		18	ok	H	rep										
 19097		18	ok	A	rep										
-19876		13.6	ok		zg										
+19876		22	ok		zg										
 20695		20	ok		rare										
 21702		24	ok		aq40										
-33143		27	ok		rep										
-33302		27.2	ok		th										
-42195		22.08	ok		th										
-56072		27.2	ok		crafted										
+33143		23.5	ok		rep										
+33302		44	ok		th										
+42195		18.4	ok		th										
+56072		44	ok		crafted										
 13212		0	ok		dungeon										
 #R
 #S	Shoulders	1
-47339		112.97	ok		mc										
-83435		123.65	ok		pvp	p			Blood Ring reputation						
-20689		102.05	ok		rep										
-47355		89	ok		bwl										
-15058		76.98	ok		crafted										
-12927		87.7	ok		dungeon										
-19389		87.4	ok		bwl										
-15058		76.98	ok		crafted										
-22241		75.96	ok		dungeon										
-33224		73.3	ok		pvp	p									
-19689		70.2	ok		rep										
-18374		64.8	ok		dungeon										
-61586		64.7	ok		rare										
-13358		63.48	ok		dungeon										
-33531		62.16	ok		pvp	pT			4,000 honor						
-13116		60.72	ok		rare										
-16708		60.72	ok		dungeon										
-20059		56.8	ok	A	rep										
-20194		56.8	ok		rep										
-14503		54	ok		dungeon										
-61045		46.9	ok		dungeon										
-11685		29.04	ok		dungeon										
-13257		31.68	ok		dungeon										
-18699		30.36	ok		dungeon										
+47339		119.4	ok		mc										
+83435		128.9	ok		pvp	p			Blood Ring reputation						
+20689		110.1	ok		rep										
+47355		77.56	ok		bwl										
+15058		89	ok		crafted										
+12927		122	ok		dungeon										
+19389		80.5	ok		bwl										
+15058		89	ok		crafted										
+22241		65.5	ok		dungeon										
+33224		83.55	ok		pvp	p									
+19689		61.1	ok		rep										
+18374		56.4	ok		dungeon										
+61586		56.52	ok		rare										
+13358		52.9	ok		dungeon										
+33531		54	ok		pvp	pT			4,000 honor						
+13116		50.6	ok		rare										
+16708		50.6	ok		dungeon										
+20059		52.66	ok	A	rep										
+20194		52.66	ok		rep										
+14503		47	ok		dungeon										
+61045		39.08	ok		dungeon										
+11685		26.4	ok		dungeon										
+13257		28.8	ok		dungeon										
+18699		25.3	ok		dungeon										
 20633		22	ok		wbl										
-33368		13.6	ok		crafted										
-50193		27.6	ok		dungeon										
-55523		31.85	ok		crafted										
-81167		15.84	ok	H	rep										
-81361		11.04	ok		rare										
-47397		13.6	ok		kara40										
+33368		22	ok		crafted										
+50193		23	ok		dungeon										
+55523		49	ok		crafted										
+81167		14.4	ok	H	rep										
+81361		9.2	ok		rare										
+47397		22	ok		kara40										
 #R
 #S	Cloak	1
-61249		89.93	ok		kara10										
-61010		88	ok		rep										
-19436		86.4	ok		bwl										
-17102		85.36	ok		mc										
-20691		81.4	ok		rep										
-21187		73.25	ok		rep										
-18541		71.85	ok		world										
-58258		68.16	ok		rep										
-19907		67.7	ok		zg										
-60488		66.53	check		wbl										
-13340		61.4	ok		dungeon										
-20073		58.84	ok	A	pvp										
-20068		58.8	ok	H	rep										
-11626		54.48	ok		dungeon										
-23127		54	ok		dungeon										
-51731		54	ok		wbl										
+61249		101.8	ok		kara10										
+61010		85.8	ok		rep										
+19436		75.2	ok		bwl										
+17102		81.8	ok		mc										
+20691		80.5	ok		rep										
+21187		83.5	ok		rep										
+18541		89	ok		world										
+58258		60.8	ok		rep										
+19907		78.87	ok		zg										
+60488		59	check		wbl										
+13340		54.5	ok		dungeon										
+20073		54.7	ok	A	pvp										
+20068		54.66	ok	H	rep										
+11626		46.6	ok		dungeon										
+23127		47	ok		dungeon										
+51731		47	ok		wbl										
 19398		50	ok		bwl										
-80506		48.6	ok	A	rep										
-80606		48.6	ok	H	rep										
-22269		46.92	ok		dungeon										
-18511		46.92	ok		dungeon										
-22337		44.88	ok		dungeon										
-12552		41.4	ok		dungeon										
-13122		41.4	ok		rare										
-13397		40.56	ok		dungeon										
-18328		34.3	ok		dungeon										
-18689		31.68	ok		dungeon										
-18204		30.1	ok		world										
+80506		42.3	ok	A	rep										
+80606		42.3	ok	H	rep										
+22269		39.1	ok		dungeon										
+18511		39.1	ok		dungeon										
+22337		40.8	ok		dungeon										
+12552		34.5	ok		dungeon										
+13122		34.5	ok		rare										
+13397		35.2	ok		dungeon										
+18328		31.18	ok		dungeon										
+18689		28.8	ok		dungeon										
+18204		24.97	ok		world										
 12551		0	ok		dungeon										
-11930		19.32	ok		dungeon										
+11930		16.1	ok		dungeon										
 13203		16	ok		dungeon										
-17107		23.76	ok		mc										
-18734		21.12	ok		dungeon										
-18811		13.6	ok		mc										
+17107		21.6	ok		mc										
+18734		19.2	ok		dungeon										
+18811		22	ok		mc										
 19083		24	ok	H	rep										
 19084		24	ok	A	rep										
 22712		28	ok		zg										
-33270		13.6	ok		th										
-55084		13.6	ok		kara40										
-55118		13.6	ok		kara40										
+33270		22	ok		th										
+55084		22	ok		kara40										
+55118		22	ok		kara40										
 60487		10	ok		wbl										
-60804		27.6	ok		dungeon										
+60804		23	ok		dungeon										
 81122		16	ok		dungeon										
-81373		19.32	ok		rare										
+81373		16.1	ok		rare										
 3475		0	ok		rare										
 33215		12	ok		pvp										
 #R
 #S	Chest	1
-60390		136.21	ok		rare										
-47340		126.29	ok		mc										
-19685		120.17	ok		rep										
-50427		115.1	ok		dungeon										
-83434		125.06	ok		pvp	p			Blood Ring reputation						
-60910		113.09	ok		dungeon										
-47356		112.97	ok		bwl										
-19405		105.6	ok		bwl										
-14637		103.2	ok		dungeon										
-33532		102.85	ok		pvp	pT			5,000 honor						
-80517		99.1	ok	A	rep										
-80617		99.1	ok	H	rep										
-19688		89.04	ok		rep										
-13944		86.66	ok		dungeon										
-61543		82.93	ok		rare										
-12793		77.88	ok		dungeon										
-65024		75.29	ok		crafted										
-80773		112.93	ok		dungeon										
-15056		73.9	ok		crafted										
-16721		71.76	ok		dungeon										
-55524		71.7	ok		crafted										
-13378		70.2	ok		dungeon										
-15085		69	ok		dungeon										
-12603		63.8	ok		dungeon										
-18478		55.2	ok		dungeon										
-61023		54	ok		dungeon										
-15064		29.04	ok		rep										
+60390		116	ok		rare										
+47340		134.7	ok		mc										
+19685		122.6	ok		rep										
+50427		121.6	ok		dungeon										
+83434		106.4	ok		pvp	p			Blood Ring reputation						
+60910		107.8	ok		dungeon										
+47356		119.4	ok		bwl										
+19405		96	ok		bwl										
+14637		97.6	ok		dungeon										
+33532		88.6	ok		pvp	pT			5,000 honor						
+80517		82.47	ok	A	rep										
+80617		82.47	ok	H	rep										
+19688		77.6	ok		rep										
+13944		74	ok		dungeon										
+61543		73	ok		rare										
+12793		68.5	ok		dungeon										
+65024		86.4	ok		crafted										
+80773		103	ok		dungeon										
+15056		72.04	ok		crafted										
+16721		59.8	ok		dungeon										
+55524		63.42	ok		crafted										
+13378		61.1	ok		dungeon										
+15085		57.5	ok		dungeon										
+12603		61.5	ok		dungeon										
+18478		46	ok		dungeon										
+61023		47	ok		dungeon										
+15064		26.4	ok		rep										
 19439		28	ok		bwl										
-22661		49.68	ok		crafted										
-80758		46.08	ok		dungeon										
+22661		41.4	ok		crafted										
+80758		39.8	ok		dungeon										
 23089		0	ok		soon										
 #R
 #S	Wrists	1
-19587		86.76	pvp		pvp	p	Outrider's / Warsong equivalent		Warsong Outriders reputation (WSG)						
-19687		70.49	ok		rep										
-47341		64.8	ok		mc										
-19146		63.36	ok		mc										
-20681		59.4	ok		rep										
-51783		57.85	ok		world										
-61449		56.76	ok		kara10										
-83263		56.04	ok		rare										
-13120		51.96	ok		rare										
-18375		51.6	ok		dungeon										
-22204		51.36	ok		dungeon										
-83433		48.6	ok		pvp	p			Blood Ring reputation						
-12966		45.05	ok		dungeon										
-16710		41.4	ok		dungeon										
-47357		39.6	ok		bwl										
-58251		38.6	ok		rep										
+19587		74.9	pvp		pvp	p	Outrider's / Warsong equivalent		Warsong Outriders reputation (WSG)						
+19687		81.2	ok		rep										
+47341		56.4	ok		mc										
+19146		57.6	ok		mc										
+20681		51.7	ok		rep										
+51783		75	ok		world										
+61449		49.3	ok		kara10										
+83263		49.9	ok		rare										
+13120		44.1	ok		rare										
+18375		47	ok		dungeon										
+22204		44.6	ok		dungeon										
+83433		42.3	ok		pvp	p			Blood Ring reputation						
+12966		61	ok		dungeon										
+16710		34.5	ok		dungeon										
+47357		36	ok		bwl										
+58251		32.16	ok		rep										
 20615		36	ok		wbl										
-22663		33.1	ok		crafted										
-61565		31.9	ok		dungeon										
-18700		19.32	ok		dungeon										
-16714		18.48	ok		dungeon										
+22663		27.58	ok		crafted										
+61565		49.05	ok		dungeon										
+18700		16.1	ok		dungeon										
+16714		16.8	ok		dungeon										
 21708		18	ok		aq40										
 61188		24	ok		kara10										
 23093		0	ok		soon										
-47349		13.6	ok		bwl										
-47375		13.6	ok		naxx										
+47349		22	ok		bwl										
+47375		22	ok		naxx										
 #R
 #S	Gloves	1
-47342		132.97	ok		mc										
-60729		110.3	ok	A	rep										
-83463		109.25	ok		dungeon										
-47358		98.29	ok		bwl										
-61267		94.93	ok		kara10										
-19686		91.3	ok		rep										
-83430		85.85	ok		pvp	p			Blood Ring reputation						
-18544		80.64	ok		world										
-867		80.13	ok		rare	O									
-21278		77.45	ok		crafted										
-80520		77.4	ok	A	rep										
-80620		77.4	ok	H	rep										
-13957		70.33	ok		dungeon										
-18823		69.73	ok		mc										
-20259		69.73	ok		zg										
-33533		67.2	ok		pvp	pT			3,000 honor						
-12114		64.8	ok		dungeon										
-19869		64.1	ok		zg										
-16712		62.4	ok		dungeon										
-21278		61.98	ok		crafted										
-19049		60.72	ok		rep										
-15063		58.13	ok		crafted										
-51023		57.68	ok		rare										
-33226		52.2	ok		pvp	p									
-60541		51.7	ok		dungeon										
-22662		49.7	ok		crafted										
-58112		48.41	ok		dungeon										
+47342		114.1	ok		mc										
+60729		127.45	ok	A	rep										
+83463		117.9	ok		dungeon										
+47358		83.2	ok		bwl										
+61267		81.4	ok		kara10										
+19686		121	ok		rep										
+83430		96	ok		pvp	p			Blood Ring reputation						
+18544		74.2	ok		world										
+867		75	ok		rare	O									
+21278		103	ok		crafted										
+80520		70.5	ok	A	rep										
+80620		70.5	ok	H	rep										
+13957		60.5	ok		dungeon										
+18823		61	ok		mc										
+20259		61	ok		zg										
+33533		59	ok		pvp	pT			3,000 honor						
+12114		56.4	ok		dungeon										
+19869		58.97	ok		zg										
+16712		53.8	ok		dungeon										
+21278		74	ok		crafted										
+19049		55.2	ok		rep										
+15063		53	ok		crafted										
+51023		53	ok		rare										
+33226		54.16	ok		pvp	p									
+60541		44.28	ok		dungeon										
+22662		41.42	ok		crafted										
+58112		62.8	ok		dungeon										
 14640		44	ok		dungeon										
-18377		40.6	ok		dungeon										
+18377		35.24	ok		dungeon										
 13395		40	ok		dungeon										
-61518		39.6	ok		rare										
-18344		27.6	ok		dungeon										
-18744		35.88	ok		dungeon										
-21458		29.04	ok		aq20										
-60504		27.6	ok		dungeon										
+61518		36	ok		rare										
+18344		23	ok		dungeon										
+18744		29.9	ok		dungeon										
+21458		26.4	ok		aq20										
+60504		23	ok		dungeon										
 61057		20	ok		dungeon										
-81378		32.08	ok		rare										
+81378		28.4	ok		rare										
 23081		0	ok		soon										
-33389		145.41	ok		th										
+33389		157.9	ok		th										
 #R
 #S	Waist	1
-47359		104.93	ok		bwl										
-47343		103.09	ok		mc										
-81265		84.13	ok		mc										
-60550		81.12	ok		dungeon										
-13252		78.24	ok		dungeon										
-19163		77.28	ok		mc										
-83447		76.92	ok		dungeon										
-80619		73.7	ok	H	rep										
-80519		73.68	ok	A	rep										
-83429		64.92	ok		pvp	p			Blood Ring reputation						
-20045		68.13	pvp	A	rep	p	Defiler's Leather Girdle		Defilers reputation (Arathi Basin)						
-20190		68.1	ok		rep										
-20261		65.28	ok		zg										
-16713		62.4	ok		dungeon										
-13118		62.4	ok		rare										
-22325		60.72	ok		dungeon										
+47359		112.3	ok		bwl										
+47343		88.4	ok		mc										
+81265		72	ok		mc										
+60550		85.2	ok		dungeon										
+13252		68.2	ok		dungeon										
+19163		64.4	ok		mc										
+83447		82.1	ok		dungeon										
+80619		65.42	ok	H	rep										
+80519		65.4	ok	A	rep										
+83429		56.3	ok		pvp	p			Blood Ring reputation						
+20045		63	pvp	A	rep	p	Defiler's Leather Girdle		Defilers reputation (Arathi Basin)						
+20190		62.97	ok		rep										
+20261		56	ok		zg										
+16713		53.8	ok		dungeon										
+13118		53.8	ok		rare										
+22325		50.6	ok		dungeon										
 19396		60	ok		bwl										
-19093		56.64	ok	A	pvp	p			Frostwolf reputation (AV)						
-19089		56.6	ok		rep										
-19044		55.4	ok		rep										
-14502		54.6	ok		dungeon										
-11686		51.1	ok		dungeon										
+19093		49.4	ok	A	pvp	p			Frostwolf reputation (AV)						
+19089		49.36	ok		rep										
+19044		50.36	ok		rep										
+14502		46.5	ok		dungeon										
+11686		49.18	ok		dungeon										
 14636		40	ok		dungeon										
-15088		38.6	ok		dungeon										
-18505		30.13	ok		dungeon										
-22761		27.6	ok		rep										
+15088		32.16	ok		dungeon										
+18505		25	ok		dungeon										
+22761		23	ok		rep										
 #R
 #S	Legs	1
-65025		148.37	ok		crafted										
-47344		131.85	ok		mc										
-83454		129.13	ok		dungeon										
-61265		127.57	ok		kara10										
-47360		126.41	ok		mc										
-22740		115.7	ok		pvp	p									
-22749		115.69	pvp		pvp	p	Outrider's Leather Pants		Warsong Outriders reputation (WSG)						
-18736		114.65	ok		dungeon										
-20665		111.13	ok		rep										
-80521		109.8	ok	A	rep										
-80621		109.8	ok	H	rep										
-9652		108	ok		dungeon										
-15062		107.98	ok		crafted										
-65037		104.88	ok		dungeon										
-33534		104.77	ok		pvp	pT			4,000 honor						
-83431		101.93	ok		pvp	p			Blood Ring reputation						
-16709		100.68	ok		dungeon										
-19889		96.6	ok		zg										
-55502		94	ok		world										
-81365		86	ok		rare										
+65025		149.7	ok		crafted										
+47344		146.2	ok		mc										
+83454		117	ok		dungeon										
+61265		109.4	ok		kara10										
+47360		131.2	ok		mc										
+22740		96.31	ok		pvp	p									
+22749		96.3	pvp		pvp	p	Outrider's Leather Pants		Warsong Outriders reputation (WSG)						
+18736		118	ok		dungeon										
+20665		95.5	ok		rep										
+80521		96.39	ok	A	rep										
+80621		96.39	ok	H	rep										
+9652		94	ok		dungeon										
+15062		120	ok		crafted										
+65037		87.4	ok		dungeon										
+33534		93.2	ok		pvp	pT			4,000 honor						
+83431		110.2	ok		pvp	p			Blood Ring reputation						
+16709		86.3	ok		dungeon										
+19889		80.5	ok		zg										
+55502		84.34	ok		world										
+81365		95.93	ok		rare										
 22750		0	pvp		pvp	p	Outrider's Lizardhide Pants		Warsong Outriders reputation (WSG)						
-83454		84.1	ok		dungeon										
-55525		81	ok		crafted										
-83242		76.04	ok		rare										
-12963		75.8	ok		dungeon										
-15065		73.92	ok		rep										
-16719		67.4	ok		dungeon										
-33223		60.5	ok		pvp	p									
-60797		57.8	ok		dungeon										
-15057		57.3	ok		crafted										
-11821		32.4	ok		dungeon										
+83454		71.97	ok		dungeon										
+55525		70.5	ok		crafted										
+83242		66.3	ok		rare										
+12963		85.52	ok		dungeon										
+15065		67.2	ok		rep										
+16719		58.76	ok		dungeon										
+33223		61.08	ok		pvp	p									
+60797		58.84	ok		dungeon										
+15057		68.97	ok		crafted										
+11821		28.2	ok		dungeon										
 14638		52	ok		dungeon										
-18298		29.04	ok		dungeon										
-33390		152.45	ok		th										
-47399		27.2	ok		kara40										
+18298		26.4	ok		dungeon										
+33390		140.4	ok		th										
+47399		44	ok		kara40										
 #R
 #S	Boots	1
-47345		108.77	ok		mc										
-19381		107.7	ok		bwl										
-83442		90	ok		dungeon										
-19906		89.81	ok		zg										
-61271		89.2	ok		kara10										
-65027		87.92	ok		crafted										
-58230		83.8	ok		rep										
-58212		82.93	ok		dungeon										
-47361		80.29	ok		bwl										
-80518		75.2	ok	A	rep										
-80618		75.2	ok	H	rep										
-61005		70.49	ok		rep										
-22472		70.2	check		dungeon										
-12553		68.5	ok		dungeon										
-33535		64.45	ok		pvp	pT			3,000 honor						
-18506		63.48	ok		dungeon										
-20186		61.4	ok	H	rep										
-83432		62.28	ok		pvp	p			Blood Ring reputation						
-60807		58.3	ok		dungeon										
-16711		57.96	ok		dungeon										
-11675		56.76	ok		dungeon										
-17728		55.2	ok		dungeon										
-83241		52.96	ok		rare										
-33074		52.2	ok		bwl										
-65023		49.48	ok		crafted										
+47345		118.1	ok		mc										
+19381		142	ok		bwl										
+83442		76.8	ok		dungeon										
+19906		97.3	ok		zg										
+61271		87.8	ok		kara10										
+65027		94.6	ok		crafted										
+58230		83.1	ok		rep										
+58212		73	ok		dungeon										
+47361		70.6	ok		bwl										
+80518		66	ok	A	rep										
+80618		66	ok	H	rep										
+61005		81.2	ok		rep										
+22472		61.1	check		dungeon										
+12553		57.88	ok		dungeon										
+33535		56.2	ok		pvp	pT			3,000 honor						
+18506		52.9	ok		dungeon										
+20186		54.5	ok	H	rep										
+83432		53.9	ok		pvp	p			Blood Ring reputation						
+60807		73.05	ok		dungeon										
+16711		48.3	ok		dungeon										
+11675		49.3	ok		dungeon										
+17728		46	ok		dungeon										
+83241		46	ok		rare										
+33074		54.16	ok		bwl										
+65023		51.9	ok		crafted										
 13210		40	ok		dungeon										
-16982		38.6	ok		rep										
-81219		38.6	ok	H	rep										
-18716		35.88	ok		dungeon										
+16982		32.16	ok		rep										
+81219		32.16	ok	H	rep										
+18716		29.9	ok		dungeon										
 14641		24	ok		dungeon										
-18043		23.76	ok		dungeon										
-20052		61.4	ok	A	rep										
-20053		24.84	ok	A	rep										
-20167		24.84	ok	H	rep										
-22760		16.56	ok		rep										
+18043		21.6	ok		dungeon										
+20052		54.5	ok	A	rep										
+20053		20.7	ok	A	rep										
+20167		20.7	ok	H	rep										
+22760		13.8	ok		rep										
 33252		24	ok		th										
 60568		32	ok		dungeon										
-33391		100.32	ok		th										
-47353		13.6	ok		bwl										
+33391		86.6	ok		th										
+47353		22	ok		bwl										
 #R
 #S	Rings	2
-17063		107.86	ok		mc										
-19432		100.32	ok		bwl										
-21189		87.85	check		rep										
-19384		79.85	ok		bwl										
-19325		77.98	ok		pvp										
-21182		77.82	ok		rep										
-18821		73.33	ok		mc										
-18500		73.25	ok		dungeon										
-80760		72.05	ok		dungeon										
-19925		70.49	ok		zg										
-19514		64.8	ok		pvp										
-19510		64.8	ok	H	pvp	p									
-61545		61.85	ok		rare										
-56094		59.44	ok		dungeon										
-55259		57	check		dungeon										
-81367		52.8	ok		rare										
-60006		44.13	ok		pvp										
-17713		51.85	ok		dungeon										
-20721		51.6	ok		rep										
-22255		51.6	ok		dungeon										
-33214		51.4	ok		pvp	p									
-61262		51.36	ok		kara10										
-19898		50.13	ok		zg										
+17063		134.8	ok		mc										
+19432		86.6	ok		bwl										
+21189		105	check		rep										
+19384		97	ok		bwl										
+19325		90	ok		pvp										
+21182		88.4	ok		rep										
+18821		67	ok		mc										
+18500		83.5	ok		dungeon										
+80760		84.5	ok		dungeon										
+19925		81.2	ok		zg										
+19514		56.4	ok		pvp										
+19510		56.4	ok	H	pvp	p									
+61545		79	ok		rare										
+56094		62	ok		dungeon										
+55259		49.1	check		dungeon										
+81367		48	ok		rare										
+60006		39	ok		pvp										
+17713		69	ok		dungeon										
+20721		44.4	ok		rep										
+22255		44.4	ok		dungeon										
+33214		44.64	ok		pvp	p									
+61262		44.6	ok		kara10										
+19898		45	ok		zg										
 61406		50	ok		dungeon										
-60499		49.68	ok		dungeon										
-60561		47.52	ok		dungeon										
-13098		46.13	ok		dungeon										
-56065		45.84	ok		crafted										
-19873		45.8	ok		zg										
-2246		45.72	ok		rare										
-60366		43.76	ok		pvp	p			Blood Ring reputation						
-18701		41.4	ok		dungeon										
-55258		40.6	ok		crafted										
-18302		40.4	ok		dungeon										
-60793		40.4	ok		dungeon										
+60499		41.4	ok		dungeon										
+60561		43.2	ok		dungeon										
+13098		41	ok		dungeon										
+56065		40	ok		crafted										
+19873		39.96	ok		zg										
+2246		40.1	ok		rare										
+60366		41.6	ok		pvp	p			Blood Ring reputation						
+18701		34.5	ok		dungeon										
+55258		35.24	ok		crafted										
+18302		35.26	ok		dungeon										
+60793		35.26	ok		dungeon										
 61533		40	ok		rare										
 22722		40	ok		zg										
-55228		39	check		crafted										
-19376		38.6	ok		bwl										
-18522		37	ok		dungeon										
-56062		32.4	ok		bwl										
+55228		35.5	check		crafted										
+19376		32.16	ok		bwl										
+18522		33.64	ok		dungeon										
+56062		28.2	ok		bwl										
 35002		14	ok		pvp	pT			1,150 honor						
 15855		0	ok		soon										
 11669		0	ok		dungeon										
 35004		0	ok		pvp	pT			1,150 honor						
-13373		24.12	ok		dungeon										
-18399		29.88	ok		rep										
-19397		13.6	ok		bwl										
-21601		33.12	ok		aq40										
-21695		29.04	ok		aq40										
-22326		30.13	ok		dungeon										
-22331		18.48	ok		dungeon										
-23018		31.85	ok		naxx										
-33123		26.4	ok		rep										
-33259		31.85	ok		th										
-41062		31.85	ok		rare										
-50189		8.28	ok		dungeon										
-55123		34.32	ok		kara40										
-55263		33.12	ok		crafted										
-61004		13.6	ok		rep										
-61034		33.12	ok		dungeon										
-61251		13.6	ok		kara10										
-83268		31.85	ok		rare										
-33328		13.6	ok		th										
+13373		21.3	ok		dungeon										
+18399		25.7	ok		rep										
+19397		22	ok		bwl										
+21601		27.6	ok		aq40										
+21695		26.4	ok		aq40										
+22326		25	ok		dungeon										
+22331		16.8	ok		dungeon										
+23018		49	ok		naxx										
+33123		24	ok		rep										
+33259		49	ok		th										
+41062		49	ok		rare										
+50189		6.9	ok		dungeon										
+55123		31.2	ok		kara40										
+55263		27.6	ok		crafted										
+61004		22	ok		rep										
+61034		27.6	ok		dungeon										
+61251		22	ok		kara10										
+83268		49	ok		rare										
+33328		22	ok		th										
 55359		0	ok		crafted										
-58088		13.6	ok		mc										
+58088		22	ok		mc										
 58209		0	ok		mc										
-60334		29.4	ok		dungeon										
-61195		15.84	ok		es										
+60334		26.1	ok		dungeon										
+61195		14.4	ok		es										
 #R
 #S	Trinkets	2
 33147		147	ok		rep										
-19406		119.7	ok		bwl										
+19406		154	ok		bwl										
 61243		84	ok		kara10	P									
 13209		81	ok		rep	O									
 21180		70	check		rep	P									
-14557		68	ok		rare										
-13965		60.3	ok		dungeon										
-80674		51.85	ok		dungeon										
+14557		10	ok		rare										
+13965		50.04	ok		dungeon										
+80674		69	ok		dungeon										
 55364		51	ok		crafted										
 58211		50	ok		mc	P									
 11815		50	ok		dungeon										
-33211		43.2	ok		pvp	p									
+33211		37.6	ok		pvp	p									
 19289		42	ok		rep										
-60501		40.8	ok		dungeon										
-33177		36.08	ok		rep										
-58175		24.64	ok		dungeon										
+60501		66	ok		dungeon										
+33177		32.4	ok		rep										
+58175		31.2	ok		dungeon										
 18537		34	ok		dungeon										
-55268		31.68	ok		crafted										
-61299		27.2	ok		kara10										
+55268		28.8	ok		crafted										
+61299		44	ok		kara10										
 61263		25	ok		kara10										
 41298		21	ok		rare										
 61585		20	ok		pvp	p			Blood Ring reputation						
@@ -494,9 +494,9 @@ OG_DATA.parts.sheet_cat = [[
 17774		0	ok		dungeon										
 35005		0	ok		pvp	pT			1,600 honor						
 58247		0	ok	H	pvp	pT									
-55363		13.6	ok		crafted										
-60559		13.6	ok		dungeon										
-60570		13.8	ok		dungeon										
+55363		22	ok		crafted										
+60559		22	ok		dungeon										
+60570		11.5	ok		dungeon										
 11810		0	ok		dungeon										
 13164		0	ok		dungeon										
 19287		0	ok		dungeon										
@@ -508,129 +508,129 @@ OG_DATA.parts.sheet_cat = [[
 55505		0	ok		bwl										
 #R
 #S	2H Weapon	1
-19357		366.36	ok		bwl										
-33150		336.96	ok		ony										
-61650		303.64	ok		es										
-84503		302.64	ok		es										
-19358		271.54	ok		bwl										
-33905		261.49	ok		pvp	pT			18,000 honor						
-84603		220.2	ok		rep										
+19357		359.5	ok		bwl										
+33150		328.8	ok		ony										
+61650		285.7	ok		es										
+84503		285.8	ok		es										
+19358		254.8	ok		bwl										
+33905		250.6	ok		pvp	pT			18,000 honor						
+84603		226.5	ok		rep										
 18803		210	ok		mc										
-19167		206.53	ok		dungeon										
-55495		205.8	ok		world										
-83440		192.53	ok		dungeon										
-50429		183.98	ok		dungeon										
-19944		178.24	ok		zg										
-19946		175.7	ok		zg										
-83461		167.85	ok		dungeon										
-81369		161.14	ok		rare										
-80538		150.13	ok	A	rep										
-80531		150.1	ok	A	rep										
-80631		150.1	ok	H	rep										
-80638		150.1	ok	H	rep										
-61044		147.53	ok		dungeon										
-20696		144.5	ok		rare										
-60498		155.44	ok		dungeon										
-22314		110.6	ok		dungeon										
-19323		110.4	ok		rep										
-61595		101.6	ok		dungeon										
-33901		93.49	ok		pvp	pT			18,000 honor						
-11921		92.1	ok		dungeon										
-13056		90.9	ok		rare										
-18725		86.1	ok		dungeon										
-18481		85.7	ok		dungeon										
-13167		76.56	ok		dungeon										
-13372		76.56	ok		dungeon										
-55504		66.2	ok		world										
-61277		66	ok		kara10										
-9449		56.04	ok		dungeon										
-61030		54	ok		dungeon										
-61534		49.7	ok		rare										
-12796		39.6	ok		dungeon										
-11803		37	ok		dungeon										
-17182		31.7	ok		mc										
-60413		30.1	ok		dungeon										
+19167		193	ok		dungeon										
+55495		240.1	ok		world										
+83440		179	ok		dungeon										
+50429		196	ok		dungeon										
+19944		168.4	ok		zg										
+19946		210	ok		zg										
+83461		179	ok		dungeon										
+81369		146.8	ok		rare										
+80538		145	ok	A	rep										
+80531		144.97	ok	A	rep										
+80631		144.97	ok	H	rep										
+80638		144.97	ok	H	rep										
+61044		161.8	ok		dungeon										
+20696		130.4	ok		rare										
+60498		146	ok		dungeon										
+22314		94.5	ok		dungeon										
+19323		95.58	ok		rep										
+61595		110.02	ok		dungeon										
+33901		82.6	ok		pvp	pT			18,000 honor						
+11921		98.99	ok		dungeon										
+13056		142	ok		rare										
+18725		80.97	ok		dungeon										
+18481		75.82	ok		dungeon										
+13167		69.6	ok		dungeon										
+13372		69.6	ok		dungeon										
+55504		80.23	ok		world										
+61277		60	ok		kara10										
+9449		49.9	ok		dungeon										
+61030		47	ok		dungeon										
+61534		41.42	ok		rare										
+12796		36	ok		dungeon										
+11803		33.64	ok		dungeon										
+17182		28.82	ok		mc										
+60413		24.97	ok		dungeon										
 17073		22	ok		mc										
-33140		16.6	ok		rep										
-40080		13.2	ok		dungeon										
+33140		13.84	ok		rep										
+40080		12	ok		dungeon										
 943		0	ok		rare										
-12776		63.7	ok		dungeon										
-13047		36.96	ok		rare										
+12776		98	ok		dungeon										
+13047		33.6	ok		rare										
 18531		28	ok		dungeon										
-20660		109.68	ok		rep										
-21703		42.24	ok		aq40										
-21806		39.6	ok		aq20										
-22208		26.4	ok		dungeon										
-22801		27.2	ok		naxx										
-22809		13.6	ok		naxx										
-55037		78.92	ok	A	rep										
-60383		24.84	ok		rare										
-61208		13.6	ok		es										
-61532		68.64	ok		rare										
-83262		47.52	ok		rare										
+20660		97.2	ok		rep										
+21703		38.4	ok		aq40										
+21806		36	ok		aq20										
+22208		24	ok		dungeon										
+22801		44	ok		naxx										
+22809		22	ok		naxx										
+55037		71.1	ok	A	rep										
+60383		20.7	ok		rare										
+61208		22	ok		es										
+61532		62.4	ok		rare										
+83262		43.2	ok		rare										
 13393		0	ok		dungeon										
 14531		0	ok		dungeon										
 19874		0	ok		zg										
 19963		0	ok		zg										
 #R
 #S	1H Weapon	1
-51797		179.6	ok		world										
-19365		64.5	ok		bwl										
-84600		63.5	ok		rep										
-22384		62	ok		crafted										
-58257		60.5	ok		rep										
-19859		58.1	ok		zg										
-83445		57.1	ok		dungeon										
-33908		54.13	ok		pvp	pT			14,000 honor						
-33911		54.13	ok		pvp	pT			14,000 honor						
-33914		54.13	ok		pvp	pT			14,000 honor						
-18805		52.1	ok		mc										
-55041		48.6	ok	A	rep										
-22317		46.3	ok		dungeon										
-80528		43.2	ok	A	rep										
-80530		43.2	ok	A	rep										
-80628		43.2	ok	H	rep										
-80630		43.2	ok	H	rep										
-58216		42.2	ok		rep										
-12783		40.7	ok		dungeon										
-55494		40.7	ok		world										
-19104		39.6	ok		rep										
-60410		38.8	ok		dungeon										
-19542		38.6	ok	H	pvp	p									
-19546		38.6	ok		pvp	p									
-83446		38.4	ok		dungeon										
-19346		35.9	ok		bwl										
-20578		35.9	ok		wbl										
-61001		33.1	ok		rep										
-11964		31.9	ok		dungeon										
-19896		30.1	ok		zg										
-22322		30.1	ok		dungeon										
-81360		30.1	ok		rare										
+51797		176	ok		world										
+19365		56.25	ok		bwl										
+84600		77.77	ok		rep										
+22384		74.02	ok		crafted										
+58257		50.31	ok		rep										
+19859		52.97	ok		zg										
+83445		48.98	ok		dungeon										
+33908		49	ok		pvp	pT			14,000 honor						
+33911		49	ok		pvp	pT			14,000 honor						
+33914		49	ok		pvp	pT			14,000 honor						
+18805		46.97	ok		mc										
+55041		41.79	ok	A	rep										
+22317		39.58	ok		dungeon										
+80528		37.6	ok	A	rep										
+80530		37.6	ok	A	rep										
+80628		37.6	ok	H	rep										
+80630		37.6	ok	H	rep										
+58216		38.36	ok		rep										
+12783		34.61	ok		dungeon										
+55494		34.61	ok		world										
+19104		36	ok		rep										
+60410		36.46	ok		dungeon										
+19542		32.16	ok	H	pvp	p									
+19546		32.16	ok		pvp	p									
+83446		32.4	ok		dungeon										
+19346		29.92	ok		bwl										
+20578		29.92	ok		wbl										
+61001		27.58	ok		rep										
+11964		49.05	ok		dungeon										
+19896		24.97	ok		zg										
+22322		24.97	ok		dungeon										
+81360		24.97	ok		rare										
 13368		30	ok		dungeon										
-5267		27.6	ok		rare										
-19099		27.6	ok		rep										
-19100		27.6	ok		rep										
-13006		26.4	ok		rare										
-60416		26.4	ok		dungeon										
-81372		24.8	ok		rare										
-13204		23.8	ok		dungeon										
-19335		23.8	ok		bwl										
+5267		23	ok		rare										
+19099		23	ok		rep										
+19100		23	ok		rep										
+13006		24	ok		rare										
+60416		24	ok		dungeon										
+81372		20.66	ok		rare										
+13204		21.64	ok		dungeon										
+19335		21.64	ok		bwl										
 61541		16	ok		rare										
-11805		13.2	ok		dungeon										
-18203		11	ok		mc										
+11805		12	ok		dungeon										
+18203		9.16	ok		mc										
 868		0	ok		rare										
-18044		13.8	ok		dungeon										
-18376		18.48	ok		dungeon										
-18671		13.2	ok		rep										
-18683		18.48	ok		dungeon										
-18878		13.6	ok		mc										
+18044		11.5	ok		dungeon										
+18376		16.8	ok		dungeon										
+18671		12	ok		rep										
+18683		16.8	ok		dungeon										
+18878		22	ok		mc										
 20657		24	ok		rep										
 21498		20	ok		aq20										
 22404		10	ok		dungeon										
 24222		18	ok		rare										
 61063		20	ok		dungeon										
-61255		13.6	ok		kara10										
-61278		19.32	ok		kara10										
+61255		22	ok		kara10										
+61278		16.1	ok		kara10										
 12709		0	ok		dungeon										
 13218		0	ok		dungeon										
 18758		0	ok		dungeon										
@@ -638,11 +638,11 @@ OG_DATA.parts.sheet_cat = [[
 46603		0	ok		dungeon										
 #R
 #S	Off-hand	1
-60431		56.96	ok		dungeon										
-13385		43.2	ok		dungeon										
-55244		30	ok		crafted										
+60431		69.8	ok		dungeon										
+13385		37.6	ok		dungeon										
+55244		25.6	ok		crafted										
 16768		0	ok		th										
-33260		13.6	ok		th										
+33260		22	ok		th										
 #R
 #S	Idol	1
 #R
@@ -650,53 +650,53 @@ OG_DATA.parts.sheet_cat = [[
 OG_DATA.parts.ench_cat = [[
 #G	Head
 61081	Gift of ferocity		check		B	
-11647	Lesser Arcanum of Voracity (agility)	22.08	ok			Agility:8
-11645	Lesser Arcanum of Voracity (strength)	21.12	ok			Strength:8
+11647	Lesser Arcanum of Voracity (agility)	18.4	ok			Agility:8
+11645	Lesser Arcanum of Voracity (strength)	19.2	ok			Strength:8
 #G	Neck/Ring
-56008	Briliant Opal Gemstone	16.56	ok			Agility:6
-56014	Stunning Imperial Gemstone	16.2	ok			Strength:3|Agility:3
-56015	Azerothian Ruby Gemstone	15.84	ok			Strength:6
-56056	Burning star Gemstone	13.2	ok			Strength:5
+56008	Briliant Opal Gemstone	13.8	ok			Agility:6
+56014	Stunning Imperial Gemstone	14.1	ok			Strength:3|Agility:3
+56015	Azerothian Ruby Gemstone	14.4	ok			Strength:6
+56056	Burning star Gemstone	12	ok			Strength:5
 #G	Shoulders
-23548	Might of the scourge	56.13	ok	naxx	B	AP:26|Crit:1
+23548	Might of the scourge	51	ok	naxx	B	AP:26|Crit:1
 20077	Zandalar Signet of Might	30	ok		B	AP:30
-61437	Sigil of Quickness	27.2	ok			Haste:2
+61437	Sigil of Quickness	44	ok			Haste:2
 61438	Sigil of penetration	20	ok			Armor Pen:40
 #G	Cloak
-	Enchant Cloak - Lesser Agility	8.28	ok		B	Agility:3
+	Enchant Cloak - Lesser Agility	6.9	ok		B	Agility:3
 #G	Chest
-	Enchant Chest - Greater Stats	21.6	ok		B	Strength:4|Agility:4
-	Enchant Chest - Stats	16.2	ok			Strength:3|Agility:3
+	Enchant Chest - Greater Stats	18.8	ok		B	Strength:4|Agility:4
+	Enchant Chest - Stats	14.1	ok			Strength:3|Agility:3
 #G	Wrists
 	Enchant Bracer - Vampirism		ok			
-	Enchant Bracer - Superior Strength	23.76	ok		B	Strength:9
-	Enchant Bracer - Greater Agility	19.32	ok			Agility:7
-	Enchant Bracer - Greater Strength	18.48	ok			Strength:7
+	Enchant Bracer - Superior Strength	21.6	ok		B	Strength:9
+	Enchant Bracer - Greater Agility	16.1	ok			Agility:7
+	Enchant Bracer - Greater Strength	16.8	ok			Strength:7
 #G	Gloves
-	Enchant Gloves - Superior Agility	41.4	ok	aq40	B	Agility:15
-	Enchant Gloves - Major Strength	23.76	ok		B	Strength:9
-	Enchant Gloves - Greater Agility	19.32	ok			Agility:7
-	Enchant Gloves - Greater Strength	18.48	ok			Strength:7
-	Enchant Gloves - Minor Haste	13.6	ok			Haste:1
+	Enchant Gloves - Superior Agility	34.5	ok	aq40	B	Agility:15
+	Enchant Gloves - Major Strength	21.6	ok		B	Strength:9
+	Enchant Gloves - Greater Agility	16.1	ok			Agility:7
+	Enchant Gloves - Greater Strength	16.8	ok			Strength:7
+	Enchant Gloves - Minor Haste	22	ok			Haste:1
 #G	Waist
-61782	Mithril Belt Buckle	16.56	ok		B	Agility:6
+61782	Mithril Belt Buckle	13.8	ok		B	Agility:6
 61781	Iron Belt buckle	12.5	ok			Armor Pen:25
 #G	Legs
-11647	Lesser Arcanum of Voracity (agility)	22.08	ok		B	Agility:8
-11645	Lesser Arcanum of Voracity (strength)	21.12	ok			Strength:8
+11647	Lesser Arcanum of Voracity (agility)	18.4	ok		B	Agility:8
+11645	Lesser Arcanum of Voracity (strength)	19.2	ok			Strength:8
 92005	Invocation of Shattering	20	check		B	Armor Pen:40
-18329	Lesser Arcanum of Rapidity	13.6	ok			Haste:1
+18329	Lesser Arcanum of Rapidity	22	ok			Haste:1
 #G	Boots
 	Enchant Boots - Minor Speed		ok			
 	Enchant Boots - Vampirism		ok			
-	Enchant Boots - Greater Agility	19.32	ok		B	Agility:7
-	Enchant Boots - Agility	13.8	ok			Agility:5
+	Enchant Boots - Greater Agility	16.1	ok		B	Agility:7
+	Enchant Boots - Agility	11.5	ok			Agility:5
 #G	2H Weapon
-	Enchant 2H Weapon - Agility	69	ok		B	Agility:25
-6043	Iron counterweight	40.8	ok			Haste:3
+	Enchant 2H Weapon - Agility	57.5	ok		B	Agility:25
+6043	Iron counterweight	66	ok			Haste:3
 #G	1H Weapon
-	Enchant Weapon - Agility	41.4	ok		B	Agility:15
-	Enchatn Weapon - Strength	39.6	ok			Strength:15
+	Enchant Weapon - Agility	34.5	ok		B	Agility:15
+	Enchatn Weapon - Strength	36	ok			Strength:15
 ]]
 OG_DATA.parts.sheet_bear = [[
 #S	Head	1

@@ -96,7 +96,8 @@ end
 local DUNGEON = { mc = "MC", ony = "Ony", bwl = "BWL", zg = "ZG", kara10 = "K10", kara40 = "K40",
   aq20 = "AQ20", aq40 = "AQ40", naxx = "Naxx", es = "ES" }
 local ZONES = { ["Molten Core"] = "MC", ["Onyxia's Lair"] = "Ony", ["Blackwing Lair"] = "BWL", ["Zul'Gurub"] = "ZG",
-  ["Karazhan"] = "K10", ["Lower Karazhan Halls"] = "K10", ["Tower of Karazhan"] = "K40",
+  -- 6.1.9 (A): "Tower of Karazhan" is Kara 10 on Octo (see Fights.lua RAIDS)
+  ["Karazhan"] = "K10", ["Lower Karazhan Halls"] = "K10", ["Tower of Karazhan"] = "K10",
   ["Ruins of Ahn'Qiraj"] = "AQ20", ["Ahn'Qiraj"] = "AQ40", ["Temple of Ahn'Qiraj"] = "AQ40", ["Naxxramas"] = "Naxx",
   ["Emerald Sanctum"] = "ES", ["Blackrock Depths"] = "BRD", ["Scholomance"] = "Scholo", ["Stratholme"] = "Strat",
   ["Stormwind Vault"] = "SWV" }
