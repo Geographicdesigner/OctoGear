@@ -56,7 +56,8 @@ if U.GearBusy then U.SetUpdating(U.GearBusy(), U.GearPct and U.GearPct()) end
 -- (the red of a death mark, U.C.pvp); both go back when the fight ends. Opening the window in combat also says so in
 -- chat, once per fight.
 local fightTag = U.Tag(tb)
-fightTag:SetPoint("RIGHT", close, "LEFT", -10, 0)
+-- with the meter build's Live meter button left of × (U.liveBtn), the tag sits left of that button instead
+if U.liveBtn then fightTag:SetPoint("RIGHT", U.liveBtn, "LEFT", -8, 0) else fightTag:SetPoint("RIGHT", close, "LEFT", -10, 0) end
 fightTag:Hide()
 local saidThisFight
 function U.SetCombatLook(on)
