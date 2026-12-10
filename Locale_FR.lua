@@ -495,6 +495,18 @@ OG_FR = {
   ["Pick a damage buff from your bags. Your cat buttons use it once on a boss."] = "Choisis un buff de dégâts de tes sacs. Tes boutons félins l'utilisent une fois sur un boss.",
   ["No damage buffs in your bags"] = "Aucun buff de dégâts dans tes sacs",
   ["Best"] = "Meilleur",
+  -- 7.0 test (O50): Dot
+  ["Dot"] = "Dot",
+  ["Dot window"] = "Fenêtre Dot",
+  ["Shows by itself when you fight; /og dot"] = "S'ouvre seule en combat ; /og dot",
+  ["Above health bars"] = "Sur les barres de vie",
+  ["Your debuffs over the enemy bars (V)"] = "Tes affaiblissements sur les barres ennemies (V)",
+  ["Icon size"] = "Taille des icônes",
+  ["Window width"] = "Largeur",
+  ["Above bars"] = "Sur les barres",
+  ["Dot needs Nampower."] = "Dot a besoin de Nampower.",
+  ["Dot is on."] = "Dot est activé.",
+  ["Dot is off."] = "Dot est désactivé.",
   -- 7.0 test (O49): threat window
   ["Threat"] = "Menace",
   ["tank"] = "tank",

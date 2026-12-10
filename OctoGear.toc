@@ -13,6 +13,7 @@ OctoGear.lua
 Fights.lua
 Meter.lua
 Threat.lua
+Dot.lua
 Raw.lua
 Gear.lua
 Raid.lua
@@ -44,6 +45,7 @@ UI_Sources.lua
 UI_Fights.lua
 UI_Meter.lua
 UI_Threat.lua
+UI_Dot.lua
 UI_Players.lua
 UI_Icons.lua
 UI_TimelineData.lua

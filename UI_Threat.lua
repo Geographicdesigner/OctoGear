@@ -1,7 +1,7 @@
 -- OctoGear threat window (7.0 test, O49, Geo 10 Dec): its own small window, 280 px like the meter.
 -- Rows: everyone on your target, highest "% to pull aggro" first (the server's own %, so melee and ranged compare
--- fairly). The bar is that %, gold (far) -> orange -> red (has aggro).
--- Names light; your row is bold with the meter's purple outline. Foot: your % and how much more threat
+-- fairly). The bar is that %: yellow (far) -> orange -> orange-red (close); the tank is red.
+-- Names white; your row is bold with a light outline on your own bar. Foot: your % and how much more threat
 -- pulls aggro. Tank button (remembered per character): "Mobs you hold" on top, up to 5 mobs with the player closest
 -- to taking each one; click one to target it through that player. Opens by itself in group fights on an elite or
 -- boss and hides when the fight ends, unless you opened it yourself (/og threat).
@@ -12,13 +12,14 @@ local W, ROWS, MOBS, RH, PAD = 280, 8, 5, 20, 6
 local win, rows, mobRows = nil, {}, {}
 local byCombat, closedThisFight = false, false
 
--- gold e0b43a (0%) -> orange ec8a30 (50%) -> red e5544a (100%). Like the picked pill and the boss name (Geo, 10 Dec):
--- the bar is a dark solid tint of its colour (28% over the background, no transparency), the bright colour is on the
--- bar's edge and in the number, names stay light.
-local STOPS = { { 0, 224, 180, 58 }, { 50, 236, 138, 48 }, { 100, 229, 84, 74 } }
+-- Geo 10 Dec (third round, from his own screenshot): solid colours, no transparency, no dark tints. Yellow far from
+-- aggro -> orange half way -> orange-red close to pulling; the tank is red. A notch below full saturation. A soft dark
+-- shade at the left end of each bar keeps the white names readable on yellow.
+local STOPS = { { 0, 200, 180, 60 }, { 50, 211, 152, 50 }, { 75, 218, 122, 45 }, { 100, 214, 82, 44 } }
+T.TANK = "cf2a2a"
 function T.Heat(pc)
   pc = math.max(0, math.min(100, pc or 0))
-  for i = 1, 2 do
+  for i = 1, 3 do
     local a, b = STOPS[i], STOPS[i + 1]
     if pc <= b[1] then
       local t = (pc - a[1]) / (b[1] - a[1])
@@ -26,17 +27,7 @@ function T.Heat(pc)
         math.floor(a[4] + (b[4] - a[4]) * t))
     end
   end
-  return "e5544a"
-end
--- the dark tint: 28% of the colour over the background 0c111b
-function T.Tint(hexc)
-  local out = ""
-  local bg = { 12, 17, 27 }
-  for i = 1, 3 do
-    local v = tonumber(string.sub(hexc, i * 2 - 1, i * 2), 16)
-    out = out .. string.format("%02x", math.floor(bg[i] + (v - bg[i]) * 0.28))
-  end
-  return out
+  return "d6522c"
 end
 local function short(n)
   if n >= 1000000 then return string.format("%.1fm", n / 1000000) end
@@ -80,8 +71,12 @@ local function newRow(parent)
   r:SetWidth(W - 2 * PAD); r:SetHeight(RH)
   local bg = U.Rect(r, "BACKGROUND", U.C.bg); bg:SetAllPoints(r)
   r.bar = U.Rect(r, "BORDER", U.C.fg); r.bar:SetPoint("TOPLEFT", 0, 0); r.bar:SetPoint("BOTTOMLEFT", 0, 0)
-  r.edge = U.Rect(r, "ARTWORK", U.C.fg); r.edge:SetWidth(2); r.edge:SetPoint("TOPRIGHT", r.bar, "TOPRIGHT", 0, 0); r.edge:SetPoint("BOTTOMRIGHT", r.bar, "BOTTOMRIGHT", 0, 0)
-  r.sel = U.Box(r, { r = 3, line = U.C.epic })
+  -- the left shade: black 30% fading to nothing over 75 px (only over the bar)
+  r.shade = U.Rect(r, "ARTWORK", "000000"); r.shade:SetPoint("TOPLEFT", 0, 0); r.shade:SetPoint("BOTTOMLEFT", 0, 0)
+  if r.shade.SetGradientAlpha then r.shade:SetGradientAlpha("HORIZONTAL", 0, 0, 0, 0.3, 0, 0, 0, 0) end
+  -- your row: a light outline drawn on your own bar (not around the empty part)
+  r.selF = CreateFrame("Frame", nil, r); r.selF:SetPoint("TOPLEFT", r, "TOPLEFT", 0, 0); r.selF:SetPoint("BOTTOMRIGHT", r.bar, "BOTTOMRIGHT", 0, 0)
+  r.sel = U.Box(r.selF, { r = 3, line = "f2f4f8" })
   r.l = U.Text(r, "sans", 12.5, U.C.fg); r.l:SetPoint("LEFT", r, "LEFT", 6, U.DY(r.l))
   r.lb = U.Text(r, "sansB", 12.5, U.C.fg); r.lb:SetPoint("LEFT", r, "LEFT", 6, U.DY(r.lb))
   r.v = U.Text(r, "mono", 11, U.C.fg); r.v:SetPoint("RIGHT", r, "RIGHT", -6, U.DY(r.v))
@@ -92,7 +87,7 @@ local function newRow(parent)
   return r
 end
 -- left text, its colour, bold (your row), right text, middle text and its colour, bar %
-local function fill(r, left, lc, bold, right, mid, mc, pc)
+local function fill(r, left, lc, bold, right, mid, mc, pc, tank)
   r.v:SetText(right or ""); r.m:SetText(mid or ""); r.m:SetTextColor(U.hex(mc or U.C.fg))
   -- the name gets what the number (and the player, in the tank list) leave, cut with "…"
   local avail = W - 2 * PAD - 12 - (right and right ~= "" and U.LabelW(r.v, right) + 8 or 0) - (mid and U.LabelW(r.m, mid) + 8 or 0)
@@ -101,11 +96,13 @@ local function fill(r, left, lc, bold, right, mid, mc, pc)
   U.FitText(fs, left, avail)
   r.l:SetTextColor(U.hex(lc)); r.lb:SetTextColor(U.hex(lc))
   if pc and pc > 0 then
-    local c = T.Heat(pc)
-    r.bar:SetVertexColor(U.hex(T.Tint(c))); r.bar:SetWidth(math.max(2, math.min(100, pc) / 100 * (W - 2 * PAD))); r.bar:Show()
-    r.edge:SetVertexColor(U.hex(c)); r.edge:Show(); r.v:SetTextColor(U.hex(c))
-  else r.bar:Hide(); r.edge:Hide(); r.v:SetTextColor(U.hex(U.C.fg)) end
-  if r.sel.edgeFrame then if bold then r.sel.edgeFrame:Show() else r.sel.edgeFrame:Hide() end end
+    local c = tank and T.TANK or T.Heat(pc)
+    local bw = math.max(2, math.min(100, pc) / 100 * (W - 2 * PAD))
+    r.bar:SetVertexColor(U.hex(c)); r.bar:SetWidth(bw); r.bar:Show()
+    r.shade:SetWidth(math.min(75, bw)); r.shade:Show()
+  else r.bar:Hide(); r.shade:Hide() end
+  r.v:SetTextColor(U.hex(U.C.white or "ffffff"))
+  if bold and pc and pc > 0 then r.selF:Show() else r.selF:Hide() end
   r:Show()
 end
 
@@ -172,7 +169,7 @@ function T.Redraw()
     for i = 1, math.min(MOBS, table.getn(T.mobs)) do
       local m, r = T.mobs[i], mobRows[i]
       r:ClearAllPoints(); r:SetPoint("TOPLEFT", PAD, -(y + (i - 1) * (RH + 2)))
-      fill(r, m.mob, U.C.fg, false, math.floor(m.perc + 0.5) .. "%", m.name, U.CLASS[classOf(m.name) or ""] or U.C.fg, m.perc)
+      fill(r, m.mob, U.C.white or "ffffff", false, math.floor(m.perc + 0.5) .. "%", m.name, U.C.white or "ffffff", m.perc)
       r.who = m.name
       r.tipT = { m.mob, OG_L("Click: target it (through %s).", m.name) }
     end
@@ -185,7 +182,7 @@ function T.Redraw()
     local x, r = T.list[i], rows[i]
     r:ClearAllPoints(); r:SetPoint("TOPLEFT", PAD, -(y + (i - 1) * (RH + 2)))
     local right = short(x.threat) .. " · " .. (x.tank and OG_L("tank") or (math.floor(x.perc + 0.5) .. "%"))
-    fill(r, x.name, U.C.fg, x.name == me, right, nil, nil, x.tank and 100 or x.perc)
+    fill(r, x.name, U.C.white or "ffffff", x.name == me, right, nil, nil, x.tank and 100 or x.perc, x.tank)
     r.tipT = { x.name, x.tank and OG_L("Has aggro.") or OG_L("%s%% of what pulls aggro.", math.floor(x.perc + 0.5)),
       { { OG_L("Threat"), short(x.threat) }, { OG_L("Threat per second"), tostring(x.tps or 0) },
         { OG_L("Range"), x.melee and OG_L("Melee (pulls at 110%)") or OG_L("Ranged (pulls at 130%)") } } }
@@ -205,7 +202,7 @@ function T.Redraw()
   -- the foot: you
   local mine, _, more = T.Mine()
   if mine and mine.tank then
-    win.foot:SetText(OG_L("You have aggro.")); win.foot:SetTextColor(U.hex(T.Heat(100)))
+    win.foot:SetText(OG_L("You have aggro.")); win.foot:SetTextColor(U.hex(T.TANK))
   elseif mine and more then
     win.foot:SetText(OG_L("You: %s%% · %s more threat pulls aggro", math.floor(mine.perc + 0.5), short(more)))
     win.foot:SetTextColor(U.hex(mine.perc >= 80 and T.Heat(mine.perc) or U.C.muted))

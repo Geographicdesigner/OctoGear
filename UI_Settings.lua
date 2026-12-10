@@ -81,6 +81,50 @@ local function build(page)
     P.sw[i] = { on = on, off = off, note = n }
   end
 
+  -- 7.0 test (O50, Geo 10 Dec): Dot's switches and sizes live here, never on its window
+  if OG_Dot and OG_Dot.SIZES then
+    local D = OG_Dot
+    put(cardTitle(c1, "Dot"), U.LH.ct, 12)
+    P.dot = {}
+    local DSW = {
+      { "Dot window", "Shows by itself when you fight; /og dot", "win" },
+      { "Above health bars", "Your debuffs over the enemy bars (V)", "plates" },
+    }
+    for i, sw in ipairs(DSW) do
+      local key = sw[3]
+      local rowF = CreateFrame("Frame", nil, c1); rowF:SetWidth(COLW)
+      local off = U.Chip(rowF, OG_L("Off"), function() D.DB()[key] = false; U.RefreshSettings(); if D.OnChange then D.OnChange() end end)
+      off:SetPoint("RIGHT", rowF, "RIGHT", 0, 0)
+      local on = U.Chip(rowF, OG_L("On"), function() D.DB()[key] = nil; U.RefreshSettings(); if D.OnChange then D.OnChange() end end)
+      on:SetPoint("RIGHT", off, "LEFT", -6, 0)
+      local l = label(rowF, sw[1]); l:SetPoint("TOPLEFT", rowF, "TOPLEFT", 0, 0)
+      local n = note(rowF, sw[2]); n:SetPoint("TOPLEFT", rowF, "TOPLEFT", 0, -U.LH.lbl)
+      n:SetWidth(COLW - (on:GetWidth() or 0) - 6 - (off:GetWidth() or 0) - 12); n:SetJustifyH("LEFT")
+      put(rowF, U.LH.lbl + U.LH.nt, 12)
+      P.dot[key] = { on = on, off = off }
+    end
+    -- sizes: three chips each, in px (like Speed above)
+    local SZ = { { "Icon size", "icon", 24 }, { "Window width", "width", 320 }, { "Above bars", "plate", 32 } }
+    P.dotSize = {}
+    for _, z in ipairs(SZ) do
+      local key, def = z[2], z[3]
+      local rowF = CreateFrame("Frame", nil, c1); rowF:SetWidth(COLW)
+      local l = label(rowF, z[1], 120); l:SetPoint("LEFT", 0, 0)
+      P.dotSize[key] = {}
+      local prev
+      for _, v in ipairs(D.SIZES[key]) do
+        local val = v
+        local ch = U.Chip(rowF, val .. " px", function()
+          D.DB()[key] = (val ~= def) and val or nil; U.RefreshSettings(); if D.Redraw then D.Redraw() end
+        end)
+        if prev then ch:SetPoint("LEFT", prev, "RIGHT", 6, 0) else ch:SetPoint("LEFT", 126, 0) end
+        prev = ch
+        P.dotSize[key][val] = ch
+      end
+      put(rowF, 28, 8)
+    end
+  end
+
   -- column 2: Item scan, then Status strip
   put = stack(c2)
   put(cardTitle(c2, "Item scan"), U.LH.ct, 12)
@@ -297,6 +341,12 @@ function U.RefreshSettings()
   for i, sw in ipairs(SWITCHES) do
     local on = sw[3]() and true or false
     P.sw[i].on:SetPicked(on); P.sw[i].off:SetPicked(not on)
+  end
+  if P.dot and OG_Dot then
+    local d = OG_Dot.DB()
+    for key, c in pairs(P.dot) do local on = d[key] ~= false; c.on:SetPicked(on); c.off:SetPicked(not on) end
+    local cur = { icon = OG_Dot.IconSize(), width = OG_Dot.Width(), plate = OG_Dot.PlateSize() }
+    for key, chips in pairs(P.dotSize) do for v, ch in pairs(chips) do ch:SetPicked(v == cur[key]) end end
   end
   local sc = OG_ScanInfo and OG_ScanInfo()
   if sc then
