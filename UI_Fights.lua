@@ -913,7 +913,10 @@ local function build(page)
     else U.PlayersLoad(S.log) end
     U.RefreshFights()
   end)
-  P.apBtn:SetPoint("RIGHT", right, "TOPRIGHT", 0, -15)
+  -- 7.0 test (O47, Geo 10 Dec): opens the live meter window (it opens by itself only in group content)
+  P.liveBtn = U.Button(right, "small", OG_L("Live meter"), function() if OG_MeterToggle then OG_MeterToggle() end end)
+  P.liveBtn:SetPoint("RIGHT", right, "TOPRIGHT", 0, -15)
+  P.apBtn:SetPoint("RIGHT", P.liveBtn, "LEFT", -6, 0)
   P.apNote = U.Text(right, "sans", 12.5, U.C.muted); P.apNote:SetJustifyH("RIGHT")
   P.apNote:SetPoint("RIGHT", P.apBtn, "LEFT", -10, 0)
   P.card = U.SummaryCard(right, RW, U.BODY_H - 30 - 12)
@@ -1057,7 +1060,7 @@ function U.RefreshFights()
   -- 6.1.2 (addendum 9 §2, option C): the stats fit between the boss name (+12) and the first part on the right (−12)
   if P.statParts then
     local rowW = wide and U.BODY_W or P.RW
-    local rightW = P.apBtn:GetWidth() or 0
+    local rightW = (P.apBtn:GetWidth() or 0) + 6 + (P.liveBtn:GetWidth() or 0)
     if canTL then rightW = rightW + 12 + (P.vTl:GetWidth() or 0) + 6 + (P.vSum:GetWidth() or 0) end
     if (P.apNote:GetText() or "") ~= "" then rightW = rightW + 10 + U.TextFits(P.apNote, P.apNote:GetText()) end
     -- 6.1.7 (item 15): a long name ends in "…" (full on hover) so the shortest stats still fit

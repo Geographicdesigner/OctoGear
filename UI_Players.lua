@@ -14,8 +14,11 @@ local PER = 12
 local STEP = 1000       -- lines read per frame
 -- columns: name 150 · Damage 70 · DPS 48 · Healing 70 · HPS 48 · Taken 70 · Deaths 40, 10 px apart (556 px)
 local COLS = { { "name", 150 }, { "d", 70, "Damage" }, { "dps", 48, "DPS" }, { "h", 70, "Healing" }, { "hps", 48, "HPS" },
-  { "t", 70, "Taken" }, { "x", 40, "Deaths" }, { "k", 80, "Interrupts" } }   -- 6.1.8 (O33): shown uppercase, in the player's language
+  { "t", 70, "Taken" }, { "x", 40, "Deaths" }, { "k", 80, "Interrupts" }, { "u", 70, "Dispels" } }   -- 6.1.8 (O33): shown uppercase, in the player's language
 -- 7.0 test (O47, Geo 10 Dec): Interrupts = enemy spells each player stopped ("You interrupt X's Y.", "Name interrupts X's Y.")
+-- Dispels = casts of a cure on a group member ("Name casts Cleanse on X."); the log doesn't say if something came off
+local DISPEL = { ["Remove Curse"] = 1, ["Remove Lesser Curse"] = 1, ["Dispel Magic"] = 1, ["Cleanse"] = 1, ["Purify"] = 1,
+  ["Cure Poison"] = 1, ["Abolish Poison"] = 1, ["Cure Disease"] = 1, ["Abolish Disease"] = 1 }
 local SORTCOL = { d = "d", t = "t", h = "h" }
 
 local P = {}
@@ -60,7 +63,7 @@ end
 
 U.LogSources = sources   -- 6.1: the Timeline reads the same record
 
-local function newStats() return { d = 0, h = 0, t = 0, x = 0, k = 0, ab = {}, tg = {}, ca = {}, cs = {}, td = 0 } end
+local function newStats() return { d = 0, h = 0, t = 0, x = 0, k = 0, u = 0, ab = {}, tg = {}, ca = {}, cs = {}, td = 0 } end
 local function get(fs, name)
   local o = fs[name]
   if not o then o = newStats(); fs[name] = o end
@@ -125,6 +128,12 @@ local function line(fs, x, mem, me)
     if string.find(x, "^You interrupt .-'s .-%.$") then add(fs, me, "k", 1) return end
     _, _, b = string.find(x, "^(%S+) interrupts .-'s .-%.$")
     if b and mem[b] then add(fs, b, "k", 1) return end
+  end
+  -- dispels (7.0 test, O47): a cure cast on a group member
+  if not done and string.find(x, " on ", 1, true) then
+    local _, _, who, sp, tg = string.find(x, "^(%S+) casts (.-) on (.-)%.$")
+    if not who then _, _, sp, tg = string.find(x, "^You cast (.-) on (.-)%.$"); if sp then who = me end end
+    if who and DISPEL[sp] and mem[who] and (tg == "you" or mem[tg]) then add(fs, who, "u", 1) end
   end
   -- casts the log writes ("X casts Y." / "X casts Y on Z." / "You cast Y.")
   if not done then
@@ -276,8 +285,8 @@ local function rows()
     dur = dur + (f.dur or 0)
     for name, o in pairs(i and LD.stats[i] or {}) do
       local t = tot[name]
-      if not t then t = { name = name, d = 0, h = 0, t = 0, x = 0, k = 0, td = 0, ab = {}, tg = {}, ca = {} }; tot[name] = t end
-      t.d = t.d + o.d; t.h = t.h + o.h; t.t = t.t + o.t; t.x = t.x + o.x; t.k = t.k + (o.k or 0); t.td = t.td + o.td
+      if not t then t = { name = name, d = 0, h = 0, t = 0, x = 0, k = 0, u = 0, td = 0, ab = {}, tg = {}, ca = {} }; tot[name] = t end
+      t.d = t.d + o.d; t.h = t.h + o.h; t.t = t.t + o.t; t.x = t.x + o.x; t.k = t.k + (o.k or 0); t.u = t.u + (o.u or 0); t.td = t.td + o.td
       for s, v in pairs(o.ab) do
         local a = t.ab[s]
         if not a then a = { d = 0, h = 0, c = 0, t = 0, td = 0 }; t.ab[s] = a end
@@ -289,7 +298,7 @@ local function rows()
   end
   local out = {}
   for _, t in pairs(tot) do
-    if t.d > 0 or t.h > 0 or t.t > 0 or t.x > 0 or t.k > 0 then
+    if t.d > 0 or t.h > 0 or t.t > 0 or t.x > 0 or t.k > 0 or t.u > 0 then
       t.dps = dur > 0 and t.d / dur or 0
       t.hps = dur > 0 and t.h / dur or 0
       t.cls = LD.mem[t.name]
@@ -458,7 +467,7 @@ local function fill(r, t)
     if key ~= "name" then
       local fs = r.cells[key]
       local v = t[key] or 0
-      fs:SetText((key == "x" or key == "k") and tostring(v) or U.Comma(v))
+      fs:SetText((key == "x" or key == "k" or key == "u") and tostring(v) or U.Comma(v))
       fs:SetTextColor(U.hex(key == k and U.C.fg or U.C.muted))
     end
   end

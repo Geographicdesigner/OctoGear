@@ -513,6 +513,8 @@ OG_FR = {
   ["%s %s: you %s DPS, #%s of %s."] = "%s %s : toi %s DPS, n°%s sur %s.",
   ["/og meter chat for the top 5."] = "/og meter chat pour le top 5.",
   ["Meter cleared."] = "Compteur effacé.",
+  ["Live meter"] = "Compteur direct",
+  ["Dispels"] = "Dissipations",
   ["The meter shows by itself when you fight in a group."] = "Le compteur s'affiche tout seul en combat de groupe.",
   ["The meter stays hidden. Type /og meter to show it."] = "Le compteur reste caché. Tape /og meter pour l'afficher.",
 }
