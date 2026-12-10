@@ -1,7 +1,7 @@
--- OctoGear class data: Warlock. Built by ~/octo-logs/tools/build_classdata.py from the All classes site, version 1796859942-3368. Do not edit.
+-- OctoGear class data: Warlock. Built by ~/octo-logs/tools/build_classdata.py from the All classes site, version 1796866680-1c7e. Do not edit.
 -- Item ids, values and tags only (spec O-2); names, stats and tooltips come from the game. UI_Data.lua keeps the player's class only.
 OG_CLASSDATA = OG_CLASSDATA or {}
-OG_CLASSDATA.WARLOCK = { version = "1796859942-3368", specs = {
+OG_CLASSDATA.WARLOCK = { version = "1796866680-1c7e", specs = {
   { key = "c1", name = "Affliction", host = "bal", w = { ["SpellPower"] = 1, ["SpellDmg"] = 1, ["Shadow"] = 1, ["SpellHit"] = 15.425, ["Haste"] = 13.18, ["SpellCrit"] = 0.464, ["Intellect"] = 0.008 }, wsrc = "Clown's Warlock OctoWoW sheet, Affliction sim", sheet = [[
 #S	Head	1
 61187		51.48	ok		kara10										
