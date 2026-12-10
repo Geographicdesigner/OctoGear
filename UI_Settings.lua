@@ -51,7 +51,7 @@ local SWITCHES = {
     function() if not OG_ChatState then return false end local _, b = OG_ChatState(); return b end,
     function(on) if OG_ChatSet then OG_ChatSet("file", on) end end },
   -- 7.0 test (O47, Geo 10 Dec): the live meter counts only your group unless this is on
-  { "Meter nearby", "Counts players outside your group too",
+  { "Meter nearby", "Players outside your group too",
     function() return OctoGearDB and OctoGearDB.meter and OctoGearDB.meter.nearby and true or false end,
     function(on) if OctoGearDB then OctoGearDB.meter = OctoGearDB.meter or {}; OctoGearDB.meter.nearby = on and true or nil end end },
 }
@@ -66,17 +66,19 @@ local function build(page)
   local put = stack(c1)
   put(cardTitle(c1, "Recording"), U.LH.ct, 12)
   P.sw = {}
+  -- 7.0 test (Geo 10 Dec: more compact): each switch is one block, name and note on the left, On · Off on the right
   for i, sw in ipairs(SWITCHES) do
     local rowF = CreateFrame("Frame", nil, c1); rowF:SetWidth(COLW)
-    local l = label(rowF, sw[1], 130); l:SetPoint("LEFT", 0, 0)
     local idx = i
-    local on = U.Chip(rowF, OG_L("On"), function() if U.InCombat() then return end SWITCHES[idx][4](true); U.RefreshSettings() end)
-    on:SetPoint("LEFT", 136, 0)
     local off = U.Chip(rowF, OG_L("Off"), function() if U.InCombat() then return end SWITCHES[idx][4](false); U.RefreshSettings() end)
-    off:SetPoint("LEFT", on, "RIGHT", 6, 0)
-    put(rowF, 28, 6)
-    P.recBottom = put(note(c1, sw[2]), U.LH.nt, i < table.getn(SWITCHES) and 12 or 0)
-    P.sw[i] = { on = on, off = off }
+    off:SetPoint("RIGHT", rowF, "RIGHT", 0, 0)
+    local on = U.Chip(rowF, OG_L("On"), function() if U.InCombat() then return end SWITCHES[idx][4](true); U.RefreshSettings() end)
+    on:SetPoint("RIGHT", off, "LEFT", -6, 0)
+    local l = label(rowF, sw[1]); l:SetPoint("TOPLEFT", rowF, "TOPLEFT", 0, 0)
+    local n = note(rowF, sw[2]); n:SetPoint("TOPLEFT", rowF, "TOPLEFT", 0, -U.LH.lbl)
+    n:SetWidth(COLW - (on:GetWidth() or 0) - 6 - (off:GetWidth() or 0) - 12); n:SetJustifyH("LEFT")
+    P.recBottom = put(rowF, U.LH.lbl + U.LH.nt, i < table.getn(SWITCHES) and 12 or 0)
+    P.sw[i] = { on = on, off = off, note = n }
   end
 
   -- column 2: Item scan, then Status strip

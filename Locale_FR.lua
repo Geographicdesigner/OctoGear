@@ -27,7 +27,7 @@ OG_FR = {
   ["Gear check"] = "Inspection",
   ["Nearby players, out of combat"] = "Joueurs proches, hors combat",
   ["Chat record"] = "Journal du chat",
-  ["Saved apart from fight logs"] = "Gardé à part des journaux de combat",
+  ["Saved apart from fight logs"] = "À part des journaux de combat",
   ["Chat log file"] = "Fichier du chat",
   ["On"] = "Oui",
   ["Off"] = "Non",
@@ -495,7 +495,7 @@ OG_FR = {
   ["Best"] = "Meilleur",
   -- 7.0 test (O47): live meter
   ["Meter nearby"] = "Compteur proches",
-  ["Counts players outside your group too"] = "Compte aussi les joueurs hors de ton groupe",
+  ["Players outside your group too"] = "Aussi les joueurs hors groupe",
   ["Current"] = "En cours",
   ["Overall"] = "Total",
   ["Clear"] = "Effacer",

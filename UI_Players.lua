@@ -14,7 +14,7 @@ local PER = 12
 local STEP = 1000       -- lines read per frame
 -- columns: name 150 · Damage 70 · DPS 48 · Healing 70 · HPS 48 · Taken 70 · Deaths 40, 10 px apart (556 px)
 local COLS = { { "name", 150 }, { "d", 70, "Damage" }, { "dps", 48, "DPS" }, { "h", 70, "Healing" }, { "hps", 48, "HPS" },
-  { "t", 70, "Taken" }, { "x", 40, "Deaths" }, { "k", 80, "Interrupts" }, { "u", 70, "Dispels" } }   -- 6.1.8 (O33): shown uppercase, in the player's language
+  { "t", 70, "Taken" }, { "x", 54, "Deaths" }, { "k", 80, "Interrupts" }, { "u", 70, "Dispels" } }   -- 6.1.8 (O33): shown uppercase, in the player's language
 -- 7.0 test (O47, Geo 10 Dec): Interrupts = enemy spells each player stopped ("You interrupt X's Y.", "Name interrupts X's Y.")
 -- Dispels = casts of a cure on a group member ("Name casts Cleanse on X."); the log doesn't say if something came off
 local DISPEL = { ["Remove Curse"] = 1, ["Remove Lesser Curse"] = 1, ["Dispel Magic"] = 1, ["Cleanse"] = 1, ["Purify"] = 1,
@@ -345,7 +345,9 @@ function U.PlayersBuild(parent, RW)
   f:Hide()
   P.frame = f
   -- top row: title, 10 px, the chips, Back on the right
-  P.title = U.Text(f, "sc", 17, U.C.fg); P.title:SetText(OG_L("All players")); P.title:SetPoint("TOPLEFT", 0, -4)
+  P.title = U.Text(f, "sc", 17, U.C.fg); P.title:SetText(OG_L("All players"))
+  -- 7.0 test (Geo 10 Dec: the row jumped when switching views): the same line as the Fights title row (centre 15 px down)
+  P.title:SetPoint("LEFT", f, "TOPLEFT", 0, -15)
   P.chips = {}
   local prev
   for _, c in ipairs({ { "Damage", "d" }, { "Taken", "t" }, { "Healing", "h" } }) do
@@ -359,18 +361,27 @@ function U.PlayersBuild(parent, RW)
     if V.who then V.who = nil else U.FightsShowPlayers(false) end
     U.RefreshFights()
   end)
-  P.back:SetPoint("TOPRIGHT", 0, -2)
+  P.back:SetPoint("RIGHT", f, "TOPRIGHT", 0, -15)
   -- column labels
   local y = 28 + 12
   P.heads = {}
-  local x = 0
+  -- a header is never cut: its column grows to the label in the player's language (Geo 10 Dec, "DEAT…");
+  -- when that runs past the right edge, the name column gives up the difference
+  local total = 0
   for i, c in ipairs(COLS) do
     if i > 1 then
       local h = U.Text(f, "sansB", 12, U.C.muted)
-      h:SetText(OG_Upper(OG_L(c[3]))); h:SetJustifyH("RIGHT"); h:SetWidth(c[2])
-      h:SetPoint("TOPLEFT", x, -y)
+      h:SetText(OG_Upper(OG_L(c[3]))); h:SetJustifyH("RIGHT")
+      c[2] = math.max(c[2], U.TextFits(h, h:GetText()) + 2)
+      h:SetWidth(c[2])
       P.heads[c[1]] = h
     end
+    total = total + c[2] + (i > 1 and 10 or 0)
+  end
+  if total > RW then COLS[1][2] = COLS[1][2] - (total - RW) end
+  local x = 0
+  for i, c in ipairs(COLS) do
+    if i > 1 then P.heads[c[1]]:SetPoint("TOPLEFT", x, -y) end
     c.x = x
     x = x + c[2] + 10
   end

@@ -123,7 +123,7 @@ end
 
 local function build()
   win = CreateFrame("Frame", "OctoGear_Meter", UIParent)
-  win:SetWidth(W); win:SetHeight(PAD + 26 + 4 + ROWS * (RH + 2) + 4 + 22 + PAD)
+  win:SetWidth(W); win:SetHeight(PAD + 26 + 4 + ROWS * (RH + 2) + 6 + 1 + 5 + 22 + PAD)
   win:SetFrameStrata("MEDIUM")
   U.Box(win, { r = 8, fill = U.C.panel, line = U.C.line })
   local pos = M.DB().pos
@@ -186,6 +186,9 @@ local function build()
     r:SetScript("OnMouseWheel", function() off = math.max(0, off - arg1); M.Redraw() end)
     rows[i] = r
   end
+  -- a 1 px line between the bars and the bottom row (Geo, 10 Dec)
+  win.hr = U.Rect(win, "ARTWORK", U.C.line); win.hr:SetHeight(1)
+  win.hr:SetPoint("BOTTOMLEFT", win, "BOTTOMLEFT", PAD, PAD + 22 + 5); win.hr:SetPoint("BOTTOMRIGHT", win, "BOTTOMRIGHT", -PAD, PAD + 22 + 5)
   -- Clear on its own at the bottom right, like other meters (Geo, 10 Dec)
   win.clear = box(win, function() M.Reset(); off = 0; M.Redraw() end)
   win.clear:SetHeight(22); win.clear:SetPoint("BOTTOMRIGHT", -PAD, PAD); win.clear:Set(OG_L("Clear"), true)
