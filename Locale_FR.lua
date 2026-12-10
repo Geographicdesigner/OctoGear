@@ -478,4 +478,18 @@ OG_FR = {
   -- 6.1.8: "Optional" tag (sheet field situ)
   ["Optional"] = "Optionnel",
   ["Works only when you're hit (2% chance). Better for tanks."] = "Marche seulement quand tu es frappé (2 % de chance). Mieux pour les tanks.",
+  -- 6.1.9: Off casts (item 5), Buffs card icons and your own items (item 6)
+  ["Off casts"] = "Sur Non, lance",
+  ["When this card is Off, its button casts this spell."] = "Quand cette carte est sur Non, son bouton lance ce sort.",
+  ["Used before the first Rip."] = "Utilisée avant la première Déchirure.",
+  ["Mighty Rage or Quickness: one potion per fight."] = "Rage puissante ou Rapidité : une potion par combat.",
+  ["Used at the start of the fight."] = "Utilisée au début du combat.",
+  ["Your own item: used once on a boss after %d s."] = "Ton objet : utilisé une fois sur un boss après %d s.",
+  ["On · used on bosses"] = "Oui · utilisé sur les boss",
+  ["Click: turn off"] = "Clic : désactiver",
+  ["Click: turn on"] = "Clic : activer",
+  ["Right-click: remove"] = "Clic droit : retirer",
+  ["Add an item"] = "Ajouter un objet",
+  ["Pick a usable item from your bags. Your cat buttons use it once on a boss."] = "Choisis un objet utilisable de tes sacs. Tes boutons félins l'utilisent une fois sur un boss.",
+  ["No usable items in your bags"] = "Aucun objet utilisable dans tes sacs",
 }

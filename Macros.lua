@@ -5,6 +5,11 @@
 --   * A pasted SuperMacro copy of the same macro is replaced: its named frames stop, its guards are cleared, then
 --     OctoGear's copy runs. Turning a macro off stops its frames now; its button works until the next /reload.
 --   * buffed(name, unit) is added only when no other add-on has it (SuperMacro has its own).
+--   * 6.1.9 (item 5): a card turned Off casts one spell (its "Off casts" pick, default the site's fb): the card's
+--     button function (/script GeoCat6()) is replaced by a small one, so the same button works without a /reload.
+--     Only after the player turned the card Off (a card never touched leaves a pasted SuperMacro copy alone).
+--   * 6.1.9 (item 6): your own extra items on the Buffs card (picked from the usable items in your bags): the cat
+--     buttons use one per press on a boss once "Start after" has passed, each once a fight.
 --   * O46: after a boss dies, one chat line with the buffs you used (and when) or missed; the same line is kept in the
 --     fight (F.mb) for the Fights tab.
 local PREFIX = "|cff9f7aea[OctoGear]|r "
@@ -50,6 +55,90 @@ function MAC.IsOn(k)
   local m = MAC.DB(); if not m or not MAC.ForClass(k) then return false end
   if m.on[k] == nil then return MAC.DEFAULT_ON[k] or false end
   return m.on[k] and true or false
+end
+
+-- ---------- 6.1.9 (item 5): Off casts one spell ----------
+function MAC.Card(k)
+  for _, list in pairs(OG_MACTABS or {}) do for _, c in ipairs(list) do if c.k == k then return c end end end
+end
+-- the function a card's button calls: "/script GeoCat6()" -> "GeoCat6"
+function MAC.FnName(c) local _, _, f = string.find((c and c.code) or "", "^/script%s+([%w_]+)%(%)%s*$"); return f end
+function MAC.OffSpell(c)
+  local m = MAC.DB()
+  local v = m and m.fb and m.fb[c.k]
+  if v then for _, x in ipairs(c.fbl or {}) do if x == v then return v end end end   -- a pick no longer in the list: default
+  return c.fb
+end
+function MAC.SetOffSpell(k, v) local m = MAC.DB(); if m then m.fb = m.fb or {}; m.fb[k] = v end end
+local function linkName(link) local _, _, n = string.find(link or "", "%[(.-)%]"); return n end
+-- bag and slot of an item by name, or nil
+local function findBag(name)
+  for b = 0, 4 do
+    for s = 1, (GetContainerNumSlots(b) or 0) do
+      if linkName(GetContainerItemLink(b, s)) == name then return b, s end
+    end
+  end
+end
+MAC.FindBag = findBag
+-- a spell by name, or an item in the bags by name (Stratholme Holy Water)
+function MAC.UseOrCast(name)
+  if not name then return end
+  local b, s = findBag(name)
+  if b then UseContainerItem(b, s) else CastSpellByName(name) end
+end
+MAC.offFn = {}
+-- the card's button casts its Off spell from now on (read on every press, so a new pick works at once)
+function MAC.OffStub(k)
+  local c = MAC.Card(k); local fn = MAC.FnName(c)
+  if not c or not fn or not c.fb then return false end
+  local f = function() MAC.UseOrCast(MAC.OffSpell(c)) end
+  MAC.offFn[k] = f
+  G[fn] = f
+  return true
+end
+
+-- ---------- 6.1.9 (item 6): your own extra items on the Buffs card ----------
+function MAC.Extras() local m = MAC.DB(); if not m then return {} end; if type(m.x) ~= "table" then m.x = {} end; return m.x end
+function MAC.AddExtra(name, tex)
+  if not name then return end
+  for _, x in ipairs(MAC.Extras()) do if x.n == name then return end end
+  table.insert(MAC.Extras(), { n = name, on = true, tex = tex })
+end
+function MAC.RemoveExtra(name)
+  local list = MAC.Extras()
+  for i, x in ipairs(list) do if x.n == name then table.remove(list, i); return end end
+end
+function MAC.SetExtra(name, on) for _, x in ipairs(MAC.Extras()) do if x.n == name then x.on = on and true or false end end end
+local function isExtra(name) for _, x in ipairs(MAC.Extras()) do if x.n == name then return x end end end
+-- items in the bags with a "Use:" line (one entry per name, with the count and icon), not the 4 site buffs
+local useTip
+function MAC.BagUsable()
+  if not useTip then useTip = CreateFrame("GameTooltip", "OGUseTip", UIParent, "GameTooltipTemplate") end
+  local out, seen = {}, {}
+  local skip = {}
+  for _, v in pairs(MAC.TRK or {}) do skip[v] = true end
+  for b = 0, 4 do
+    for s = 1, (GetContainerNumSlots(b) or 0) do
+      local n = linkName(GetContainerItemLink(b, s))
+      if n and not skip[n] then
+        local tex, count = GetContainerItemInfo(b, s)
+        if seen[n] then seen[n].count = seen[n].count + (count or 1)
+        else
+          useTip:SetOwner(UIParent, "ANCHOR_NONE"); useTip:SetBagItem(b, s)
+          local use = false
+          for i = 2, (useTip:NumLines() or 0) do
+            local fs = getglobal("OGUseTipTextLeft" .. i)
+            local t = fs and fs:GetText()
+            if t and (string.find(t, "^Use:") or string.find(t, "^Utiliser")) then use = true; break end
+          end
+          useTip:Hide()
+          if use then seen[n] = { n = n, tex = tex, count = count or 1 }; table.insert(out, seen[n]) end
+        end
+      end
+    end
+  end
+  table.sort(out, function(a, b) return a.n < b.n end)
+  return out
 end
 
 -- ---------- "Make macro" (O45 round 3, Geo 10 Dec) ----------
@@ -188,11 +277,17 @@ end
 function MAC.Stop(k)
   for _, g in ipairs((OG_MACGUARD and OG_MACGUARD[k]) or {}) do
     local f = G[g]
-    if type(f) == "table" then
-      if f.UnregisterAllEvents then f:UnregisterAllEvents() end
-      if f.SetScript then f:SetScript("OnEvent", nil); f:SetScript("OnUpdate", nil) end
+    if type(f) == "table" and not f.SetScript then
+      -- 6.1.9: a plain state table (Holy Water's GHW) read every frame by an unnamed frame we can't reach: emptied,
+      -- not removed, so that frame goes idle instead of an error every frame; a new run reuses it
+      for key in pairs(f) do f[key] = nil end
+    else
+      if type(f) == "table" then
+        if f.UnregisterAllEvents then f:UnregisterAllEvents() end
+        f:SetScript("OnEvent", nil); f:SetScript("OnUpdate", nil)
+      end
+      G[g] = nil
     end
-    G[g] = nil
   end
 end
 MAC.err, MAC.ran = {}, {}
@@ -203,12 +298,24 @@ function MAC.Run(k)
   local fn, err = loadstring(code, "OctoGear " .. k)
   if fn then
     local ok, e = pcall(fn)
-    if ok then MAC.ran[k] = true; MAC.err[k] = nil; return true end
+    if ok then MAC.ran[k] = true; MAC.err[k] = nil; MAC.WrapExtras(k); return true end
     err = e
   end
   MAC.err[k] = err
   if DEFAULT_CHAT_FRAME then DEFAULT_CHAT_FRAME:AddMessage(PREFIX .. OG_L("A macro couldn't load: %s", MAC.Title(k))) end
   return false
+end
+-- the cat buttons that use the Buffs card: each press first uses one extra item when it's time (item 6)
+MAC.EXTRA_CARDS = { mCatBleed = true, mCatOpen = true, mCatNoBleed = true, mCatNBOpen = true }
+local wrapped = {}
+function MAC.WrapExtras(k)
+  if not MAC.EXTRA_CARDS[k] then return end
+  local fn = MAC.FnName(MAC.Card(k)); if not fn then return end
+  local orig = G[fn]
+  if type(orig) ~= "function" or orig == wrapped[fn] then return end
+  local w = function(a1, a2, a3) MAC.UseExtra(); return orig(a1, a2, a3) end
+  wrapped[fn] = w
+  G[fn] = w
 end
 function MAC.Title(k)
   local T = OG_MACTEXT and (OG_MACTEXT[OG_Lang and OG_Lang() or "en"] or OG_MACTEXT.en) or {}
@@ -225,12 +332,16 @@ function MAC.QueueAll()
   local keys = {}
   for k in pairs(OG_MACCODE) do table.insert(keys, k) end
   table.sort(keys)
-  for _, k in ipairs(keys) do if MAC.IsOn(k) then MAC.Queue(k) end end
+  local m = MAC.DB()
+  for _, k in ipairs(keys) do
+    if MAC.IsOn(k) then MAC.Queue(k)
+    elseif m and m.on[k] == false and MAC.ForClass(k) then MAC.Queue("off:" .. k) end
+  end
 end
 function MAC.Set(k, on)
   local m = MAC.DB(); if not m then return end
   m.on[k] = on and true or false
-  if on then MAC.Queue(k) else MAC.Stop(k); MAC.ran[k] = nil end
+  if on then MAC.Queue(k) else MAC.Stop(k); MAC.ran[k] = nil; MAC.OffStub(k) end
 end
 -- Buffs card: a switch or the start time changed: the macros that read them run again
 function MAC.SetBuff(x, on) local m = MAC.DB(); if m then m.b[x] = on and true or false; MAC.Rerun() end end
@@ -248,19 +359,22 @@ runner:SetScript("OnUpdate", function()
   end
   if UnitAffectingCombat and UnitAffectingCombat("player") then return end
   local k = table.remove(queue, 1)
-  if k then MAC.Run(k) end
+  if k and string.sub(k, 1, 4) == "off:" then MAC.OffStub(string.sub(k, 5))
+  elseif k then MAC.Run(k) end
   if not queue[1] then this:Hide() end
 end)
 
 -- ---------- O46: the buffs you used on a boss ----------
 local T0, used, pre, dead = nil, {}, {}, {}
-local function trackedName(n) for _, v in pairs(TRK) do if v == n then return true end end end
+local function trackedName(n)
+  for _, v in pairs(TRK) do if v == n then return true end end
+  return isExtra(n) and true or false
+end
 local function noteUse(name)
   if not name or not trackedName(name) then return end
   if T0 then if not used[name] then used[name] = math.floor(GetTime() - T0 + 0.5) end
   else pre[name] = GetTime() end
 end
-local function linkName(link) local _, _, n = string.find(link or "", "%[(.-)%]"); return n end
 local origUse = UseContainerItem
 UseContainerItem = function(bag, slot, a3, a4)
   noteUse(linkName(GetContainerItemLink and GetContainerItemLink(bag, slot)))
@@ -270,6 +384,22 @@ local origInv = UseInventoryItem
 UseInventoryItem = function(slot, a2)
   noteUse(linkName(GetInventoryItemLink and GetInventoryItemLink("player", slot)))
   return origInv(slot, a2)
+end
+-- one extra item per press, on a boss, once "Start after" has passed, each once a fight, when its cooldown is ready
+function MAC.UseExtra()
+  local m = MAC.DB(); if not m or not T0 or not MAC.IsOn("mCatBuffs") then return end
+  if not (UnitExists and UnitExists("target")) or UnitClassification("target") ~= "worldboss" then return end
+  if OG_IsDummy and OG_IsDummy(UnitName("target")) then return end
+  if GetTime() - T0 < (m.vd or 10) then return end
+  for _, x in ipairs(MAC.Extras()) do
+    if x.on and not used[x.n] then
+      local b, s = findBag(x.n)
+      if b then
+        local start = GetContainerItemCooldown and GetContainerItemCooldown(b, s)
+        if not start or start == 0 then UseContainerItem(b, s); return x.n end
+      end
+    end
+  end
 end
 local function owned(name)
   for b = 0, 4 do
@@ -302,6 +432,10 @@ function MAC.BuffList(boss)
     if m.b.m and owned(TRK.m) then miss("m") elseif m.b.q then miss("q") end
   end
   if m.b.j and not add("j") then miss("j") end
+  for _, x in ipairs(MAC.Extras()) do
+    if used[x.n] then table.insert(out, { n = x.n, t = used[x.n] })
+    elseif x.on and owned(x.n) then table.insert(out, { n = x.n, miss = 1 }) end
+  end
   if not out[1] then return nil end
   return out
 end
