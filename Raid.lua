@@ -149,6 +149,8 @@ local function ask()
   local ch = channel()
   if not ch or not SendAddonMessage then return end
   if othersAsk() then return end
+  -- 7.0 test (O49): the threat window already asks twice a second for this target; its answers reach us too
+  if OG_Threat and OG_Threat.Shown and OG_Threat.Shown() and OG_Threat.Wanted() then return end
   if not answered and unanswered >= MAX_UNANSWERED then return end
   if not UnitExists("target") or UnitIsPlayer("target") or not UnitCanAttack("player", "target") or UnitIsDead("target") then return end
   pcall(SendAddonMessage, ASK, "limit=10", ch)
