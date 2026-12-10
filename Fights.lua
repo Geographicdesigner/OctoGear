@@ -434,6 +434,10 @@ local function runStopped()
   local text = OG_RunText and OG_RunText()
   return type(text) == "string" and string.find(text, "^stopped") ~= nil
 end
+-- 6.1.9 (Geo, 10 Dec): the game calls Kara 10's zone "Tower of Karazhan"; chat and Fights show its Octo name. The log
+-- keeps the game's name (the uploader matches on it).
+local SHOWN = { ["Tower of Karazhan"] = "Lower Karazhan Halls" }
+local function shown(z) return z and (SHOWN[z] or z) end
 local RAIDS = { ["Molten Core"] = "mc", ["Onyxia's Lair"] = "ony", ["Blackwing Lair"] = "bwl", ["Zul'Gurub"] = "zg",
   ["Ruins of Ahn'Qiraj"] = "aq20", ["Ahn'Qiraj"] = "aq40", ["Temple of Ahn'Qiraj"] = "aq40", ["Naxxramas"] = "naxx",
   ["Emerald Sanctum"] = "es", ["Karazhan"] = "kara10", ["Tower of Karazhan"] = "kara10", ["Lower Karazhan Halls"] = "kara10" }
@@ -522,7 +526,7 @@ local function startAuto(kind, place, boss)
   AUTO = { kind = kind, inst = place, wb = boss }
   OG_Log(RAIDS[place] or place)
   AUTO = nil
-  if LOG then say(OG_L("Recording %s.", place)) end
+  if LOG then say(OG_L("Recording %s.", shown(place))) end
 end
 local function endAuto() if LOG then OG_Log("\001end") end end
 local function pause()
@@ -532,13 +536,13 @@ local function pause()
   LOG.pauseAlive = nil
   if OG_LogFlush and not UnitAffectingCombat("player") then OG_LogFlush(true) end
   if OG_RunNote then OG_RunNote(LOG) end
-  say(OG_L("Left %s: recording paused.", LOG.inst or OG_L("the instance")))
+  say(OG_L("Left %s: recording paused.", shown(LOG.inst) or OG_L("the instance")))
 end
 local function resume()
   LOG.paused = nil
   LOG.pauseAlive = nil
   if OG_RunNote then OG_RunNote(LOG) end
-  say(OG_L("Back in %s: recording resumed.", LOG.inst or OG_L("the instance")))
+  say(OG_L("Back in %s: recording resumed.", shown(LOG.inst) or OG_L("the instance")))
 end
 -- 6.1.6 (O28): how long a real instance may keep an outdoor name before that name is taken anyway (so recording never
 -- gets stuck), and how long a new state must last before a running instance log ends or pauses

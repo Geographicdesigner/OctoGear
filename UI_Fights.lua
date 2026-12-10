@@ -26,7 +26,12 @@ local RAIDZONE = { ["Molten Core"] = 1, ["Onyxia's Lair"] = 1, ["Blackwing Lair"
 -- the instance (Dark Reaver of Karazhan stands in Deadwind Pass; Geo: "it should say Karazhan")
 local BOSSPLACE = { ["Dark Reaver of Karazhan"] = "Karazhan" }
 U.BossPlace = BOSSPLACE
-function U.LogName(L)
+-- 6.1.9 (Geo, 10 Dec): the game calls Kara 10's zone "Tower of Karazhan"; its name on Octo is Lower Karazhan Halls
+local ZNAME = { ["Tower of Karazhan"] = "Lower Karazhan Halls" }
+U.ZoneName = function(z) return ZNAME[z or ""] or z end
+local logName0
+function U.LogName(L) return U.ZoneName(logName0(L)) end
+function logName0(L)
   if not L then return "" end
   if L.wb and BOSSPLACE[L.wb] then return BOSSPLACE[L.wb] end
   if L.inst and L.inst ~= "" then return L.inst end
@@ -474,9 +479,8 @@ function U.SummaryCard(parent, W, H)
     K.tot[i] = t
   end
   K.tipLbl = lbl(c1, "Tip")
-  -- item F: the tip is one line, cut with "…"; the hover has the whole sentence
-  K.tip = U.Text(c1, "sans", 13.5, U.C.fg); K.tip:SetJustifyH("LEFT")
-  K.tipHit = CreateFrame("Frame", nil, c1); K.tipHit:SetHeight(18); K.tipHit:SetWidth(CW1); U.TipOn(K.tipHit)
+  -- item F, round 2 (Geo 10 Dec): the whole tip shows, wrapped in the room below; no hover
+  K.tip = U.Text(c1, "sans", 13.5, U.C.fg); K.tip:SetWidth(CW1); K.tip:SetJustifyH("LEFT"); K.tip:SetJustifyV("TOP")
 
   -- 2. Damage by ability (HITS · CRITS · TICKS · DAMAGE · %), then Damage by target (DAMAGE · %)
   local cols = { 38, 38, 38, 62, 46 }
@@ -685,17 +689,15 @@ function U.SummaryCard(parent, W, H)
       self.totLbl:ClearAllPoints(); self.totLbl:SetPoint("TOPLEFT", 0, -y); self.totLbl:Show()
       y = ty + 15 + 4 + 16 + 14
     else self.totLbl:Hide() end
-    -- item F: one line, cut with "…", the whole sentence in the hover; it hides when the column has no room
+    -- item F, round 2 (Geo 10 Dec): the whole tip, wrapped into the room left above the edge; it hides when the
+    -- column has under one line of room
     local tipRoom = H - self.BOT - (y + U.LH.lbl + 8)
     if o.tip and o.tip ~= "" and tipRoom >= 18 then
       self.tipLbl:ClearAllPoints(); self.tipLbl:SetPoint("TOPLEFT", 0, -y); self.tipLbl:Show()
       self.tip:ClearAllPoints(); self.tip:SetPoint("TOPLEFT", 0, -(y + U.LH.lbl + 8))
-      local _, cut = U.FitText(self.tip, o.tip, CW1)
-      self.tip:Show()
-      self.tipHit:ClearAllPoints(); self.tipHit:SetPoint("TOPLEFT", 0, -(y + U.LH.lbl + 8))
-      self.tipHit.tipT = cut and { OG_L("Tip"), o.tip } or nil
-      if cut then self.tipHit:Show() else self.tipHit:Hide() end
-    else self.tipLbl:Hide(); self.tip:Hide(); self.tipHit:Hide() end
+      self.tip:SetHeight(tipRoom)
+      self.tip:SetText(o.tip); self.tip:Show()
+    else self.tipLbl:Hide(); self.tip:Hide() end
 
     -- column 2: abilities over targets (both closed: targets keep 4 rows, abilities 5)
     local avail = H - self.BOT
