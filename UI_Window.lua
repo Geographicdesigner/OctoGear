@@ -22,7 +22,7 @@ U.Box(win, { r = 8, fill = U.C.bg, fillA = 0.97 })
 local edge = CreateFrame("Frame", nil, win)
 edge:SetAllPoints(win)
 edge:SetFrameLevel(win:GetFrameLevel() + 20)
-U.Box(edge, { r = 8, line = U.C.line })
+local edgeBox = U.Box(edge, { r = 8, line = U.C.line })
 
 -- ---------- title bar (36) ----------
 local tb = CreateFrame("Frame", nil, win)
@@ -52,6 +52,23 @@ busy:SetJustifyH("LEFT")
 U.busyFs = busy
 function U.SetUpdating(on, pct) busy:SetText(on and OG_L("Updating gear… %d%%", pct or 0) or "") end
 if U.GearBusy then U.SetUpdating(U.GearBusy(), U.GearPct and U.GearPct()) end
+-- 6.1.9 (Geo, 10 Dec): in combat the window's outline turns red and an "In combat" tag sits left of the close button
+-- (the red of a death mark, U.C.pvp); both go back when the fight ends. Opening the window in combat also says so in
+-- chat, once per fight.
+local fightTag = U.Tag(tb)
+fightTag:SetPoint("RIGHT", close, "LEFT", -10, 0)
+fightTag:Hide()
+local saidThisFight
+function U.SetCombatLook(on)
+  edgeBox:SetLine(on and U.C.pvp or U.C.line)
+  if on then fightTag:Set("missing", OG_L("In combat")); fightTag:Show() else fightTag:Hide() end
+end
+function U.CombatLookOn() return fightTag:IsShown() and true or false end
+local function sayCombat()
+  if saidThisFight or not DEFAULT_CHAT_FRAME then return end
+  saidThisFight = true
+  DEFAULT_CHAT_FRAME:AddMessage("|cff9f7aea[OctoGear]|r " .. OG_L("In combat: Gear and Fights wait until the fight ends."))
+end
 
 -- ---------- header (80) ----------
 local hd = CreateFrame("Frame", nil, win)
@@ -435,6 +452,8 @@ function U.Toggle(tab)
   U.RefreshHeader()
   if not win:IsShown() then U.opens = (U.opens or 0) + 1 end   -- 6.1.8: a failed Gear build tries again on the next open
   U.ApplyLang(); win:Show()
+  U.SetCombatLook(U.InCombat() and true or false)
+  if U.InCombat() then sayCombat() end
   U.SnapWin()
   local c = U.Char()
   U.ShowTab(tab or (c and c.ui and c.ui.tab) or U.tabOrder[1])
@@ -446,6 +465,7 @@ win:SetScript("OnMouseDown", function() U.MenuHide() end)
 local ev = CreateFrame("Frame")
 ev:RegisterEvent("PLAYER_ENTERING_WORLD")
 ev:RegisterEvent("PLAYER_REGEN_ENABLED")
+ev:RegisterEvent("PLAYER_REGEN_DISABLED")
 pcall(function() ev:RegisterEvent("UI_SCALE_CHANGED") end)
 pcall(function() ev:RegisterEvent("DISPLAY_SIZE_CHANGED") end)
 -- 6.1.8 (O33): the parts made when the file loads (tabs, number boxes) get their words once the saved language is known
@@ -462,7 +482,10 @@ function U.ApplyLang()
 end
 ev:SetScript("OnEvent", function()
   if event == "PLAYER_ENTERING_WORLD" then U.ApplyLang() end
+  if event == "PLAYER_REGEN_DISABLED" then U.SetCombatLook(true) return end
   if event == "PLAYER_REGEN_ENABLED" then
+    saidThisFight = nil
+    U.SetCombatLook(false)
     if win:IsShown() then U.RefreshHeader(); if U.cur and U.tabs[U.cur].refresh then U.tabs[U.cur].refresh(U.tabs[U.cur].page) end end
     return
   end
