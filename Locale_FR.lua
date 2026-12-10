@@ -489,6 +489,7 @@ OG_FR = {
   ["Click: turn on"] = "Clic : activer",
   ["Right-click: remove"] = "Clic droit : retirer",
   ["Add an item"] = "Ajouter un objet",
-  ["Pick a usable item from your bags. Your cat buttons use it once on a boss."] = "Choisis un objet utilisable de tes sacs. Tes boutons félins l'utilisent une fois sur un boss.",
-  ["No usable items in your bags"] = "Aucun objet utilisable dans tes sacs",
+  ["Pick a damage buff from your bags. Your cat buttons use it once on a boss."] = "Choisis un buff de dégâts de tes sacs. Tes boutons félins l'utilisent une fois sur un boss.",
+  ["No damage buffs in your bags"] = "Aucun buff de dégâts dans tes sacs",
+  ["Best"] = "Meilleur",
 }

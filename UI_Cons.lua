@@ -108,6 +108,36 @@ local function specW(cls, spec)
   local s = U.SpecRec and U.SpecRec(spec)
   return s and s.w, s and s.host
 end
+-- 6.1.9 (Geo, 10 Dec): the items the Buffs card's "+" may offer: this spec's list, only those that raise a damage stat
+-- this spec values (its weight above 0), and that you can use in a fight (no food, drinks, weapon stones or ammo).
+-- { [name] = { best = true|nil, v = value } }
+local DMG = { Strength = 1, Agility = 1, AP = 1, Crit = 1, Hit = 1, Haste = 1, ArP = 1, SpellDmg = 1, SpellCrit = 1,
+  SpellPower = 1, SpellHit = 1, Nature = 1, Fire = 1, Frost = 1, Shadow = 1, Arcane = 1, Holy = 1 }
+local NOFIGHT = { food = true, alc = true, weap = true, ammo = true }
+function U.ConsDamage()
+  local _, cls = UnitClass("player")
+  local C = type(OG_CONS) == "table" and OG_CONS[cls or ""]
+  local spec = U.Spec and U.Spec() or nil
+  local lname = C and C.specs and spec and C.specs[spec]
+  local cards = lname and C.lists and C.lists[lname]
+  local out = {}
+  if not cards then return out end
+  local W, host = specW(cls, spec)
+  for _, card in ipairs(cards) do
+    if not NOFIGHT[card.id] then
+      for _, it in ipairs(card.items or {}) do
+        local tag = consTag(card, it, spec, W, host)
+        local dv = 0
+        for k, q in pairs(it.fx or {}) do
+          local kk = (host == "bear" and k == "Crit") and "Crit +" or k
+          if DMG[k] and W then dv = dv + (W[kk] or 0) * q end
+        end
+        if tag ~= "n" and tag ~= "u" and tag ~= "s" and dv > 0 then out[it.n] = { best = tag == "b", v = dv } end
+      end
+    end
+  end
+  return out
+end
 -- the list for this class and spec: { { label, items = { {n, id, best} } } }, or nil when the site has none
 function U.ConsList()
   local _, cls = UnitClass("player")

@@ -172,9 +172,15 @@ local function buffsCard(page)
   -- the "+" menu: the usable items in your bags, with how many you carry
   local function addMenu(anchor)
     if U.InCombat() then return end
+    -- 6.1.9 (Geo, 10 Dec): only damage buffs for your spec that you carry (no teleports, healing potions or food)
+    local dmg = U.ConsDamage and U.ConsDamage() or {}
     local items = {}
-    for _, x in ipairs(MAC.BagUsable()) do table.insert(items, { x.n, x, r = tostring(x.count) }) end
-    if not items[1] then items = { { OG_L("No usable items in your bags"), nil, true } } end
+    for _, x in ipairs(MAC.BagUsable()) do
+      local d = dmg[x.n]
+      if d then table.insert(items, { x.n, x, r = (d.best and (OG_L("Best") .. " · ") or "") .. x.count, v = d.v }) end
+    end
+    table.sort(items, function(a, b) return a.v > b.v end)
+    if not items[1] then items = { { OG_L("No damage buffs in your bags"), nil, true } } end
     U.Menu(anchor, items, function(x) if x then MAC.AddExtra(x.n, x.tex); MAC.Rerun(); U.RefreshMacros() end end, { w = 250 })
   end
   function f:Fill(c)
@@ -222,7 +228,7 @@ local function buffsCard(page)
     local n = table.getn(list) + 1
     local p = iconAt(n)
     p.tex:Hide(); p.cnt:SetText(""); p.plus:Show(); p.frameBox:SetLine(U.C.line)
-    p.tipT = { OG_L("Add an item"), OG_L("Pick a usable item from your bags. Your cat buttons use it once on a boss."), combat and { { OG_L("Not in combat") } } or nil }
+    p.tipT = { OG_L("Add an item"), OG_L("Pick a damage buff from your bags. Your cat buttons use it once on a boss."), combat and { { OG_L("Not in combat") } } or nil }
     p.click = function(btn) if btn ~= "RightButton" then addMenu(p) end end
     p:Show()
     for i = 1, n do
