@@ -1,8 +1,8 @@
--- OctoGear class data: Hunter. Built by ~/octo-logs/tools/build_classdata.py from the All classes site, version 1796908153-c375. Do not edit.
+-- OctoGear class data: Hunter. Built by ~/octo-logs/tools/build_classdata.py from the All classes site, version 1796919712-1539. Do not edit.
 -- Item ids, values and tags only (spec O-2); names, stats and tooltips come from the game. UI_Data.lua keeps the player's class only.
 OG_CLASSDATA = OG_CLASSDATA or {}
-OG_CLASSDATA.HUNTER = { version = "1796908153-c375", specs = {
-  { key = "c1", name = "Beast Mastery", host = "cat", w = { ["Agility"] = 2.45, ["Crit"] = 32, ["Haste"] = 14, ["Hit"] = 30, ["AP"] = 1, ["RAP"] = 1 }, wsrc = "Clown's MM Hunter sheet (OctoWoW Hub) (Marksmanship weights, no Beast Mastery weights yet); Kings taken out (÷ 1.1, rule 22, estimated, 10 Dec)", sheet = [[
+OG_CLASSDATA.HUNTER = { version = "1796919712-1539", specs = {
+  { key = "c1", name = "Beast Mastery", host = "cat", w = { ["Agility"] = 2.45, ["Crit"] = 32, ["Haste"] = 14, ["Hit"] = 30, ["AP"] = 1, ["RAP"] = 1, ["RDPS"] = 14 }, wsrc = "Clown's MM Hunter sheet (OctoWoW Hub) (Marksmanship weights, no Beast Mastery weights yet); Kings taken out (÷ 1.1, rule 22, estimated, 10 Dec); weapon DPS = 14 attack power (off hand 7; round C, 10 Dec, estimated)", sheet = [[
 #S	Head	1
 18817		108.0	ok		mc										
 16939		98.15	ok		ony										
@@ -422,26 +422,26 @@ OG_CLASSDATA.HUNTER = { version = "1796908153-c375", specs = {
 17067		0.0	ok		ony										
 #R
 #S	Ranged	1
-17069		52.0	ok		mc										
-61569		44.0	ok		dungeon										
-18323		37.35	ok		dungeon										
-83452		29.4	ok		dungeon										
-20038		26.95	ok		zg										
-18680		26.95	ok		dungeon										
-19993		24.5	ok		zg										
-13023		24.5	ok		rare										
-19350		24.0	ok		bwl										
-80546		22.0	ok		rep										
-80646		22.0	ok		rep										
-12653		22.0	ok		dungeon										
-13022		19.6	ok		rare										
-22318		20.0	ok		dungeon										
-13173		17.15	ok		dungeon										
-20663		14.7	ok		rep										
-58239		14.0	ok		mc										
-19558		12.25	pvp	H	pvp	p									
-19562		12.25	pvp		pvp	p									
-16007		10.0	ok		crafted										
+17069		606.4	ok		mc										
+61569		501.8	ok		dungeon										
+18323		454.55	ok		dungeon										
+83452		519.4	ok		dungeon										
+20038		551.95	ok		zg										
+18680		463.75	ok		dungeon										
+19993		514.5	ok		zg										
+13023		475.3	ok		rare										
+19350		651.2	ok		bwl										
+80546		488.2	ok		rep										
+80646		488.2	ok		rep										
+12653		444.8	ok		dungeon										
+13022		415.8	ok		rare										
+22318		456.8	ok		dungeon										
+13173		514.15	ok		dungeon										
+20663		444.5	ok		rep										
+58239		543.2	ok		mc										
+19558		526.05	pvp	H	pvp	p									
+19562		526.05	pvp		pvp	p									
+16007		448.2	ok		crafted										
 #R
 ]], ench = [[
 #G	Head
@@ -484,7 +484,7 @@ OG_CLASSDATA.HUNTER = { version = "1796908153-c375", specs = {
 	Scope (+2% Ranged Crit)		ok			
 	Scope (+7 Damage)		ok			
 ]] },
-  { key = "c2", name = "Marksmanship", host = "cat", w = { ["Agility"] = 2.45, ["Crit"] = 39, ["Haste"] = 14, ["Hit"] = 30, ["AP"] = 1, ["RAP"] = 1 }, wsrc = "Clown's MM Hunter sheet (OctoWoW Hub); crit 39 with Lock and Load (raid log 7 Dec, estimated); Kings taken out (÷ 1.1, rule 22, estimated, 10 Dec)", sheet = [[
+  { key = "c2", name = "Marksmanship", host = "cat", w = { ["Agility"] = 2.45, ["Crit"] = 39, ["Haste"] = 14, ["Hit"] = 30, ["AP"] = 1, ["RAP"] = 1, ["RDPS"] = 14 }, wsrc = "Clown's MM Hunter sheet (OctoWoW Hub); crit 39 with Lock and Load (raid log 7 Dec, estimated); Kings taken out (÷ 1.1, rule 22, estimated, 10 Dec); weapon DPS = 14 attack power (off hand 7; round C, 10 Dec, estimated)", sheet = [[
 #S	Head	1
 18817		122.0	ok		mc										
 16939		105.15	ok		ony										
@@ -904,26 +904,26 @@ OG_CLASSDATA.HUNTER = { version = "1796908153-c375", specs = {
 17067		0.0	ok		ony										
 #R
 #S	Ranged	1
-17069		52.0	ok		mc										
-61569		44.0	ok		dungeon										
-18323		37.35	ok		dungeon										
-83452		29.4	ok		dungeon										
-20038		26.95	ok		zg										
-18680		26.95	ok		dungeon										
-19993		24.5	ok		zg										
-13023		24.5	ok		rare										
-19350		24.0	ok		bwl										
-80546		22.0	ok		rep										
-80646		22.0	ok		rep										
-12653		22.0	ok		dungeon										
-13022		19.6	ok		rare										
-22318		20.0	ok		dungeon										
-13173		17.15	ok		dungeon										
-20663		14.7	ok		rep										
-58239		14.0	ok		mc										
-19558		12.25	pvp	H	pvp	p									
-19562		12.25	pvp		pvp	p									
-16007		10.0	ok		crafted										
+17069		606.4	ok		mc										
+61569		501.8	ok		dungeon										
+18323		454.55	ok		dungeon										
+83452		519.4	ok		dungeon										
+20038		551.95	ok		zg										
+18680		463.75	ok		dungeon										
+19993		514.5	ok		zg										
+13023		475.3	ok		rare										
+19350		651.2	ok		bwl										
+80546		488.2	ok		rep										
+80646		488.2	ok		rep										
+12653		444.8	ok		dungeon										
+13022		415.8	ok		rare										
+22318		456.8	ok		dungeon										
+13173		514.15	ok		dungeon										
+20663		444.5	ok		rep										
+58239		543.2	ok		mc										
+19558		526.05	pvp	H	pvp	p									
+19562		526.05	pvp		pvp	p									
+16007		448.2	ok		crafted										
 #R
 ]], ench = [[
 #G	Head
@@ -966,7 +966,7 @@ OG_CLASSDATA.HUNTER = { version = "1796908153-c375", specs = {
 	Scope (+2% Ranged Crit)		ok			
 	Scope (+7 Damage)		ok			
 ]] },
-  { key = "c3", name = "Survival", host = "cat", w = { ["Agility"] = 2.45, ["Crit"] = 32, ["Haste"] = 14, ["Hit"] = 30, ["AP"] = 1, ["RAP"] = 1 }, wsrc = "Clown's MM Hunter sheet (OctoWoW Hub) (Marksmanship weights, no Survival weights yet); Kings taken out (÷ 1.1, rule 22, estimated, 10 Dec)", sheet = [[
+  { key = "c3", name = "Survival", host = "cat", w = { ["Agility"] = 2.45, ["Crit"] = 32, ["Haste"] = 14, ["Hit"] = 30, ["AP"] = 1, ["RAP"] = 1, ["RDPS"] = 14 }, wsrc = "Clown's MM Hunter sheet (OctoWoW Hub) (Marksmanship weights, no Survival weights yet); Kings taken out (÷ 1.1, rule 22, estimated, 10 Dec); weapon DPS = 14 attack power (off hand 7; round C, 10 Dec, estimated)", sheet = [[
 #S	Head	1
 18817		108.0	ok		mc										
 16939		98.15	ok		ony										
@@ -1386,26 +1386,26 @@ OG_CLASSDATA.HUNTER = { version = "1796908153-c375", specs = {
 17067		0.0	ok		ony										
 #R
 #S	Ranged	1
-17069		52.0	ok		mc										
-61569		44.0	ok		dungeon										
-18323		37.35	ok		dungeon										
-83452		29.4	ok		dungeon										
-20038		26.95	ok		zg										
-18680		26.95	ok		dungeon										
-19993		24.5	ok		zg										
-13023		24.5	ok		rare										
-19350		24.0	ok		bwl										
-80546		22.0	ok		rep										
-80646		22.0	ok		rep										
-12653		22.0	ok		dungeon										
-13022		19.6	ok		rare										
-22318		20.0	ok		dungeon										
-13173		17.15	ok		dungeon										
-20663		14.7	ok		rep										
-58239		14.0	ok		mc										
-19558		12.25	pvp	H	pvp	p									
-19562		12.25	pvp		pvp	p									
-16007		10.0	ok		crafted										
+17069		606.4	ok		mc										
+61569		501.8	ok		dungeon										
+18323		454.55	ok		dungeon										
+83452		519.4	ok		dungeon										
+20038		551.95	ok		zg										
+18680		463.75	ok		dungeon										
+19993		514.5	ok		zg										
+13023		475.3	ok		rare										
+19350		651.2	ok		bwl										
+80546		488.2	ok		rep										
+80646		488.2	ok		rep										
+12653		444.8	ok		dungeon										
+13022		415.8	ok		rare										
+22318		456.8	ok		dungeon										
+13173		514.15	ok		dungeon										
+20663		444.5	ok		rep										
+58239		543.2	ok		mc										
+19558		526.05	pvp	H	pvp	p									
+19562		526.05	pvp		pvp	p									
+16007		448.2	ok		crafted										
 #R
 ]], ench = [[
 #G	Head
