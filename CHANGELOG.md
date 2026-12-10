@@ -1,5 +1,37 @@
 # OctoGear patch notes
 
+## 6.1.9 (10 Dec 2026)
+
+**English**
+
+- Macros: each card has "Off casts". Pick the plain ability the button casts when the macro is off; its icon and cooldown show on your bar.
+- Buffs card: an icon per buff, and "+" adds your own damage buffs from your bags.
+- Buffs fire only on dungeon and raid bosses, and an item is used only when its buff isn't already on you.
+- The Buffs line is gone from the Fights Tip and from chat.
+- Fights: Highlights, Totals and Tip in the Summary look cleaner, and the Tip shows in full.
+- Karazhan 10 is saved and shown as Lower Karazhan Halls, not Kara 40.
+- Logs: entering a raid ends a log you started by hand and starts the raid's own. /og stop finds the live log.
+- Training dummies are never bosses, and /og dummy is gone. A consumable counts once per use.
+- In combat the window's outline turns red with an "In combat" tag. Opening it in combat says so in chat.
+- Gear: weapon damage per second now counts (1 DPS = 14 attack power, off hand 7).
+- Class weights updated from the All classes site (Mage, Shadow Priest, Elemental, Hunter, Shaman, Paladin).
+- Data refreshed to the sites of 10 Dec.
+
+**Français**
+
+- Macros : chaque carte a « Sur Non, lance ». Choisis la technique simple que le bouton lance quand la macro est sur Non ; son icône et son temps de recharge s'affichent sur ta barre.
+- Carte Buffs : une icône par buff, et « + » ajoute tes propres buffs de dégâts depuis tes sacs.
+- Les buffs partent seulement sur les boss de donjon et de raid, et un objet n'est utilisé que si son buff n'est pas déjà sur toi.
+- La ligne Buffs a disparu de l'Astuce des Combats et du chat.
+- Combats : Points forts, Totaux et Astuce du Résumé sont plus clairs, et l'Astuce s'affiche en entier.
+- Karazhan 10 est enregistré et affiché comme Lower Karazhan Halls, plus comme Kara 40.
+- Journaux : entrer dans un raid termine un journal lancé à la main et démarre celui du raid. /og stop trouve le journal en cours.
+- Les mannequins d'entraînement ne sont jamais des boss, et /og dummy n'existe plus. Un consommable compte une fois par utilisation.
+- En combat, le contour de la fenêtre devient rouge avec un tag « En combat ». L'ouvrir en combat le dit dans le chat.
+- Équipement : les dégâts par seconde des armes comptent maintenant (1 DPS = 14 puissance d'attaque, main gauche 7).
+- Poids des classes mis à jour depuis le site Toutes les classes (Mage, Prêtre Ombre, Élémentaire, Chasseur, Chaman, Paladin).
+- Données rafraîchies depuis les sites du 10 déc.
+
 ## 6.1.8 (10 Dec 2026)
 
 **English**
