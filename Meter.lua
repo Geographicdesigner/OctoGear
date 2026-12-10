@@ -51,6 +51,8 @@ local EN = {
   PERIODICAURAHEALSELFOTHER = "%s gains %d health from your %s.", PERIODICAURAHEALOTHEROTHER = "%s gains %d health from %s's %s.",
   UNITDIESSELF = "You die.", UNITDIESOTHER = "%s dies.",
   SPELLINTERRUPTSELFOTHER = "You interrupt %s's %s.", SPELLINTERRUPTOTHEROTHER = "%s interrupts %s's %s.",
+  SPELLCASTGOSELFTARGETTED = "You cast %s on %s.", SPELLCASTGOSELF = "You cast %s.",
+  SPELLCASTGOOTHERTARGETTED = "%s casts %s on %s.", SPELLCASTGOOTHER = "%s casts %s.",
 }
 -- kind, then which argument is the source, spell, target and amount ("me" = you, "melee" = a white hit), crit
 -- Order matters: the first pattern that fits wins, so "Your ..." and "...'s ..." come before the plain ones.
@@ -80,6 +82,9 @@ local RULES = {
   { "COMBATHITCRITSCHOOLOTHEROTHER", "d", 1, "melee", 2, 3, true }, { "COMBATHITSCHOOLOTHEROTHER", "d", 1, "melee", 2, 3 },
   { "COMBATHITCRITOTHEROTHER", "d", 1, "melee", 2, 3, true }, { "COMBATHITOTHEROTHER", "d", 1, "melee", 2, 3 },
   { "UNITDIESOTHER", "x", nil, nil, 1 },
+  -- casts: only to learn who summoned a helper (a trinket's dragonling, a totem), see owner()
+  { "SPELLCASTGOSELFTARGETTED", "c", "me", 1, 2 }, { "SPELLCASTGOSELF", "c", "me", 1 },
+  { "SPELLCASTGOOTHERTARGETTED", "c", 1, 2, 3 }, { "SPELLCASTGOOTHER", "c", 1, 2 },
 }
 
 -- a game format string ("%s's %s hits %s for %d.", or "%2$s ... %1$s" in some languages) as an anchored pattern,
@@ -118,6 +123,7 @@ end
 local me
 local group, pets = {}, {}
 local friends, classes = {}, {}   -- other friendly players seen in the combat log, and their class once seen
+local summons = {}                -- helper name -> who cast it last ("Arcanite Dragonling", "Searing Totem")
 local function readGroup()
   me = UnitName("player")
   group, pets = {}, {}
@@ -143,12 +149,17 @@ local function seen(u)
   end
 end
 
--- the player a name counts for (a pet counts for its owner), and the spell's label
+-- the player a name counts for (a pet or a summoned helper counts for its owner), and the spell's label.
+-- Players outside your group only with the Settings switch "Meter: players nearby" on (Geo, 10 Dec: off by default).
+local function nearbyOn() return M.DB and M.DB().nearby end
+M.NearbyOn = nearbyOn
 local function owner(name)
   if not name then return nil end
   if group[name] then return name end
   if pets[name] then return pets[name], name end
-  if friends[name] then return name end
+  local s = summons[name] or summons[(string.gsub(name, " [IVX]+$", ""))]
+  if s and (group[s] or nearbyOn()) then return s, name end
+  if friends[name] and nearbyOn() then return name end
 end
 
 -- ---------- fights ----------
@@ -207,6 +218,11 @@ function M.Line(text, hint)
 end
 
 function M.Add(kind, src, spell, tgt, amt, crit)
+  if kind == "c" then
+    -- the cast's name is the helper's name; it belongs to the caster until someone else casts it
+    if src and spell and (group[src] or friends[src]) then summons[spell] = src end
+    return
+  end
   local who, pet = owner(src)
   local victim = owner(tgt)
   local f = M.cur
@@ -264,6 +280,15 @@ function M.Dur(f)
   return math.max(1, (f.stop or GetTime()) - f.start)
 end
 function M.Reset() M.fights, M.cur = {}, nil; M.all = { players = {}, deaths = {}, kicks = {}, dur = 0, overall = true } end
+-- Overall starts again when you enter a dungeon, raid or battleground (like DPSMate's "reset on entering an instance")
+local lastZone
+local function zoneCheck()
+  local ok, inside, kind = pcall(function() if IsInInstance then return IsInInstance() end end)
+  local z = GetRealZoneText and GetRealZoneText() or ""
+  if ok and inside and z ~= "" and z ~= lastZone and lastZone ~= nil then M.Reset(); if M.Redraw then M.Redraw() end end
+  if z ~= "" then lastZone = z end
+end
+M.ZoneCheck = zoneCheck
 
 -- the fight's name: the enemy that took the most damage
 local function close()
@@ -297,6 +322,7 @@ local CHANNELS = {
   "CHAT_MSG_COMBAT_CREATURE_VS_SELF_HITS", "CHAT_MSG_SPELL_CREATURE_VS_SELF_DAMAGE",
   "CHAT_MSG_COMBAT_CREATURE_VS_PARTY_HITS", "CHAT_MSG_SPELL_CREATURE_VS_PARTY_DAMAGE",
   "CHAT_MSG_COMBAT_FRIENDLY_DEATH",
+  "CHAT_MSG_COMBAT_CREATURE_VS_CREATURE_HITS", "CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE",   -- summoned helpers
 }
 local f = CreateFrame("Frame")
 M.frame = f
@@ -319,6 +345,7 @@ f:SetScript("OnEvent", function()
   elseif event == "PLAYER_REGEN_DISABLED" then if not M.cur then newFight() end; if M.OnCombat then M.OnCombat() end
   elseif event == "PLAYER_TARGET_CHANGED" then seen("target")
   elseif event == "UPDATE_MOUSEOVER_UNIT" then seen("mouseover")
+  elseif event == "PLAYER_ENTERING_WORLD" then readGroup(); zoneCheck()
   else readGroup() end
 end)
 local wait = 0
@@ -374,7 +401,7 @@ function M.Slash(a)
   local _, _, w1, w2 = string.find(a or "", "^(%S*)%s*(%S*)")
   if w1 == "on" or w1 == "off" then
     db().auto = (w1 == "on")
-    say(w1 == "on" and L("The meter shows by itself when you fight.") or L("The meter stays hidden. Type /og meter to show it."))
+    say(w1 == "on" and L("The meter shows by itself when you fight in a group.") or L("The meter stays hidden. Type /og meter to show it."))
     return
   end
   if w1 == "reset" then M.Reset(); if M.Redraw then M.Redraw() end; say(L("Meter cleared.")); return end

@@ -50,6 +50,10 @@ local SWITCHES = {
   { "Chat log file", "Logs/WoWChatLog.txt",
     function() if not OG_ChatState then return false end local _, b = OG_ChatState(); return b end,
     function(on) if OG_ChatSet then OG_ChatSet("file", on) end end },
+  -- 7.0 test (O47, Geo 10 Dec): the live meter counts only your group unless this is on
+  { "Meter nearby", "Counts players outside your group too",
+    function() return OctoGearDB and OctoGearDB.meter and OctoGearDB.meter.nearby and true or false end,
+    function(on) if OctoGearDB then OctoGearDB.meter = OctoGearDB.meter or {}; OctoGearDB.meter.nearby = on and true or nil end end },
 }
 
 local function build(page)

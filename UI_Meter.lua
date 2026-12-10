@@ -1,6 +1,7 @@
 -- OctoGear live meter window (7.0 test, O47). 10 Dec (Geo): no tab, a small window that shows while you fight,
--- like ShaguDPS, GreedMeter and Caw (own code). Everyone friendly nearby; Only me shows just your bar.
--- Head: mode (click: Damage › Healing › Deaths › Interrupts, right-click back) · Current/Overall · Post · Me · ×.
+-- like ShaguDPS, GreedMeter and Caw (own code). Your group and pets; players nearby with the Settings switch.
+-- Head: mode ▾ (Damage, Healing, Deaths, Interrupts) · segment ▾ (Current, Overall, Clear) · chat icon · person icon · ×.
+-- Opens by itself when a fight starts in a group, dungeon, raid, battleground or on a world boss (Geo, 10 Dec).
 -- Rows: class-colour bars, total · per second · share. Hover a bar for the top spells; click it for the Fights tab.
 local U = OG_UI
 local M = OG_Meter
@@ -12,6 +13,63 @@ local V = M.view
 local win, rows, off = nil, {}, 0
 local byCombat = false   -- shown by the start of a fight (hides when it ends) or by you (stays)
 
+local DIR = U.DIR or "Interface\\AddOns\\OctoGear\\"
+
+-- an icon button (chat, person): 24 px box, a 14 px white icon tinted muted or on (purple)
+local function iconBtn(parent, tex, onClick)
+  local b = CreateFrame("Button", nil, parent)
+  b:SetWidth(24); b:SetHeight(24)
+  b.bx = U.Box(b, { r = 6, fill = U.C.bg, line = U.C.line })
+  b.ic = b:CreateTexture(nil, "OVERLAY")
+  b.ic:SetWidth(14); b.ic:SetHeight(14); b.ic:SetPoint("CENTER", b, "CENTER", 0, 0)
+  b.ic:SetTexture(DIR .. "tex\\" .. tex .. ".tga")
+  b:SetScript("OnClick", function() onClick(this) end)
+  b:SetScript("OnEnter", function() if this.tipT then U.TipRows(this, this.tipT) end end)
+  b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  function b:SetOn(on) self.ic:SetVertexColor(U.hex(on and U.C.epic or U.C.muted)) end
+  b:SetOn(false)
+  return b
+end
+
+-- the meter's own small drop-down list (OctoGear's list lives in the main window, which may be closed)
+local drop
+local function dropList(anchor, items, pick)
+  if drop and drop:IsShown() and drop.anchor == anchor then drop:Hide(); return end
+  if not drop then
+    drop = CreateFrame("Frame", nil, win)
+    drop:SetFrameLevel(win:GetFrameLevel() + 20)
+    U.Box(drop, { r = 6, fill = U.C.panel, line = U.C.line })
+    drop:EnableMouse(true)
+    drop.rows = {}
+  end
+  drop.anchor = anchor
+  local wmax = 110
+  for i, it in ipairs(items) do
+    local r = drop.rows[i]
+    if not r then
+      r = CreateFrame("Button", nil, drop)
+      r:SetHeight(22)
+      r.hl = U.Rect(r, "BACKGROUND", U.C.bg); r.hl:SetAllPoints(r); r.hl:Hide()
+      r.fs = U.Text(r, "sans", 12.5, U.C.fg); r.fs:SetPoint("LEFT", r, "LEFT", 8, U.DY(r.fs))
+      r:SetScript("OnEnter", function() this.hl:Show() end)
+      r:SetScript("OnLeave", function() this.hl:Hide() end)
+      r:SetPoint("TOPLEFT", drop, "TOPLEFT", 4, -4 - (i - 1) * 22)
+      drop.rows[i] = r
+    end
+    r.fs:SetText(it[1]); r.fs:SetTextColor(U.hex(it[3] and U.C.epic or U.C.fg))
+    local v = it[2]
+    r:SetScript("OnClick", function() drop:Hide(); pick(v) end)
+    wmax = math.max(wmax, U.BoxW(r.fs, it[1], 8) + 8)
+    r:Show()
+  end
+  for i = table.getn(items) + 1, table.getn(drop.rows) do drop.rows[i]:Hide() end
+  for i = 1, table.getn(items) do drop.rows[i]:SetWidth(wmax) end
+  drop:SetWidth(wmax + 8); drop:SetHeight(table.getn(items) * 22 + 8)
+  drop:ClearAllPoints(); drop:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", 0, -2)
+  drop:Show()
+end
+M.DropShown = function() return drop and drop:IsShown() end
+
 local function short(n)
   if n >= 1000000 then return string.format("%.1fm", n / 1000000) end
   if n >= 1000 then return string.format("%.1fk", n / 1000) end
@@ -21,15 +79,20 @@ local function fight() if V.seg == "all" then return M.all end return M.cur or M
 local function me() return UnitName("player") end
 
 -- a small boxed word button in the head
-local function box(parent, onClick)
+local function box(parent, onClick, arrow)
   local b = CreateFrame("Button", nil, parent)
   b:SetHeight(24)
   b.bx = U.Box(b, { r = 6, fill = U.C.bg, line = U.C.line })
-  b.fs = U.Text(b, "sans", 12.5, U.C.fg); b.fs:SetPoint("CENTER", b, "CENTER", 0, U.DY(b.fs))
-  if b.RegisterForClicks then b:RegisterForClicks("LeftButtonUp", "RightButtonUp") end
+  b.fs = U.Text(b, "sans", 12.5, U.C.fg)
+  if arrow then
+    b.fs:SetPoint("LEFT", b, "LEFT", 8, U.DY(b.fs))
+    b.ar = b:CreateTexture(nil, "OVERLAY"); b.ar:SetWidth(8); b.ar:SetHeight(8)
+    b.ar:SetTexture(DIR .. "tex\\arrow.tga"); b.ar:SetVertexColor(U.hex(U.C.fg))
+    b.ar:SetPoint("LEFT", b.fs, "RIGHT", 5, -1)
+  else b.fs:SetPoint("CENTER", b, "CENTER", 0, U.DY(b.fs)) end
   b:SetScript("OnClick", function() onClick(this, arg1) end)
   function b:Set(text, on)
-    self.fs:SetText(text); self:SetWidth(U.BoxW(self.fs, text, 8))
+    self.fs:SetText(text); self:SetWidth(U.BoxW(self.fs, text, 8) + (self.ar and 13 or 0))
     self.fs:SetTextColor(U.hex(on and U.C.fg or U.C.muted))
   end
   return b
@@ -74,29 +137,32 @@ local function build()
   win:EnableMouseWheel(true)
   win:SetScript("OnMouseWheel", function() off = math.max(0, off - arg1); M.Redraw() end)
 
-  win.mode = box(win, function(b, btn)
-    local n = table.getn(MODES)
-    local i = 1
-    for k, m in ipairs(MODES) do if m == V.mode then i = k end end
-    if btn == "RightButton" then i = math.mod(i - 2 + n, n) + 1 else i = math.mod(i, n) + 1 end
-    V.mode = MODES[i]; off = 0; M.Redraw()
-  end)
+  win.mode = box(win, function(b)
+    local items = {}
+    for _, m in ipairs(MODES) do table.insert(items, { OG_L(MODE_NAME[m]), m, m == V.mode }) end
+    dropList(b, items, function(v) V.mode = v; off = 0; M.Redraw() end)
+  end, true)
   win.mode:SetPoint("TOPLEFT", PAD, -PAD)
-  win.seg = box(win, function() V.seg = V.seg == "all" and "cur" or "all"; off = 0; M.Redraw() end)
+  win.seg = box(win, function(b)
+    dropList(b, { { OG_L("Current"), "cur", V.seg == "cur" }, { OG_L("Overall"), "all", V.seg == "all" }, { OG_L("Clear"), "clear" } },
+      function(v)
+        if v == "clear" then M.Reset() else V.seg = v end
+        off = 0; M.Redraw()
+      end)
+  end, true)
   win.seg:SetPoint("LEFT", win.mode, "RIGHT", 4, 0)
   win.x = box(win, function() win:Hide(); byCombat = false end)
   win.x:SetPoint("TOPRIGHT", -PAD, -PAD); win.x:Set("×", false)
-  win.me = box(win, function() V.only = not V.only; off = 0; M.Redraw() end)
+  win.me = iconBtn(win, "person", function() V.only = not V.only; off = 0; M.Redraw() end)
   win.me:SetPoint("RIGHT", win.x, "LEFT", -4, 0)
-  win.post = box(win, function()
+  win.me.tipT = { OG_L("Only me"), OG_L("Shows just your own bar and place.") }
+  win.post = iconBtn(win, "chat", function()
     local f = fight()
     if not f then return end
     M.Post(f, V.mode == "heal" and "heal" or "dmg", (IsShiftKeyDown and IsShiftKeyDown()) and nil or "group")
   end)
-  win.post:SetPoint("RIGHT", win.me, "LEFT", -4, 0); win.post:Set(OG_L("Post"), true)
+  win.post:SetPoint("RIGHT", win.me, "LEFT", -4, 0)
   win.post.tipT = { OG_L("Post to chat"), OG_L("Raid or party. Shift-click: only your own chat.") }
-  win.post:SetScript("OnEnter", function() U.TipRows(this, this.tipT) end)
-  win.post:SetScript("OnLeave", function() GameTooltip:Hide() end)
 
   for i = 1, ROWS do
     local r = CreateFrame("Button", nil, win)
@@ -130,7 +196,7 @@ function M.Redraw()
   if not win or not win:IsShown() then return end
   win.mode:Set(OG_L(MODE_NAME[V.mode]), true)
   win.seg:Set(V.seg == "all" and OG_L("Overall") or OG_L("Current"), true)
-  win.me:Set(OG_L("Me"), V.only)
+  win.me:SetOn(V.only)
   for _, r in ipairs(rows) do r:Hide(); r.key = nil end
   local f = fight()
   win.time:SetText(f and M.clock(M.Dur(f)) or "")
@@ -194,10 +260,24 @@ end
 function M.Toggle()
   if win and win:IsShown() then win:Hide(); byCombat = false else M.Show(false) end
 end
+OG_MeterToggle = function() M.Toggle() end   -- the Fights tab button (if Geo wants one)
 function M.Shown() return win and win:IsShown() end
 
--- only in combat (Geo, 10 Dec): it shows when a fight starts and hides when it ends, unless you opened it yourself
-M.OnCombat = function() if M.DB().auto ~= false then M.Show(true) end end
+-- only in combat (Geo, 10 Dec): it shows when a fight starts and hides when it ends, unless you opened it yourself.
+-- By itself only in group content: a party or raid, a dungeon, raid or battleground, or a world boss. Solo (a dummy,
+-- questing) it stays hidden; /og meter or the Fights tab opens it.
+local function groupContent()
+  if (GetNumRaidMembers and GetNumRaidMembers() > 0) or (GetNumPartyMembers and GetNumPartyMembers() > 0) then return true end
+  local ok, inside = pcall(function() if IsInInstance then return IsInInstance() end end)
+  if ok and inside then return true end
+  if UnitExists and UnitExists("target") then
+    if UnitClassification and UnitClassification("target") == "worldboss" then return true end
+    if M.IsBoss(UnitName("target")) then return true end
+  end
+  return false
+end
+M.GroupContent = groupContent
+M.OnCombat = function() if M.DB().auto ~= false and groupContent() then M.Show(true) end end
 M.OnNewFight = function()
   if win and win:IsShown() then
     if byCombat then win:Hide() else M.Redraw() end
