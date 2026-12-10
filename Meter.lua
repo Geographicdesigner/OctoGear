@@ -140,6 +140,7 @@ local function readGroup()
   for i = 1, GetNumRaidMembers() do add("raid" .. i, "raidpet" .. i) end
 end
 M.ReadGroup = readGroup
+function M.SetGroup(g, p) group, pets, summons = g or {}, p or {}, {}; me = UnitName("player") end   -- tests: a log's group
 function M.ClassOf(name) return group[name] or classes[name] end
 -- a friendly player you target or mouse over: remember the class for their bar colour
 local function seen(u)
@@ -157,6 +158,9 @@ local function owner(name)
   if not name then return nil end
   if group[name] then return name end
   if pets[name] then return pets[name], name end
+  -- this server names pets and helpers "Wolf (Azutaki)": the owner is in the brackets
+  local _, _, o = string.find(name, "%((%S+)%)$")
+  if o and (group[o] or (friends[o] and nearbyOn())) then return o, name end
   local s = summons[name] or summons[(string.gsub(name, " [IVX]+$", ""))]
   if s and (group[s] or nearbyOn()) then return s, name end
   if friends[name] and nearbyOn() then return name end
