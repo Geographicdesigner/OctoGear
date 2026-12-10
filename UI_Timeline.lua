@@ -119,8 +119,10 @@ function U.TimelineBuild(parent, RW, BODY_W, H)
   P.othBtn = U.Button(P.NC, "more", OG_L("Show"), function() V.all = not V.all; U.RefreshTimeline() end)
   -- hover: cursor line and time
   P.cur = rect(P.TR, "OVERLAY", U.C.fg, 0.55); P.cur:SetWidth(1); P.cur:Hide()
-  P.curBg = rect(P.TR, "OVERLAY", U.C.bg); P.curBg:SetHeight(15); P.curBg:Hide()
-  P.curT = U.Text(P.TR, "mono", 11, U.C.fg, "OVERLAY"); P.curT:Hide()
+  -- 6.1.9: the cursor time is one pill in its own frame above the grid: the time labels along the top are text on
+  -- the grid frame and drew over the old flat background, mixing two times. Centred on the line, kept inside the grid.
+  P.curPill = U.Tag(P.TR); P.curPill:SetFrameLevel(P.TR:GetFrameLevel() + 5); P.curPill:Hide()
+  P.curT = P.curPill.fs
   P.msg = U.Text(F, "sans", 14, U.C.muted); P.msg:SetPoint("TOPLEFT", 0, top - 10); P.msg:SetWidth(600); P.msg:SetJustifyH("LEFT")
 
   -- mouse: drag sideways, wheel, hover
@@ -312,7 +314,7 @@ function U.RefreshTimeline()
     elseif P.skel then P.skel:Hide() end
     for _, b in ipairs({ P.zOut, P.zFit, P.zIn, P.add }) do b:SetOff(true, OG_L("Waiting for the log")) end
     P.note:SetText("")
-    P.cur:Hide(); P.curBg:Hide(); P.curT:Hide()
+    P.cur:Hide(); P.curPill:Hide()
     finishPools()
     return
   end
@@ -543,7 +545,7 @@ function U.RefreshTimeline()
   P.rowsTotal, P.rowsH = total, regionH
   finishPools()
   P.hx = nil
-  P.cur:Hide(); P.curBg:Hide(); P.curT:Hide()
+  P.cur:Hide(); P.curPill:Hide()
 end
 
 -- ---------- hover ----------
@@ -621,12 +623,11 @@ function U.TimelineHover()
     if hx then
       local px = P.X(hx)
       P.cur:ClearAllPoints(); P.cur:SetPoint("TOPLEFT", TR, "TOPLEFT", px, 0); P.cur:SetHeight(P.gridH); P.cur:Show()
-      P.curT:SetText(mm1(hx))
-      local w = P.curT:GetStringWidth() + 8
-      local lx = math.min(px + 4, P.TW - w)
-      P.curBg:ClearAllPoints(); P.curBg:SetPoint("TOPLEFT", TR, "TOPLEFT", lx, -2); P.curBg:SetWidth(w); P.curBg:Show()
-      P.curT:ClearAllPoints(); P.curT:SetPoint("TOPLEFT", TR, "TOPLEFT", lx + 4, -3); P.curT:Show()
-    else P.cur:Hide(); P.curBg:Hide(); P.curT:Hide() end
+      P.curPill:Set("time", mm1(hx))
+      local w = P.curPill:GetWidth() or 40
+      local lx = math.max(0, math.min(px - math.floor(w / 2), P.TW - w))
+      P.curPill:ClearAllPoints(); P.curPill:SetPoint("TOPLEFT", TR, "TOPLEFT", lx, 0); P.curPill:Show()
+    else P.cur:Hide(); P.curPill:Hide() end
   end
   -- 6.1.7 (O31): the pointer on a legend row keeps that line
   local legHit

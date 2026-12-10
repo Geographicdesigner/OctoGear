@@ -99,7 +99,7 @@ local function tgOf(who)
     F.tg[who] = x
   end
   if UnitName("target") == who then
-    if not x.boss and UnitClassification and UnitClassification("target") == "worldboss" then x.boss = 1 end
+    if not x.boss and UnitClassification and UnitClassification("target") == "worldboss" and not (OG_IsDummy and OG_IsDummy(who)) then x.boss = 1 end
     if not x.id and UnitExists then
       local _, guid = UnitExists("target")
       if type(guid) == "string" and string.sub(guid, 1, 2) == "0x" and string.len(guid) >= 12 then
@@ -323,6 +323,7 @@ local function onMsg(msg)
 end
 
 -- ---------- consumables: anything you use from your bags ----------
+local lastUse = {}   -- item id -> GetTime() of its last counted use
 local function usedItem(bag, slot)
   if not LOG then return end
   local link = GetContainerItemLink(bag, slot)
@@ -333,6 +334,15 @@ local function usedItem(bag, slot)
   -- 6.0.2 (addendum 5 §7.7): every item you use that you don't wear counts (Jujus aren't typed "Consumable")
   local _, _, _, _, itype, _, _, loc = GetItemInfo(tonumber(id) or 0)
   if (loc and loc ~= "") or itype == "Armor" or itype == "Weapon" then return end
+  -- 6.1.9: a press the game refuses isn't a use: not while the item's cooldown runs, and the same item once per 2 s
+  -- (a macro pressed again before the cooldown starts counted Juju Flurry 2 to 4 times)
+  if GetContainerItemCooldown then
+    local st, dur = GetContainerItemCooldown(bag, slot)
+    if st and dur and st > 0 and dur > 0 and st + dur - GetTime() > 0 then return end
+  end
+  local key = tonumber(id) or name
+  if lastUse[key] and GetTime() - lastUse[key] < 2 then return end
+  lastUse[key] = GetTime()
   local c = { n = name, id = tonumber(id) }
   if F then c.t = r1(now()); table.insert(F.cons, c) else table.insert(pending, c); if table.getn(pending) > 10 then table.remove(pending, 1) end end
 end
@@ -558,8 +568,11 @@ local function zoneCheck()
     if not inst then pause() return end
   end
   if not inst then return end
-  -- in an instance: a log for it starts, ending a paused log or a world boss log (never one you started yourself)
-  if LOG and not (LOG.paused or LOG.kind == "wb" or LOG.kind == "inst") then return end
+  -- in an instance: a log for it starts and ends the running one. 6.1.9 (Geo): also a log you started yourself,
+  -- so a log started in a city never runs on into a raid (one file per raid); only a log already for this place stays
+  if LOG and not (LOG.paused or LOG.kind == "wb" or LOG.kind == "inst") then
+    if LOG.zone == inst or (LOG.label and LOG.label == (RAIDS[inst] or inst)) then return end
+  end
   local db = OctoGearDB
   if db and db.autoOff and db.autoOff.zone == inst and time() - (db.autoOff.t or 0) < 6 * 3600 then return end
   endAuto()
@@ -730,6 +743,11 @@ local function stopName(l)
 end
 -- true when there was a log to stop (recording or paused)
 function OG_StopLog()
+  -- 6.1.9: the log being written is the live one in the saved list; take it even if the running pointer was lost
+  if not LOG then
+    local c = charDB()
+    for _, l in ipairs(c and c.logs or {}) do if l.live then LOG = l end end
+  end
   if not LOG then return false end
   OG_Log("\002og")
   -- the REC or Paused row goes at once, not at the strip's next repaint

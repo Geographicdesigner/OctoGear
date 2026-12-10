@@ -48,7 +48,6 @@ At login, OctoGear says in chat when SuperWoW or Nampower is missing. `/og dll` 
 | `/og report` | Writes a small report for testers to send to Geomaster: spells, items and icons OctoGear saw, Lua errors, and what it couldn't find. Also in Settings › Report. |
 | `/og scan` · `/og stop` | Reads Octo's item tooltips and icons, and pauses that. |
 | `/og save` | Saves gear, bags and talents now. |
-| `/og dummy [name]` · `/og dummy` | Records damage on a training dummy, then stops and saves the run. |
 | `/og tmog` | Shows your target's worn items, with the real item behind any transmog. |
 | `/og chat` · `/og chat off` | Keeps chat apart from the fight logs for 14 days (never shown on the site). |
 | `/og dll` | Lists the DLLs and add-ons OctoGear found. |

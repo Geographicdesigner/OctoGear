@@ -18,6 +18,9 @@ local function quiet() end
 -- 6.1.7: /og stop says what it stopped (texts kept in one place each, for French later; the log lines are in Fights.lua)
 OG_T_STOP_SCAN = "Item scan paused at item %s of %s. /og scan continues."
 OG_T_STOP_NONE = "Nothing to stop: no log or item scan is running."
+-- 6.1.9: a training dummy (any target with "Dummy" in its name) is never a boss: the game marks the Heroic
+-- Training Dummy "worldboss". Used by the fight log, the boss position lines and the gear checks.
+function OG_IsDummy(name) return type(name) == "string" and string.find(name, "Dummy", 1, true) ~= nil end
 local function comma(n)
   local s = tostring(math.floor(n or 0))
   while true do local k; s, k = string.gsub(s, "^(%d+)(%d%d%d)", "%1,%2"); if k == 0 then break end end
@@ -476,8 +479,6 @@ SlashCmdList["OCTOGEAR"] = function(msg)
   elseif cmd == "dll" or cmd == "check" or cmd == "version" then
     OG_ClientSay()
     if OG_RaidInfo then say(OG_RaidInfo()) end
-  elseif cmd == "dummy" then
-    OG_Dummy(arg)
   elseif cmd == "status" then
     if OG_Status then OG_Status() end
   elseif cmd == "talents" or cmd == "save" then

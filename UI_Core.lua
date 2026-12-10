@@ -650,6 +650,7 @@ local TAG = {
   bags = { fill = "bags", text = "bg" }, bank = { fill = "bank", text = "bg" }, ok = { fill = "eq", text = "bg" },
   update = { fill = "next", text = "bg" }, bis = { line = "next", text = "next" }, missing = { line = "pvp", text = "pvp" },
   muted = { line = "muted", text = "muted" },
+  time = { fill = "bg", line = "muted", text = "fg" },   -- 6.1.9: the Timeline cursor time (filled, so nothing shows through)
   wip = { fill = "check", text = "bg" },   -- 6.1.3: yellow WIP pill (spec O-2)
 }
 function U.Tag(parent)

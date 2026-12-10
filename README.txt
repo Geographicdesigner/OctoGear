@@ -33,18 +33,11 @@ Item scan (once per patch)
   About 10,500 items: roughly 45 minutes at the default speed. Stand somewhere quiet (a city, an inn).
   Progress is saved, so you can log out and continue later; it resumes when you log back in.
 
-Target dummy runs
-  /og dummy [name]   start recording, for example /og dummy opener. The clock starts at your first hit.
-  /og dummy          type it again to stop. The run is saved with its damage, DPS and a breakdown per ability.
-  A run still recording when you /reload or log out is saved automatically.
-  /og dummy clear    delete this character's saved runs
+Chat
   /og chat           chat record, kept apart from the fight log (say, yell, raid, guild, whispers,
                       channels, rolls), 14 days. Also turns on Logs/WoWChatLog.txt.
                       /og chat off | on   /og chat file off | on   /og chat clear
   Clearcasting: the Fights Timeline shows which ability used each one (hover the Clearcasting proc).
-  Each run also measures how much each ability grows with attack power. Do runs at different
-  attack power (no buffs, raid buffs, buffs plus consumables) to fill the planner's scaling table.
-  /reload after your runs, then upload the file. The runs show on the planner's Rotation tab.
 
 Fight log (raids and dungeons)
   /og log [name]     start, for example /og log mc. From then on everything is saved, in and

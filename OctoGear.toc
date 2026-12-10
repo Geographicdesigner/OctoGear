@@ -10,7 +10,6 @@ Locale_FR.lua
 ItemList.lua
 SpellList.lua
 OctoGear.lua
-Dummy.lua
 Fights.lua
 Raw.lua
 Gear.lua

@@ -1,7 +1,8 @@
 -- OctoGear 6.0: Fights tab (design export §9). Everything comes from the fight summaries the add-on already saves
 -- after each fight (LOG.fights), so it never freezes the game.
 -- 6.0.2 (addendum 5 §2, board r5-fights-summary): two columns, 300 px · the rest (796), 24 px apart.
--- Left: log drop-down (full width), "N fights · N bosses", the chips, pull rows (128 · 34 · bar · 40), Dummy tests.
+-- Left: log drop-down (full width), "N fights · N bosses", the chips, pull rows (128 · 34 · bar · 40).
+-- 6.1.9: the Dummy tests section and /og dummy are gone (a dummy fight is a normal fight, never a boss).
 -- Right: the Summary: a title row (name · time · DPS · taken · deaths, All players on the right), then three
 -- columns 176 · rest · 184, 20 px apart: Highlights / Totals / Tip · damage by ability and by target · Casts /
 -- Consumables. The same card shows one player of All players (UI_Players.lua), filled with what the log has.
@@ -868,10 +869,9 @@ local function build(page)
   P.hidLine:Hide()
   P.HID_H = 18 + 8
 
-  -- pull rows: name 128 · time 34 · bar · DPS 40, 8 px apart, 8 px in from each side (as many as fit above Dummy tests)
-  local DM_H = 1 + 10 + 24
+  -- pull rows: name 128 · time 34 · bar · DPS 40, 8 px apart, 8 px in from each side (as many as fit in the column)
   P.rowsTop = chipY + 28 + 10
-  P.rowsBottom = U.BODY_H - DM_H - 10
+  P.rowsBottom = U.BODY_H - 10
   P.maxRows = math.floor((P.rowsBottom - P.rowsTop) / ROW_H)
   P.rows = {}
   local barW = LEFT_W - 16 - 128 - 34 - 40 - 3 * 8
@@ -901,20 +901,6 @@ local function build(page)
     P.rows[i] = r
   end
   P.more = U.Button(left, "more", "", function() S.page = S.page + 1; U.RefreshFights() end)
-
-  -- Dummy tests, at the bottom of the left column (the board has no place for them; they stay as they were)
-  local dm = CreateFrame("Frame", nil, left); dm:SetPoint("BOTTOMLEFT", 0, 0); dm:SetWidth(LEFT_W); dm:SetHeight(DM_H)
-  U.HLine(dm, 0, U.C.line)
-  local dmT = U.Text(dm, "sc", 17, U.C.fg); dmT:SetText(OG_L("Dummy tests")); dmT:SetPoint("LEFT", 0, -5)
-  P.dmT = dmT
-  P.dmNote = U.Text(dm, "sans", 12.5, U.C.muted); P.dmNote:SetPoint("LEFT", dmT, "RIGHT", 10, 0)
-  -- 6.1.8 (O33): the note fits between the title and the button (French words are longer); a cut note shows in full on hover
-  P.dmHit = CreateFrame("Frame", nil, dm); P.dmHit:SetAllPoints(P.dmNote); U.TipOn(P.dmHit)
-  P.dmBtn = U.Button(dm, "small", OG_L("Start"), function()
-    if OG_Dummy then OG_Dummy("") end
-    U.RefreshFights()
-  end)
-  P.dmBtn:SetPoint("RIGHT", 0, -5)
 
   -- right: the title row (30 px), then the Summary card
   P.title = U.Text(right, "sc", 17, U.C.boss); P.title:SetPoint("LEFT", right, "TOPLEFT", 0, -15)
@@ -1082,17 +1068,6 @@ function U.RefreshFights()
     U.FitTitleRow(P.title, P.titleHit, P.stats, P.titleFull or P.title:GetText() or "", P.statParts, rowW - rightW - 12)
   else P.titleHit.tipT = nil; P.titleHit:EnableMouse(false)
   end
-
-  -- dummy runs
-  local c = U.Char()
-  local runs = c and c.runs or {}
-  local last = runs[table.getn(runs)]
-  P.dmBtn:SetLabel(OG_L(OG_DummyRecording and OG_DummyRecording() and "Stop" or "Start"))
-  local note = OG_L("No runs yet")
-  if last and last.dur and last.dur > 0 then note = (last.label or U.Day(last.date or time())) .. " · " .. U.Comma(last.total / last.dur) end
-  local room = LEFT_W - U.LabelW(P.dmT, P.dmT:GetText()) - 10 - (P.dmBtn:GetWidth() or 0) - 8
-  local _, cut = U.FitText(P.dmNote, note, math.max(20, room))
-  P.dmHit.tipT = cut and { note } or nil
 end
 U.FightsParts = P
 

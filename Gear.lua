@@ -179,7 +179,7 @@ local function bossTargeted()
     local t = u .. "target"
     if UnitExists(t) and UnitCanAttack("player", t) and not UnitIsDead(t) then
       local c, lv = UnitClassification(t), UnitLevel(t)
-      if c == "worldboss" or lv == -1 then return true end
+      if (c == "worldboss" or lv == -1) and not (OG_IsDummy and OG_IsDummy(UnitName(t))) then return true end
     end
   end
   return false
