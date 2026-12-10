@@ -75,6 +75,23 @@ local function saveTalents()
   OG_SaveIdentity(e); OG_SaveZone(e)
   return was ~= sig
 end
+-- 6.2.0 A (Expansion_2, 10 Dec): the character's base stats as the game gives them (UnitStat's first return: no gear,
+-- no buffs), so the site's Character sheet has real numbers for High Elf and Goblin and can check its sim table for
+-- every other race. Key "base" in the character record, saved with the worn gear (login, /reload, gear changes); never in combat.
+local BASEKEYS = { "str", "agi", "sta", "int", "spi" }
+function OG_SaveBase(e)
+  if not UnitStat or (UnitAffectingCombat and UnitAffectingCombat("player")) then return end
+  local b = {}
+  for i = 1, 5 do
+    local v = UnitStat("player", i)
+    if type(v) ~= "number" then return end
+    b[BASEKEYS[i]] = v
+  end
+  local _, race = UnitRace("player")
+  local _, cls = UnitClass("player")
+  b.race, b.class, b.lvl, b.t = race, cls, UnitLevel("player"), time()
+  e.base = b
+end
 -- 5.14.1: where the character was when its data was saved, so the site never takes gear saved in a
 -- battleground (zone = the zone name, ztype = "pvp" in a battleground, "raid"/"party" in a dungeon, "none" outside)
 function OG_SaveZone(e)
@@ -140,6 +157,7 @@ local function saveEquipped()
     end
   end
   if n > 0 then c.equipped = out; c.time = time(); OG_SaveZone(c) end
+  OG_SaveBase(c)   -- 6.2.0 A: with the gear (login, /reload, gear changes)
 end
 local function scanBags(bags)
   local out, slots = {}, 0
