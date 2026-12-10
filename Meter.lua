@@ -1,0 +1,365 @@
+-- OctoGear: meter (7.0 test, O47). WoW 1.12 / Lua 5.0
+-- Damage, healing, deaths and interrupts of you, your group and your pets, read from the combat text.
+-- The patterns are built from the game's own combat strings, so any client language works (English fallbacks below).
+-- Own idea from looking at ShaguDPS, DPSMate, DamageMeters, GreedMeter and Caw (10 Dec); no code copied.
+-- Kept in memory only: the last 20 fights. Raw.lua and Fights.lua are not touched.
+OG_Meter = {}
+local M = OG_Meter
+local MAX_FIGHTS = 20
+local QUIET_END = 3     -- a fight ends 3 s after the last line once nobody in the group is in combat
+M.fights = {}           -- newest first
+M.cur = nil             -- the fight going on now
+
+local PREFIX = "|cff9f7aea[OctoGear]|r "
+local function say(msg) DEFAULT_CHAT_FRAME:AddMessage(PREFIX .. msg) end
+local function L(s, ...) if OG_L then return OG_L(s, unpack(arg)) end return string.format(s, unpack(arg)) end
+local function comma(n)
+  local s, out = string.format("%d", math.floor((n or 0) + 0.5)), ""
+  while string.len(s) > 3 do out = "," .. string.sub(s, -3) .. out; s = string.sub(s, 1, -4) end
+  return s .. out
+end
+local function clock(s) s = math.floor((s or 0) + 0.5); return string.format("%d:%02d", math.floor(s / 60), math.mod(s, 60)) end
+M.comma, M.clock = comma, clock
+
+-- ---------- the game's combat strings (English when the client has none) ----------
+local EN = {
+  SPELLLOGCRITSCHOOLSELFOTHER = "Your %s crits %s for %d %s damage.", SPELLLOGSCHOOLSELFOTHER = "Your %s hits %s for %d %s damage.",
+  SPELLLOGCRITSELFOTHER = "Your %s crits %s for %d.", SPELLLOGSELFOTHER = "Your %s hits %s for %d.",
+  COMBATHITCRITSCHOOLSELFOTHER = "You crit %s for %d %s damage.", COMBATHITSCHOOLSELFOTHER = "You hit %s for %d %s damage.",
+  COMBATHITCRITSELFOTHER = "You crit %s for %d.", COMBATHITSELFOTHER = "You hit %s for %d.",
+  PERIODICAURADAMAGESELFOTHER = "%s suffers %d %s damage from your %s.",
+  DAMAGESHIELDSELFOTHER = "You reflect %d %s damage to %s.",
+  SPELLLOGCRITSCHOOLOTHERSELF = "%s's %s crits you for %d %s damage.", SPELLLOGSCHOOLOTHERSELF = "%s's %s hits you for %d %s damage.",
+  SPELLLOGCRITOTHERSELF = "%s's %s crits you for %d.", SPELLLOGOTHERSELF = "%s's %s hits you for %d.",
+  COMBATHITCRITSCHOOLOTHERSELF = "%s crits you for %d %s damage.", COMBATHITSCHOOLOTHERSELF = "%s hits you for %d %s damage.",
+  COMBATHITCRITOTHERSELF = "%s crits you for %d.", COMBATHITOTHERSELF = "%s hits you for %d.",
+  PERIODICAURADAMAGEOTHERSELF = "You suffer %d %s damage from %s's %s.",
+  SPELLLOGCRITSCHOOLOTHEROTHER = "%s's %s crits %s for %d %s damage.", SPELLLOGSCHOOLOTHEROTHER = "%s's %s hits %s for %d %s damage.",
+  SPELLLOGCRITOTHEROTHER = "%s's %s crits %s for %d.", SPELLLOGOTHEROTHER = "%s's %s hits %s for %d.",
+  PERIODICAURADAMAGEOTHEROTHER = "%s suffers %d %s damage from %s's %s.",
+  COMBATHITCRITSCHOOLOTHEROTHER = "%s crits %s for %d %s damage.", COMBATHITSCHOOLOTHEROTHER = "%s hits %s for %d %s damage.",
+  COMBATHITCRITOTHEROTHER = "%s crits %s for %d.", COMBATHITOTHEROTHER = "%s hits %s for %d.",
+  DAMAGESHIELDOTHEROTHER = "%s reflects %d %s damage to %s.",
+  HEALEDCRITSELFSELF = "Your %s critically heals you for %d.", HEALEDSELFSELF = "Your %s heals you for %d.",
+  HEALEDCRITSELFOTHER = "Your %s critically heals %s for %d.", HEALEDSELFOTHER = "Your %s heals %s for %d.",
+  HEALEDCRITOTHERSELF = "%s's %s critically heals you for %d.", HEALEDOTHERSELF = "%s's %s heals you for %d.",
+  HEALEDCRITOTHEROTHER = "%s's %s critically heals %s for %d.", HEALEDOTHEROTHER = "%s's %s heals %s for %d.",
+  PERIODICAURAHEALOTHERSELF = "You gain %d health from %s's %s.", PERIODICAURAHEALSELFSELF = "You gain %d health from %s.",
+  PERIODICAURAHEALSELFOTHER = "%s gains %d health from your %s.", PERIODICAURAHEALOTHEROTHER = "%s gains %d health from %s's %s.",
+  UNITDIESSELF = "You die.", UNITDIESOTHER = "%s dies.",
+  SPELLINTERRUPTSELFOTHER = "You interrupt %s's %s.", SPELLINTERRUPTOTHEROTHER = "%s interrupts %s's %s.",
+}
+-- kind, then which argument is the source, spell, target and amount ("me" = you, "melee" = a white hit), crit
+-- Order matters: the first pattern that fits wins, so "Your ..." and "...'s ..." come before the plain ones.
+local RULES = {
+  { "SPELLLOGCRITSCHOOLSELFOTHER", "d", "me", 1, 2, 3, true }, { "SPELLLOGSCHOOLSELFOTHER", "d", "me", 1, 2, 3 },
+  { "SPELLLOGCRITSELFOTHER", "d", "me", 1, 2, 3, true }, { "SPELLLOGSELFOTHER", "d", "me", 1, 2, 3 },
+  { "COMBATHITCRITSCHOOLSELFOTHER", "d", "me", "melee", 1, 2, true }, { "COMBATHITSCHOOLSELFOTHER", "d", "me", "melee", 1, 2 },
+  { "COMBATHITCRITSELFOTHER", "d", "me", "melee", 1, 2, true }, { "COMBATHITSELFOTHER", "d", "me", "melee", 1, 2 },
+  { "PERIODICAURADAMAGESELFOTHER", "d", "me", 4, 1, 2 }, { "DAMAGESHIELDSELFOTHER", "d", "me", "shield", 3, 1 },
+  { "HEALEDCRITSELFSELF", "h", "me", 1, "me", 2, true }, { "HEALEDSELFSELF", "h", "me", 1, "me", 2 },
+  { "HEALEDCRITSELFOTHER", "h", "me", 1, 2, 3, true }, { "HEALEDSELFOTHER", "h", "me", 1, 2, 3 },
+  { "PERIODICAURAHEALOTHERSELF", "h", 2, 3, "me", 1 }, { "PERIODICAURAHEALSELFSELF", "h", "me", 2, "me", 1 },
+  { "PERIODICAURAHEALSELFOTHER", "h", "me", 3, 1, 2 },
+  { "SPELLINTERRUPTSELFOTHER", "i", "me", 2, 1 }, { "UNITDIESSELF", "x", nil, nil, "me" },
+  { "SPELLLOGCRITSCHOOLOTHERSELF", "d", 1, 2, "me", 3, true }, { "SPELLLOGSCHOOLOTHERSELF", "d", 1, 2, "me", 3 },
+  { "SPELLLOGCRITOTHERSELF", "d", 1, 2, "me", 3, true }, { "SPELLLOGOTHERSELF", "d", 1, 2, "me", 3 },
+  { "PERIODICAURADAMAGEOTHERSELF", "d", 3, 4, "me", 1 },
+  { "COMBATHITCRITSCHOOLOTHERSELF", "d", 1, "melee", "me", 2, true }, { "COMBATHITSCHOOLOTHERSELF", "d", 1, "melee", "me", 2 },
+  { "COMBATHITCRITOTHERSELF", "d", 1, "melee", "me", 2, true }, { "COMBATHITOTHERSELF", "d", 1, "melee", "me", 2 },
+  { "HEALEDCRITOTHERSELF", "h", 1, 2, "me", 3, true }, { "HEALEDOTHERSELF", "h", 1, 2, "me", 3 },
+  { "HEALEDCRITOTHEROTHER", "h", 1, 2, 3, 4, true }, { "HEALEDOTHEROTHER", "h", 1, 2, 3, 4 },
+  { "PERIODICAURAHEALOTHEROTHER", "h", 3, 4, 1, 2 },
+  { "SPELLINTERRUPTOTHEROTHER", "i", 1, 3, 2 },
+  { "SPELLLOGCRITSCHOOLOTHEROTHER", "d", 1, 2, 3, 4, true }, { "SPELLLOGSCHOOLOTHEROTHER", "d", 1, 2, 3, 4 },
+  { "SPELLLOGCRITOTHEROTHER", "d", 1, 2, 3, 4, true }, { "SPELLLOGOTHEROTHER", "d", 1, 2, 3, 4 },
+  { "PERIODICAURADAMAGEOTHEROTHER", "d", 4, 5, 1, 2 }, { "DAMAGESHIELDOTHEROTHER", "d", 1, "shield", 4, 2 },
+  { "COMBATHITCRITSCHOOLOTHEROTHER", "d", 1, "melee", 2, 3, true }, { "COMBATHITSCHOOLOTHEROTHER", "d", 1, "melee", 2, 3 },
+  { "COMBATHITCRITOTHEROTHER", "d", 1, "melee", 2, 3, true }, { "COMBATHITOTHEROTHER", "d", 1, "melee", 2, 3 },
+  { "UNITDIESOTHER", "x", nil, nil, 1 },
+}
+
+-- a game format string ("%s's %s hits %s for %d.", or "%2$s ... %1$s" in some languages) as an anchored pattern,
+-- plus which argument each capture is
+local function compile(fmt)
+  local pat, order, n, i, len = "^", {}, 0, 1, string.len(fmt)
+  while i <= len do
+    local _, e, num, t = string.find(fmt, "^%%(%d*)%$?([sd])", i)
+    if e then
+      n = n + 1; order[n] = tonumber(num) or n
+      pat = pat .. (t == "d" and "(%d+)" or "(.-)"); i = e + 1
+    else
+      local c = string.sub(fmt, i, i)
+      if string.find(c, "[%^%$%(%)%%%.%[%]%*%+%-%?]") then pat = pat .. "%" .. c else pat = pat .. c end
+      i = i + 1
+    end
+  end
+  return pat .. "$", order
+end
+M.compile = compile
+local compiled
+local function rules()
+  if compiled then return compiled end
+  compiled = {}
+  for _, r in ipairs(RULES) do
+    local fmt = getglobal(r[1]) or EN[r[1]]
+    if type(fmt) == "string" and fmt ~= "" then
+      local pat, order = compile(fmt)
+      table.insert(compiled, { pat = pat, order = order, r = r })
+    end
+  end
+  return compiled
+end
+
+-- ---------- your group: name -> class, pets -> owner ----------
+local me
+local group, pets = {}, {}
+local function readGroup()
+  me = UnitName("player")
+  group, pets = {}, {}
+  local function add(u, pu)
+    local n = UnitName(u)
+    if n and n ~= UNKNOWNOBJECT then
+      local _, c = UnitClass(u); group[n] = c or "?"
+      local pn = pu and UnitName(pu)
+      if pn and pn ~= UNKNOWNOBJECT and pn ~= n then pets[pn] = n end
+    end
+  end
+  add("player", "pet")
+  for i = 1, GetNumPartyMembers() do add("party" .. i, "partypet" .. i) end
+  for i = 1, GetNumRaidMembers() do add("raid" .. i, "raidpet" .. i) end
+end
+M.ReadGroup = readGroup
+function M.ClassOf(name) return group[name] end
+
+-- the player a name counts for (a pet counts for its owner), and the spell's label
+local function owner(name)
+  if not name then return nil end
+  if group[name] then return name end
+  if pets[name] then return pets[name], name end
+end
+
+-- ---------- fights ----------
+local function newFight()
+  M.cur = { start = GetTime(), last = GetTime(), players = {}, deaths = {}, kicks = {}, foes = {}, lastHit = {} }
+  return M.cur
+end
+local function actor(f, name)
+  local p = f.players[name]
+  if not p then p = { dmg = 0, heal = 0, sp = {}, hs = {}, class = group[name] }; f.players[name] = p end
+  return p
+end
+local function addSpell(t, spell, amt, crit)
+  local s = t[spell]
+  if not s then s = { n = 0, a = 0, c = 0, max = 0 }; t[spell] = s end
+  s.n = s.n + 1; s.a = s.a + amt
+  if crit then s.c = s.c + 1 end
+  if amt > s.max then s.max = amt end
+end
+
+local bossSet
+local function isBoss(name)
+  if not name then return false end
+  if not bossSet then
+    bossSet = {}
+    for _, n in ipairs(OG_BOSSNAMES or {}) do bossSet[n] = true end
+    for _, n in ipairs(OG_DATA and OG_DATA.WBOSS or {}) do bossSet[n] = true end
+  end
+  return bossSet[name] or false
+end
+M.IsBoss = isBoss
+
+-- the meter's lines go here (tests call it too): one combat text line
+local MELEE, SHIELD = "Melee", "Damage shield"
+function M.Line(text)
+  if not text or text == "" then return end
+  if not me then readGroup() end
+  -- "You hit X for 100. (20 resisted)": the trailer is dropped
+  text = string.gsub(text, "%.%s+%(.*$", ".")
+  for _, c in ipairs(rules()) do
+    local caps = { string.find(text, c.pat) }
+    if caps[1] then
+      local a = {}
+      for k, idx in ipairs(c.order) do a[idx] = caps[k + 2] end
+      local r = c.r
+      local function get(v) if v == "me" then return me elseif type(v) == "number" then return a[v] end return v end
+      local src, spell, tgt, amt = get(r[3]), get(r[4]), get(r[5]), tonumber(get(r[6]))
+      if spell == "melee" then spell = MELEE elseif spell == "shield" then spell = SHIELD end
+      return M.Add(r[2], src, spell, tgt, amt, r[7])
+    end
+  end
+end
+
+function M.Add(kind, src, spell, tgt, amt, crit)
+  local who, pet = owner(src)
+  local victim = owner(tgt)
+  local f = M.cur
+  if kind == "d" then
+    if who and not victim then
+      f = f or newFight()
+      local p = actor(f, who)
+      p.dmg = p.dmg + amt
+      addSpell(p.sp, pet and (pet .. ": " .. spell) or spell, amt, crit)
+      f.foes[tgt] = (f.foes[tgt] or 0) + amt
+      f.last = GetTime()
+    elseif victim and not who and f then
+      f.lastHit[victim] = { src = src, spell = spell, amt = amt }
+    end
+  elseif kind == "h" then
+    if who and victim and f then
+      local p = actor(f, who)
+      p.heal = p.heal + amt
+      addSpell(p.hs, pet and (pet .. ": " .. spell) or spell, amt, crit)
+      f.last = GetTime()
+    end
+  elseif kind == "x" then
+    if f and group[tgt] then
+      local h = f.lastHit[tgt]
+      table.insert(f.deaths, { name = tgt, t = GetTime() - f.start, hit = h })
+    end
+  elseif kind == "i" then
+    if f and who then table.insert(f.kicks, { name = who, spell = spell, foe = tgt, t = GetTime() - f.start }) end
+  end
+end
+
+local function groupInCombat()
+  if UnitAffectingCombat("player") or UnitAffectingCombat("pet") then return true end
+  for i = 1, GetNumRaidMembers() do if UnitAffectingCombat("raid" .. i) then return true end end
+  for i = 1, GetNumPartyMembers() do if UnitAffectingCombat("party" .. i) then return true end end
+end
+
+function M.Total(f, mode)
+  local t = 0
+  for _, p in pairs(f.players) do t = t + (mode == "heal" and p.heal or p.dmg) end
+  return t
+end
+function M.Dur(f) return math.max(1, (f.stop or GetTime()) - f.start) end
+
+-- the fight's name: the enemy that took the most damage
+local function close()
+  local f = M.cur
+  if not f then return end
+  M.cur = nil
+  local best, bv = nil, 0
+  for n, v in pairs(f.foes) do if v > bv then best, bv = n, v end end
+  if not best then return end   -- nothing was hit: not a fight
+  f.stop = f.last
+  f.name = best
+  f.boss = isBoss(best)
+  f.lastHit = nil
+  table.insert(M.fights, 1, f)
+  while table.getn(M.fights) > MAX_FIGHTS do table.remove(M.fights) end
+  if M.OnFightEnd then M.OnFightEnd(f) end
+end
+M.Close = close
+
+-- ---------- listening ----------
+local CHANNELS = {
+  "CHAT_MSG_COMBAT_SELF_HITS", "CHAT_MSG_SPELL_SELF_DAMAGE", "CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE",
+  "CHAT_MSG_SPELL_SELF_BUFF", "CHAT_MSG_SPELL_PERIODIC_SELF_BUFFS", "CHAT_MSG_SPELL_DAMAGESHIELDS_ON_SELF",
+  "CHAT_MSG_COMBAT_PET_HITS", "CHAT_MSG_SPELL_PET_DAMAGE",
+  "CHAT_MSG_COMBAT_PARTY_HITS", "CHAT_MSG_SPELL_PARTY_DAMAGE", "CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE",
+  "CHAT_MSG_SPELL_PARTY_BUFF", "CHAT_MSG_SPELL_PERIODIC_PARTY_BUFFS",
+  "CHAT_MSG_COMBAT_FRIENDLYPLAYER_HITS", "CHAT_MSG_SPELL_FRIENDLYPLAYER_DAMAGE", "CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE",
+  "CHAT_MSG_SPELL_FRIENDLYPLAYER_BUFF", "CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_BUFFS",
+  "CHAT_MSG_SPELL_DAMAGESHIELDS_ON_OTHERS", "CHAT_MSG_SPELL_PERIODIC_CREATURE_DAMAGE", "CHAT_MSG_SPELL_PERIODIC_HOSTILEPLAYER_DAMAGE",
+  "CHAT_MSG_COMBAT_CREATURE_VS_SELF_HITS", "CHAT_MSG_SPELL_CREATURE_VS_SELF_DAMAGE",
+  "CHAT_MSG_COMBAT_CREATURE_VS_PARTY_HITS", "CHAT_MSG_SPELL_CREATURE_VS_PARTY_DAMAGE",
+  "CHAT_MSG_COMBAT_FRIENDLY_DEATH",
+}
+local f = CreateFrame("Frame")
+M.frame = f
+for _, e in ipairs(CHANNELS) do f:RegisterEvent(e) end
+for _, e in ipairs({ "PLAYER_ENTERING_WORLD", "PARTY_MEMBERS_CHANGED", "RAID_ROSTER_UPDATE", "UNIT_PET", "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED" }) do
+  f:RegisterEvent(e)
+end
+f:SetScript("OnEvent", function()
+  if string.sub(event, 1, 9) == "CHAT_MSG_" then M.Line(arg1)
+  elseif event == "PLAYER_REGEN_DISABLED" then if not M.cur then newFight() end
+  else readGroup() end
+end)
+local wait = 0
+f:SetScript("OnUpdate", function()
+  wait = wait - arg1
+  if wait > 0 then return end
+  wait = 1
+  if M.cur and not groupInCombat() and GetTime() - M.cur.last >= QUIET_END then close() end
+  if M.OnTick then M.OnTick() end
+end)
+
+-- ---------- chat ----------
+local MODES = { dmg = "Damage", heal = "Healing" }
+function M.Ranked(fi, mode)
+  local list = {}
+  for n, p in pairs(fi.players) do
+    local v = mode == "heal" and p.heal or p.dmg
+    if v > 0 then table.insert(list, { name = n, v = v, p = p }) end
+  end
+  table.sort(list, function(x, y) return x.v > y.v end)
+  return list
+end
+function M.ChatLines(fi, mode, n)
+  mode = mode or "dmg"
+  local d, total = M.Dur(fi), M.Total(fi, mode)
+  local out = { L("OctoGear %s: %s, %s", L(MODES[mode]), fi.name or L("Current fight"), clock(d)) }
+  for i, x in ipairs(M.Ranked(fi, mode)) do
+    if i > (n or 5) then break end
+    table.insert(out, string.format("%d. %s %s (%s/s, %d%%)", i, x.name, comma(x.v), comma(x.v / d), math.floor(x.v * 100 / math.max(1, total) + 0.5)))
+  end
+  return out
+end
+-- where = nil: your own chat window; "group": raid, else party, else your own window; or SAY / PARTY / RAID / GUILD
+function M.Post(fi, mode, where)
+  fi = fi or M.fights[1]
+  if not fi then say(L("No fight yet.")); return end
+  if where == "group" then where = GetNumRaidMembers() > 0 and "RAID" or GetNumPartyMembers() > 0 and "PARTY" or nil end
+  for _, line in ipairs(M.ChatLines(fi, mode, 5)) do
+    if where then SendChatMessage(line, where) else say(line) end
+  end
+end
+
+local function db()
+  if not OctoGearDB then return {} end
+  OctoGearDB.meter = OctoGearDB.meter or { pop = "boss" }
+  return OctoGearDB.meter
+end
+M.DB = db
+
+-- /og meter [chat|say|party|raid|guild] [heal] · /og meter pop boss|all|off
+function M.Slash(a)
+  local _, _, w1, w2 = string.find(a or "", "^(%S*)%s*(%S*)")
+  if w1 == "pop" or w1 == "popup" then
+    if w2 == "all" or w2 == "boss" or w2 == "off" then db().pop = w2 end
+    say(L("Meter pop-up: %s. Type /og meter pop boss, all or off.", db().pop or "boss"))
+    return
+  end
+  local mode = (w1 == "heal" or w2 == "heal") and "heal" or "dmg"
+  local CH = { chat = "me", say = "SAY", party = "PARTY", raid = "RAID", guild = "GUILD", group = "group" }
+  local ch = CH[w1] or CH[w2]
+  if ch then M.Post(nil, mode, ch ~= "me" and ch or nil)
+  elseif OG_OpenWindow then OG_OpenWindow("meter") end
+end
+local oldSlash = SlashCmdList["OCTOGEAR"]
+if oldSlash then
+  SlashCmdList["OCTOGEAR"] = function(msg)
+    local _, _, cmd, rest = string.find(string.lower(msg or ""), "^(%S*)%s*(.-)$")
+    if cmd == "meter" then M.Slash(rest) else oldSlash(msg) end
+  end
+end
+
+-- ---------- after a fight: one chat line, and the pop-up ----------
+local function myLine(fi)
+  local list, d = M.Ranked(fi, "dmg"), M.Dur(fi)
+  for i, x in ipairs(list) do
+    if x.name == me then return L("%s %s: you %s DPS, #%s of %s.", fi.name, clock(d), comma(x.v / d), i, table.getn(list)) end
+  end
+end
+M.MyLine = myLine
+M.OnFightEnd = function(fi)
+  if M.OnNewFight then M.OnNewFight(fi) end
+  local pop = db().pop or "boss"
+  if pop == "off" or (pop == "boss" and not fi.boss) then return end
+  local line = myLine(fi)
+  if line then say(line .. " " .. L("/og meter chat for the top 5.")) end
+  if M.ShowPop then M.ShowPop(fi) end
+end
