@@ -44,6 +44,11 @@ close.fs = U.Text(close, "sans", 14, U.C.muted); close.fs:SetText("×")
 U.Moves(close, close.fs, "CENTER", close, "CENTER", 0, 1)
 U.React(close, U.LOOK.close)
 U.OnClick(close, function() win:Hide() end)
+-- 7.0 test (O47, Geo 10 Dec, option A): Live meter sits in the top bar, left of ×, on every tab
+-- (it left the Fights title row; the meter still opens by itself in group content)
+local live = U.Button(tb, "small", OG_L("Live meter"), function() if OG_MeterToggle then OG_MeterToggle() end end)
+live:SetPoint("RIGHT", close, "LEFT", -8, 0)
+U.liveBtn = live
 -- 6.1.8 (O39, FIX FIRST 1): "Updating gear… 42%" while a Gear build runs, small grey text right after the title,
 -- on every tab; gone when the build is done
 local busy = U.Text(tb, "sans", 12, U.C.muted)
