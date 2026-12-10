@@ -296,7 +296,6 @@ OG_FR = {
   ["Trash"] = "Trash",
   ["Include wipes"] = "Avec les wipes",
   ["Show all"] = "Tout afficher",
-  ["Dummy tests"] = "Tests sur mannequin",
   ["Start"] = "Démarrer",
   ["Stop"] = "Arrêter",
   ["No runs yet"] = "Aucun essai pour l’instant",

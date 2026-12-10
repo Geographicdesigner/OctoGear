@@ -10,8 +10,8 @@
 --     Only after the player turned the card Off (a card never touched leaves a pasted SuperMacro copy alone).
 --   * 6.1.9 (item 6): your own extra items on the Buffs card (picked from the usable items in your bags): the cat
 --     buttons use one per press on a boss once "Start after" has passed, each once a fight.
---   * O46: after a boss dies, one chat line with the buffs you used (and when) or missed; the same line is kept in the
---     fight (F.mb) for the Fights tab.
+--   * O46: after a boss dies, the buffs you used (and when) or missed are kept in the fight (F.mb). 6.1.9 (Geo, 10 Dec):
+--     no chat line and no Tip line; they already show in the Timeline and Consumables.
 local PREFIX = "|cff9f7aea[OctoGear]|r "
 local G = getfenv(0)
 local MAC = {}
@@ -505,10 +505,7 @@ function OG_FightDone(F)
   if not d or not F.dur or GetTime() - d > F.dur + 10 then return end   -- a wipe: nothing
   local list = MAC.BuffList(F.name)
   if not list then return end
-  F.mb = list
-  if DEFAULT_CHAT_FRAME then
-    DEFAULT_CHAT_FRAME:AddMessage(PREFIX .. "|cffffffff" .. F.name .. ":|r " .. MAC.LineParts(list, "3ddc3d", "ff5555", "c0c0c0"))
-  end
+  F.mb = list   -- kept with the fight; 6.1.9 (Geo, 10 Dec): no chat line and no Tip line any more
 end
 
 -- ---------- events ----------
