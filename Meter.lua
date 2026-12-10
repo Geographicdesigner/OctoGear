@@ -122,6 +122,7 @@ end
 -- ---------- your group: name -> class, pets -> owner ----------
 local me
 local group, pets = {}, {}
+local subs = {}                   -- raid member -> raid group 1-8
 local friends, classes = {}, {}   -- other friendly players seen in the combat log, and their class once seen
 local summons = {}                -- helper name -> who cast it last ("Arcanite Dragonling", "Searing Totem")
 local function readGroup()
@@ -137,8 +138,16 @@ local function readGroup()
   end
   add("player", "pet")
   for i = 1, GetNumPartyMembers() do add("party" .. i, "partypet" .. i) end
-  for i = 1, GetNumRaidMembers() do add("raid" .. i, "raidpet" .. i) end
+  subs = {}
+  for i = 1, GetNumRaidMembers() do
+    add("raid" .. i, "raidpet" .. i)
+    local n, _, sg = GetRaidRosterInfo(i)
+    if n and sg then subs[n] = sg end
+  end
 end
+-- in a raid: the raid group (1-8) a player is in; nil outside a raid
+function M.SubOf(name) return subs[name] end
+function M.InRaid() return next(subs) ~= nil end
 M.ReadGroup = readGroup
 function M.SetGroup(g, p) group, pets, summons = g or {}, p or {}, {}; me = UnitName("player") end   -- tests: a log's group
 function M.ClassOf(name) return group[name] or classes[name] end
@@ -398,7 +407,7 @@ local function db()
   return OctoGearDB.meter
 end
 M.DB = db
-M.view = { mode = "dmg", seg = "cur", only = false }   -- what the window shows; /og meter chat posts the same
+M.view = { mode = "dmg", seg = "cur", who = "all" }   -- who: all (the whole raid or party) | sub (your raid group) | me   -- what the window shows; /og meter chat posts the same
 
 -- /og meter (show or hide the window) · on/off (show by itself in combat) · reset · chat|say|party|raid|guild [heal]
 function M.Slash(a)

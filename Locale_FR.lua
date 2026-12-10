@@ -515,6 +515,11 @@ OG_FR = {
   ["Meter cleared."] = "Compteur effacé.",
   ["Live meter"] = "Compteur direct",
   ["Dispels"] = "Dissipations",
+  ["Everyone"] = "Tout le monde",
+  ["My group"] = "Mon groupe",
+  ["Who"] = "Qui",
+  ["Everyone, your raid group, or only you."] = "Tout le monde, ton groupe de raid, ou toi seul.",
+  ["Group %s"] = "Groupe %s",
   ["The meter shows by itself when you fight in a group."] = "Le compteur s'affiche tout seul en combat de groupe.",
   ["The meter stays hidden. Type /og meter to show it."] = "Le compteur reste caché. Tape /og meter pour l'afficher.",
 }

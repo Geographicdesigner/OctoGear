@@ -153,9 +153,15 @@ local function build()
   win.seg:SetPoint("LEFT", win.mode, "RIGHT", 4, 0)
   win.x = box(win, function() win:Hide(); byCombat = false end)
   win.x:SetPoint("TOPRIGHT", -PAD, -PAD); win.x:Set("×", false)
-  win.me = iconBtn(win, "person", function() V.only = not V.only; off = 0; M.Redraw() end)
+  -- who: the whole raid or party (default), your raid group (in a raid), or only you (Geo, 10 Dec)
+  win.me = iconBtn(win, "person", function(b)
+    local items = { { OG_L("Everyone"), "all", V.who == "all" } }
+    if M.InRaid() then table.insert(items, { OG_L("My group"), "sub", V.who == "sub" }) end
+    table.insert(items, { OG_L("Only me"), "me", V.who == "me" })
+    dropList(b, items, function(v) V.who = v; off = 0; M.Redraw() end)
+  end)
   win.me:SetPoint("RIGHT", win.x, "LEFT", -4, 0)
-  win.me.tipT = { OG_L("Only me"), OG_L("Shows just your own bar and place.") }
+  win.me.tipT = { OG_L("Who"), OG_L("Everyone, your raid group, or only you.") }
   win.post = iconBtn(win, "chat", function()
     local f = fight()
     if not f then return end
@@ -196,7 +202,8 @@ function M.Redraw()
   if not win or not win:IsShown() then return end
   win.mode:Set(OG_L(MODE_NAME[V.mode]), true)
   win.seg:Set(V.seg == "all" and OG_L("Overall") or OG_L("Current"), true)
-  win.me:SetOn(V.only)
+  if V.who == "sub" and not M.InRaid() then V.who = "all" end
+  win.me:SetOn(V.who ~= "all")
   for _, r in ipairs(rows) do r:Hide(); r.key = nil end
   local f = fight()
   win.time:SetText(f and M.clock(M.Dur(f)) or "")
@@ -214,10 +221,17 @@ function M.Redraw()
     local list, d, total = M.Ranked(f, V.mode), M.Dur(f), M.Total(f, V.mode)
     local top = list[1] and list[1].v or 1
     local show = list
-    if V.only then
+    -- the place shown is the place in the whole raid
+    if V.who ~= "all" then
       show = {}
-      for i, x in ipairs(list) do if x.name == mine then x.rank = i; table.insert(show, x) end end
-      win.foot:SetText(show[1] and OG_L("You are #%s of %s", show[1].rank, table.getn(list)) or OG_L("Nothing from you yet."))
+      local sg = M.SubOf(mine)
+      for i, x in ipairs(list) do
+        if x.name == mine or (V.who == "sub" and sg and M.SubOf(x.name) == sg) then x.rank = i; table.insert(show, x) end
+      end
+      if V.who == "me" then
+        local mx = show[1]
+        win.foot:SetText(mx and OG_L("You are #%s of %s", mx.rank, table.getn(list)) or OG_L("Nothing from you yet."))
+      else win.foot:SetText(OG_L("Group %s", sg or "?") .. " · " .. (win.foot:GetText() or "")) end
     end
     off = math.min(off, math.max(0, table.getn(show) - ROWS))
     for i, r in ipairs(rows) do
@@ -232,9 +246,11 @@ function M.Redraw()
     end
   else
     local list = V.mode == "dead" and f.deaths or f.kicks
-    if V.only then
-      local l2 = {}
-      for _, x in ipairs(list) do if x.name == mine then table.insert(l2, x) end end
+    if V.who ~= "all" then
+      local l2, sg = {}, M.SubOf(mine)
+      for _, x in ipairs(list) do
+        if x.name == mine or (V.who == "sub" and sg and M.SubOf(x.name) == sg) then table.insert(l2, x) end
+      end
       list = l2
     end
     if not list[1] then win.foot:SetText(V.mode == "dead" and OG_L("No deaths.") or OG_L("No interrupts.")) end
