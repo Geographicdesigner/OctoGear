@@ -186,7 +186,8 @@ local function buffsCard(page)
   function f:Fill(c)
     local title = T("mCatBuffs") or OG_L("Buffs")
     self.title:SetText(OG_L("Buffs"))
-    self.hov.tipT = { title, join(OG_L("Your cat buttons use these on bosses."), T("mTrkP")) }
+    -- 6.1.9 (Help chat text #8): buffs fire only on dungeon and raid bosses
+    self.hov.tipT = { title, join(OG_L("Buffs fire on dungeon and raid bosses only."), T("mTrkP")) }
     for _, t in ipairs(self.icons) do t:Hide() end
     local m = MAC.DB() or { b = {} }
     local combat = U.InCombat()
