@@ -117,10 +117,8 @@ end
 function T.Clear() T.list, T.mobs, T.target, T.at = {}, {}, nil, 0; hist = {} end
 
 local f = CreateFrame("Frame")
-f:RegisterEvent("CHAT_MSG_ADDON")
-f:RegisterEvent("PLAYER_TARGET_CHANGED")
-f:RegisterEvent("PLAYER_REGEN_DISABLED")
-f:RegisterEvent("PLAYER_REGEN_ENABLED")
+local EVENTS = { "CHAT_MSG_ADDON", "PLAYER_TARGET_CHANGED", "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED" }
+for _, e in ipairs(EVENTS) do f:RegisterEvent(e) end
 f:SetScript("OnEvent", function()
   if event == "CHAT_MSG_ADDON" then
     if arg2 and string.find(arg2, THREAT_API, 1, true) then T.Read(arg2) end
@@ -144,6 +142,8 @@ f:SetScript("OnUpdate", function()
   if othersAsk() or not SendAddonMessage then return end
   pcall(SendAddonMessage, ASK .. (T.Tank() and "_TM" or ""), "limit=10", channel())
 end)
+OG_Switch.Add("threat", f, EVENTS)
+OG_Switch.OnSwitch("threat", function(on) if not on then T.Clear() end end)
 
 -- /og threat (show or hide) · on/off (show by itself in group fights)
 local function say(msg) DEFAULT_CHAT_FRAME:AddMessage("|cff9f7aea[OctoGear]|r " .. msg) end

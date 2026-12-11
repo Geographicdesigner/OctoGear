@@ -273,13 +273,16 @@ function T.Preview(parent)
 end
 
 function T.Show(fromCombat)
+  if not OG_Switch.On("threat") then return end
   if not win then build() end
   if not win:IsShown() then byCombat = fromCombat and true or false end
   win:Show(); T.Redraw()
 end
 function T.Toggle()
-  if win and win:IsShown() then win:Hide(); byCombat = false else closedThisFight = false; T.Show(false) end
+  if win and win:IsShown() then win:Hide(); byCombat = false
+  elseif OG_Switch.Check("threat") then closedThisFight = false; T.Show(false) end
 end
+OG_Switch.OnSwitch("threat", function(on) if not on and win then win:Hide(); byCombat = false end end)
 function T.Shown() return win and win:IsShown() and true or false end
 T.rows, T.mobRows = rows, mobRows   -- for the tests
 OG_ThreatToggle = function() T.Toggle() end
@@ -306,3 +309,4 @@ f:SetScript("OnUpdate", function()
   if T.Shown() or closedThisFight or T.DB().auto == false then return end
   if UnitAffectingCombat("player") and T.Wanted() then T.Show(true) end
 end)
+OG_Switch.Add("threat", f)

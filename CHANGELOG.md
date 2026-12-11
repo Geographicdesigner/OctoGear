@@ -21,6 +21,9 @@
 - Survival hunters with Lacerate get the melee Survival set; every other Survival hunter gets the bow set.
 - Items with weapon skill (like +Swords) count it in the gear lists for your weapon type, as on the site.
 - Settings for Meter, Threat, Dots and Haki are now in French too.
+- Less lag: Meter, Dots and fight recording make far less work for the game's memory clean-up (fewer short freezes in fights).
+- Meter, Threat, Dots and Haki each have an On switch in Settings. Off stops all their work at once, no reload needed.
+- Health bars show up to 41 yards again by default (your number is reset once), and the Range box goes up to 60 yards.
 - Your base stats are saved with your gear, for the site's Character sheet.
 
 **Français**
@@ -42,6 +45,9 @@
 - Les chasseurs Survie avec Lacération ont l'équipement Survie mêlée ; les autres chasseurs Survie ont l'équipement arc.
 - Les objets avec compétence d'arme (comme +Épées) la comptent dans les listes d'équipement pour ton type d'arme, comme sur le site.
 - Les options de Meter, Threat, Dots et Haki sont maintenant aussi en français.
+- Moins de lag : Meter, Dots et l'enregistrement des combats demandent beaucoup moins de nettoyage de mémoire au jeu (moins de petits gels en combat).
+- Meter, Threat, Dots et Haki ont chacun un interrupteur Activé dans les Options. Désactivé arrête tout leur travail tout de suite, sans recharger.
+- Les barres de vie s'affichent de nouveau jusqu'à 41 mètres par défaut (ton réglage est remis une fois), et la case Portée va jusqu'à 60 mètres.
 - Tes caractéristiques de base sont enregistrées avec ton équipement, pour la fiche Personnage du site.
 
 ## 6.1.9 (10 Dec 2026)
