@@ -20,7 +20,7 @@ local function myClass() local _, c = UnitClass("player"); return c end
 function U.Specs()
   if myClass() == "DRUID" then return M.SPECS end
   local o = {}
-  -- Geo 11 Dec: no menu entry for the melee Survival hunter set; the weapon you wear picks it (U.Spec)
+  -- Geo 11 Dec: no menu entry for the melee Survival hunter set; Lacerate picks it (U.Spec, Data 11 Dec)
   for _, s in ipairs(U.ClassSpecs and U.ClassSpecs() or {}) do if s.name ~= U.MELEE_SV then table.insert(o, { s.name, s.key }) end end
   return o
 end
@@ -33,13 +33,35 @@ local function meleeInHand(c)
   return e and e.link and true or false
 end
 U.MeleeInHand = meleeInHand   -- tests
--- Survival with a melee weapon in the main hand runs on the "Survival (melee)" set, else the ranged Survival set
+-- Data, 11 Dec (Geo's call): a Survival hunter is melee only with Lacerate 1/1 (Survival tree, row 5); weapons are
+-- ignored (bow hunters wear strong melee weapons too). Lacerate is found by name, or on another language's client
+-- by its place and icon (Survival tab, row 5, Ability_Gouge). Live talents first, else the saved ones.
+local function hasLacerate(c)
+  if GetNumTalents and GetTalentInfo then
+    local ok, n = pcall(GetNumTalents, 3)
+    if ok and n and n > 0 then
+      for i = 1, n do
+        local name, icon, tier, _, rank = GetTalentInfo(3, i)
+        if name == "Lacerate" or (tier == 5 and icon and string.find(string.lower(icon), "ability_gouge", 1, true)) then
+          return (rank or 0) >= 1
+        end
+      end
+      return false
+    end
+  end
+  for _, t in ipairs(c and c.talents or {}) do
+    if t.name == "Lacerate" then return (t.rank or 0) >= 1 end
+  end
+  return false
+end
+U.HasLacerate = hasLacerate   -- tests
+-- Survival with Lacerate 1/1 runs on the "Survival (melee)" set, else the ranged (bow) Survival set
 local function hunterSet(list, key, c)
   if myClass() ~= "HUNTER" then return key end
   local name
   for _, s in ipairs(list) do if s.key == key then name = s.name end end
   if name ~= "Survival" and name ~= U.MELEE_SV then return key end
-  local want = meleeInHand(c) and U.MELEE_SV or "Survival"
+  local want = hasLacerate(c) and U.MELEE_SV or "Survival"
   for _, s in ipairs(list) do if s.name == want then return s.key end end
   return key
 end
