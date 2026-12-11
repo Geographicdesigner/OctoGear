@@ -1,36 +1,63 @@
 -- OctoGear Dot window and the icons above enemy health bars (7.0 test, O50, Geo 10 Dec).
 -- The window has no buttons (style guide: play windows show only what helps you decide); its sizes and switches
--- live in the Settings tab. Rows: raid mark · mob name with a thin health bar · your debuffs (soonest out first),
--- then other players' worth-knowing debuffs, smaller and faded. Each icon shows its time left at the bottom on a
--- dark plate: "4.2" under 10 s, "42" under a minute, "2m" from a minute up; red under 3 s; an empty red box = fell
--- off. Click a row: target that mob. Above enemy health bars (SuperWoW tells which mob a bar is): the same icons,
--- bigger; the health bars themselves are never changed.
+-- live in the Settings tab. Geo 11 Dec: the window looks exactly like its Settings preview, and the preview is drawn
+-- by this same code (D.Preview), so the two can never differ. Rows: raid mark · the mob's bar (red = its health,
+-- its name inside) · your debuffs (soonest out first), then other players' worth-knowing debuffs, smaller and faded.
+-- Each icon shows its time left in the middle, bold: "4.2" under 10 s, "42" under a minute, "2m" from a minute up;
+-- red under 3 s. Click a row: target that mob. Above enemy health bars (SuperWoW tells which mob a bar is): the same
+-- icons at their own size; the health bars themselves are never changed.
 local U = OG_UI
 local D = OG_Dot
 if not (U and U.Box and D) then return end
 local PAD = 6
+local BAR_H, ICON_GAP, ROW_GAP = 22, 3, 3   -- the preview's (mock B4) bar height and gaps
 local win, rows = nil, {}
 local manual = nil   -- true: opened with /og dot, false: closed with /og dot, nil: by itself
 
-D.SIZES = { icon = { 20, 24, 32 }, width = { 260, 320, 400 }, plate = { 24, 32, 40 } }
+-- 7.0 test (approved option B, OGDot): icon 28/32/40 and above bars 32/40/48, the mock's values (the mock wins)
+D.SIZES = { icon = { 28, 32, 40 }, width = { 260, 320, 400 }, plate = { 32, 40, 48 } }
 local function set(k, def) local v = D.DB()[k]; return v or def end
-function D.IconSize() return set("icon", 24) end
+function D.IconSize() return set("icon", 32) end
 function D.Width() return set("width", 320) end
-function D.PlateSize() return set("plate", 32) end
+function D.PlateSize() return set("plate", 40) end
 function D.WinOn() return D.DB().win ~= false end
 function D.PlatesOn() return D.DB().plates ~= false end
+function D.OthersOn() return D.DB().others ~= false end   -- Settings: Other players' debuffs (Geo 11 Dec: wired)
+-- How far away enemy health bars show, in yards (Geo 11 Dec): Nampower's own setting NP_NameplateDistance (41 when
+-- Nampower starts). Settings saves your number and sets it again at every login. nil = no Nampower.
+D.DIST_MIN, D.DIST_MAX = 10, 200
+function D.BarDistance()
+  local ok, v = pcall(GetCVar, "NP_NameplateDistance")
+  return ok and tonumber(v) or nil
+end
+function D.SetBarDistance(v)
+  if not D.BarDistance() then return false end
+  v = math.max(D.DIST_MIN, math.min(D.DIST_MAX, math.floor(v)))
+  D.DB().dist = v
+  pcall(SetCVar, "NP_NameplateDistance", tostring(v))
+  return true
+end
+do
+  local ev = CreateFrame("Frame")
+  ev:RegisterEvent("PLAYER_ENTERING_WORLD")
+  ev:SetScript("OnEvent", function()
+    local v = D.DB().dist
+    if v and D.BarDistance() then pcall(SetCVar, "NP_NameplateDistance", tostring(v)) end
+  end)
+end
 
 -- one icon: the spell texture, a 1 px border (light = yours, red = under 3 s or gone, grey = someone else's) and the
--- time on a dark plate at the bottom
+-- time in the middle, bold, with a dark shadow so it reads on any spell picture
 local function newIcon(parent)
   local b = CreateFrame("Frame", nil, parent)
   b.tex = b:CreateTexture(nil, "ARTWORK"); b.tex:SetPoint("TOPLEFT", 1, -1); b.tex:SetPoint("BOTTOMRIGHT", -1, 1)
   b.tex:SetTexCoord(0.08, 0.92, 0.08, 0.92)
   b.bx = U.Box(b, { r = 3, line = U.C.fg })
-  b.plate = U.Rect(b, "OVERLAY", "080a10", 0.78)
-  b.t = b:CreateFontString(nil, "OVERLAY")
-  b.t:SetPoint("BOTTOM", b, "BOTTOM", 0, 3)
-  b.plate:SetPoint("TOPLEFT", b.t, "TOPLEFT", -3, 1); b.plate:SetPoint("BOTTOMRIGHT", b.t, "BOTTOMRIGHT", 3, -1)
+  b.tf = CreateFrame("Frame", nil, b); b.tf:SetAllPoints(b)
+  if b.tf.SetFrameLevel then b.tf:SetFrameLevel(b:GetFrameLevel() + 4) end
+  b.t = U.Text(b.tf, "sansB", 17, U.C.white); b.t:SetJustifyH("CENTER"); b.t:SetPoint("CENTER", b, "CENTER", 0, 0)
+  if b.t.SetShadowOffset then b.t:SetShadowOffset(1, -1) end
+  if b.t.SetShadowColor then b.t:SetShadowColor(0, 0, 0, 1) end
   return b
 end
 local function paintIcon(b, x, size, other)
@@ -39,12 +66,10 @@ local function paintIcon(b, x, size, other)
   local e = x.e
   if x.gone then b.tex:SetTexture(nil) else b.tex:SetTexture(e.icon or "Interface\\Icons\\INV_Misc_QuestionMark") end
   local low = x.gone or (x.left and x.left < 3)
-  local line = (low and not other) and "e5544a" or (other and U.C.line or "e4e8f1")
-  b.bx:SetLine(line)
-  U.SetFont(b.t, "mono", math.max(8, math.floor(sz * 0.36)))
-  local txt = (not x.gone) and D.Clock(x.left) or ""
-  b.t:SetText(txt); b.t:SetTextColor(U.hex((low and not other) and "e5544a" or "ffffff"))
-  if txt == "" then b.plate:Hide() else b.plate:Show() end
+  b.bx:SetLine((low and not other) and "ff5a4e" or (other and U.C.line or U.C.fg))
+  U.SetFont(b.t, "sansB", math.max(9, math.floor(sz * 0.53 + 0.5)))
+  b.t:SetText((not x.gone) and D.Clock(x.left) or "")
+  b.t:SetTextColor(U.hex((low and not other) and "ff5a4e" or "ffffff"))
   b:SetAlpha(other and 0.55 or 1)
   b:Show()
 end
@@ -54,76 +79,181 @@ local function markTex(t, i)
   t:SetTexCoord(c, c + 0.25, r, r + 0.25)
 end
 
-local function newRow()
-  local r = CreateFrame("Button", nil, win)
+-- one row: the raid mark, the mob's bar (22 px, radius 3: dark track, red health fill, the name inside) and icons
+local function newRow(parent)
+  local r = CreateFrame("Button", nil, parent)
   r.mark = r:CreateTexture(nil, "ARTWORK"); r.mark:SetWidth(14); r.mark:SetHeight(14); r.mark:SetPoint("LEFT", 0, 0)
-  r.name = U.Text(r, "sans", 12, U.C.fg); r.name:SetPoint("TOPLEFT", 20, -2); r.name:SetJustifyH("LEFT")
-  r.hpBg = U.Rect(r, "BORDER", U.C.rowline); r.hpBg:SetHeight(3); r.hpBg:SetPoint("TOPLEFT", r.name, "BOTTOMLEFT", 0, -4)
-  r.hp = U.Rect(r, "ARTWORK", "c03d3d"); r.hp:SetHeight(3); r.hp:SetPoint("TOPLEFT", r.hpBg, "TOPLEFT", 0, 0)
+  r.hpF = CreateFrame("Frame", nil, r); r.hpF:SetHeight(BAR_H)
+  r.hpBg = U.Box(r.hpF, { r = 3, fill = U.C.rowline })
+  r.hpFill = CreateFrame("Frame", nil, r.hpF); r.hpFill:SetPoint("TOPLEFT", r.hpF, "TOPLEFT", 0, 0); r.hpFill:SetHeight(BAR_H)
+  r.hp = U.Box(r.hpFill, { r = 3, fill = "8f2a2a" })
+  r.nf = CreateFrame("Frame", nil, r.hpF); r.nf:SetAllPoints(r.hpF)
+  if r.nf.SetFrameLevel then r.nf:SetFrameLevel(r.hpF:GetFrameLevel() + 4) end
+  r.name = U.Text(r.nf, "sans", 11, U.C.white); r.name:SetPoint("LEFT", r.nf, "LEFT", 5, 0); r.name:SetJustifyH("LEFT")
   r.icons = {}
   r:SetScript("OnClick", function() if this.guid and TargetUnit then pcall(TargetUnit, this.guid) end end)
+  -- while moving, a drag on a row moves the window
+  if r.RegisterForDrag then r:RegisterForDrag("LeftButton") end
+  r:SetScript("OnDragStart", function() if D.moving and win then win:StartMoving() end end)
+  r:SetScript("OnDragStop", function() if win then win:GetScript("OnDragStop")() end end)
   return r
+end
+
+-- Geo 11 Dec (asked more than once): no background, only the bars and the icons. The panel and its "OGDot" label
+-- show only while you move the window (Settings: Move); you drag it by that frame.
+local function makeWin(w)
+  w.mv = CreateFrame("Frame", nil, w)
+  w.mv:SetPoint("TOPLEFT", w, "TOPLEFT", -PAD, PAD + 20); w.mv:SetPoint("BOTTOMRIGHT", w, "BOTTOMRIGHT", PAD, -PAD)
+  U.Box(w.mv, { r = 8, fill = U.C.panel, line = U.C.epic })
+  w.lbl = U.Text(w.mv, "sansB", 10.5, U.C.fg); w.lbl:SetPoint("TOPLEFT", w.mv, "TOPLEFT", PAD + 4, -PAD - 2)
+  w.lbl:SetText(OG_L("OGDot · drag me, then Done in Settings"))
+  w.mv:Hide()
+end
+
+-- draws a list of enemies into a window frame w (the real window or the preview):
+-- each { guid, name, frac (health 0-1), mark, mine = { icon items }, other = { icon items } }
+local function layout(w, rowsT, list)
+  local size, width = D.IconSize(), D.Width()
+  w:SetWidth(width)
+  local rh = math.max(size, BAR_H)
+  local barW = math.floor(width * 0.375 + 0.5)   -- 120 at the default 320 (the preview's bar)
+  local inner = width - 2 * PAD - 8
+  local y = 0
+  for _, r in ipairs(rowsT) do r:Hide() end
+  local n = 0
+  for i, it in ipairs(list) do
+    local r = rowsT[i] or newRow(w); rowsT[i] = r
+    r.guid = it.guid
+    r:ClearAllPoints(); r:SetPoint("TOPLEFT", w, "TOPLEFT", PAD + 4, -y); r:SetWidth(inner); r:SetHeight(rh)
+    local bx = 0
+    if it.mark then markTex(r.mark, it.mark); r.mark:Show(); bx = 18 else r.mark:Hide() end
+    r.hpF:ClearAllPoints(); r.hpF:SetPoint("LEFT", r, "LEFT", bx, 0); r.hpF:SetWidth(barW)
+    r.hpFill:SetWidth(math.max(6, math.floor(barW * math.max(0, math.min(1, it.frac or 1)) + 0.5)))
+    U.FitText(r.name, it.name or "?", barW - 10)
+    local x, k = bx + barW + 4, 0
+    for _, ic in ipairs(r.icons) do ic:Hide() end
+    local function put(item, isOther)
+      k = k + 1
+      local b = r.icons[k] or newIcon(r); r.icons[k] = b
+      paintIcon(b, item, size, isOther)
+      b:ClearAllPoints(); b:SetPoint("LEFT", r, "LEFT", x, 0)
+      x = x + b:GetWidth() + ICON_GAP
+    end
+    for _, ic in ipairs(it.mine or {}) do if x + size <= inner then put(ic, false) end end
+    if D.OthersOn() then
+      for _, ic in ipairs(it.other or {}) do if x + size * 0.72 <= inner then put(ic, true) end end
+    end
+    r:Show()
+    y = y + rh + ROW_GAP; n = i
+  end
+  w:SetHeight(math.max(1, n > 0 and (y - ROW_GAP) or 0))
+end
+
+-- the icons above one enemy health bar, into row (a frame hung on the bar); returns how many
+local function paintPlate(row, mine, other, size)
+  for _, ic in ipairs(row.icons) do ic:Hide() end
+  local x, n = 0, 0
+  local function put(item, isOther)
+    n = n + 1
+    local b = row.icons[n] or newIcon(row); row.icons[n] = b
+    paintIcon(b, item, size, isOther)
+    b:ClearAllPoints(); b:SetPoint("BOTTOMLEFT", row, "BOTTOMLEFT", x, 0)
+    x = x + b:GetWidth() + ICON_GAP
+  end
+  for _, it in ipairs(mine) do put(it, false) end
+  if D.OthersOn() then for _, it in ipairs(other) do put(it, true) end end
+  if n > 0 then row:SetWidth(x - ICON_GAP); row:SetHeight(size) end
+  return n
 end
 
 local function build()
   win = CreateFrame("Frame", "OctoGear_Dot", UIParent)
   win:SetWidth(D.Width()); win:SetHeight(60); win:SetFrameStrata("MEDIUM")
-  U.Box(win, { r = 8, fill = U.C.panel, line = U.C.line })
+  makeWin(win)
   local pos = D.DB().pos
   if pos then win:SetPoint(pos[1], UIParent, pos[1], pos[2], pos[3]) else win:SetPoint("LEFT", UIParent, "CENTER", 220, -60) end
-  win:EnableMouse(true)
-  if win.SetMovable then win:SetMovable(true); win:RegisterForDrag("LeftButton") end
-  win:SetScript("OnDragStart", function() this:StartMoving() end)
+  -- no background: the window itself takes no clicks (the rows do); the move frame drags it
+  win:EnableMouse(false)
+  if win.SetMovable then win:SetMovable(true) end
   win:SetScript("OnDragStop", function()
-    this:StopMovingOrSizing()
-    local p, _, _, x, y = this:GetPoint(1)
+    win:StopMovingOrSizing()
+    local p, _, _, x, y = win:GetPoint(1)
     D.DB().pos = { p or "CENTER", x or 0, y or 0 }
   end)
-  win.lbl = U.Text(win, "sansB", 10.5, U.C.muted); win.lbl:SetPoint("TOPLEFT", PAD + 4, -PAD - 2); win.lbl:SetText("DOT")
+  win.mv:EnableMouse(true)
+  if win.mv.RegisterForDrag then win.mv:RegisterForDrag("LeftButton") end
+  win.mv:SetScript("OnDragStart", function() win:StartMoving() end)
+  win.mv:SetScript("OnDragStop", function() win:GetScript("OnDragStop")() end)
   win:Hide()
+end
+-- Settings: Move. On: the window shows (with sample rows if no fight) inside a frame you drag. Off: back to normal.
+function D.SetMoving(on)
+  D.moving = on and true or nil
+  if D.moving then D.Show() end
+  if win then if D.moving then win.mv:Show() else win.mv:Hide() end end
+  D.OnChange()
 end
 
 function D.Redraw()
   if not win or not win:IsShown() then return end
-  local size, w = D.IconSize(), D.Width()
-  win:SetWidth(w)
-  local rh = math.max(size + 6, 30)
-  local nameW = math.max(90, math.floor(w * 0.36))
-  local y = PAD + 18
-  local list = D.List()
-  for _, r in ipairs(rows) do r:Hide() end
-  for i, g in ipairs(list) do
-    local r = rows[i] or newRow(); rows[i] = r
-    r.guid = g
-    r:ClearAllPoints(); r:SetPoint("TOPLEFT", PAD + 4, -y); r:SetWidth(w - 2 * PAD - 8); r:SetHeight(rh)
+  local list = {}
+  if D.moving and table.getn(D.List()) == 0 then list = D.SAMPLE end
+  for _, g in ipairs(D.List()) do
     local m = D.mobs[g]
     local ok, mk = pcall(GetRaidTargetIndex, g)
-    if ok and mk then markTex(r.mark, mk); r.mark:Show() else r.mark:Hide() end
-    U.FitText(r.name, m.name or "?", nameW)
-    r.hpBg:SetWidth(nameW)
     local ok1, h = pcall(UnitHealth, g); local ok2, hm = pcall(UnitHealthMax, g)
     local frac = (ok1 and ok2 and h and hm and hm > 0) and (h / hm) or 1
-    r.hp:SetWidth(math.max(1, nameW * frac))
     local mine, other = D.Icons(g)
-    local x = 20 + nameW + 8
-    local n = 0
-    for _, ic in ipairs(r.icons) do ic:Hide() end
-    local function put(item, isOther)
-      n = n + 1
-      local b = r.icons[n] or newIcon(r); r.icons[n] = b
-      paintIcon(b, item, size, isOther)
-      b:ClearAllPoints(); b:SetPoint("LEFT", r, "LEFT", x, 0)
-      x = x + b:GetWidth() + 4
-    end
-    for _, it in ipairs(mine) do if x + size <= w - 2 * PAD then put(it, false) end end
-    for _, it in ipairs(other) do if x + size * 0.72 <= w - 2 * PAD then put(it, true) end end
-    r:Show()
-    y = y + rh + 4
+    table.insert(list, { guid = g, name = m and m.name, frac = frac, mark = ok and mk or nil, mine = mine, other = other })
   end
-  win:SetHeight(y + PAD)
+  layout(win, rows, list)
+end
+
+-- the Settings preview (Geo 11 Dec): a second Dot window and an enemy health bar with its icons, drawn by the code
+-- above with sample debuffs, at the sizes Settings holds now. p:Refresh() redraws it after a change.
+local IC = "Interface\\Icons\\"
+local function sample(icon, left) return { e = { icon = IC .. icon }, left = left } end
+local SAMPLE = {
+  { name = "Flamewaker Healer", frac = 0.82,
+    mine = { sample("Spell_Shadow_AbominationExplosion", 17), sample("Spell_Shadow_CurseOfSargeras", 9.4), sample("Spell_Fire_Immolation", 2.1) },
+    other = { sample("Ability_Warrior_Sunder", 24) } },
+  { name = "Flamewaker Elite", frac = 0.64,
+    mine = { sample("Spell_Shadow_AbominationExplosion", 21), sample("Spell_Shadow_CurseOfSargeras", 14) }, other = {} },
+}
+D.SAMPLE = SAMPLE
+local PLATE_W, PLATE_H = 120, 26
+function D.Preview(parent)
+  local p = CreateFrame("Frame", nil, parent)
+  local w = CreateFrame("Frame", nil, p); makeWin(w); w.rows = {}
+  w:SetPoint("TOP", p, "TOP", 0, 0)
+  -- a stand-in for the game's enemy health bar (the game draws the real one; Dot never changes it)
+  local pl = CreateFrame("Frame", nil, p); pl:SetWidth(PLATE_W); pl:SetHeight(PLATE_H)
+  pl.name = U.Text(pl, "sans", 11, "ff5a4e"); pl.name:SetPoint("TOP", pl, "TOP", 0, 0); pl.name:SetJustifyH("CENTER")
+  pl.name:SetText(SAMPLE[1].name)
+  pl.track = U.Rect(pl, "BORDER", "000000", 0.8); pl.track:SetHeight(8)
+  pl.track:SetPoint("BOTTOMLEFT", pl, "BOTTOMLEFT", 0, 0); pl.track:SetPoint("BOTTOMRIGHT", pl, "BOTTOMRIGHT", 0, 0)
+  pl.hp = U.Rect(pl, "ARTWORK", "c8201a"); pl.hp:SetHeight(6); pl.hp:SetWidth(math.floor((PLATE_W - 2) * SAMPLE[1].frac))
+  pl.hp:SetPoint("BOTTOMLEFT", pl, "BOTTOMLEFT", 1, 1)
+  pl.row = CreateFrame("Frame", nil, pl); pl.row.icons = {}
+  pl.row:SetPoint("BOTTOM", pl, "TOP", 0, 4)   -- as on a real bar (platesTick)
+  p.win, p.plate = w, pl
+  function p:Refresh()
+    layout(w, w.rows, SAMPLE)
+    local h = w:GetHeight()
+    local size = D.PlateSize()
+    if D.PlatesOn() then
+      paintPlate(pl.row, SAMPLE[1].mine, SAMPLE[1].other, size)
+      pl:ClearAllPoints(); pl:SetPoint("TOP", w, "BOTTOM", 0, -(16 + size + 4)); pl:Show()
+      h = h + 16 + size + 4 + PLATE_H
+    else pl:Hide() end
+    p:SetWidth(math.max(w:GetWidth(), pl.row:GetWidth() or 0)); p:SetHeight(h)
+  end
+  p:Refresh()
+  return p
 end
 
 local function wanted()
+  if D.moving then return true end
   if manual ~= nil then return manual end
   if not D.WinOn() or D.DB().off then return false end
   return table.getn(D.order) > 0
@@ -145,15 +275,34 @@ local function plateGuid(f)
   if ok and g and string.find(g, "^0x") then return g end
   return nil
 end
+-- 7.0 test (Geo 10 Dec, DECIDED A): when the game hides the bar far away, the plate still shows the mob's name.
+-- A plate with no GUID then gets the icons of the tracked mob with that name (the first one, if two share it).
+local function nameIndex()
+  local idx = {}
+  for g, m in pairs(D.mobs) do if m.name and not idx[m.name] then idx[m.name] = g end end
+  return idx
+end
+local function plateNameGuid(f, idx)
+  local ok, regs = pcall(function() return { f:GetRegions() } end)
+  if not ok then return nil end
+  for _, r in ipairs(regs) do
+    if r.GetObjectType and r:GetObjectType() == "FontString" then
+      local t = r:GetText()
+      if t and idx[t] then return idx[t] end
+    end
+  end
+  return nil
+end
 local function platesTick()
   local on = D.PlatesOn() and not D.DB().off and table.getn(D.order) > 0
   for f, row in pairs(plates) do row:Hide() end
   if not on or not WorldFrame or not WorldFrame.GetChildren then return end
   local kids = { WorldFrame:GetChildren() }
   local size = D.PlateSize()
+  local byName = nameIndex()
   for _, f in ipairs(kids) do
     if f:IsVisible() then
-      local g = plateGuid(f)
+      local g = plateGuid(f) or plateNameGuid(f, byName)
       if g and D.mobs[g] then
         local row = plates[f]
         if not row then
@@ -162,18 +311,7 @@ local function platesTick()
           plates[f] = row
         end
         local mine, other = D.Icons(g)
-        for _, ic in ipairs(row.icons) do ic:Hide() end
-        local x, n = 0, 0
-        local function put(item, isOther)
-          n = n + 1
-          local b = row.icons[n] or newIcon(row); row.icons[n] = b
-          paintIcon(b, item, size, isOther)
-          b:ClearAllPoints(); b:SetPoint("BOTTOMLEFT", row, "BOTTOMLEFT", x, 0)
-          x = x + b:GetWidth() + 3
-        end
-        for _, it in ipairs(mine) do put(it, false) end
-        for _, it in ipairs(other) do put(it, true) end
-        if n > 0 then row:SetWidth(x - 3); row:SetHeight(size); row:Show() end
+        if paintPlate(row, mine, other, size) > 0 then row:Show() end
       end
     end
   end
@@ -198,4 +336,68 @@ f:SetScript("OnUpdate", function()
   end
   D.OnChange()
   platesTick()
+end)
+
+-- 7.0 test (Geo 11 Dec): OGMeter, OGThreat and OGDot never cover each other. Checked 4 times a second, on the real
+-- boxes on screen (so saved positions, row counts and the UI scale are all counted). Only a window that overlaps
+-- another is moved, and only for this session (nothing saved): a window dragged where it covers nothing stays.
+-- Threat over Meter: Threat goes 8 px above the Meter (under it if there is no room above). Dot over either: Dot goes
+-- 8 px to their left (to their right if there is no room). Nothing moves while the mouse button is held (a drag).
+local GAP = 8
+local function onScreen(f)
+  if not (f and f:IsShown()) then return nil end
+  local l, b, w, h = f:GetLeft(), f:GetBottom(), f:GetWidth(), f:GetHeight()
+  if not (l and b and w and h) then return nil end
+  local sc = f:GetEffectiveScale()
+  return { l = l * sc, b = b * sc, r = (l + w) * sc, t = (b + h) * sc, s = sc }
+end
+local function hits(a, c) return a and c and a.l < c.r and c.l < a.r and a.b < c.t and c.b < a.t end
+local function screenSize()
+  local sc = UIParent:GetEffectiveScale()
+  return UIParent:GetWidth() * sc, UIParent:GetHeight() * sc
+end
+-- moves f by dx, dy screen pixels, kept inside the screen, on its own anchor point
+local function shift(f, a, dx, dy)
+  local sw, sh = screenSize()
+  if a.l + dx < 0 then dx = -a.l elseif a.r + dx > sw then dx = sw - a.r end
+  if a.b + dy < 0 then dy = -a.b elseif a.t + dy > sh then dy = sh - a.t end
+  if dx == 0 and dy == 0 then return end
+  local p, rel, rp, x, y = f:GetPoint(1)
+  if not p then return end
+  f:ClearAllPoints()
+  f:SetPoint(p, rel or UIParent, rp or p, (x or 0) + dx / a.s, (y or 0) + dy / a.s)
+end
+local function keepApart()
+  if IsMouseButtonDown and IsMouseButtonDown("LeftButton") then return end
+  local mw, tw, dw = getglobal("OctoGear_Meter"), getglobal("OctoGear_Threat"), getglobal("OctoGear_Dot")
+  local m, t = onScreen(mw), onScreen(tw)
+  if hits(m, t) then
+    local _, sh = screenSize()
+    local g = GAP * t.s
+    if m.t + g + (t.t - t.b) <= sh then shift(tw, t, 0, (m.t + g) - t.b)
+    else shift(tw, t, 0, (m.b - g) - t.t) end
+    t = onScreen(tw)
+  end
+  local d = onScreen(dw)
+  if not d then return end
+  local others = {}
+  if m then table.insert(others, m) end
+  if t then table.insert(others, t) end
+  for _, o in ipairs(others) do
+    if hits(d, o) then
+      local g = GAP * d.s
+      if o.l - g - (d.r - d.l) >= 0 then shift(dw, d, (o.l - g) - d.r, 0)
+      else shift(dw, d, (o.r + g) - d.l, 0) end
+      d = onScreen(dw)
+    end
+  end
+end
+U.KeepWindowsApart = keepApart   -- tests
+local keeper = CreateFrame("Frame")
+local nextK = 0
+keeper:SetScript("OnUpdate", function()
+  local now = GetTime()
+  if now < nextK then return end
+  nextK = now + 0.25
+  keepApart()
 end)

@@ -8,7 +8,11 @@
 local U = OG_UI
 local T = OG_Threat
 if not (U and U.Box and T) then return end
-local W, ROWS, MOBS, RH, PAD = 280, 8, 5, 20, 6
+local W, MAXROWS, MOBS, RH, PAD = 280, 8, 5, 20, 6
+-- Settings (Geo 11 Dec: wired, so the preview and the window always agree): Rows shown 5/8, Warn at 70/80/90 %
+-- (your line at the bottom turns to the bar colour from that %)
+function T.Rows() return (T.DB and T.DB().rows) or 8 end
+function T.Warn() return (T.DB and T.DB().warn) or 80 end
 local win, rows, mobRows = nil, {}, {}
 local byCombat, closedThisFight = false, false
 
@@ -106,13 +110,44 @@ local function fill(r, left, lc, bold, right, mid, mc, pc, tank)
   r:Show()
 end
 
+-- the window's parts on frame w (the real window, or the Settings preview: Geo 11 Dec, one code for both)
+local function make(w)
+  U.Box(w, { r = 8, fill = U.C.panel, line = U.C.line })
+  w.title = U.Text(w, "sansB", 13, U.C.fg); w.title:SetPoint("TOPLEFT", PAD + 4, -(PAD + 12) + 7); w.title:SetText("OGThreat")
+  w.mob = U.Text(w, "sans", 12, U.C.muted); w.mob:SetPoint("LEFT", w.title, "RIGHT", 6, 0); w.mob:SetJustifyH("LEFT")
+  w.x = box(w, function() win:Hide(); byCombat = false; closedThisFight = true end)
+  w.x:SetPoint("TOPRIGHT", -PAD, -PAD); w.x:Set("×", false); w.x:SetWidth(24)
+  w.tank = box(w, function()
+    T.SetTank(not T.Tank()); T.mobs = {}; T.Redraw()
+  end)
+  w.tank:SetPoint("RIGHT", w.x, "LEFT", -4, 0)
+  w.tank.tipT = { OG_L("Tank"), OG_L("Shows every mob you hold and the player closest to taking it. Remembered for this character.") }
+  w.hold = U.Text(w, "sansB", 10.5, U.C.muted)
+  w.yours = U.Text(w, "sansB", 10.5, U.C.muted)
+  w.mobRows, w.rows = {}, {}
+  for i = 1, MOBS do
+    local r = newRow(w)
+    r:SetScript("OnClick", function() if this.who and AssistByName then AssistByName(this.who) end end)
+    w.mobRows[i] = r
+  end
+  for i = 1, MAXROWS do w.rows[i] = newRow(w) end
+  w.hr = U.Rect(w, "ARTWORK", U.C.line); w.hr:SetHeight(1)
+  w.hr:SetPoint("BOTTOMLEFT", w, "BOTTOMLEFT", PAD, PAD + 22 + 5); w.hr:SetPoint("BOTTOMRIGHT", w, "BOTTOMRIGHT", -PAD, PAD + 22 + 5)
+  w.foot = U.Text(w, "sans", 11.5, U.C.muted); w.foot:SetPoint("LEFT", w, "BOTTOMLEFT", PAD + 2, PAD + 11)
+  w.foot:SetWidth(W - 2 * PAD - 4); w.foot:SetJustifyH("LEFT")
+end
+
 local function build()
   win = CreateFrame("Frame", "OctoGear_Threat", UIParent)
   win:SetWidth(W); win:SetHeight(100)
   win:SetFrameStrata("MEDIUM")
-  U.Box(win, { r = 8, fill = U.C.panel, line = U.C.line })
+  make(win)
+  for i, r in ipairs(win.rows) do rows[i] = r end
+  for i, r in ipairs(win.mobRows) do mobRows[i] = r end
   local pos = T.DB().pos
-  if pos then win:SetPoint(pos[1], UIParent, pos[1], pos[2], pos[3]) else win:SetPoint("BOTTOMRIGHT", UIParent, "BOTTOMRIGHT", -24, 480) end
+  -- default: the bottom edge 8 px above the Meter's top (the Meter sits at BOTTOMRIGHT -24, 220; Geo 11 Dec)
+  local mh = OG_Meter and OG_Meter.Height and OG_Meter.Height() or 252
+  if pos then win:SetPoint(pos[1], UIParent, pos[1], pos[2], pos[3]) else win:SetPoint("BOTTOMRIGHT", UIParent, "BOTTOMRIGHT", -24, 220 + mh + 8) end
   win:EnableMouse(true)
   if win.SetMovable then win:SetMovable(true); win:RegisterForDrag("LeftButton") end
   win:SetScript("OnDragStart", function() this:StartMoving() end)
@@ -121,98 +156,110 @@ local function build()
     local p, _, _, x, y = this:GetPoint(1)
     T.DB().pos = { p or "CENTER", x or 0, y or 0 }
   end)
-  win.title = U.Text(win, "sansB", 13, U.C.fg); win.title:SetPoint("TOPLEFT", PAD + 4, -(PAD + 12) + 7); win.title:SetText(OG_L("Threat"))
-  win.mob = U.Text(win, "sans", 12, U.C.muted); win.mob:SetPoint("LEFT", win.title, "RIGHT", 6, 0); win.mob:SetJustifyH("LEFT")
-  win.x = box(win, function() win:Hide(); byCombat = false; closedThisFight = true end)
-  win.x:SetPoint("TOPRIGHT", -PAD, -PAD); win.x:Set("×", false); win.x:SetWidth(24)
-  win.tank = box(win, function()
-    T.SetTank(not T.Tank()); T.mobs = {}; T.Redraw()
-  end)
-  win.tank:SetPoint("RIGHT", win.x, "LEFT", -4, 0)
-  win.tank.tipT = { OG_L("Tank"), OG_L("Shows every mob you hold and the player closest to taking it. Remembered for this character.") }
-  win.hold = U.Text(win, "sansB", 10.5, U.C.muted)
-  win.yours = U.Text(win, "sansB", 10.5, U.C.muted)
-  for i = 1, MOBS do
-    local r = newRow(win)
-    r:SetScript("OnClick", function() if this.who and AssistByName then AssistByName(this.who) end end)
-    mobRows[i] = r
-  end
-  for i = 1, ROWS do rows[i] = newRow(win) end
-  win.hr = U.Rect(win, "ARTWORK", U.C.line); win.hr:SetHeight(1)
-  win.hr:SetPoint("BOTTOMLEFT", win, "BOTTOMLEFT", PAD, PAD + 22 + 5); win.hr:SetPoint("BOTTOMRIGHT", win, "BOTTOMRIGHT", -PAD, PAD + 22 + 5)
-  win.foot = U.Text(win, "sans", 11.5, U.C.muted); win.foot:SetPoint("LEFT", win, "BOTTOMLEFT", PAD + 2, PAD + 11)
-  win.foot:SetWidth(W - 2 * PAD - 4); win.foot:SetJustifyH("LEFT")
   win:Hide()
 end
 
-function T.Redraw()
-  if not win or not win:IsShown() then return end
-  local tank = T.Tank()
-  win.tank:Set(OG_L("Tank"), tank)
-  local tname = UnitName("target") or ""
-  U.FitText(win.mob, tname, W - 2 * PAD - 8 - U.LabelW(win.title, OG_L("Threat")) - 6 - win.tank:GetWidth() - 4 - 24 - 6)
-  local me = UnitName("player")
+-- draws d into frame w: d.tank, d.target (name), d.list (players on it), d.mobs (tank list), d.me, d.mine, d.more,
+-- d.why (the line shown when the list is empty)
+local function paint(w, d)
+  local tank = d.tank
+  w.tank:Set(OG_L("Tank"), tank)
+  U.FitText(w.mob, d.target or "", W - 2 * PAD - 8 - U.LabelW(w.title, "OGThreat") - 6 - w.tank:GetWidth() - 4 - 24 - 6)
   local y = PAD + 24 + 8
-  for _, r in ipairs(mobRows) do r:Hide(); r.who = nil end
-  for _, r in ipairs(rows) do r:Hide(); r.tipT = nil end
-  win.hold:Hide(); win.yours:Hide()
+  for _, r in ipairs(w.mobRows) do r:Hide(); r.who = nil end
+  for _, r in ipairs(w.rows) do r:Hide(); r.tipT = nil end
+  w.hold:Hide(); w.yours:Hide()
   if tank then
-    win.hold:ClearAllPoints(); win.hold:SetPoint("TOPLEFT", PAD + 2, -y); win.hold:SetText(string.upper(OG_L("Mobs you hold"))); win.hold:Show()
+    w.hold:ClearAllPoints(); w.hold:SetPoint("TOPLEFT", PAD + 2, -y); w.hold:SetText(string.upper(OG_L("Mobs you hold"))); w.hold:Show()
     y = y + 16
-    local n = math.min(MOBS, table.getn(T.mobs))
+    local n = math.min(MOBS, table.getn(d.mobs))
     if n == 0 then
-      local r = mobRows[1]
+      local r = w.mobRows[1]
       r:ClearAllPoints(); r:SetPoint("TOPLEFT", PAD, -y)
       fill(r, OG_L("None yet."), U.C.muted, false, "", nil, nil, 0)
       n = 1
     end
-    for i = 1, math.min(MOBS, table.getn(T.mobs)) do
-      local m, r = T.mobs[i], mobRows[i]
+    for i = 1, math.min(MOBS, table.getn(d.mobs)) do
+      local m, r = d.mobs[i], w.mobRows[i]
       r:ClearAllPoints(); r:SetPoint("TOPLEFT", PAD, -(y + (i - 1) * (RH + 2)))
       fill(r, m.mob, U.C.white or "ffffff", false, math.floor(m.perc + 0.5) .. "%", m.name, U.C.white or "ffffff", m.perc)
       r.who = m.name
       r.tipT = { m.mob, OG_L("Click: target it (through %s).", m.name) }
     end
     y = y + n * (RH + 2) + 6
-    win.yours:ClearAllPoints(); win.yours:SetPoint("TOPLEFT", PAD + 2, -y); win.yours:SetText(string.upper(OG_L("Your target"))); win.yours:Show()
+    w.yours:ClearAllPoints(); w.yours:SetPoint("TOPLEFT", PAD + 2, -y); w.yours:SetText(string.upper(OG_L("Your target"))); w.yours:Show()
     y = y + 16
   end
   local n = 0
-  for i = 1, math.min(ROWS, table.getn(T.list)) do
-    local x, r = T.list[i], rows[i]
+  for i = 1, math.min(T.Rows(), table.getn(d.list)) do
+    local x, r = d.list[i], w.rows[i]
     r:ClearAllPoints(); r:SetPoint("TOPLEFT", PAD, -(y + (i - 1) * (RH + 2)))
     local right = short(x.threat) .. " · " .. (x.tank and OG_L("tank") or (math.floor(x.perc + 0.5) .. "%"))
-    fill(r, x.name, U.C.white or "ffffff", x.name == me, right, nil, nil, x.tank and 100 or x.perc, x.tank)
+    fill(r, x.name, U.C.white or "ffffff", x.name == d.me, right, nil, nil, x.tank and 100 or x.perc, x.tank)
     r.tipT = { x.name, x.tank and OG_L("Has aggro.") or OG_L("%s%% of what pulls aggro.", math.floor(x.perc + 0.5)),
       { { OG_L("Threat"), short(x.threat) }, { OG_L("Threat per second"), tostring(x.tps or 0) },
         { OG_L("Range"), x.melee and OG_L("Melee (pulls at 110%)") or OG_L("Ranged (pulls at 130%)") } } }
     n = i
   end
   if n == 0 then
-    local r = rows[1]
+    local r = w.rows[1]
     r:ClearAllPoints(); r:SetPoint("TOPLEFT", PAD, -y)
-    local why = (not T.Channel() and OG_L("Only in a party or raid."))
-      or (not UnitExists("target") and OG_L("No target."))
-      or (T.Wanted() and OG_L("Waiting for the server…")) or OG_L("Elites and bosses in combat only.")
-    fill(r, why, U.C.muted, false, "", nil, nil, 0)
+    fill(r, d.why or "", U.C.muted, false, "", nil, nil, 0)
     n = 1
   end
   y = y + n * (RH + 2) + 4
-  win:SetHeight(y + 1 + 5 + 22 + PAD)
+  w:SetHeight(y + 1 + 5 + 22 + PAD)
   -- the foot: you
-  local mine, _, more = T.Mine()
+  local mine, more, warn = d.mine, d.more, T.Warn()
   if mine and mine.tank then
-    win.foot:SetText(OG_L("You have aggro.")); win.foot:SetTextColor(U.hex(T.TANK))
+    w.foot:SetText(OG_L("You have aggro.")); w.foot:SetTextColor(U.hex(T.TANK))
   elseif mine and more then
-    win.foot:SetText(OG_L("You: %s%% · %s more threat pulls aggro", math.floor(mine.perc + 0.5), short(more)))
-    win.foot:SetTextColor(U.hex(mine.perc >= 80 and T.Heat(mine.perc) or U.C.muted))
-  elseif tank and T.mobs[1] then
-    local m = T.mobs[1]
-    win.foot:SetText(OG_L("%s is %s%% from pulling %s", m.name, math.max(0, math.floor(100 - m.perc + 0.5)), m.mob))
-    win.foot:SetTextColor(U.hex(m.perc >= 80 and T.Heat(m.perc) or U.C.muted))
+    w.foot:SetText(OG_L("You: %s%% · %s more threat pulls aggro", math.floor(mine.perc + 0.5), short(more)))
+    w.foot:SetTextColor(U.hex(mine.perc >= warn and T.Heat(mine.perc) or U.C.muted))
+  elseif tank and d.mobs[1] then
+    local m = d.mobs[1]
+    w.foot:SetText(OG_L("%s is %s%% from pulling %s", m.name, math.max(0, math.floor(100 - m.perc + 0.5)), m.mob))
+    w.foot:SetTextColor(U.hex(m.perc >= warn and T.Heat(m.perc) or U.C.muted))
   else
-    win.foot:SetText(""); win.foot:SetTextColor(U.hex(U.C.muted))
+    w.foot:SetText(""); w.foot:SetTextColor(U.hex(U.C.muted))
   end
+end
+
+function T.Redraw()
+  if not win or not win:IsShown() then return end
+  local mine, _, more = T.Mine()
+  local why
+  if table.getn(T.list) == 0 then
+    why = (not T.Channel() and OG_L("Only in a party or raid."))
+      or (not UnitExists("target") and OG_L("No target."))
+      or (T.Wanted() and OG_L("Waiting for the server…")) or OG_L("Elites and bosses in combat only.")
+  end
+  paint(win, { tank = T.Tank(), target = UnitName("target") or "", list = T.list, mobs = T.mobs, me = UnitName("player"),
+    mine = mine, more = more, why = why })
+end
+
+-- the Settings preview (Geo 11 Dec): a second threat window made by make() and drawn by paint(), with a sample
+-- fight, at the rows and warning Settings hold now (and Tank mode). Its buttons do nothing. p:Refresh() after a change.
+local SAMPLE = {
+  { name = "Tankadin", threat = 41200, tank = true, perc = 100 }, { name = "Geomaster", threat = 31500, perc = 84 },
+  { name = "Thalyssra", threat = 22900, perc = 61 }, { name = "Neiol", threat = 15000, perc = 40 },
+  { name = "Sheinna", threat = 11800, perc = 31 }, { name = "Moonfire", threat = 9100, perc = 24 },
+  { name = "Evoyo", threat = 6400, perc = 17 }, { name = "Dhorian", threat = 2900, perc = 8 },
+}
+local SAMPLE_MOBS = { { mob = "Flamewaker Elite", name = "Geomaster", perc = 84 }, { mob = "Flamewaker Healer", name = "Neiol", perc = 52 } }
+function T.Preview(parent)
+  local p = CreateFrame("Frame", nil, parent); p:SetWidth(W)
+  make(p)
+  p.x:EnableMouse(false); p.tank:EnableMouse(false)
+  for _, r in ipairs(p.rows) do r:EnableMouse(false) end
+  for _, r in ipairs(p.mobRows) do r:EnableMouse(false) end
+  function p:Refresh()
+    local tank = T.Tank()
+    paint(p, { tank = tank, target = "Ragnaros", list = SAMPLE, mobs = SAMPLE_MOBS, me = "Geomaster",
+      mine = SAMPLE[2], more = 6000 })
+  end
+  p:Refresh()
+  return p
 end
 
 function T.Show(fromCombat)

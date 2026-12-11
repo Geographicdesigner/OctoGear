@@ -6,15 +6,13 @@
 --   SPELL_MISS_SELF (caster, target, spellId, ...): resisted, missed or immune: the timer goes.
 --   DEBUFF_ADDED_OTHER (guid, slot, spellId, ...): a debuff landed on a mob. Yours confirms the timer; another
 --     player's counts if it's one worth knowing (bleeds, armor, curses, marks), shown small and faded.
---   DEBUFF_REMOVED_OTHER (guid, slot, spellId, ...): it fell off. Yours turns into an empty box ("missing") until you
---     put it back or 15 s pass; another player's simply goes.
+--   DEBUFF_REMOVED_OTHER (guid, slot, spellId, ...): it fell off. It goes at once (7.0 test, Geo 10 Dec: no empty box left behind).
 --   UNIT_DIED (guid): the mob is gone. Leaving combat clears everything.
 OG_Dot = {}
 local D = OG_Dot
 D.mobs = {}      -- guid -> { name, first = GetTime(), mine = { [spellName] = entry }, other = { [spellName] = entry } }
 D.order = {}     -- guids in the order you first put something on them
 -- entry = { id = spellId, name, icon, start, dur, gone = GetTime() when it fell off or nil, ok = confirmed }
-local GONE_KEEP = 15
 
 -- other players' debuffs worth seeing on a mob (by name, every rank)
 local OTHERS = {
@@ -151,7 +149,7 @@ function D.Icons(guid)
   for _, e in pairs(m.mine) do
     local left = e.gone and 0 or (e.dur - (now - e.start))
     if left <= 0 and not e.gone then e.gone = e.start + e.dur end
-    if e.gone and now - e.gone > GONE_KEEP then m.mine[e.name] = nil
+    if e.gone then m.mine[e.name] = nil
     else table.insert(mine, { e = e, left = math.max(0, left), gone = e.gone and true or false }) end
   end
   table.sort(mine, function(a, b)
