@@ -14,6 +14,7 @@ Fights.lua
 Meter.lua
 Threat.lua
 Dot.lua
+Haki.lua
 Raw.lua
 Gear.lua
 Raid.lua

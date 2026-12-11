@@ -597,12 +597,50 @@ local function buildDot(page)
   preview(f, "dot", D and D.Preview)
 end
 
+-- Haki (Geo 11 Dec, mock haki-settings-r1): a background helper, nothing on screen. One card: the yards box shared
+-- with Dots (the same Nampower distance), then one switch per part that works. Part 1: boss swing timing.
+local function buildHaki(page)
+  local H = OG_Haki
+  local f = CreateFrame("Frame", nil, page); f:SetPoint("TOPLEFT", PAGE_X, 0); f:SetWidth(GEN_W); f:SetHeight(U.BODY_H)
+  P.haki = {}
+  local PARTS = { { "Boss swing timing", "swing" } }
+  local y = card(f, 0, "Haki", "Runs in the background and shows nothing. Add-ons and macros use it.", function(inner, put)
+    -- the yards box on the title line, at the right (the same box and number as Dots' Above health bars)
+    local D = OG_Dot
+    local e = numBox(inner, 52, 3, "", function(v) if D and D.SetBarDistance then D.SetBarDistance(v) end; U.RefreshSettings() end)
+    e.unit = U.Text(inner, "sans", 12, U.C.muted); e.unit:SetText(OG_L("yd"))
+    e.unit:SetPoint("TOPRIGHT", inner, "TOPRIGHT", 0, -4)
+    e:SetPoint("TOPRIGHT", inner, "TOPRIGHT", -20, 4)
+    P.hakiDist = e
+    for _, pt in ipairs(PARTS) do
+      local key = pt[2]
+      cardRow(inner, put, pt[1], nil, false, function(r)
+        local t = toggle(r, function(on)
+          if H and H.DB then if on then H.DB()[key] = nil else H.DB()[key] = false end end
+          if H and H.Reset then H.Reset() end
+          U.RefreshSettings()
+        end)
+        t:SetPoint("RIGHT", r, "RIGHT", 0, 0)
+        P.haki[key] = t
+      end)
+    end
+  end)
+  P.cardBottom.haki = y
+  y = howTo(f, y, {
+    { "Scan range", "How far Haki and Dots look, in yards. One number for both." },
+    { "Boss swing timing", "When your target's next hit on its target lands." },
+    { "Macros", "OG_Haki.Swing() gives the seconds to that hit. /og haki shows what Haki knows." },
+  })
+  P.pageBottom.haki = y
+end
+
 -- the list on the left: four rows, the open one highlighted (fill picked, border epic)
 local NAV = {
   { "gen", "General", "Scan, recording, language, report" },
   { "meter", "Meter", "Live damage and healing" },
   { "threat", "Threat", "Aggro warning" },
   { "dot", "Dots", "Your debuffs on enemies" },
+  { "haki", "Haki", "Background helper" },
 }
 local function buildNav(page)
   local nav = CreateFrame("Frame", nil, page); nav:SetPoint("TOPLEFT", page, "TOPLEFT", 0, 0); nav:SetWidth(NAV_W); nav:SetHeight(U.BODY_H)
@@ -649,6 +687,9 @@ local function build(page)
   local d = CreateFrame("Frame", nil, page); d:SetPoint("TOPLEFT", 0, 0); d:SetWidth(U.BODY_W); d:SetHeight(U.BODY_H)
   P.pages.dot = d
   buildDot(d)
+  local hk = CreateFrame("Frame", nil, page); hk:SetPoint("TOPLEFT", 0, 0); hk:SetWidth(U.BODY_W); hk:SetHeight(U.BODY_H)
+  P.pages.haki = hk
+  buildHaki(hk)
   U.ShowSettingsPage("gen")
 end
 
@@ -733,6 +774,16 @@ function U.RefreshSettings()
     if not (e.HasFocus and e:HasFocus()) then
       if v then e:SetText(tostring(math.floor(v + 0.5))); e.hint:Hide(); e:Show(); e.unit:Show()
       else e:Hide(); e.unit:Hide() end   -- no Nampower: no distance to set
+    end
+  end
+  if P.haki and OG_Haki then
+    for key, t in pairs(P.haki) do t:SetPicked(OG_Haki.On(key)) end
+  end
+  if P.hakiDist and OG_Dot and OG_Dot.BarDistance then
+    local e, v = P.hakiDist, OG_Dot.BarDistance()
+    if not (e.HasFocus and e:HasFocus()) then
+      if v then e:SetText(tostring(math.floor(v + 0.5))); e.hint:Hide(); e:Show(); e.unit:Show()
+      else e:Hide(); e.unit:Hide() end
     end
   end
   if P.thr and OG_Threat then
