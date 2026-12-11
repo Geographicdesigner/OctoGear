@@ -977,9 +977,13 @@ function U.RefreshFights()
     if hid > 0 then
       P.hidKind = kindHides
       P.hidText:SetText((hid == 1 and OG_L(U.T_HIDDEN_DEATHS1) or OG_L(U.T_HIDDEN_DEATHS, hid)) .. " · ")
-      U.Num(P.hidText, P.hidText:GetText())
+      -- Geo 12 Dec: exact sign widths (U.LabelW), not U.Num's padded guess, which pushed the link past the column
+      -- in French ("Tout afficher" after "1 mort dans les combats masqués · ")
+      local ht = P.hidText:GetText()
+      P.hidText:SetWidth(2000); P.hidText:SetText(ht); P.hidText:SetWidth(U.LabelW(P.hidText, ht))
       local lk = OG_L(kindHides and "Show all" or "Include wipes")
-      P.hidLink:SetText(lk); U.Num(P.hidLink, lk); P.hidBtn:SetWidth(P.hidLink:GetWidth())
+      P.hidLink:SetWidth(2000); P.hidLink:SetText(lk); P.hidLink:SetWidth(U.LabelW(P.hidLink, lk))
+      P.hidBtn:SetWidth(P.hidLink:GetWidth())
       P.hidLine:Show()
       dy = P.HID_H
     else P.hidLine:Hide(); P.hidKind = nil end

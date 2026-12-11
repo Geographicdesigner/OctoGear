@@ -5,8 +5,9 @@
 **English**
 
 - New Meter window: damage and healing of you and your group while you fight. The person icon picks Everyone, My group or Only me. Pets and totems count for their owner. Clear sits at the bottom right, and a report in chat starts with "Damage:".
-- New Threat window: server threat on your target, sorted by how close each player is to pulling aggro, with tank red and yellow to orange-red bars.
-- New Dots window: your damage over time spells on each enemy. Timers the game never applied are dropped, and there's one Faerie Fire per enemy.
+- New Threat window: server threat on your target, sorted by how close each player is to pulling aggro, with player bars in class colours (Settings › Threat › Class colours off brings back the yellow to red heat colours).
+- New Dots window: your damage over time spells on each enemy. Timers the game never applied are dropped, and there's one Faerie Fire per enemy. Icons above health bars are no longer hidden behind other bars.
+- New Haki (Settings › Haki): a helper that works out the boss's next swing, when a cast finishes, time to kill and who runs out of mana first. Macros and other add-ons can ask it; "Show on screen" puts it on screen in four short lines. /og haki shows what it knows.
 - The windows are named Meter, Threat and Dots. Fights has a Live button for the meter, and its title row shows Summary, Players and Timeline.
 - Fights › All players has Interrupts and Dispels columns.
 - In combat the window outline is a stronger red.
@@ -18,13 +19,16 @@
 - Classes: healer and caster lists now show exactly the All classes site's scores (before, Atiesh showed at the top for priests).
 - New weights: Holy and Discipline Priest, Frost Mage, Elemental Shaman, Holy Paladin (measured from raid logs).
 - Survival hunters with Lacerate get the melee Survival set; every other Survival hunter gets the bow set.
+- Items with weapon skill (like +Swords) count it in the gear lists for your weapon type, as on the site.
+- Settings for Meter, Threat, Dots and Haki are now in French too.
 - Your base stats are saved with your gear, for the site's Character sheet.
 
 **Français**
 
 - Nouvelle fenêtre Meter : dégâts et soins de toi et de ton groupe pendant le combat. L'icône personnage choisit Tout le monde, Mon groupe ou Moi seul. Les familiers et totems comptent pour leur maître. Effacer est en bas à droite, et un rapport dans le chat commence par « Damage: ».
-- Nouvelle fenêtre Threat : la menace du serveur sur ta cible, triée selon qui est le plus près de prendre l'aggro, barres rouges pour le tank et du jaune au rouge orangé.
-- Nouvelle fenêtre Dots : tes sorts de dégâts sur la durée sur chaque ennemi. Les timers jamais appliqués par le jeu disparaissent, et un seul Lucioles par ennemi.
+- Nouvelle fenêtre Threat : la menace du serveur sur ta cible, triée selon qui est le plus près de prendre l'aggro, barres des joueurs aux couleurs de classe (Options › Threat › Couleurs de classe désactivé remet les couleurs du jaune au rouge).
+- Nouvelle fenêtre Dots : tes sorts de dégâts sur la durée sur chaque ennemi. Les timers jamais appliqués par le jeu disparaissent, et un seul Lucioles par ennemi. Les icônes au-dessus des barres de vie ne sont plus cachées derrière les autres barres.
+- Nouveau Haki (Options › Haki) : une aide qui calcule le prochain coup du boss, la fin d'un sort, le temps avant la mort et qui tombe à court de mana en premier. Les macros et autres add-ons peuvent l'interroger ; « Afficher à l'écran » l'affiche en quatre lignes courtes. /og haki montre ce qu'il sait.
 - Les fenêtres s'appellent Meter, Threat et Dots. Combats a un bouton Live pour le meter, et sa ligne de titre affiche Résumé, Joueurs et Chronologie.
 - Combats › Tous les joueurs a les colonnes Interruptions et Dissipations.
 - En combat, le contour de la fenêtre est d'un rouge plus vif.
@@ -36,6 +40,8 @@
 - Classes : les listes des soigneurs et lanceurs de sorts affichent exactement les scores du site Toutes les classes (avant, Atiesh était en tête pour les prêtres).
 - Nouveaux poids : Prêtre Sacré et Discipline, Mage Givre, Chaman Élémentaire, Paladin Sacré (mesurés sur des journaux de raid).
 - Les chasseurs Survie avec Lacération ont l'équipement Survie mêlée ; les autres chasseurs Survie ont l'équipement arc.
+- Les objets avec compétence d'arme (comme +Épées) la comptent dans les listes d'équipement pour ton type d'arme, comme sur le site.
+- Les options de Meter, Threat, Dots et Haki sont maintenant aussi en français.
 - Tes caractéristiques de base sont enregistrées avec ton équipement, pour la fiche Personnage du site.
 
 ## 6.1.9 (10 Dec 2026)
