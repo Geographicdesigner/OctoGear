@@ -122,6 +122,12 @@ function S.parseTooltip(tt)
     if not done and idx > 0 and string.find(line, "%(%d+/%d+%)$") then inSet = true; done = true end
     if not done and string.find(line, "^%(%d+%)") then done = true end
     if not done then _, _, a = string.find(line, "^(%d+) Armor$"); if a then add("Armor", tonumber(a)); done = true end end
+    -- 6.1.9: weapon damage per second, kept as "DPS"; S.dpsKey scores it by the slot (WDPS, OHDPS or RDPS)
+    if not done then
+      _, _, a = string.find(line, "^%((%d+[%.,]?%d*) damage per second%)$")
+      if not a then _, _, a = string.find(line, "^%((%d+[%.,]?%d*) dégâts par seconde%)$") end
+      if a then add("DPS", tonumber((string.gsub(a, ",", "."))) or 0); done = true end
+    end
     if not done then
       _, _, a, b = string.find(line, "^%+(%d+) (%a+)$")
       if a and ORDER[b] then
@@ -492,6 +498,10 @@ local function gearCap(X, plan) return math.max(0, CAP(X, plan) - TAL(X)) end
 local function WH(X) return X.HK and (X.W[X.HK] or 0) or 0 end
 local function wkey(X, k) return (X.mode == "bear" and k == "Crit") and "Crit +" or k end
 local function bW(X, k) return X.W[wkey(X, k)] or 0 end
+-- 6.1.9 (All classes 1539): 1 weapon DPS = 14 attack power. A tooltip's "DPS" counts by the slot it is scored in:
+-- main hand and two-hand WDPS, off hand OHDPS, ranged RDPS (the site's rows carry these keys in "full"); no slot, no value
+local DPSKEY = { Weapon = "WDPS", ["1H Weapon"] = "WDPS", ["2H Weapon"] = "WDPS", ["Off-hand"] = "OHDPS", Ranged = "RDPS" }
+function S.dpsKey(X, k, slot) if k == "DPS" then return DPSKEY[slot or ""] end; return wkey(X, k) end
 
 -- 6.1.8 (O36): the All classes site's H.ws: the worn weapon's skill (ranged for hunters, main hand for the rest; melee and
 -- ranged hosts only) and the hit it gives: 0.2% per point above 300, at most 15 points. Skill: the saved rank + bonus when
@@ -686,7 +696,7 @@ local function compute(X)
       if not skip and not some(items, function(x) return norm(x.name) == norm(it.name) end) then
         local p = parseTooltip(it.tooltip)
         local st = {}
-        for k, v in pairs(p.stats) do local kk = wkey(X, k); if W[kk] ~= nil then st[kk] = v end end
+        for k, v in pairs(p.stats) do local kk = S.dpsKey(X, k, slot); if kk and W[kk] ~= nil then st[kk] = v end end
         local val = 0
         local HL = H and { k = H.k, left = hitLeft(H, slot) } or nil
         for k, q in pairs(st) do if HL and k == HL.k then q = math.min(q, HL.left) end; val = val + W[k] * q end
@@ -783,7 +793,11 @@ local function rec(X, x, slotName)
   return { key = (id or "") .. "|" .. x.name, name = x.name, value = r2(x.value or 0), stats = st, hit = X.HK and (st[X.HK] or 0) or 0,
     owned = x.owned, cat = x.cat, id = id, setId = setIdOf(X, x.name, x.id), twoH = slotName == "2H Weapon", proc = x.proc }
 end
-local function tooltipValue(X, st) local v = 0; for k, q in pairs(st) do v = v + (X.W[wkey(X, k)] or 0) * q end; return r2(v) end
+local function tooltipValue(X, st, slot)
+  local v = 0
+  for k, q in pairs(st) do local kk = S.dpsKey(X, k, slot); if kk then v = v + (X.W[kk] or 0) * q end end
+  return r2(v)
+end
 
 local function setOpen(X, st) local r = X.D.SETRANK[st.id]; if r then return r[1] <= X.MAXRANK end; return st.open end
 local function setsFor(X) return filter(X.D.sets, function(st) return has(st.spec, X.mode) end) end
@@ -812,7 +826,7 @@ function S.buildPools(X, R)
       local sl = itemSlot(it)
       if sl and P[sl] and sl ~= "Off-hand" and not some(P[sl], function(r) return r.id == it.id end) then
         local st = parseTooltip(it.tooltip).stats
-        table.insert(P[sl], { key = it.id .. "|" .. it.name, name = it.name, value = tooltipValue(X, st), stats = st,
+        table.insert(P[sl], { key = it.id .. "|" .. it.name, name = it.name, value = tooltipValue(X, st, sl), stats = st,
           hit = X.HK and (st[X.HK] or 0) or 0, owned = it.where, id = it.id, setId = sid, twoH = false })
       end
     end
@@ -839,7 +853,7 @@ function S.currentPlan(X, P)
         local r = find(poolFor(P, s), function(p) return p.owned and p.id == it.id end)
         if not r then
           local st = parseTooltip(it.tooltip).stats
-          r = { key = it.id .. "|" .. it.name, name = it.name, value = tooltipValue(X, st), stats = st, hit = X.HK and (st[X.HK] or 0) or 0,
+          r = { key = it.id .. "|" .. it.name, name = it.name, value = tooltipValue(X, st, s), stats = st, hit = X.HK and (st[X.HK] or 0) or 0,
                 owned = it.where, id = it.id, setId = setIdOf(X, it.name, it.id), twoH = itemSlot(it) == "2H Weapon" }
         end
         plan[s] = r
@@ -1152,7 +1166,7 @@ local function setPieceRecs(X, st)
       if nm then stt = wornStats(tt) end
     end
     if nm and not X.PVPHIDE[it.id] then
-      table.insert(o, { key = "set|" .. it.id, name = nm, slot = it.slot, value = tooltipValue(X, stt), stats = stt,
+      table.insert(o, { key = "set|" .. it.id, name = nm, slot = it.slot, value = tooltipValue(X, stt, it.slot), stats = stt,
         hit = X.HK and (stt[X.HK] or 0) or 0, owned = nil, cat = st.cat, id = it.id, setId = st.id, twoH = false })
     end
   end
