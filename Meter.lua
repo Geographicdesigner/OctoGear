@@ -417,10 +417,10 @@ function M.Slash(a)
   local _, _, w1, w2 = string.find(a or "", "^(%S*)%s*(%S*)")
   if w1 == "on" or w1 == "off" then
     db().auto = (w1 == "on")
-    say(w1 == "on" and L("The meter shows by itself when you fight in a group.") or L("The meter stays hidden. Type /og meter to show it."))
+    say(w1 == "on" and L("Pulse shows by itself when you fight in a group.") or L("Pulse stays hidden. Type /og meter to show it."))
     return
   end
-  if w1 == "reset" then M.Reset(); if M.Redraw then M.Redraw() end; say(L("Meter cleared.")); return end
+  if w1 == "reset" then M.Reset(); if M.Redraw then M.Redraw() end; say(L("Pulse cleared.")); return end
   local CH = { chat = "me", say = "SAY", party = "PARTY", raid = "RAID", guild = "GUILD", group = "group" }
   local ch = CH[w1] or CH[w2]
   if ch then

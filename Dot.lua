@@ -206,10 +206,10 @@ end)
 local function say(msg) DEFAULT_CHAT_FRAME:AddMessage("|cff9f7aea[OctoGear]|r " .. msg) end
 function D.Slash(a)
   local _, _, w1 = string.find(a or "", "^(%S*)")
-  if not D.Ready() then say(OG_L("Dot needs Nampower.")) return end
+  if not D.Ready() then say(OG_L("Dots needs Nampower.")) return end
   if w1 == "on" or w1 == "off" then
     db().off = (w1 == "off") or nil
-    say(w1 == "on" and OG_L("Dot is on.") or OG_L("Dot is off."))
+    say(w1 == "on" and OG_L("Dots is on.") or OG_L("Dots is off."))
     if D.OnChange then D.OnChange() end
     return
   end

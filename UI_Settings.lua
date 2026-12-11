@@ -430,8 +430,8 @@ local function buildMeter(page)
   local M = OG_Meter
   local f = CreateFrame("Frame", nil, page); f:SetPoint("TOPLEFT", PAGE_X, 0); f:SetWidth(GEN_W); f:SetHeight(U.BODY_H)
   P.meterPage = f
-  local y = card(f, 0, "OGMeter", nil, function(inner, put)
-    cardRow(inner, put, "Meter window", nil, false, function(r)
+  local y = card(f, 0, "Pulse", nil, function(inner, put)
+    cardRow(inner, put, "Pulse window", nil, false, function(r)
       P.meterAuto = toggle(r, function(on) M.DB().auto = (not on) and false or nil; U.RefreshSettings() end)
       P.meterAuto:SetPoint("RIGHT", r, "RIGHT", 0, 0)
     end)
@@ -462,7 +462,7 @@ local function buildMeter(page)
     end)
   end)
   P.cardBottom.meter = howTo(f, y + 10, {
-    { "Meter window", "Opens by itself when a group, dungeon or raid fight starts, and on world bosses." },
+    { "Pulse window", "Opens by itself when a group, dungeon or raid fight starts, and on world bosses." },
     { "Players nearby", "Also counts players outside your group that your combat log sees (about 40 yards)." },
     { "Rows shown", "How many players the window lists. Pick one or type your own (3 to 14), then Enter." },
     { "Bar height", "The height of each bar." },
@@ -479,8 +479,8 @@ local function buildThreat(page)
   local f = CreateFrame("Frame", nil, page); f:SetPoint("TOPLEFT", PAGE_X, 0); f:SetWidth(GEN_W); f:SetHeight(U.BODY_H)
   P.threatPage = f
   P.thr = {}
-  local y = card(f, 0, "OGThreat", nil, function(inner, put)
-    cardRow(inner, put, "Threat window", nil, false, function(r)
+  local y = card(f, 0, "Aggro", nil, function(inner, put)
+    cardRow(inner, put, "Aggro window", nil, false, function(r)
       P.thr.auto = toggle(r, function(on)
         if T and T.DB then if on then T.DB().auto = nil else T.DB().auto = false end end
         U.RefreshSettings(); if T and T.Redraw then T.Redraw() end
@@ -508,7 +508,7 @@ local function buildThreat(page)
     end)
   end)
   P.cardBottom.threat = howTo(f, y + 10, {
-    { "Threat window", "Opens by itself in group fights on elites and bosses." },
+    { "Aggro window", "Opens by itself in group fights on elites and bosses." },
     { "Tank mode", "Adds \"Mobs you hold\": each mob you tank and who is closest to taking it. Click one to target it." },
     { "Rows shown", "How many players the list shows." },
     { "Warn at", "Your line at the bottom turns orange from this %." },
@@ -527,7 +527,7 @@ local function buildDot(page)
   P.dot = {}
   P.dotSize = {}
   local DSW = {
-    { "Dot window", nil, "win" },
+    { "Dots window", nil, "win" },
     { "Above health bars", nil, "plates" },
   }
   -- label, sub line, DB key, default, min, max, step (drag bars: the mock's chip range, Geo 11 Dec)
@@ -536,7 +536,7 @@ local function buildDot(page)
     { "Window width", nil, "width", 320, 260, 400, 10 },
     { "Above bars", nil, "plate", 40, 32, 48, 1 },
   }
-  local y = card(f, 0, "OGDot", nil, function(inner, put)
+  local y = card(f, 0, "Dots", nil, function(inner, put)
     for _, sw in ipairs(DSW) do
       local key = sw[3]
       cardRow(inner, put, sw[1], sw[2], false, function(r)
@@ -585,7 +585,7 @@ local function buildDot(page)
     end)
   end)
   P.cardBottom.dot = howTo(f, y + 10, {
-    { "Dot window", "Opens by itself when you fight. Click a row to target that mob." },
+    { "Dots window", "Opens by itself when you fight. Click a row to target that mob." },
     { "Above health bars", "Icons over enemy bars. Yards: how far bars show." },
     { "Other players' debuffs", "Faded icons: bleeds, Sunder, Faerie Fire." },
     { "Sizes", "Icons, window width and the icons above health bars." },
@@ -598,9 +598,9 @@ end
 -- the list on the left: four rows, the open one highlighted (fill picked, border epic)
 local NAV = {
   { "gen", "General", "Scan, recording, language, report" },
-  { "meter", "OGMeter", "Live damage and healing" },
-  { "threat", "OGThreat", "Aggro warning" },
-  { "dot", "OGDot", "Your debuffs on enemies" },
+  { "meter", "Pulse", "Live damage and healing" },
+  { "threat", "Aggro", "Threat warning" },
+  { "dot", "Dots", "Your debuffs on enemies" },
 }
 local function buildNav(page)
   local nav = CreateFrame("Frame", nil, page); nav:SetPoint("TOPLEFT", page, "TOPLEFT", 0, 0); nav:SetWidth(NAV_W); nav:SetHeight(U.BODY_H)

@@ -106,7 +106,7 @@ local function makeWin(w)
   w.mv:SetPoint("TOPLEFT", w, "TOPLEFT", -PAD, PAD + 20); w.mv:SetPoint("BOTTOMRIGHT", w, "BOTTOMRIGHT", PAD, -PAD)
   U.Box(w.mv, { r = 8, fill = U.C.panel, line = U.C.epic })
   w.lbl = U.Text(w.mv, "sansB", 10.5, U.C.fg); w.lbl:SetPoint("TOPLEFT", w.mv, "TOPLEFT", PAD + 4, -PAD - 2)
-  w.lbl:SetText(OG_L("OGDot · drag me, then Done in Settings"))
+  w.lbl:SetText(OG_L("Dots · drag me, then Done in Settings"))
   w.mv:Hide()
 end
 

@@ -151,8 +151,8 @@ function T.Slash(a)
   local _, _, w1 = string.find(a or "", "^(%S*)")
   if w1 == "on" or w1 == "off" then
     db().auto = (w1 == "on")
-    say(w1 == "on" and OG_L("The threat window shows by itself when you fight an elite or boss in a group.")
-      or OG_L("The threat window stays hidden. Type /og threat to show it."))
+    say(w1 == "on" and OG_L("Aggro shows by itself when you fight an elite or boss in a group.")
+      or OG_L("Aggro stays hidden. Type /og threat to show it."))
     return
   end
   if T.Toggle then T.Toggle() end
