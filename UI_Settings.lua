@@ -504,6 +504,13 @@ local function buildThreat(page)
         T.DB().warn = (v ~= 80) and v or nil; T.Redraw()
       end)
     end)
+    cardRow(inner, put, "Class colours", nil, false, function(r)
+      P.thr.cls = toggle(r, function(on)
+        if T and T.DB then if on then T.DB().cls = nil else T.DB().cls = false end end
+        U.RefreshSettings(); if T and T.Redraw then T.Redraw() end
+      end)
+      P.thr.cls:SetPoint("RIGHT", r, "RIGHT", 0, 0)
+    end)
     cardRow(inner, put, "Window position", nil, false, function(r)
       local b = U.Button(r, "small", OG_L("Move"), function() if T and T.Show then T.Show(false) end end)   -- shows it: drag it
       b:SetPoint("RIGHT", r, "RIGHT", 0, 0)
@@ -515,7 +522,7 @@ local function buildThreat(page)
     { "Rows shown", "How many players the list shows." },
     { "Warn at", "Your line at the bottom turns orange from this %." },
     { "Window position", "Move opens the window so you can drag it." },
-    { "Colours", "Yellow is safe, orange is getting close, red is the tank." },
+    { "Class colours", "Each player's bar in their class colour. Off: yellow is safe, orange is getting close, red is the tank." },
   })
   preview(f, "threat", T and T.Preview)
 end
@@ -816,6 +823,7 @@ function U.RefreshSettings()
     local auto = OG_Threat.DB().auto ~= false
     P.thr.auto:SetPicked(auto)
     P.thr.tank:SetPicked(OG_Threat.Tank())
+    if P.thr.cls and OG_Threat.ClassColours then P.thr.cls:SetPicked(OG_Threat.ClassColours()) end
   end
   local sc = OG_ScanInfo and OG_ScanInfo()
   if sc then

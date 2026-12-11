@@ -33,6 +33,16 @@ function T.Heat(pc)
   end
   return "d6522c"
 end
+-- Geo 12 Dec: each player's bar in their class colour (on by default); off: the heat colours above.
+-- The tank list's mob rows and your line at the bottom keep the heat colours (they say how close, not who).
+function T.ClassColours() return not (T.DB and T.DB().cls == false) end
+local function classOf(name)
+  local M = OG_Meter
+  local c = M and M.ClassOf and M.ClassOf(name)
+  if not c and UnitName and UnitName("player") == name then local _, pc = UnitClass("player"); c = pc end
+  return c
+end
+T.ClassOf = classOf
 local function short(n)
   if n >= 1000000 then return string.format("%.1fm", n / 1000000) end
   if n >= 1000 then return string.format("%.1fk", n / 1000) end
@@ -91,7 +101,7 @@ local function newRow(parent)
   return r
 end
 -- left text, its colour, bold (your row), right text, middle text and its colour, bar %
-local function fill(r, left, lc, bold, right, mid, mc, pc, tank)
+local function fill(r, left, lc, bold, right, mid, mc, pc, tank, cls)
   r.v:SetText(right or ""); r.m:SetText(mid or ""); r.m:SetTextColor(U.hex(mc or U.C.fg))
   -- the name gets what the number (and the player, in the tank list) leave, cut with "…"
   local avail = W - 2 * PAD - 12 - (right and right ~= "" and U.LabelW(r.v, right) + 8 or 0) - (mid and U.LabelW(r.m, mid) + 8 or 0)
@@ -100,7 +110,7 @@ local function fill(r, left, lc, bold, right, mid, mc, pc, tank)
   U.FitText(fs, left, avail)
   r.l:SetTextColor(U.hex(lc)); r.lb:SetTextColor(U.hex(lc))
   if pc and pc > 0 then
-    local c = tank and T.TANK or T.Heat(pc)
+    local c = (cls and T.ClassColours() and U.CLASS[cls]) or (tank and T.TANK) or T.Heat(pc)
     local bw = math.max(2, math.min(100, pc) / 100 * (W - 2 * PAD))
     r.bar:SetVertexColor(U.hex(c)); r.bar:SetWidth(bw); r.bar:Show()
     r.shade:SetWidth(math.min(75, bw)); r.shade:Show()
@@ -195,7 +205,7 @@ local function paint(w, d)
     local x, r = d.list[i], w.rows[i]
     r:ClearAllPoints(); r:SetPoint("TOPLEFT", PAD, -(y + (i - 1) * (RH + 2)))
     local right = short(x.threat) .. " · " .. (x.tank and OG_L("tank") or (math.floor(x.perc + 0.5) .. "%"))
-    fill(r, x.name, U.C.white or "ffffff", x.name == d.me, right, nil, nil, x.tank and 100 or x.perc, x.tank)
+    fill(r, x.name, U.C.white or "ffffff", x.name == d.me, right, nil, nil, x.tank and 100 or x.perc, x.tank, x.cls or classOf(x.name))
     r.tipT = { x.name, x.tank and OG_L("Has aggro.") or OG_L("%s%% of what pulls aggro.", math.floor(x.perc + 0.5)),
       { { OG_L("Threat"), short(x.threat) }, { OG_L("Threat per second"), tostring(x.tps or 0) },
         { OG_L("Range"), x.melee and OG_L("Melee (pulls at 110%)") or OG_L("Ranged (pulls at 130%)") } } }
@@ -241,10 +251,10 @@ end
 -- the Settings preview (Geo 11 Dec): a second threat window made by make() and drawn by paint(), with a sample
 -- fight, at the rows and warning Settings hold now (and Tank mode). Its buttons do nothing. p:Refresh() after a change.
 local SAMPLE = {
-  { name = "Tankadin", threat = 41200, tank = true, perc = 100 }, { name = "Geomaster", threat = 31500, perc = 84 },
-  { name = "Thalyssra", threat = 22900, perc = 61 }, { name = "Neiol", threat = 15000, perc = 40 },
-  { name = "Sheinna", threat = 11800, perc = 31 }, { name = "Moonfire", threat = 9100, perc = 24 },
-  { name = "Evoyo", threat = 6400, perc = 17 }, { name = "Dhorian", threat = 2900, perc = 8 },
+  { name = "Tankadin", threat = 41200, tank = true, perc = 100, cls = "WARRIOR" }, { name = "Geomaster", threat = 31500, perc = 84, cls = "DRUID" },
+  { name = "Thalyssra", threat = 22900, perc = 61, cls = "MAGE" }, { name = "Neiol", threat = 15000, perc = 40, cls = "WARLOCK" },
+  { name = "Sheinna", threat = 11800, perc = 31, cls = "ROGUE" }, { name = "Moonfire", threat = 9100, perc = 24, cls = "HUNTER" },
+  { name = "Evoyo", threat = 6400, perc = 17, cls = "SHAMAN" }, { name = "Dhorian", threat = 2900, perc = 8, cls = "PALADIN" },
 }
 local SAMPLE_MOBS = { { mob = "Flamewaker Elite", name = "Geomaster", perc = 84 }, { mob = "Flamewaker Healer", name = "Neiol", perc = 52 } }
 function T.Preview(parent)

@@ -597,6 +597,8 @@ OG_FR = {
   ["How many players the list shows."] = "Combien de joueurs la liste affiche.",
   ["Your line at the bottom turns orange from this %."] = "Ta ligne en bas devient orange à partir de ce %.",
   ["Colours"] = "Couleurs",
+  ["Class colours"] = "Couleurs de classe",
+  ["Each player's bar in their class colour. Off: yellow is safe, orange is getting close, red is the tank."] = "La barre de chaque joueur dans la couleur de sa classe. Désactivé : jaune, tranquille ; orange, ça se rapproche ; rouge, le tank.",
   ["Yellow is safe, orange is getting close, red is the tank."] = "Jaune : tranquille, orange : ça se rapproche, rouge : le tank.",
   -- ---------- Settings: Dots ----------
   ["Other players' debuffs"] = "Affaiblissements des autres",
