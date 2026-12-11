@@ -460,7 +460,7 @@ function S.hasteShare(spd)
 end
 function S.hunterHaste(X)
   X.hcut = nil
-  if X.D.cls ~= "HUNTER" or not X.W or not X.W.Haste or X.W.Haste == 0 then return end
+  if X.D.cls ~= "HUNTER" or X.D.melee or not X.W or not X.W.Haste or X.W.Haste == 0 then return end   -- melee Survival: no bow-speed share
   local f = S.hasteShare(S.hunterSpeed(X.CHAR))
   local W = {}; for k, v in pairs(X.W) do W[k] = v end
   W.Haste = math.floor(X.W.Haste * f * 10 + 0.5) / 10
@@ -509,7 +509,7 @@ function S.dpsKey(X, k, slot) if k == "DPS" then return DPSKEY[slot or ""] end; 
 function S.wornSkill(X)
   if not X.D.cls or not (X.mode == "cat" or X.mode == "bear") then return nil end
   local C = X.CHAR or {}
-  local want = X.D.cls == "HUNTER" and "Ranged" or "MainHand"
+  local want = (X.D.cls == "HUNTER" and not X.D.melee) and "Ranged" or "MainHand"   -- melee Survival: the main hand
   local w
   for _, it in ipairs(C.items or {}) do
     if has(it.where, "equipped") then
@@ -1089,7 +1089,7 @@ function S.WeaponSkillCtx(X, c, cls)
     K.base[k] = (b and b > 0) and b or K.level * 5
   end
   -- hunters: the hit cap follows the ranged weapon you wear
-  if cls == "HUNTER" then
+  if cls == "HUNTER" and not (X.D and X.D.melee) then   -- melee Survival: the main hand, like the other melee classes
     for _, it in ipairs(X.equipped or {}) do
       local ln = S.weaponLine(it.tooltip)
       if ln == "Bows" or ln == "Guns" or ln == "Crossbows" then

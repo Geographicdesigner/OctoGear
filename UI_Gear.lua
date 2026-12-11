@@ -20,8 +20,28 @@ local function myClass() local _, c = UnitClass("player"); return c end
 function U.Specs()
   if myClass() == "DRUID" then return M.SPECS end
   local o = {}
-  for _, s in ipairs(U.ClassSpecs and U.ClassSpecs() or {}) do table.insert(o, { s.name, s.key }) end
+  -- Geo 11 Dec: no menu entry for the melee Survival hunter set; the weapon you wear picks it (U.Spec)
+  for _, s in ipairs(U.ClassSpecs and U.ClassSpecs() or {}) do if s.name ~= U.MELEE_SV then table.insert(o, { s.name, s.key }) end end
   return o
+end
+-- a melee weapon in the main hand (a hunter's main hand only ever holds a melee weapon): the live slot, else the save
+local function meleeInHand(c)
+  local ok, link = pcall(GetInventoryItemLink, "player", 16)
+  if ok and link then return true end
+  if ok and UnitExists and UnitExists("player") and GetInventoryItemLink then return false end
+  local e = c and c.equipped and c.equipped.MainHandSlot
+  return e and e.link and true or false
+end
+U.MeleeInHand = meleeInHand   -- tests
+-- Survival with a melee weapon in the main hand runs on the "Survival (melee)" set, else the ranged Survival set
+local function hunterSet(list, key, c)
+  if myClass() ~= "HUNTER" then return key end
+  local name
+  for _, s in ipairs(list) do if s.key == key then name = s.name end end
+  if name ~= "Survival" and name ~= U.MELEE_SV then return key end
+  local want = meleeInHand(c) and U.MELEE_SV or "Survival"
+  for _, s in ipairs(list) do if s.name == want then return s.key end end
+  return key
 end
 -- the talent tree with the most points, by name (the class file's spec names are the tree names)
 local function bestTree()
@@ -37,9 +57,9 @@ function U.Spec()
   if myClass() == "DRUID" then return M.DefaultSpec(c) end
   local list = U.ClassSpecs and U.ClassSpecs() or {}
   local pick = c and c.ui and c.ui.spec
-  for _, s in ipairs(list) do if s.key == pick then return pick end end
+  for _, s in ipairs(list) do if s.key == pick then return hunterSet(list, pick, c) end end
   local tree = bestTree()
-  for _, s in ipairs(list) do if tree and s.name == tree then return s.key end end
+  for _, s in ipairs(list) do if tree and s.name == tree then return hunterSet(list, s.key, c) end end
   return list[1] and list[1].key or nil
 end
 -- the Druid spec a spec runs on (a Druid spec runs on itself)
@@ -96,7 +116,8 @@ function U.SpecName()
   if not U.HasGear() then return (UnitClass("player")) or "—" end
   local m = U.Spec()
   for _, s in ipairs(U.Specs()) do if s[2] == m then return OG_L(s[1]) end end
-  return "—"
+  local r = U.SpecRec and U.SpecRec(m)   -- a set the menu doesn't list (melee Survival)
+  return r and OG_L(r.name) or "—"
 end
 function U.SetSpec(m)
   local c = U.Char(); if not c then return end

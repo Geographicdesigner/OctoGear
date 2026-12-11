@@ -145,6 +145,7 @@ function U.ClassSpecs()
 end
 function U.SpecRec(key) for _, s in ipairs(U.ClassSpecs() or {}) do if s.key == key then return s end end end
 local CDKEY = {}
+U.MELEE_SV = "Survival (melee)"
 -- the class file's short source list (id -> short source, place), for players without Atlas-CFM
 local CSRC = nil
 function U.ClassSrc(id)
@@ -184,6 +185,8 @@ function U.DataFor(key)
   D2.sets, D2.setById = {}, {}
   for _, st in ipairs(list) do st.spec = { h }; table.insert(D2.sets, st); D2.setById[st.id] = st end
   D2.noW = not s.w
+  -- All classes abc1 (Lead/Data, 11 Dec): the melee Survival hunter set: hit cap and haste follow the main hand, not the bow
+  D2.melee = (me == "HUNTER" and s.name == U.MELEE_SV) or nil
   D2.cls, D2.key, D2.host, D2.version = me, key, h, OG_CLASSDATA[me].version
   CDKEY[key] = D2
   return D2
