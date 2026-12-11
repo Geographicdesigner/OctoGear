@@ -1,7 +1,7 @@
--- OctoGear class data: Priest. Built by ~/octo-logs/tools/build_classdata.py from the All classes site, version 1797011563-fda4. Do not edit.
+-- OctoGear class data: Priest. Built by ~/octo-logs/tools/build_classdata.py from the All classes site, version 1797012427-2a7d. Do not edit.
 -- Item ids, values and tags only (spec O-2); names, stats and tooltips come from the game. UI_Data.lua keeps the player's class only.
 OG_CLASSDATA = OG_CLASSDATA or {}
-OG_CLASSDATA.PRIEST = { version = "1797011563-fda4", specs = {
+OG_CLASSDATA.PRIEST = { version = "1797012427-2a7d", specs = {
   { key = "c1", name = "Discipline", host = "resto", w = { ["Healing"] = 1, ["SpellPower"] = 1, ["MP5"] = 4.3, ["Intellect"] = 4.0, ["Spirit"] = 0.72, ["SpellCrit"] = 12.4, ["Haste"] = 5.8 }, wsrc = "Same as Holy Priest (Khatini's measured weights, 11 Dec)", sheet = [[
 #S	Head	1
 16921		172.84	ok		ony										
@@ -1594,14 +1594,14 @@ OG_CLASSDATA.PRIEST = { version = "1797011563-fda4", specs = {
 18681		22.32	ok		dungeon										
 83427		20.03	pvp		pvp	p									
 61027		19.16	ok		dungeon										
+16980		18.0	ok		rep										
 22082		17.88	ok		dungeon										
 16924		17.63	ok		bwl										
-16980		18.0	ok		rep										
 19059		15.0	ok		rep										
 22412		14.61	ok		dungeon										
 14538		14.31	ok		dungeon										
-13013		13.9	ok		rare										
 55519		14.0	ok		crafted										
+13013		13.9	ok		rare										
 16816		12.34	ok		mc										
 13185		10.47	ok		dungeon										
 33009		8.56	ok		bwl										
@@ -1646,8 +1646,8 @@ OG_CLASSDATA.PRIEST = { version = "1797011563-fda4", specs = {
 18509		11.5	ok		dungeon										
 83456		7.44	ok		dungeon										
 18496		7.44	ok		dungeon										
-22330		7.11	ok		dungeon										
 20218		7.15	ok		dungeon										
+22330		7.11	ok		dungeon										
 60549		5.99	ok		dungeon										
 20691		2.67	ok		rep										
 13376		2.32	ok		dungeon										
@@ -1799,8 +1799,8 @@ OG_CLASSDATA.PRIEST = { version = "1797011563-fda4", specs = {
 22716		30.02	ok		zg										
 47211		26.48	ok		bwl										
 47203		25.47	ok		mc										
-19388		24.92	ok		bwl										
 61288		24.96	ok		kara10										
+19388		24.92	ok		bwl										
 20047		24.86	ok	A	pvp										
 20163		24.86	ok	H	pvp										
 60626		24.31	ok		dungeon										
@@ -1946,8 +1946,8 @@ OG_CLASSDATA.PRIEST = { version = "1797011563-fda4", specs = {
 17110		20.6	ok		mc										
 19397		20.65	ok		bwl										
 83468		20.44	ok		dungeon										
-56059		20.32	ok		crafted										
 61004		20.38	ok		rep										
+56059		20.32	ok		crafted										
 56032		20.3	ok		mc										
 61588		19.51	ok		rare										
 61032		19.16	ok		dungeon										
@@ -2011,8 +2011,8 @@ OG_CLASSDATA.PRIEST = { version = "1797011563-fda4", specs = {
 61014		28.51	ok		dungeon										
 60461		22.64	ok		dungeon										
 60464		22.16	ok		dungeon										
-81364		17.45	ok		rare										
 60551		17.49	ok		dungeon										
+81364		17.45	ok		rare										
 61564		12.47	ok		dungeon										
 11832		12.0	ok		dungeon										
 13968		11.98	ok		dungeon										
@@ -2148,42 +2148,42 @@ OG_CLASSDATA.PRIEST = { version = "1797011563-fda4", specs = {
 #R
 ]], ench = [[
 #G	Head
-	Mana Regen +4/Stamina +10/Healing Spells +24		ok			MP5:4|Stamina:10|Healing:24
 	Healing and Spell Damage +12	12.0	ok			SpellPower:12
+	Mana Regen +4/Stamina +10/Healing Spells +24		ok			MP5:4|Stamina:10|Healing:24
 #G	Neck/Ring
-	Healing +12		ok			Healing:12
 	Spell Damage +5	5.0	ok			SpellPower:5
+	Healing +12		ok			Healing:12
 #G	Shoulders
-	+2% Haste	3.3	ok			Haste:2
 	+18 Spell Damage and Healing	18.0	ok			SpellPower:18
+	+2% Haste	3.3	ok			Haste:2
 	+33 Healing Spells		ok			Healing:33
 #G	Cloak
 	Armor +70		ok			Armor:70
 	+5 All Resistances		ok			
 #G	Chest
-	All Stats +3	0.43	ok			Strength:3|Agility:3|Stamina:3|Intellect:3|Spirit:3
 	+9 Damage and Healing Spells	9.0	ok			SpellPower:9
+	All Stats +3	0.43	ok			Strength:3|Agility:3|Stamina:3|Intellect:3|Spirit:3
 	Reinforced Armor +24/+3 Stamina		ok			Armor:24|Stamina:3
 #G	Wrists
-	Healing Spells +24		ok			Healing:24
 	Spell Damage +12	12.0	ok			SpellPower:12
+	Healing Spells +24		ok			Healing:24
 #G	Gloves
 	+9 Damage and Healing Spells	9.0	ok			SpellPower:9
 #G	Waist
-	Healing +8		ok			Healing:8
 	+4 Intellect	0.58	ok			Intellect:4
+	Healing +8		ok			Healing:8
 #G	Legs
-	Mana Regen +4/Stamina +10/Healing Spells +24		ok			MP5:4|Stamina:10|Healing:24
 	+9 Damage and Healing Spells	9.0	ok			SpellPower:9
+	Mana Regen +4/Stamina +10/Healing Spells +24		ok			MP5:4|Stamina:10|Healing:24
 #G	Boots
 	+9 Damage and Healing Spells	9.0	ok			SpellPower:9
 	Minor Speed Increase		ok			
 #G	2H Weapon
-	Healing Spells +55		ok			Healing:55
 	Spell Damage +30	30.0	ok			SpellPower:30
+	Healing Spells +55		ok			Healing:55
 #G	1H Weapon
-	Healing Spells +55		ok			Healing:55
 	Spell Damage +30	30.0	ok			SpellPower:30
+	Healing Spells +55		ok			Healing:55
 ]] },
 }, sets = [[
 #X	c_attire_of_prophecy	Attire of Prophecy	T1		3,5,8	8	T	mc

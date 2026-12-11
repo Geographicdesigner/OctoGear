@@ -1,7 +1,7 @@
--- OctoGear class data: Paladin. Built by ~/octo-logs/tools/build_classdata.py from the All classes site, version 1797011563-fda4. Do not edit.
+-- OctoGear class data: Paladin. Built by ~/octo-logs/tools/build_classdata.py from the All classes site, version 1797012427-2a7d. Do not edit.
 -- Item ids, values and tags only (spec O-2); names, stats and tooltips come from the game. UI_Data.lua keeps the player's class only.
 OG_CLASSDATA = OG_CLASSDATA or {}
-OG_CLASSDATA.PALADIN = { version = "1797011563-fda4", specs = {
+OG_CLASSDATA.PALADIN = { version = "1797012427-2a7d", specs = {
   { key = "c1", name = "Holy", host = "resto", w = { ["Healing"] = 1, ["SpellPower"] = 1, ["MP5"] = 5.7, ["Intellect"] = 4.5, ["Spirit"] = 0.1, ["SpellCrit"] = 33, ["Haste"] = 6.3 }, wsrc = "Measured from Dhorian's MC and Onyxia logs (6 and 9 Dec, 32 boss fights), solo, his talents 38/0/13; model B: Flash of Light nonstop for each real fight length, mana runs out first in 20 of 32 fights; crit includes Daybreak and Illumination; Spirit not measured (kept 0.1); crit from Intellect not counted (estimated, 11 Dec, Geo chose B)", sheet = [[
 #S	Head	1
 16955		174.3	ok		ony										
@@ -545,25 +545,25 @@ OG_CLASSDATA.PALADIN = { version = "1797011563-fda4", specs = {
 47000		165.6	ok		mc										
 22411		164.4	ok		dungeon										
 55530		162.4	ok		crafted										
-20263		159.0	ok		zg										
 61003		160.3	ok		rep										
+20263		159.0	ok		zg										
 60437		153.8	ok		rare										
 82953		151.2	ok		dungeon										
 22091		150.0	ok		dungeon										
 61590		148.7	ok		dungeon										
-16731		146.7	ok		dungeon										
 81262		147.8	ok		mc										
+16731		146.7	ok		dungeon										
 81131		143.7	ok		dungeon										
 12620		140.6	ok		dungeon										
-60291		130.4	ok		dungeon										
 16727		131.6	ok		dungeon										
+60291		130.4	ok		dungeon										
 11746		130.3	ok		dungeon										
 81124		128.7	ok		dungeon										
 18718		125.6	ok		dungeon										
 16955		122.4	ok		ony										
 19148		119.8	ok		rep										
-22223		114.2	ok		dungeon										
 18313		116.7	ok		dungeon										
+22223		114.2	ok		dungeon										
 60562		108.4	ok		dungeon										
 12952		103.9	ok		dungeon										
 20551		102.0	ok		crafted										
@@ -572,24 +572,24 @@ OG_CLASSDATA.PALADIN = { version = "1797011563-fda4", specs = {
 19383		80.8	ok		bwl										
 18404		77.3	ok		ony										
 22659		76.4	ok		rep										
-19491		70.5	ok		rep										
 18205		72.4	ok		ony										
+19491		70.5	ok		rep										
 17065		69.6	ok		mc										
 19377		64.5	ok		bwl										
 19856		60.0	ok		zg										
 83458		60.0	ok		dungeon										
 61012		57.6	ok		rep										
 60348		54.7	ok		dungeon										
-17782		51.1	ok		mc										
 81263		53.2	ok		mc										
 20695		53.0	ok		rare										
-12059		50.2	ok		dungeon										
 17044		52.0	ok		dungeon										
+17782		51.1	ok		mc										
 19095		51.0	ok	H	rep										
 19097		51.0	ok	A	rep										
 19534		50.4	pvp		pvp	p									
 19538		50.4	pvp	A	pvp	p									
 17111		50.3	ok		world										
+12059		50.2	ok		dungeon										
 11933		47.4	ok		dungeon										
 61029		44.0	ok		dungeon										
 11755		42.4	ok		dungeon										
@@ -605,8 +605,8 @@ OG_CLASSDATA.PALADIN = { version = "1797011563-fda4", specs = {
 33143		28.5	ok		rep										
 17109		27.8	ok		mc										
 56063		26.4	ok		crafted										
-60460		24.0	ok		dungeon										
 13091		25.4	ok		rare										
+60460		24.0	ok		dungeon										
 81374		23.5	ok		rare										
 1443		23.1	ok		rare										
 22403		22.1	ok		dungeon										
@@ -639,15 +639,15 @@ OG_CLASSDATA.PALADIN = { version = "1797011563-fda4", specs = {
 19695		123.0	ok		rep										
 16733		119.9	ok		dungeon										
 58255		117.3	ok		rep										
-12557		113.0	ok		dungeon										
 13166		113.2	ok		dungeon										
+12557		113.0	ok		dungeon										
 18493		109.4	ok		dungeon										
 60567		106.6	ok		dungeon										
 13405		106.6	ok		dungeon										
 18384		104.9	ok		dungeon										
 16729		104.0	ok		dungeon										
-60292		101.6	ok		dungeon										
 16953		103.8	ok		bwl										
+60292		101.6	ok		dungeon										
 61649		92.0	ok		rep										
 13955		75.8	ok		dungeon										
 20683		72.5	ok		rep										
@@ -660,12 +660,12 @@ OG_CLASSDATA.PALADIN = { version = "1797011563-fda4", specs = {
 20073		81.6	ok	A	pvp										
 20691		78.6	ok		rep										
 19386		75.5	ok		bwl										
-19436		70.2	ok		bwl										
-61249		68.6	ok		kara10										
 58258		72.5	ok		rep										
 22712		72.4	ok		zg										
 17102		71.2	ok		mc										
+19436		70.2	ok		bwl										
 18204		69.1	ok		world										
+61249		68.6	ok		kara10										
 19907		65.8	ok		zg										
 23127		63.7	ok		dungeon										
 80506		61.8	ok		rep										
@@ -673,19 +673,19 @@ OG_CLASSDATA.PALADIN = { version = "1797011563-fda4", specs = {
 13397		61.1	ok		dungeon										
 18689		59.6	ok		dungeon										
 61010		57.6	ok		rep										
-22337		53.9	ok		dungeon										
 55040		57.2	ok		rep										
+22337		53.9	ok		dungeon										
 13203		53.3	ok		dungeon										
 19083		52.5	ok	H	rep										
 19084		52.5	ok	A	rep										
 19888		51.0	ok		zg										
 11930		50.0	ok		dungeon										
-18734		46.8	ok		dungeon										
-18328		45.6	ok		dungeon										
 18511		47.9	ok		dungeon										
 13340		47.0	ok		dungeon										
+18734		46.8	ok		dungeon										
 21187		46.4	ok		rep										
 22658		45.7	ok		crafted										
+18328		45.6	ok		dungeon										
 22269		45.4	ok		dungeon										
 19378		45.3	ok		bwl										
 18495		44.5	ok		dungeon										
@@ -694,8 +694,8 @@ OG_CLASSDATA.PALADIN = { version = "1797011563-fda4", specs = {
 80759		38.4	ok		dungeon										
 17078		37.8	ok		ony										
 61261		37.8	ok		kara10										
-20219		36.2	ok		dungeon										
 55056		37.1	ok		rep										
+20219		36.2	ok		dungeon										
 19085		35.5	ok	H	rep										
 19086		35.5	ok	A	rep										
 12552		33.0	ok		dungeon										
@@ -734,10 +734,10 @@ OG_CLASSDATA.PALADIN = { version = "1797011563-fda4", specs = {
 22089		182.8	ok		dungeon										
 47002		177.0	ok		mc										
 22669		174.7	ok		crafted										
-83441		170.8	ok		dungeon										
 55532		172.1	ok		crafted										
-80507		168.3	ok		rep										
+83441		170.8	ok		dungeon										
 60426		169.3	ok		dungeon										
+80507		168.3	ok		rep										
 16730		163.5	ok		dungeon										
 19693		163.5	ok		rep										
 12618		155.9	ok		dungeon										
@@ -760,8 +760,8 @@ OG_CLASSDATA.PALADIN = { version = "1797011563-fda4", specs = {
 21184		101.5	ok		rep										
 21996		98.7	ok		dungeon										
 60362		97.7	pvp		pvp	p									
-33080		95.5	ok		bwl										
 47011		96.2	ok		mc										
+33080		95.5	ok		bwl										
 61366		94.2	ok		crafted										
 47003		93.4	ok		mc										
 19827		92.8	ok		zg										
@@ -772,14 +772,14 @@ OG_CLASSDATA.PALADIN = { version = "1797011563-fda4", specs = {
 22671		84.9	ok		crafted										
 18754		81.7	ok		dungeon										
 60429		80.1	ok		dungeon										
-18533		78.1	ok		dungeon										
-22205		78.6	ok		dungeon										
 61257		79.3	ok		kara10										
-16735		75.4	ok		dungeon										
+22205		78.6	ok		dungeon										
+18533		78.1	ok		dungeon										
 13951		76.2	ok		dungeon										
+16735		75.4	ok		dungeon										
 13400		74.4	ok		dungeon										
-16722		68.1	ok		dungeon										
 12936		68.2	ok		dungeon										
+16722		68.1	ok		dungeon										
 17014		60.7	ok		dungeon										
 80851		58.3	ok		rep										
 20687		30.9	ok		rep										
@@ -787,8 +787,8 @@ OG_CLASSDATA.PALADIN = { version = "1797011563-fda4", specs = {
 #R
 #S	Gloves	1
 47028		144.6	ok		bwl										
-47012		142.3	ok		mc										
 47020		142.5	ok		bwl										
+47012		142.3	ok		mc										
 58210		141.5	ok		mc										
 21998		133.5	ok		dungeon										
 19894		130.8	ok		zg										
@@ -799,16 +799,16 @@ OG_CLASSDATA.PALADIN = { version = "1797011563-fda4", specs = {
 22670		118.8	ok		crafted										
 22090		116.9	ok		dungeon										
 19057		112.9	ok		rep										
-80510		110.0	ok		rep										
 13162		110.8	ok		dungeon										
-14525		108.2	ok		dungeon										
+80510		110.0	ok		rep										
 12639		109.9	ok		crafted										
+14525		108.2	ok		dungeon										
 61253		103.9	ok		kara10										
 19164		102.7	ok		dungeon										
 16737		99.1	ok		dungeon										
+13072		98.0	ok		rare										
 11745		96.5	ok		dungeon										
 60287		96.0	ok		dungeon										
-13072		98.0	ok		rare										
 18383		91.6	ok		dungeon										
 60791		88.1	ok		dungeon										
 16724		86.4	ok		dungeon										
@@ -826,36 +826,36 @@ OG_CLASSDATA.PALADIN = { version = "1797011563-fda4", specs = {
 47021		135.8	ok		bwl										
 60358		135.4	pvp		pvp	p									
 18547		133.0	ok		world										
-47013		129.0	ok		mc										
 80509		129.6	ok		rep										
+47013		129.0	ok		mc										
 19826		127.3	ok		zg										
 47005		125.8	ok		mc										
-47029		121.2	ok		bwl										
 20041		121.8	ok	A	pvp										
 13142		121.6	ok		dungeon										
+47029		121.2	ok		bwl										
 60730		121.0	ok		rep										
 22086		114.4	ok		dungeon										
 50188		114.3	ok		dungeon										
 20042		111.0	ok	A	pvp										
 13502		110.9	ok		dungeon										
 50428		108.2	ok		dungeon										
-61062		104.4	ok		dungeon										
 33125		106.3	ok		rep										
 81376		105.6	ok		rare										
+61062		104.4	ok		dungeon										
+19051		99.7	ok		rep										
 19087		99.4	ok	H	rep										
 19091		99.4	ok	A	rep										
-19051		99.7	ok		rep										
 18529		91.8	ok		dungeon										
 16736		90.2	ok		dungeon										
 13384		89.6	ok		dungeon										
-13077		87.1	ok		rare										
 22197		88.1	ok		rep										
+13077		87.1	ok		rare										
 61290		85.7	ok		kara10										
 16952		79.0	ok		bwl										
-16723		73.9	ok		dungeon										
 11703		74.8	ok		dungeon										
-61648		70.1	ok		rep										
+16723		73.9	ok		dungeon										
 22764		70.2	ok		rep										
+61648		70.1	ok		rep										
 #R
 #S	Legs	1
 19402		240.0	ok		bwl										
@@ -864,33 +864,33 @@ OG_CLASSDATA.PALADIN = { version = "1797011563-fda4", specs = {
 22753		224.1	pvp	A	pvp	p									
 47022		201.4	ok		bwl										
 19855		195.6	ok		zg										
+60360		187.6	pvp		pvp	p									
 61365		187.1	ok		crafted										
 22000		186.5	ok		dungeon										
-60360		187.6	pvp		pvp	p									
 47006		183.4	ok		mc										
 47030		180.9	ok		bwl										
-14554		175.7	ok		rare										
 18861		175.8	ok		mc										
+14554		175.7	ok		rare										
 80511		172.6	ok		rep										
 22092		171.7	ok		dungeon										
 58228		169.2	ok		rep										
 47014		167.7	ok		mc										
-18380		164.1	ok		dungeon										
 61591		164.9	ok		dungeon										
+18380		164.1	ok		dungeon										
 55058		163.5	ok		rep										
 60434		162.8	ok		dungeon										
 19694		159.6	ok		rep										
-16732		151.2	ok		dungeon										
 12619		151.7	ok		dungeon										
+16732		151.2	ok		dungeon										
 13498		150.6	ok		dungeon										
 12935		146.5	ok		dungeon										
-60289		144.0	ok		dungeon										
 13075		145.2	ok		rare										
+60289		144.0	ok		dungeon										
+55533		141.6	ok		crafted										
+18690		139.6	ok		dungeon										
 16728		138.5	ok		dungeon										
 83466		137.2	ok		dungeon										
-55533		141.6	ok		crafted										
 11802		135.5	ok		dungeon										
-18690		139.6	ok		dungeon										
 17013		130.4	ok		dungeon										
 61244		128.5	ok		kara10										
 22328		120.9	ok		dungeon										
@@ -904,37 +904,37 @@ OG_CLASSDATA.PALADIN = { version = "1797011563-fda4", specs = {
 19387		190.9	ok		bwl										
 47031		163.0	ok		bwl										
 47015		154.4	ok		mc										
-21995		150.5	ok		dungeon										
 47023		151.4	ok		bwl										
+21995		150.5	ok		dungeon										
 60361		145.6	pvp		pvp	p									
-61367		141.3	ok		crafted										
 61007		141.9	ok		rep										
+61367		141.3	ok		crafted										
 61246		135.5	ok		kara10										
 61036		133.7	ok		dungeon										
 20048		133.1	ok	A	pvp										
 47007		130.1	ok		mc										
-80508		128.3	ok		rep										
 18806		129.8	ok		mc										
-20049		124.1	ok	A	pvp										
+80508		128.3	ok		rep										
 60435		124.2	ok		dungeon										
-58215		120.1	ok		mc										
+20049		124.1	ok	A	pvp										
 22087		120.6	ok		dungeon										
 19913		120.6	ok		zg										
+58215		120.1	ok		mc										
 13259		116.2	ok		dungeon										
 13070		114.0	ok		rare										
 13381		110.0	ok		dungeon										
 16734		108.4	ok		dungeon										
 18521		107.6	ok		dungeon										
-12555		104.8	ok		dungeon										
 16957		107.3	ok		bwl										
+12555		104.8	ok		dungeon										
 18692		102.1	ok		dungeon										
-60288		100.0	ok		dungeon										
 81362		101.8	ok		rare										
+60288		100.0	ok		dungeon										
 16725		98.0	ok		dungeon										
 22270		94.7	ok		dungeon										
 61289		94.6	ok		kara10										
-58220		89.2	ok		rep										
 14537		92.9	ok		dungeon										
+58220		89.2	ok		rep										
 11787		82.7	ok		dungeon										
 20039		66.4	ok		dungeon										
 #R
@@ -947,70 +947,70 @@ OG_CLASSDATA.PALADIN = { version = "1797011563-fda4", specs = {
 18821		77.6	ok		mc										
 56062		72.0	ok		bwl										
 60366		71.0	pvp		pvp	p									
-2246		67.9	ok		rare										
 22722		68.6	ok		zg										
+2246		67.9	ok		rare										
 19510		64.0	pvp	H	pvp	p									
 19514		64.0	pvp		pvp	p									
-19873		59.0	ok		zg										
 18879		60.0	ok		mc										
+19873		59.0	ok		zg										
 20721		58.4	ok		rare										
-18522		56.6	ok		dungeon										
 60006		58.2	pvp		pvp	p									
 19925		58.1	ok		zg										
 19898		57.6	ok		zg										
-61262		55.0	ok		kara10										
+18522		56.6	ok		dungeon										
 83264		55.3	ok		rare										
 19912		55.2	ok		zg										
 50189		55.1	ok		dungeon										
+61262		55.0	ok		kara10										
 18813		53.7	ok		ony										
 13373		51.7	ok		dungeon										
 21182		51.5	ok		rep										
 13098		51.4	ok		dungeon										
-33123		48.2	ok		rep										
 61545		49.5	ok		rare										
+60695		48.3	ok		dungeon										
+33123		48.2	ok		rep										
+55359		47.8	ok		crafted										
 56094		47.6	ok		dungeon										
-80760		47.0	ok		dungeon										
 22331		47.4	ok		dungeon										
 22255		47.4	ok		dungeon										
 12548		47.4	ok		dungeon										
-60695		48.3	ok		dungeon										
-55359		47.8	ok		crafted										
-60793		44.1	ok		dungeon										
+80760		47.0	ok		dungeon										
 22680		44.6	ok		rep										
-81367		40.0	ok		rare										
+60793		44.1	ok		dungeon										
 55503		42.7	ok		world										
 18701		42.3	ok		dungeon										
-55259		40.5	ok		dungeon										
 18500		42.0	ok		dungeon										
+55259		40.5	ok		dungeon										
+81367		40.0	ok		rare										
 61533		40.0	ok		rare										
-60561		36.0	ok		dungeon										
 12544		38.4	ok		dungeon										
 60499		38.0	ok		dungeon										
 61034		37.8	ok		dungeon										
 21189		37.1	ok		rep										
-60334		33.7	ok		dungeon										
+60561		36.0	ok		dungeon										
 19138		34.6	ok		mc										
 61294		34.6	ok		kara10										
+60334		33.7	ok		dungeon										
 17110		33.7	ok		mc										
 58209		33.0	ok		mc										
 60739		33.0	ok		dungeon										
 11669		32.0	ok		dungeon										
-56065		30.0	ok		crafted										
 19403		30.3	ok		bwl										
+56065		30.0	ok		crafted										
 20682		29.6	ok		rep										
 61051		28.6	ok		dungeon										
-18399		27.3	ok		rep										
 19518		27.8	pvp		pvp	p									
 19522		27.8	pvp		pvp	p									
 56031		27.6	ok		kara10										
 19893		27.5	ok		zg										
+18399		27.3	ok		rep										
 18403		26.6	ok		ony										
 61032		26.6	ok		dungeon										
 22721		26.6	ok		zg										
 50192		26.4	ok		dungeon										
-60465		24.0	ok		dungeon										
 60367		26.3	pvp		pvp	p									
 58227		26.0	ok		rep										
+60465		24.0	ok		dungeon										
 22339		23.4	ok		dungeon										
 60005		22.1	pvp		pvp	p									
 58256		22.0	ok		rep										
@@ -1089,27 +1089,24 @@ OG_CLASSDATA.PALADIN = { version = "1797011563-fda4", specs = {
 19364		1305.2	ok		bwl										
 19357		1181.7	ok		bwl										
 19358		1073.8	ok		bwl										
-18542		1037.4	ok		world										
 19854		1038.0	ok		zg										
+18542		1037.4	ok		world										
 19354		1082.4	ok		bwl										
-12782		821.8	ok		dungeon										
-19167		956.0	ok		dungeon										
-81369		969.2	ok		rare										
 33150		1176.6	ok		ony										
+81369		969.2	ok		rare										
+12782		821.8	ok		dungeon										
 55495		1002.0	ok		world										
+19167		956.0	ok		dungeon										
 2801		962.1	ok		rare										
 19323		970.6	ok		rep										
 61595		859.3	ok		dungeon										
 61044		883.3	ok		dungeon										
-83440		858.6	ok		dungeon										
 13003		766.1	ok		rare										
-18822		989.8	ok		mc										
 61016		875.0	ok		dungeon										
 18759		832.6	ok		dungeon										
 20669		832.0	ok		rep										
 12784		843.8	ok		dungeon										
-13167		804.0	ok		dungeon										
-18538		915.6	ok		dungeon										
+83440		858.6	ok		dungeon										
 80531		867.4	ok		rep										
 80534		867.4	ok		rep										
 80537		867.4	ok		rep										
@@ -1119,39 +1116,42 @@ OG_CLASSDATA.PALADIN = { version = "1797011563-fda4", specs = {
 80634		867.4	ok		rep										
 80637		867.4	ok		rep										
 80638		867.4	ok		rep										
-58232		915.0	ok		rep										
-18420		80.0	ok		dungeon										
-11816		751.6	ok		dungeon										
+13167		804.0	ok		dungeon										
+18822		989.8	ok		mc										
+18538		915.6	ok		dungeon										
 19946		902.0	ok		zg										
-20660		795.6	ok		rep										
-13163		820.6	ok		dungeon										
+58232		915.0	ok		rep										
 12776		753.8	ok		dungeon										
+18420		80.0	ok		dungeon										
 18520		834.6	ok		dungeon										
-60498		889.4	ok		dungeon										
+13163		820.6	ok		dungeon										
+11816		751.6	ok		dungeon										
 18502		821.2	ok		dungeon										
 50429		820.9	ok		dungeon										
+20660		795.6	ok		rep										
+18725		781.6	ok		dungeon										
+13047		770.0	ok		rare										
+60498		889.4	ok		dungeon										
 18324		767.8	ok		dungeon										
 61277		1011.4	ok		kara10										
-13047		770.0	ok		rare										
-18725		781.6	ok		dungeon										
 20696		825.2	ok		rare										
 19353		1117.2	ok		bwl										
-83461		835.3	ok		dungeon										
 11931		778.0	ok		dungeon										
+83461		835.3	ok		dungeon										
 19334		1112.6	ok		bwl										
-55504		937.9	ok		world										
 19900		884.4	ok		zg										
-22208		756.6	ok		dungeon										
 11921		747.1	ok		dungeon										
 61534		749.6	ok		rare										
+55504		937.9	ok		world										
+22208		756.6	ok		dungeon										
 60413		838.0	ok		dungeon										
 18531		801.4	ok		dungeon										
-83262		816.6	ok		rare										
-61532		736.6	ok		rare										
 17076		1117.8	ok		mc										
 11786		727.8	ok		dungeon										
 13056		728.8	ok		rare										
+83262		816.6	ok		rare										
 22314		783.3	ok		dungeon										
+61532		736.6	ok		rare										
 22333		785.5	ok		dungeon										
 17104		1098.6	ok		mc										
 12796		783.2	ok		dungeon										
@@ -1175,53 +1175,53 @@ OG_CLASSDATA.PALADIN = { version = "1797011563-fda4", specs = {
 19865		743.8	ok		zg										
 60416		622.4	ok		dungeon										
 2244		617.6	ok		rare										
+19867		719.8	ok		zg										
+19168		767.4	ok		dungeon										
+84600		701.5	ok		rep										
 19550		701.4	pvp	H	pvp	p									
 19554		701.4	pvp		pvp	p									
-84600		701.5	ok		rep										
-19867		719.8	ok		zg										
-13006		614.6	ok		rare										
-19168		767.4	ok		dungeon										
 33157		846.6	ok		ony										
 19864		623.9	ok		zg										
+13006		614.6	ok		rare										
+22383		620.4	ok		crafted										
 18683		603.2	ok		dungeon										
 13182		566.8	ok		dungeon										
-22383		620.4	ok		crafted										
+61453		763.7	ok		kara10										
+22384		679.3	ok		crafted										
+61046		645.3	ok		dungeon										
 80530		636.8	ok		rep										
 80533		636.8	ok		rep										
 80536		636.8	ok		rep										
 80630		636.8	ok		rep										
 80633		636.8	ok		rep										
 80636		636.8	ok		rep										
-61453		763.7	ok		kara10										
-22384		679.3	ok		crafted										
-61046		645.3	ok		dungeon										
 17105		662.9	ok		mc										
 81260		697.6	ok		mc										
-11702		547.0	ok		dungeon										
 23132		606.6	ok		dungeon										
+11702		547.0	ok		dungeon										
 17103		773.2	ok		mc										
-58216		566.8	ok		rep										
-60565		552.4	ok		dungeon										
 18044		560.3	ok		dungeon										
-15806		591.5	ok		dungeon										
 61295		660.4	ok		kara10										
+60565		552.4	ok		dungeon										
+58216		566.8	ok		rep										
+18498		585.0	ok		dungeon										
+61006		614.1	ok		rep										
+15806		591.5	ok		dungeon										
+10837		550.9	ok		dungeon										
+18737		598.9	ok		dungeon										
 19103		626.4	ok		rep										
 19104		626.4	ok		rep										
-18498		585.0	ok		dungeon										
-10837		550.9	ok		dungeon										
-61006		614.1	ok		rep										
-60536		529.7	ok		dungeon										
-18737		598.9	ok		dungeon										
 80535		627.8	ok		rep										
 80635		627.8	ok		rep										
+60536		529.7	ok		dungeon										
+60384		631.9	ok		rare										
 13015		588.0	ok		rare										
 12940		607.6	ok		dungeon										
-60384		631.9	ok		rare										
 20675		599.2	ok		rep										
 18484		588.0	ok		dungeon										
 81018		587.5	ok		dungeon										
-13036		552.4	ok		rare										
 18348		831.4	ok		ony										
+13036		552.4	ok		rare										
 19968		650.8	ok		zg										
 17016		683.4	ok		dungeon										
 11805		535.8	ok		dungeon										
@@ -1268,8 +1268,8 @@ OG_CLASSDATA.PALADIN = { version = "1797011563-fda4", specs = {
 55498		287.9	ok		world										
 80543		286.5	ok		rep										
 80643		286.5	ok		rep										
-18756		282.5	ok		dungeon										
 60726		283.0	ok		rep										
+18756		282.5	ok		dungeon										
 61028		273.7	ok		dungeon										
 23139		273.7	ok		dungeon										
 18696		267.5	ok		dungeon										
@@ -1315,15 +1315,15 @@ OG_CLASSDATA.PALADIN = { version = "1797011563-fda4", specs = {
 ]], ench = [[
 #G	Head
 	Defense +7/Stamina +10/Healing Spells +24	29.0	ok			Defense:7|Stamina:10|Healing:24
-	Healing and Spell Damage +12	6.0	ok			SpellPower:12
 	Strength +8	16.0	ok			Strength:8
+	Healing and Spell Damage +12	6.0	ok			SpellPower:12
 #G	Neck/Ring
-	Healing +12		ok			Healing:12
-	+6 Strength	12.0	ok			Strength:6
 	All Stats +3	17.1	ok			Strength:3|Agility:3|Stamina:3|Intellect:3|Spirit:3
-	+5 Strength	10.0	ok			Strength:5
 	+6 Stamina	13.2	ok			Stamina:6
+	+6 Strength	12.0	ok			Strength:6
+	+5 Strength	10.0	ok			Strength:5
 	Spell Damage +5	2.5	ok			SpellPower:5
+	Healing +12		ok			Healing:12
 #G	Shoulders
 	+33 Healing Spells		ok			Healing:33
 	+5 Fire Resistance		ok			
@@ -1334,25 +1334,25 @@ OG_CLASSDATA.PALADIN = { version = "1797011563-fda4", specs = {
 #G	Chest
 	+9 Damage and Healing Spells	4.5	ok			SpellPower:9
 #G	Wrists
-	Healing Spells +24		ok			Healing:24
-	Spell Damage +12	6.0	ok			SpellPower:12
 	Stamina +9	19.8	ok			Stamina:9
+	Spell Damage +12	6.0	ok			SpellPower:12
+	Healing Spells +24		ok			Healing:24
 #G	Gloves
-	+9 Damage and Healing Spells	4.5	ok			SpellPower:9
-	Defense +5	5.0	ok			Defense:5
 	Strength +7	14.0	ok			Strength:7
+	Defense +5	5.0	ok			Defense:5
+	+9 Damage and Healing Spells	4.5	ok			SpellPower:9
 #G	Waist
-	Healing +8		ok			Healing:8
 	+6 Agility	9.0	ok			Agility:6
+	Healing +8		ok			Healing:8
 	+5 Defense		ok			
 #G	Legs
 	Defense +7/Stamina +10/Healing Spells +24	29.0	ok			Defense:7|Stamina:10|Healing:24
-	+9 Damage and Healing Spells	4.5	ok			SpellPower:9
-	Healing and Spell Damage +12	6.0	ok			SpellPower:12
 	Strength +8	16.0	ok			Strength:8
-#G	Boots
+	Healing and Spell Damage +12	6.0	ok			SpellPower:12
 	+9 Damage and Healing Spells	4.5	ok			SpellPower:9
+#G	Boots
 	+15 Stamina	33.0	ok			Stamina:15
+	+9 Damage and Healing Spells	4.5	ok			SpellPower:9
 	Minor Speed Increase		ok			
 #G	2H Weapon
 	Healing Spells +55		ok			Healing:55
@@ -1387,10 +1387,10 @@ OG_CLASSDATA.PALADIN = { version = "1797011563-fda4", specs = {
 11746		47.52	ok		dungeon										
 22223		44.8	ok		dungeon										
 16727		43.32	ok		dungeon										
-18718		42.24	ok		dungeon										
 47000		42.56	ok		mc										
-82953		39.6	ok		dungeon										
+18718		42.24	ok		dungeon										
 61590		40.26	ok		dungeon										
+82953		39.6	ok		dungeon										
 47016		38.88	ok		bwl										
 12620		31.68	ok		dungeon										
 20551		30.0	ok		crafted										
@@ -1405,24 +1405,24 @@ OG_CLASSDATA.PALADIN = { version = "1797011563-fda4", specs = {
 19491		54.9	ok		rep										
 61029		50.4	ok		dungeon										
 60997		48.0	ok		dungeon										
-17782		41.82	ok		mc										
-60348		41.12	ok		dungeon										
 22340		42.5	ok		dungeon										
 18205		42.0	ok		ony										
+17782		41.82	ok		mc										
+60348		41.12	ok		dungeon										
 61012		36.32	ok		rep										
 56072		36.0	ok		crafted										
 12059		32.4	ok		dungeon										
-60460		31.68	ok		dungeon										
 11933		32.0	ok		dungeon										
+60460		31.68	ok		dungeon										
 17044		30.0	ok		dungeon										
-17065		23.76	ok		mc										
 17109		24.4	ok		mc										
 19534		24.0	pvp		pvp	p									
 19538		24.0	pvp	A	pvp	p									
+17065		23.76	ok		mc										
 81374		22.7	ok		rare										
 18381		22.5	ok		dungeon										
-33143		20.7	ok		rep										
 19383		21.0	ok		bwl										
+33143		20.7	ok		rep										
 20695		20.0	ok		rare										
 17111		19.5	ok		world										
 13177		19.5	ok		dungeon										
@@ -1448,16 +1448,16 @@ OG_CLASSDATA.PALADIN = { version = "1797011563-fda4", specs = {
 20057		85.08	ok	A	pvp										
 47025		83.2	ok		bwl										
 47009		82.32	ok		mc										
-20058		73.02	ok	A	pvp										
 22001		73.82	ok		dungeon										
+20058		73.02	ok	A	pvp										
 22093		72.98	ok		dungeon										
 60364		70.4	pvp		pvp	p									
 60567		62.1	ok		dungeon										
 60292		60.3	ok		dungeon										
 19878		58.74	ok		zg										
 61038		48.84	ok		dungeon										
-55531		42.24	ok		crafted										
 16733		42.54	ok		dungeon										
+55531		42.24	ok		crafted										
 18493		39.6	ok		dungeon										
 13405		36.96	ok		dungeon										
 47017		36.48	ok		bwl										
@@ -1474,22 +1474,22 @@ OG_CLASSDATA.PALADIN = { version = "1797011563-fda4", specs = {
 #R
 #S	Cloak	1
 61249		78.08	ok		kara10										
-19436		66.24	ok		bwl										
 20691		66.9	ok		rep										
-61010		59.4	ok		rep										
+19436		66.24	ok		bwl										
 18541		60.0	ok		world										
+61010		59.4	ok		rep										
 17102		57.0	ok		mc										
 19398		50.0	ok		bwl										
-22337		44.88	ok		dungeon										
 58258		48.0	ok		rep										
 20068		47.5	ok	H	pvp										
 20073		47.5	ok	A	pvp										
 20219		45.84	ok		dungeon										
+22337		44.88	ok		dungeon										
+13340		42.5	ok		dungeon										
+21187		42.5	ok		rep										
 80506		42.06	ok		rep										
 80606		42.06	ok		rep										
 23127		41.4	ok		dungeon										
-13340		42.5	ok		dungeon										
-21187		42.5	ok		rep										
 19907		39.5	ok		zg										
 55040		39.0	ok		rep										
 18328		34.32	ok		dungeon										
@@ -1497,15 +1497,15 @@ OG_CLASSDATA.PALADIN = { version = "1797011563-fda4", specs = {
 13397		30.48	ok		dungeon										
 18204		30.0	ok		world										
 22712		28.0	ok		zg										
-17107		23.76	ok		mc										
 22269		25.5	ok		dungeon										
 18511		25.5	ok		dungeon										
 18811		25.2	ok		mc										
 19083		24.0	ok	H	rep										
 19084		24.0	ok	A	rep										
-18734		21.12	ok		dungeon										
+17107		23.76	ok		mc										
 12552		22.5	ok		dungeon										
 13122		22.5	ok		rare										
+18734		21.12	ok		dungeon										
 81122		16.0	ok		dungeon										
 13203		16.0	ok		dungeon										
 60804		15.0	ok		dungeon										
@@ -1530,13 +1530,13 @@ OG_CLASSDATA.PALADIN = { version = "1797011563-fda4", specs = {
 #S	Chest	1
 47026		129.88	ok		bwl										
 47010		114.26	ok		mc										
-21997		94.94	ok		dungeon										
 22089		95.84	ok		dungeon										
+21997		94.94	ok		dungeon										
 80507		92.52	ok		rep										
 19825		90.66	ok		zg										
 60290		88.22	ok		dungeon										
-83441		83.92	ok		dungeon										
 60363		86.68	pvp		pvp	p									
+83441		83.92	ok		dungeon										
 61037		57.24	ok		dungeon										
 16730		54.6	ok		dungeon										
 47018		53.6	ok		bwl										
@@ -1545,8 +1545,8 @@ OG_CLASSDATA.PALADIN = { version = "1797011563-fda4", specs = {
 11678		45.54	ok		dungeon										
 18503		42.24	ok		dungeon										
 13168		38.88	ok		dungeon										
-47002		37.68	ok		mc										
 55532		38.0	ok		crafted										
+47002		37.68	ok		mc										
 16726		34.32	ok		dungeon										
 22669		31.68	ok		crafted										
 12618		31.68	ok		dungeon										
@@ -1561,14 +1561,14 @@ OG_CLASSDATA.PALADIN = { version = "1797011563-fda4", specs = {
 21184		65.16	ok		rep										
 47011		57.6	ok		mc										
 19580		55.38	pvp		pvp	p									
-55500		49.68	ok		world										
 12936		50.0	ok		dungeon										
-18533		44.88	ok		dungeon										
+55500		49.68	ok		world										
 13400		45.84	ok		dungeon										
+18533		44.88	ok		dungeon										
 19827		43.08	ok		zg										
 21996		41.4	ok		dungeon										
-83459		39.6	ok		dungeon										
 22088		40.46	ok		dungeon										
+83459		39.6	ok		dungeon										
 60362		37.76	pvp		pvp	p									
 22205		36.9	ok		dungeon										
 60429		31.68	ok		dungeon										
@@ -1588,21 +1588,21 @@ OG_CLASSDATA.PALADIN = { version = "1797011563-fda4", specs = {
 47012		81.36	ok		mc										
 60791		74.32	ok		dungeon										
 60359		71.76	pvp		pvp	p									
-58210		64.74	ok		mc										
 22090		65.44	ok		dungeon										
+58210		64.74	ok		mc										
 18722		58.08	ok		dungeon										
 80510		54.6	ok		rep										
+13162		53.76	ok		dungeon										
 60287		52.8	ok		dungeon										
 11745		52.8	ok		dungeon										
-13162		53.76	ok		dungeon										
 16737		49.38	ok		dungeon										
 19894		44.88	ok		zg										
 14525		39.6	ok		dungeon										
 60432		38.4	ok		dungeon										
 16724		36.96	ok		dungeon										
 47020		35.44	ok		bwl										
-19057		31.68	ok		rep										
 47004		32.0	ok		mc										
+19057		31.68	ok		rep										
 12639		30.0	ok		crafted										
 22670		23.76	ok		crafted										
 13072		23.76	ok		rare										
@@ -1622,22 +1622,22 @@ OG_CLASSDATA.PALADIN = { version = "1797011563-fda4", specs = {
 20041		74.88	ok	A	pvp										
 20042		72.24	ok	A	pvp										
 22086		65.04	ok		dungeon										
-19826		62.04	ok		zg										
 60358		62.4	pvp		pvp	p									
+19826		62.04	ok		zg										
 13142		59.6	ok		dungeon										
 19087		58.02	ok	H	rep										
 19091		58.02	ok	A	rep										
 18547		57.96	ok		world										
+81376		48.0	ok		rare										
 16736		47.46	ok		dungeon										
 18529		44.88	ok		dungeon										
-81376		48.0	ok		rare										
 13502		44.04	ok		dungeon										
 13384		39.9	ok		dungeon										
 60730		39.12	ok		rep										
-61062		36.48	ok		dungeon										
-13077		37.26	ok		rare										
-47005		36.08	ok		mc										
 33125		38.0	ok		rep										
+13077		37.26	ok		rare										
+61062		36.48	ok		dungeon										
+47005		36.08	ok		mc										
 19051		31.68	ok		rep										
 47021		29.04	ok		bwl										
 50188		28.98	ok		dungeon										
@@ -1655,14 +1655,14 @@ OG_CLASSDATA.PALADIN = { version = "1797011563-fda4", specs = {
 22753		124.16	pvp	A	pvp	p									
 22000		112.5	ok		dungeon										
 60289		110.58	ok		dungeon										
-19855		95.04	ok		zg										
 83466		95.64	ok		dungeon										
+19855		95.04	ok		zg										
 22092		93.24	ok		dungeon										
 80511		91.74	ok		rep										
 58228		88.52	ok		rep										
 47014		87.36	ok		mc										
-14554		82.8	ok		rare										
 18380		83.1	ok		dungeon										
+14554		82.8	ok		rare										
 60360		81.04	pvp		pvp	p									
 16732		77.22	ok		dungeon										
 11802		73.92	ok		dungeon										
@@ -1674,8 +1674,8 @@ OG_CLASSDATA.PALADIN = { version = "1797011563-fda4", specs = {
 12619		52.8	ok		dungeon										
 60434		50.46	ok		dungeon										
 18861		47.52	ok		mc										
-61591		39.12	ok		dungeon										
 19694		40.0	ok		rep										
+61591		39.12	ok		dungeon										
 12935		34.32	ok		dungeon										
 13498		31.68	ok		dungeon										
 20671		30.0	ok		rep										
@@ -1687,8 +1687,8 @@ OG_CLASSDATA.PALADIN = { version = "1797011563-fda4", specs = {
 58215		64.74	ok		mc										
 19387		102.8	ok		bwl										
 47015		88.52	ok		mc										
-61367		83.14	ok		crafted										
 47031		84.3	ok		bwl										
+61367		83.14	ok		crafted										
 21995		72.8	ok		dungeon										
 80508		70.38	ok		rep										
 61246		62.8	ok		kara10										
@@ -1718,55 +1718,55 @@ OG_CLASSDATA.PALADIN = { version = "1797011563-fda4", specs = {
 16957		0.0	ok		bwl										
 #R
 #S	Rings	2
-19432		72.6	ok		bwl										
 18821		73.2	ok		mc										
+19432		72.6	ok		bwl										
 19384		68.0	ok		bwl										
-21182		65.84	ok		rep										
 19325		66.0	ok		rep										
+21182		65.84	ok		rep										
 17063		64.0	ok		mc										
-81367		52.8	ok		rare										
 80760		53.9	ok		dungeon										
 56094		53.76	ok		dungeon										
-19510		49.68	pvp	H	pvp	p									
-19514		49.68	pvp		pvp	p									
-60561		47.52	ok		dungeon										
-56065		47.76	ok		crafted										
+81367		52.8	ok		rare										
 19898		50.0	ok		zg										
 61545		50.0	ok		rare										
-12548		45.84	ok		dungeon										
-60366		43.76	pvp		pvp	p									
+19510		49.68	pvp	H	pvp	p									
+19514		49.68	pvp		pvp	p									
+56065		47.76	ok		crafted										
+60561		47.52	ok		dungeon										
 13098		46.0	ok		dungeon										
+12548		45.84	ok		dungeon										
 60006		44.0	pvp		pvp	p									
+60366		43.76	pvp		pvp	p									
 60739		43.0	ok		dungeon										
-55259		40.62	ok		dungeon										
 18500		42.5	ok		dungeon										
-61262		38.76	ok		kara10										
 19925		41.0	ok		zg										
-18522		36.96	ok		dungeon										
+55259		40.62	ok		dungeon										
 22722		40.0	ok		zg										
 61533		40.0	ok		rare										
+61262		38.76	ok		kara10										
+18522		36.96	ok		dungeon										
 2246		36.9	ok		rare										
 20721		36.48	ok		rare										
 22255		36.48	ok		dungeon										
 19873		35.76	ok		zg										
-60465		31.68	ok		dungeon										
 41062		34.0	ok		rare										
+60465		31.68	ok		dungeon										
 60793		31.62	ok		dungeon										
+60499		27.0	ok		dungeon										
 33123		26.4	ok		rep										
 60334		25.62	ok		dungeon										
-60499		27.0	ok		dungeon										
-56062		24.84	ok		bwl										
 19397		25.6	ok		bwl										
 61004		25.2	ok		rep										
+56062		24.84	ok		bwl										
 61251		24.4	ok		kara10										
 18701		22.5	ok		dungeon										
 18399		21.06	ok		rep										
-13373		20.34	ok		dungeon										
 19376		21.0	ok		bwl										
-22331		18.48	ok		dungeon										
+13373		20.34	ok		dungeon										
 21189		20.0	ok		rep										
 83268		20.0	ok		rare										
 60547		20.0	ok		dungeon										
+22331		18.48	ok		dungeon										
 61034		18.0	ok		dungeon										
 55263		18.0	ok		crafted										
 19147		13.2	ok		mc										
@@ -1837,29 +1837,26 @@ OG_CLASSDATA.PALADIN = { version = "1797011563-fda4", specs = {
 #S	2H Weapon	1
 18822		1016.68	ok		mc										
 19358		1069.28	ok		bwl										
-19357		1171.14	ok		bwl										
 58232		960.04	ok		rep										
+19357		1171.14	ok		bwl										
+19353		1090.68	ok		bwl										
 19167		955.4	ok		dungeon										
 83440		891.0	ok		dungeon										
-19353		1090.68	ok		bwl										
 61532		773.24	ok		rare										
 18538		949.68	ok		dungeon										
-18420		109.2	ok		dungeon										
 19323		969.76	ok		rep										
+18420		109.2	ok		dungeon										
 2801		950.76	ok		rare										
 81369		947.68	ok		rare										
 20696		855.44	ok		rare										
 18324		794.44	ok		dungeon										
 20660		814.16	ok		rep										
-61595		844.2	ok		dungeon										
-83461		851.8	ok		dungeon										
 18520		844.6	ok		dungeon										
+61595		844.2	ok		dungeon										
 50429		831.4	ok		dungeon										
-12782		775.0	ok		dungeon										
+83461		851.8	ok		dungeon										
 19364		1232.6	ok		bwl										
 18725		791.6	ok		dungeon										
-13167		796.16	ok		dungeon										
-60498		891.56	ok		dungeon										
 80531		859.8	ok		rep										
 80534		859.8	ok		rep										
 80537		859.8	ok		rep										
@@ -1870,37 +1867,40 @@ OG_CLASSDATA.PALADIN = { version = "1797011563-fda4", specs = {
 80637		859.8	ok		rep										
 80638		859.8	ok		rep										
 11921		764.6	ok		dungeon										
-11816		744.68	ok		dungeon										
-18542		978.04	ok		world										
+12782		775.0	ok		dungeon										
+13167		796.16	ok		dungeon										
 55495		952.4	ok		world										
 13056		750.8	ok		rare										
+60498		891.56	ok		dungeon										
 19900		894.4	ok		zg										
-61277		1005.4	ok		kara10										
+18542		978.04	ok		world										
 33150		1122.0	ok		ony										
 19854		976.4	ok		zg										
+11816		744.68	ok		dungeon										
 13003		741.14	ok		rare										
 55504		943.52	ok		world										
+61277		1005.4	ok		kara10										
 61016		848.6	ok		dungeon										
 11931		773.0	ok		dungeon										
-19354		1011.48	ok		bwl										
 12784		815.2	ok		dungeon										
+19354		1011.48	ok		bwl										
 83262		818.52	ok		rare										
 13163		796.96	ok		dungeon										
-61044		835.68	ok		dungeon										
 20669		794.6	ok		rep										
 22314		783.3	ok		dungeon										
+61044		835.68	ok		dungeon										
+19946		859.0	ok		zg										
+12776		713.4	ok		dungeon										
 12796		792.8	ok		dungeon										
 13047		732.76	ok		rare										
 11803		710.36	ok		dungeon										
-19946		859.0	ok		zg										
-12776		713.4	ok		dungeon										
-22208		730.2	ok		dungeon										
 17104		1098.6	ok		mc										
+22208		730.2	ok		dungeon										
 19334		1077.4	ok		bwl										
 17076		1092.6	ok		mc										
 60413		808.4	ok		dungeon										
-60293		849.6	ok		dungeon										
 61534		714.4	ok		rare										
+60293		849.6	ok		dungeon										
 18759		766.6	ok		dungeon										
 17073		898.4	ok		mc										
 60808		773.2	ok		dungeon										
@@ -1917,54 +1917,54 @@ OG_CLASSDATA.PALADIN = { version = "1797011563-fda4", specs = {
 19352		876.96	ok		bwl										
 19865		753.8	ok		zg										
 19363		934.7	ok		bwl										
-84600		709.68	ok		rep										
 61453		737.3	ok		kara10										
-55041		734.48	ok		rep										
-2244		621.08	ok		rare										
+84600		709.68	ok		rep										
 19351		802.2	ok		bwl										
 22384		689.8	ok		crafted										
+55041		734.48	ok		rep										
+2244		621.08	ok		rare										
 61452		675.2	ok		kara10										
+18498		566.2	ok		dungeon										
 58216		577.04	ok		rep										
 17016		701.08	ok		dungeon										
-18498		566.2	ok		dungeon										
+12940		620.16	ok		dungeon										
+83564		695.8	ok		rep										
 19103		636.0	ok		rep										
 19104		636.0	ok		rep										
-12940		620.16	ok		dungeon										
+13036		564.32	ok		rare										
+15806		597.26	ok		dungeon										
 19550		694.96	pvp	H	pvp	p									
 19554		694.96	pvp		pvp	p									
-83564		695.8	ok		rep										
-15806		597.26	ok		dungeon										
 60536		537.38	ok		dungeon										
-13036		564.32	ok		rare										
-10837		555.24	ok		dungeon										
 17015		695.4	ok		dungeon										
+10837		555.24	ok		dungeon										
+19360		907.2	ok		bwl										
 80530		630.92	ok		rep										
 80533		630.92	ok		rep										
 80536		630.92	ok		rep										
 80630		630.92	ok		rep										
 80633		630.92	ok		rep										
 80636		630.92	ok		rep										
-19360		907.2	ok		bwl										
 11702		541.12	ok		dungeon										
-60565		548.44	ok		dungeon										
 81260		689.4	ok		mc										
 83269		697.8	ok		rare										
 22322		594.2	ok		dungeon										
 60543		513.8	ok		dungeon										
 12774		539.6	ok		crafted										
-60416		603.2	ok		dungeon										
-13006		599.0	ok		rare										
+60565		548.44	ok		dungeon										
 20675		599.2	ok		rep										
 18484		588.0	ok		dungeon										
+60416		603.2	ok		dungeon										
+13006		599.0	ok		rare										
 13015		583.76	ok		rare										
 13204		575.36	ok		dungeon										
+19908		597.8	ok		zg										
+19921		597.8	ok		zg										
+18737		587.9	ok		dungeon										
 19968		644.28	ok		zg										
 18376		588.28	ok		dungeon										
 18683		581.28	ok		dungeon										
 13182		544.88	ok		dungeon										
-19908		597.8	ok		zg										
-19921		597.8	ok		zg										
-18737		587.9	ok		dungeon										
 17103		753.8	ok		mc										
 61006		597.2	ok		rep										
 18671		556.4	ok		rep										
@@ -2017,42 +2017,42 @@ OG_CLASSDATA.PALADIN = { version = "1797011563-fda4", specs = {
 #R
 ]], ench = [[
 #G	Head
-	Defense +7/Stamina +10/Healing Spells +24		ok			Defense:7|Stamina:10|Healing:24
-	Healing and Spell Damage +12	4.8	ok			SpellPower:12
 	Strength +8	21.12	ok			Strength:8
+	Healing and Spell Damage +12	4.8	ok			SpellPower:12
+	Defense +7/Stamina +10/Healing Spells +24		ok			Defense:7|Stamina:10|Healing:24
 #G	Neck/Ring
-	Healing +12		ok			Healing:12
 	+6 Strength	15.84	ok			Strength:6
-	All Stats +3	12.42	ok			Strength:3|Agility:3|Stamina:3|Intellect:3|Spirit:3
 	+5 Strength	13.2	ok			Strength:5
-	+6 Stamina		ok			Stamina:6
+	All Stats +3	12.42	ok			Strength:3|Agility:3|Stamina:3|Intellect:3|Spirit:3
 	Spell Damage +5	2.0	ok			SpellPower:5
+	Healing +12		ok			Healing:12
+	+6 Stamina		ok			Stamina:6
 #G	Shoulders
+	+2% Haste	36.0	ok			Haste:2
 	+33 Healing Spells		ok			Healing:33
 	+5 Fire Resistance		ok			
-	+2% Haste	36.0	ok			Haste:2
 #G	Cloak
 	Agility +3	4.5	ok			Agility:3
 	+5 All Resistances		ok			
 #G	Chest
 	+9 Damage and Healing Spells	3.6	ok			SpellPower:9
 #G	Wrists
-	Healing Spells +24		ok			Healing:24
 	Spell Damage +12	4.8	ok			SpellPower:12
+	Healing Spells +24		ok			Healing:24
 	Stamina +9		ok			Stamina:9
 #G	Gloves
+	Strength +7	18.48	ok			Strength:7
 	+9 Damage and Healing Spells	3.6	ok			SpellPower:9
 	Defense +5		ok			Defense:5
-	Strength +7	18.48	ok			Strength:7
 #G	Waist
-	Healing +8		ok			Healing:8
 	+6 Agility	9.0	ok			Agility:6
+	Healing +8		ok			Healing:8
 	+5 Defense		ok			
 #G	Legs
-	Defense +7/Stamina +10/Healing Spells +24		ok			Defense:7|Stamina:10|Healing:24
-	+9 Damage and Healing Spells	3.6	ok			SpellPower:9
-	Healing and Spell Damage +12	4.8	ok			SpellPower:12
 	Strength +8	21.12	ok			Strength:8
+	Healing and Spell Damage +12	4.8	ok			SpellPower:12
+	+9 Damage and Healing Spells	3.6	ok			SpellPower:9
+	Defense +7/Stamina +10/Healing Spells +24		ok			Defense:7|Stamina:10|Healing:24
 #G	Boots
 	+9 Damage and Healing Spells	3.6	ok			SpellPower:9
 	+15 Stamina		ok			Stamina:15

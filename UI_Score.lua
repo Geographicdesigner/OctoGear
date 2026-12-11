@@ -649,7 +649,9 @@ local function prepSheet(X)
     end
     local items, removed = {}, {}
     -- 6.1.3: a class spec without weights keeps no values (the site leaves them empty, so nothing is ranked)
-    local recalc = (X.mode == "resto" or X.mode == "bal") and not X.D.noW
+    -- Data, 12 Dec: a class spec keeps the site's saved score (weight x the item's stats, "WS:" with WSkill); only the
+    -- Druid's own Restoration and Balance lists are worked out again here
+    local recalc = (X.mode == "resto" or X.mode == "bal") and not X.D.noW and not X.D.cls
     -- 6.1.3 (spec O-2): on class lists an Alliance-only or Horde-only row shows only to that side
     local function side(x) return not (X.D.cls and x.fac and x.fac ~= f) end
     for _, x in ipairs(sl.items) do if side(x) then local h = hydrate(X, x); if h then table.insert(items, prep(h, recalc)) end end end
@@ -709,9 +711,9 @@ local function compute(X)
         end
       end
     end
-    -- 6.1.8 (O36): the list's own rows lose the hit above what this slot can still use (the site's HLs step; class
-    -- hunters and melee only: Balance already gets it in prepSheet)
-    if H and classMelee(X) then
+    -- 6.1.8 (O36): the list's own rows lose the hit above what this slot can still use (the site's HLs step; every class
+    -- spec, since 12 Dec casters too: their rows keep the site's score; the Druid's Balance gets it in prepSheet)
+    if H and X.D.cls then
       local left = hitLeft(H, slot)
       for _, x in ipairs(items) do
         if not x.added and x.value then
