@@ -427,12 +427,27 @@ local function buildGeneral(page)
   X3:SetHeight(X3.h)
 end
 
+-- Geo 12 Dec: each window page's On switch, on the card's top line, right of the title ("On" + the switch; as its own
+-- row it pushed three pages past the 514 px body). Off is fully off (OG_Switch in Meter.lua): no events, no timers.
+P.on = {}
+local function onSwitch(inner, feat)
+  local t = toggle(inner, function(on)
+    OG_Switch.Set(feat, on)
+    U.RefreshSettings()
+  end)
+  t:SetPoint("RIGHT", inner, "TOPRIGHT", 0, -math.floor(U.LH.ct / 2 + 0.5))
+  local l = U.Text(inner, "sansM", 14, U.C.fg); l:SetText(OG_L("On (switch)"))
+  l:SetPoint("RIGHT", t, "LEFT", -10, 0)
+  P.on[feat] = t
+end
+
 -- OGMeter: the live meter's card and preview (B2)
 local function buildMeter(page)
   local M = OG_Meter
   local f = CreateFrame("Frame", nil, page); f:SetPoint("TOPLEFT", PAGE_X, 0); f:SetWidth(GEN_W); f:SetHeight(U.BODY_H)
   P.meterPage = f
   local y = card(f, 0, "Meter", nil, function(inner, put)
+    onSwitch(inner, "meter")
     cardRow(inner, put, "Meter window", nil, false, function(r)
       P.meterAuto = toggle(r, function(on) M.DB().auto = (not on) and false or nil; U.RefreshSettings() end)
       P.meterAuto:SetPoint("RIGHT", r, "RIGHT", 0, 0)
@@ -482,6 +497,7 @@ local function buildThreat(page)
   P.threatPage = f
   P.thr = {}
   local y = card(f, 0, "Threat", nil, function(inner, put)
+    onSwitch(inner, "threat")
     cardRow(inner, put, "Threat window", nil, false, function(r)
       P.thr.auto = toggle(r, function(on)
         if T and T.DB then if on then T.DB().auto = nil else T.DB().auto = false end end
@@ -546,6 +562,7 @@ local function buildDot(page)
     { "Above bars", nil, "plate", 40, 32, 48, 1 },
   }
   local y = card(f, 0, "Dots", nil, function(inner, put)
+    onSwitch(inner, "dot")
     for _, sw in ipairs(DSW) do
       local key = sw[3]
       cardRow(inner, put, sw[1], sw[2], false, function(r)
@@ -614,6 +631,7 @@ local function buildHaki(page)
   local y = card(f, 0, "Haki", "Works in the background. Shows nothing.", function(inner, put)
     -- Range: its own row (Geo 11 Dec: on the title line it crowded the note). The same box and number as Dots';
     -- "yd" ends on the switches' right edge.
+    onSwitch(inner, "haki")
     local D = OG_Dot
     cardRow(inner, put, "Range", nil, false, function(r)
       local e = numBox(r, 52, 3, "", function(v) if D and D.SetBarDistance then D.SetBarDistance(v) end; U.RefreshSettings() end)
@@ -807,6 +825,7 @@ function U.RefreshSettings()
       else e:Hide(); e.unit:Hide() end   -- no Nampower: no distance to set
     end
   end
+  if P.on and OG_Switch then for feat, t in pairs(P.on) do t:SetPicked(OG_Switch.On(feat)) end end
   if P.haki and OG_Haki then
     for key, t in pairs(P.haki) do t:SetPicked(OG_Haki.On(key)) end
     if P.hakiShow then P.hakiShow:SetPicked(OG_Haki.DB().show == true) end

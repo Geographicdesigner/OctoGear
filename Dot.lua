@@ -84,7 +84,9 @@ local function drop(g)
   for i, x in ipairs(D.order) do if x == g then table.remove(D.order, i) break end end
 end
 function D.Clear() D.mobs, D.order = {}, {} end
-local function changed() if D.OnChange then D.OnChange() end end
+-- 12 Dec (Geo: fps drops in 6.2.0): an event only marks the window as changed; the 0.1 s tick (UI_Dot) redraws
+-- once. It used to redraw on every combat event as well as on the tick.
+local function changed() D.dirty = true end
 
 -- the events, one function each (tests call them directly)
 function D.Cast(spellId, target)
@@ -184,32 +186,52 @@ function D.Removed(guid, spellId)
 end
 function D.Died(guid) if D.mobs[guid] then drop(guid); changed() end end
 
--- what the window and the health-bar icons show for one mob: yours first (soonest to run out first), then others'
+-- what the window and the health-bar icons show for one mob: yours first (soonest to run out first), then others'.
+-- 12 Dec (fps): the lists and their items are the mob's own tables, filled again on each call (nothing new is
+-- made). Use them right away; the next call for that mob overwrites them.
+local EMPTY = {}
+local function soonest(a, b)
+  if a.gone ~= b.gone then return a.gone end
+  return a.left < b.left
+end
+local function fillList(list, pool, n, e, left, gone)
+  local it = pool[n]
+  if not it then it = {}; pool[n] = it end
+  it.e, it.left, it.gone = e, left, gone
+  list[n] = it
+end
 function D.Icons(guid)
   local m = D.mobs[guid]
-  if not m then return {}, {} end
+  if not m then return EMPTY, EMPTY end
   local now = GetTime()
-  local mine, other = {}, {}
+  m.oMine = m.oMine or {}; m.oOther = m.oOther or {}; m.pMine = m.pMine or {}; m.pOther = m.pOther or {}
+  local mine, other = m.oMine, m.oOther
+  local n = 0
   for _, e in pairs(m.mine) do
     local left = e.gone and 0 or (e.dur - (now - e.start))
     if left <= 0 and not e.gone then e.gone = e.start + e.dur end
     if e.gone then m.mine[e.name] = nil
-    else table.insert(mine, { e = e, left = math.max(0, left), gone = e.gone and true or false }) end
+    else n = n + 1; fillList(mine, m.pMine, n, e, math.max(0, left), e.gone and true or false) end
   end
-  table.sort(mine, function(a, b)
-    if a.gone ~= b.gone then return a.gone end
-    return a.left < b.left
-  end)
+  for k = table.getn(mine), n + 1, -1 do mine[k] = nil end
+  table.setn(mine, n)
+  if n > 1 then table.sort(mine, soonest) end
+  n = 0
   for _, e in pairs(m.other) do
     local left = e.dur and (e.dur - (now - e.start)) or nil
     if left and left <= 0 then m.other[e.name] = nil
-    else table.insert(other, { e = e, left = left }) end
+    else n = n + 1; fillList(other, m.pOther, n, e, left, nil) end
   end
+  for k = table.getn(other), n + 1, -1 do other[k] = nil end
+  table.setn(other, n)
   return mine, other
 end
 -- mobs to list: ones you put something on, still alive, newest last; a mob with nothing left of yours goes
+local LIST = {}
 function D.List()
-  local out = {}
+  local out = LIST
+  for k = table.getn(out), 1, -1 do out[k] = nil end
+  table.setn(out, 0)
   for i = table.getn(D.order), 1, -1 do
     local g = D.order[i]
     local mine = D.Icons(g)
@@ -231,6 +253,7 @@ function D.Clock(s)
 end
 
 local f = CreateFrame("Frame")
+D.frame = f
 local acc = 0
 f:SetScript("OnUpdate", function()
   if not D.pending then return end
@@ -239,8 +262,9 @@ f:SetScript("OnUpdate", function()
   acc = 0
   D.Check()
 end)
-for _, ev in ipairs({ "SPELL_GO_SELF", "SPELL_MISS_SELF", "DEBUFF_ADDED_OTHER", "DEBUFF_REMOVED_OTHER", "UNIT_DIED",
-  "PLAYER_REGEN_ENABLED", "PLAYER_REGEN_DISABLED" }) do
+local MAYBE = { "SPELL_GO_SELF", "SPELL_MISS_SELF", "DEBUFF_ADDED_OTHER", "DEBUFF_REMOVED_OTHER", "UNIT_DIED",
+  "PLAYER_REGEN_ENABLED", "PLAYER_REGEN_DISABLED" }
+for _, ev in ipairs(MAYBE) do
   pcall(function() f:RegisterEvent(ev) end)
 end
 f:SetScript("OnEvent", function()
@@ -253,6 +277,9 @@ f:SetScript("OnEvent", function()
   elseif event == "DEBUFF_REMOVED_OTHER" then D.Removed(arg1, arg3)
   elseif event == "UNIT_DIED" then D.Died(arg1) end
 end)
+-- 12 Dec: Dots' off (/og dot off, or Settings) is now the full off of the other three windows
+OG_Switch.Add("dot", f, nil, MAYBE)
+OG_Switch.OnSwitch("dot", function(on) if not on then D.Clear(); D.pending = nil end end)
 
 -- /og dot (show or hide the window) · on/off
 local function say(msg) DEFAULT_CHAT_FRAME:AddMessage("|cff9f7aea[OctoGear]|r " .. msg) end
@@ -260,11 +287,13 @@ function D.Slash(a)
   local _, _, w1 = string.find(a or "", "^(%S*)")
   if not D.Ready() then say(OG_L("Dots needs Nampower.")) return end
   if w1 == "on" or w1 == "off" then
-    db().off = (w1 == "off") or nil
+    OG_Switch.Set("dot", w1 == "on")
     say(w1 == "on" and OG_L("Dots is on.") or OG_L("Dots is off."))
     if D.OnChange then D.OnChange() end
+    if OG_UI and OG_UI.RefreshSettings then pcall(OG_UI.RefreshSettings) end
     return
   end
+  if not OG_Switch.Check("dot") then return end
   if D.Toggle then D.Toggle() end
 end
 local oldSlash = SlashCmdList["OCTOGEAR"]

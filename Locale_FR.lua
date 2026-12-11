@@ -506,6 +506,11 @@ OG_FR = {
   ["Dots needs Nampower."] = "Dots a besoin de Nampower.",
   ["Dots is on."] = "Dots est activé.",
   ["Dots is off."] = "Dots est désactivé.",
+  ["On (switch)"] = "Activé",
+  ["Meter is off. Turn it on in Settings."] = "Meter est désactivé. Active-le dans les Options.",
+  ["Threat is off. Turn it on in Settings."] = "Threat est désactivé. Active-le dans les Options.",
+  ["Dots is off. Turn it on in Settings."] = "Dots est désactivé. Active-le dans les Options.",
+  ["Haki is off. Turn it on in Settings."] = "Haki est désactivé. Active-le dans les Options.",
   -- 7.0 test (O49): threat window
   ["Threat"] = "Menace",
   ["tank"] = "tank",

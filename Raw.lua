@@ -483,19 +483,33 @@ local posLast, posFull, posT = {}, 0, 0
 -- it's found (Client.lua), as before, so one log never mixes the two.
 function OG_PosSwapped() return swapXY end
 local posNow = {}
+-- Geo 12 Dec (freezes): no new tables or strings per sample. One unit list, unit names made once, and the
+-- "last sent" pairs filled again in place. A Lua clean-up stops the game, so less garbage = fewer stops.
+local RAIDU, PARTYU, UL, ULn = {}, {}, {}, 0
+for i = 1, 40 do RAIDU[i] = "raid" .. i; RAIDU[i .. "t"] = "raid" .. i .. "target" end
+for i = 1, 4 do PARTYU[i] = "party" .. i; PARTYU[i .. "t"] = "party" .. i .. "target" end
+local TGT = { player = "playertarget" }
+for i = 1, 40 do TGT[RAIDU[i]] = RAIDU[i .. "t"] end
+for i = 1, 4 do TGT[PARTYU[i]] = PARTYU[i .. "t"] end
 local function units()
-  local u = {}
+  for i = ULn, 1, -1 do UL[i] = nil end
   local n = GetNumRaidMembers and GetNumRaidMembers() or 0
-  if n > 0 then for i = 1, n do table.insert(u, "raid" .. i) end
-  else table.insert(u, "player"); for i = 1, GetNumPartyMembers() do table.insert(u, "party" .. i) end end
-  return u
+  if n > 0 then for i = 1, n do UL[i] = RAIDU[i] or ("raid" .. i) end; ULn = n
+  else
+    UL[1] = "player"; local k = GetNumPartyMembers() or 0
+    for i = 1, k do UL[i + 1] = PARTYU[i] or ("party" .. i) end; ULn = k + 1
+  end
+  return UL
 end
+local function put2(t, a, b, c) if t then t[1], t[2], t[3] = a, b, c; return t end return { a, b, c } end
+local OUT, POSPOOL = {}, {}
+local function clearOut() for i = table.getn(OUT), 1, -1 do OUT[i] = nil end; table.setn(OUT, 0); return OUT end
 local function samplePos()
   local now = GetTime()
   local all = now - posFull >= 10
   if all then posFull = now end
-  local out, code = {}, "X"
-  posNow = {}
+  local out, code = clearOut(), "X"
+  for i = table.getn(posNow), 1, -1 do posNow[i] = nil end; table.setn(posNow, 0)
   local useMap = not UnitPosition
   if useMap then
     if WorldMapFrame and WorldMapFrame:IsVisible() then return end
@@ -512,7 +526,7 @@ local function samplePos()
       else
         local ok, a, b = pcall(UnitPosition, u)
         if ok and type(a) == "number" and type(b) == "number" then
-          table.insert(posNow, { u, a, b })
+          local k = table.getn(posNow) + 1; posNow[k] = put2(POSPOOL[k], u, a, b); POSPOOL[k] = posNow[k]
           if swapXY then a, b = b, a end
           x, y = math.floor(a * 10 + 0.5) / 10, math.floor(b * 10 + 0.5) / 10
         end
@@ -520,7 +534,7 @@ local function samplePos()
       if name and x then
         local l = posLast[name]
         if all or not l or math.abs(l[1] - x) + math.abs(l[2] - y) >= 1 then
-          posLast[name] = { x, y }
+          posLast[name] = put2(l, x, y)
           table.insert(out, name .. ":" .. x .. ":" .. y)
         end
       end
@@ -566,7 +580,7 @@ local function sampleBoss()
   if all then bossFull = now end
   local out, seen = {}, {}
   for _, u in ipairs(units()) do
-    local t = u .. "target"
+    local t = TGT[u] or (u .. "target")
     if UnitExists(t) and UnitCanAttack("player", t) and not UnitIsDead(t) then
       local c, lv = UnitClassification(t), UnitLevel(t)
       -- raid bosses (skull level), and dungeon bosses: elite and at least 2 levels above you
@@ -609,7 +623,7 @@ local function sampleHP()
   local now = GetTime()
   local all = now - hpFull >= 10
   if all then hpFull = now end
-  local out = {}
+  local out = clearOut()
   for _, u in ipairs(units()) do
     if UnitExists(u) then
       local name = UnitName(u)
@@ -619,7 +633,7 @@ local function sampleHP()
       if name then
         local l = hpLast[name]
         if all or not l or math.abs(l[1] - h) >= 3 or math.abs(l[2] - m) >= 3 or l[3] ~= t then
-          hpLast[name] = { h, m, t }
+          hpLast[name] = put2(l, h, m, t)
           table.insert(out, name .. ":" .. h .. ":" .. m .. ":" .. t)
         end
       end
