@@ -604,14 +604,18 @@ local function buildHaki(page)
   local f = CreateFrame("Frame", nil, page); f:SetPoint("TOPLEFT", PAGE_X, 0); f:SetWidth(GEN_W); f:SetHeight(U.BODY_H)
   P.haki = {}
   local PARTS = { { "Boss swing timing", "swing" } }
-  local y = card(f, 0, "Haki", "Runs in the background and shows nothing. Add-ons and macros use it.", function(inner, put)
-    -- the yards box on the title line, at the right (the same box and number as Dots' Above health bars)
+  local y = card(f, 0, "Haki", "Works in the background. Shows nothing.", function(inner, put)
+    -- Range: its own row (Geo 11 Dec: on the title line it crowded the note). The same box and number as Dots';
+    -- "yd" ends on the switches' right edge.
     local D = OG_Dot
-    local e = numBox(inner, 52, 3, "", function(v) if D and D.SetBarDistance then D.SetBarDistance(v) end; U.RefreshSettings() end)
-    e.unit = U.Text(inner, "sans", 12, U.C.muted); e.unit:SetText(OG_L("yd"))
-    e.unit:SetPoint("TOPRIGHT", inner, "TOPRIGHT", 0, -4)
-    e:SetPoint("TOPRIGHT", inner, "TOPRIGHT", -20, 4)
-    P.hakiDist = e
+    cardRow(inner, put, "Range", nil, false, function(r)
+      local e = numBox(r, 52, 3, "", function(v) if D and D.SetBarDistance then D.SetBarDistance(v) end; U.RefreshSettings() end)
+      e.unit = U.Text(r, "sans", 12, U.C.muted); e.unit:SetText(OG_L("yd"))
+      if e.unit.SetJustifyH then e.unit:SetJustifyH("RIGHT") end
+      e.unit:SetPoint("RIGHT", r, "RIGHT", 0, 0)
+      e:SetPoint("RIGHT", r, "RIGHT", -20, 0)
+      P.hakiDist = e
+    end)
     for _, pt in ipairs(PARTS) do
       local key = pt[2]
       cardRow(inner, put, pt[1], nil, false, function(r)
@@ -627,9 +631,9 @@ local function buildHaki(page)
   end)
   P.cardBottom.haki = y
   y = howTo(f, y, {
-    { "Scan range", "How far Haki and Dots look, in yards. One number for both." },
-    { "Boss swing timing", "When your target's next hit on its target lands." },
-    { "Macros", "OG_Haki.Swing() gives the seconds to that hit. /og haki shows what Haki knows." },
+    { "Range", "How far Haki and Dots see. Same number in both." },
+    { "Boss swing timing", "When the boss hits next." },
+    { "Check it", "Type /og haki." },
   })
   P.pageBottom.haki = y
 end

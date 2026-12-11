@@ -143,13 +143,13 @@ end)
 -- /og haki: what Haki knows now, and the time it takes
 local function say(msg) DEFAULT_CHAT_FRAME:AddMessage("|cff9f7aea[OctoGear]|r " .. msg) end
 function H.Slash()
-  if not H.On("swing") then say(OG_L("Haki: boss swing timing is off (Settings › Haki).")) return end
+  if not H.On("swing") then say(OG_L("Haki: boss swing timing is off.")) return end
   local m = H.ms
-  local cost = m.n > 0 and OG_L("%d lines, %.3f ms each on average, %.3f ms at most.", m.n, m.total / m.n, m.max) or OG_L("No lines timed yet.")
-  if not tname then say(OG_L("Haki: no enemy target.") .. " " .. cost) return end
-  if ng < NEED then say(OG_L("Haki: %s, learning the swing (%d of %d gaps).", tname, ng, NEED) .. " " .. cost) return end
+  local cost = m.n > 0 and (" " .. OG_L("(%.2f ms)", m.max)) or ""
+  if not tname then say(OG_L("Haki: no target.")) return end
+  if ng < NEED then say(OG_L("Haki: %s, %d of %d hits seen.", tname, ng + (last and 1 or 0), NEED + 1) .. cost) return end
   local left = H.Swing()
-  say(OG_L("Haki: %s swings every %.1f s, next in %s on %s.", tname, median(), left and string.format("%.1f s", left) or "—", ttname or "—") .. " " .. cost)
+  say(OG_L("Haki: %s hits every %.1f s. Next in %s.", tname, median(), left and string.format("%.1f s", left) or "—") .. cost)
 end
 local oldSlash = SlashCmdList["OCTOGEAR"]
 if oldSlash then
