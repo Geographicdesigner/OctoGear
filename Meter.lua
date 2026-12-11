@@ -209,18 +209,26 @@ M.IsBoss = isBoss
 -- the meter's lines go here (tests call it too): one combat text line
 local MELEE, SHIELD = "Melee", "Damage shield"
 -- hint: which side the channel says is a friendly player ("src", "tgt", "both")
+-- 12 Dec (Geo: fps drops in 6.2.0): no table or function is made per line any more. string.find's captures go into
+-- two tables made once (CAP, ARG); it used to build a table for every rule tried on every line (about 460 KB/s
+-- in a 200-lines-a-second raid).
+local CAP, ARG = {}, {}
+local function get(v) if v == "me" then return me elseif type(v) == "number" then return ARG[v] end return v end
 function M.Line(text, hint)
   if not text or text == "" then return end
   if not me then readGroup() end
   -- "You hit X for 100. (20 resisted)": the trailer is dropped
   text = string.gsub(text, "%.%s+%(.*$", ".")
-  for _, c in ipairs(rules()) do
-    local caps = { string.find(text, c.pat) }
-    if caps[1] then
-      local a = {}
-      for k, idx in ipairs(c.order) do a[idx] = caps[k + 2] end
+  local list = rules()
+  for i = 1, table.getn(list) do
+    local c = list[i]
+    local s1, _, c1, c2, c3, c4, c5, c6, c7, c8 = string.find(text, c.pat)
+    if s1 then
+      CAP[1], CAP[2], CAP[3], CAP[4], CAP[5], CAP[6], CAP[7], CAP[8] = c1, c2, c3, c4, c5, c6, c7, c8
+      for k = 1, 8 do ARG[k] = nil end
+      local order = c.order
+      for k = 1, table.getn(order) do ARG[order[k]] = CAP[k] end
       local r = c.r
-      local function get(v) if v == "me" then return me elseif type(v) == "number" then return a[v] end return v end
       local src, spell, tgt, amt = get(r[3]), get(r[4]), get(r[5]), tonumber(get(r[6]))
       if spell == "melee" then spell = MELEE elseif spell == "shield" then spell = SHIELD end
       if (hint == "src" or hint == "both") and src and not group[src] and not pets[src] then friends[src] = true end
@@ -243,30 +251,27 @@ function M.Add(kind, src, spell, tgt, amt, crit)
     if who and not victim then
       f = f or newFight()
       local sp = pet and (pet .. ": " .. spell) or spell
-      for _, x in ipairs({ f, M.all }) do
-        local p = actor(x, who)
-        p.dmg = p.dmg + amt
-        addSpell(p.sp, sp, amt, crit)
-      end
+      local p = actor(f, who); p.dmg = p.dmg + amt; addSpell(p.sp, sp, amt, crit)
+      p = actor(M.all, who); p.dmg = p.dmg + amt; addSpell(p.sp, sp, amt, crit)
       f.foes[tgt] = (f.foes[tgt] or 0) + amt
       f.last = GetTime()
     elseif victim and not who and f then
-      f.lastHit[victim] = { src = src, spell = spell, amt = amt }
+      -- one table per player, filled again on each hit (a death takes a copy)
+      local h = f.lastHit[victim]
+      if not h then h = {}; f.lastHit[victim] = h end
+      h.src, h.spell, h.amt = src, spell, amt
     end
   elseif kind == "h" then
     if who and victim and f then
       local sp = pet and (pet .. ": " .. spell) or spell
-      for _, x in ipairs({ f, M.all }) do
-        local p = actor(x, who)
-        p.heal = p.heal + amt
-        addSpell(p.hs, sp, amt, crit)
-      end
+      local p = actor(f, who); p.heal = p.heal + amt; addSpell(p.hs, sp, amt, crit)
+      p = actor(M.all, who); p.heal = p.heal + amt; addSpell(p.hs, sp, amt, crit)
       f.last = GetTime()
     end
   elseif kind == "x" then
     if f and group[tgt] then
       local h = f.lastHit[tgt]
-      local d = { name = tgt, t = GetTime() - f.start, hit = h }
+      local d = { name = tgt, t = GetTime() - f.start, hit = h and { src = h.src, spell = h.spell, amt = h.amt } }
       table.insert(f.deaths, d); table.insert(M.all.deaths, d)
     end
   elseif kind == "i" then

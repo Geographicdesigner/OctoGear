@@ -110,6 +110,16 @@ local function makeWin(w)
   w.mv:Hide()
 end
 
+-- one icon k on row r at x (anchor LEFT in the window, BOTTOMLEFT above a health bar); returns the next x.
+-- 12 Dec (fps): a plain function, no closure made per row and per redraw.
+local EMPTY = {}
+local function putIcon(r, k, item, size, isOther, x, anchor)
+  local b = r.icons[k] or newIcon(r); r.icons[k] = b
+  paintIcon(b, item, size, isOther)
+  b:ClearAllPoints(); b:SetPoint(anchor, r, anchor, x, 0)
+  return x + b:GetWidth() + ICON_GAP
+end
+
 -- draws a list of enemies into a window frame w (the real window or the preview):
 -- each { guid, name, frac (health 0-1), mark, mine = { icon items }, other = { icon items } }
 local function layout(w, rowsT, list)
@@ -129,19 +139,15 @@ local function layout(w, rowsT, list)
     if it.mark then markTex(r.mark, it.mark); r.mark:Show(); bx = 18 else r.mark:Hide() end
     r.hpF:ClearAllPoints(); r.hpF:SetPoint("LEFT", r, "LEFT", bx, 0); r.hpF:SetWidth(barW)
     r.hpFill:SetWidth(math.max(6, math.floor(barW * math.max(0, math.min(1, it.frac or 1)) + 0.5)))
-    U.FitText(r.name, it.name or "?", barW - 10)
+    -- the name is fitted only when it or the bar width changes (fitting measures it letter by letter)
+    local nm = it.name or "?"
+    if r.fitName ~= nm or r.fitW ~= barW then U.FitText(r.name, nm, barW - 10); r.fitName, r.fitW = nm, barW end
     local x, k = bx + barW + 4, 0
     for _, ic in ipairs(r.icons) do ic:Hide() end
-    local function put(item, isOther)
-      k = k + 1
-      local b = r.icons[k] or newIcon(r); r.icons[k] = b
-      paintIcon(b, item, size, isOther)
-      b:ClearAllPoints(); b:SetPoint("LEFT", r, "LEFT", x, 0)
-      x = x + b:GetWidth() + ICON_GAP
-    end
-    for _, ic in ipairs(it.mine or {}) do if x + size <= inner then put(ic, false) end end
+    local mine, other = it.mine or EMPTY, it.other or EMPTY
+    for j = 1, table.getn(mine) do if x + size <= inner then k = k + 1; x = putIcon(r, k, mine[j], size, false, x, "LEFT") end end
     if D.OthersOn() then
-      for _, ic in ipairs(it.other or {}) do if x + size * 0.72 <= inner then put(ic, true) end end
+      for j = 1, table.getn(other) do if x + size * 0.72 <= inner then k = k + 1; x = putIcon(r, k, other[j], size, true, x, "LEFT") end end
     end
     r:Show()
     y = y + rh + ROW_GAP; n = i
@@ -153,15 +159,8 @@ end
 local function paintPlate(row, mine, other, size)
   for _, ic in ipairs(row.icons) do ic:Hide() end
   local x, n = 0, 0
-  local function put(item, isOther)
-    n = n + 1
-    local b = row.icons[n] or newIcon(row); row.icons[n] = b
-    paintIcon(b, item, size, isOther)
-    b:ClearAllPoints(); b:SetPoint("BOTTOMLEFT", row, "BOTTOMLEFT", x, 0)
-    x = x + b:GetWidth() + ICON_GAP
-  end
-  for _, it in ipairs(mine) do put(it, false) end
-  if D.OthersOn() then for _, it in ipairs(other) do put(it, true) end end
+  for j = 1, table.getn(mine) do n = n + 1; x = putIcon(row, n, mine[j], size, false, x, "BOTTOMLEFT") end
+  if D.OthersOn() then for j = 1, table.getn(other) do n = n + 1; x = putIcon(row, n, other[j], size, true, x, "BOTTOMLEFT") end end
   if n > 0 then row:SetWidth(x - ICON_GAP); row:SetHeight(size) end
   return n
 end
@@ -194,17 +193,25 @@ function D.SetMoving(on)
   D.OnChange()
 end
 
+local REDRAW, ENTRY = {}, {}
 function D.Redraw()
   if not win or not win:IsShown() then return end
-  local list = {}
-  if D.moving and table.getn(D.List()) == 0 then list = D.SAMPLE end
-  for _, g in ipairs(D.List()) do
+  -- 12 Dec (fps): the list and its entries are made once and filled again
+  local mobs = D.List()
+  local list = REDRAW
+  for k = table.getn(list), 1, -1 do list[k] = nil end
+  table.setn(list, 0)
+  if D.moving and table.getn(mobs) == 0 then list = D.SAMPLE end
+  for i = 1, table.getn(mobs) do
+    local g = mobs[i]
     local m = D.mobs[g]
     local ok, mk = pcall(GetRaidTargetIndex, g)
     local ok1, h = pcall(UnitHealth, g); local ok2, hm = pcall(UnitHealthMax, g)
     local frac = (ok1 and ok2 and h and hm and hm > 0) and (h / hm) or 1
     local mine, other = D.Icons(g)
-    table.insert(list, { guid = g, name = m and m.name, frac = frac, mark = ok and mk or nil, mine = mine, other = other })
+    local it = ENTRY[i]; if not it then it = {}; ENTRY[i] = it end
+    it.guid, it.name, it.frac, it.mark, it.mine, it.other = g, m and m.name, frac, ok and mk or nil, mine, other
+    list[i] = it
   end
   layout(win, rows, list)
 end
@@ -277,14 +284,21 @@ local function plateGuid(f)
 end
 -- 7.0 test (Geo 10 Dec, DECIDED A): when the game hides the bar far away, the plate still shows the mob's name.
 -- A plate with no GUID then gets the icons of the tracked mob with that name (the first one, if two share it).
+-- 12 Dec (fps): one index table, emptied and filled again; each bar's regions read once (they never change)
+local IDX = {}
 local function nameIndex()
-  local idx = {}
-  for g, m in pairs(D.mobs) do if m.name and not idx[m.name] then idx[m.name] = g end end
-  return idx
+  for k in pairs(IDX) do IDX[k] = nil end
+  for g, m in pairs(D.mobs) do if m.name and not IDX[m.name] then IDX[m.name] = g end end
+  return IDX
 end
+local regionsOf = {}
 local function plateNameGuid(f, idx)
-  local ok, regs = pcall(function() return { f:GetRegions() } end)
-  if not ok then return nil end
+  local regs = regionsOf[f]
+  if not regs then
+    local ok, t = pcall(function() return { f:GetRegions() } end)
+    if not ok then return nil end
+    regs = t; regionsOf[f] = regs
+  end
   for _, r in ipairs(regs) do
     if r.GetObjectType and r:GetObjectType() == "FontString" then
       local t = r:GetText()
@@ -304,11 +318,14 @@ local function onTop(row)
 end
 D.PLATE_STRATA = PLATE_STRATA
 
+local kids, kidsN = {}, nil
 local function platesTick()
   local on = D.PlatesOn() and not D.DB().off and table.getn(D.order) > 0
   for f, row in pairs(plates) do row:Hide() end
   if not on or not WorldFrame or not WorldFrame.GetChildren then return end
-  local kids = { WorldFrame:GetChildren() }
+  -- the world's frames are read again only when their number changes (health bars are made once and reused)
+  local nk = WorldFrame.GetNumChildren and WorldFrame:GetNumChildren() or -1
+  if nk ~= kidsN or nk == -1 then kids = { WorldFrame:GetChildren() }; kidsN = nk end
   local size = D.PlateSize()
   local byName = nameIndex()
   for _, f in ipairs(kids) do
