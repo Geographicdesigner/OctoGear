@@ -293,6 +293,17 @@ local function plateNameGuid(f, idx)
   end
   return nil
 end
+-- Geo 12 Dec (ZG screenshot): the icons sat behind the next health bars. A row belongs to its bar, so it took the
+-- bar's layer, and pfUI puts every bar on BACKGROUND (the target's on LOW). The rows go on LOW at level 20: above
+-- every health bar, the target's too, and still under the windows (MEDIUM). Set again each pass: pfUI changes
+-- its bars' layer when the target changes, and that can carry over to the rows.
+local PLATE_STRATA, PLATE_LEVEL = "LOW", 20
+local function onTop(row)
+  if row.GetFrameStrata and row:GetFrameStrata() ~= PLATE_STRATA then row:SetFrameStrata(PLATE_STRATA) end
+  if row.GetFrameLevel and row:GetFrameLevel() ~= PLATE_LEVEL then row:SetFrameLevel(PLATE_LEVEL) end
+end
+D.PLATE_STRATA = PLATE_STRATA
+
 local function platesTick()
   local on = D.PlatesOn() and not D.DB().off and table.getn(D.order) > 0
   for f, row in pairs(plates) do row:Hide() end
@@ -310,6 +321,7 @@ local function platesTick()
           row:SetPoint("BOTTOM", f, "TOP", 0, 4); row:SetHeight(size)
           plates[f] = row
         end
+        onTop(row)
         local mine, other = D.Icons(g)
         if paintPlate(row, mine, other, size) > 0 then row:Show() end
       end
