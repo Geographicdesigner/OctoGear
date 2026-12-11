@@ -504,7 +504,8 @@ local function instNow()
   local zone = GetRealZoneText and GetRealZoneText() or ""
   if IsInInstance then
     local inI, kind = IsInInstance()
-    if inI and (kind == "raid" or kind == "party") then
+    -- 7.0 test (Geo, 11 Dec): battlegrounds ("pvp": Alterac Valley, Warsong Gulch, Arathi Basin, any Octo one) record too
+    if inI and (kind == "raid" or kind == "party" or kind == "pvp") then
       if zone == "" or isOutdoor(zone) then return nil, zone end
       return zone
     end
@@ -571,7 +572,8 @@ local function zoneCheck()
   if LOG and not LOG.kind and LOG.raidLog then LOG.kind = "inst"; LOG.inst = (LOG.zone ~= "" and LOG.zone) or inst end
   if LOG and LOG.kind == "inst" then
     if inst == LOG.inst then if LOG.paused then resume() end return end
-    if not inst then pause() return end
+    -- 7.0 test (Geo, 11 Dec): a battleground log ends when you leave (no pause): the next match is a new log
+    if not inst then if LOG.pvp then endAuto() else pause() end return end
   end
   if not inst then return end
   -- in an instance: a log for it starts and ends the running one. 6.1.9 (Geo): also a log you started yourself,
@@ -583,6 +585,7 @@ local function zoneCheck()
   if db and db.autoOff and db.autoOff.zone == inst and time() - (db.autoOff.t or 0) < 6 * 3600 then return end
   endAuto()
   startAuto("inst", inst)
+  if LOG and IsInInstance then local _, kind = IsInInstance(); if kind == "pvp" then LOG.pvp = true end end
 end
 -- world bosses: checked once a second
 local wbTick = CreateFrame("Frame")
