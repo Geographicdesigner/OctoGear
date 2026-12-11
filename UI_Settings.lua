@@ -95,7 +95,7 @@ end
 
 -- a size drag bar with the Window size slider's look (U.SizeSlider): a 6 px track (radius 3), the fill in your class
 -- colour, a 12 px round thumb, the value in px at the right end. Drag, click or wheel; onSet(v) runs when let go.
-local function sizeBar(parent, lo, hi, step, v0, onSet)
+local function sizeBar(parent, lo, hi, step, v0, onSet, unit)
   local w, vw = 240, 52
   local s = CreateFrame("Frame", nil, parent); s:SetWidth(w); s:SetHeight(24)
   local tw = w - 6 - 6 - vw
@@ -117,7 +117,7 @@ local function sizeBar(parent, lo, hi, step, v0, onSet)
     local x = math.floor((v - lo) / (hi - lo) * tw + 0.5)
     self.fill:SetWidth(math.max(6, x))
     self.thumb:ClearAllPoints(); self.thumb:SetPoint("CENTER", self.track, "LEFT", x, 0)
-    self.val:SetText(v .. " px")
+    self.val:SetText(v .. " " .. (unit or "px"))
   end
   local function fromCursor()
     local cx = GetCursorPosition()
@@ -616,6 +616,23 @@ local function buildHaki(page)
       e:SetPoint("RIGHT", r, "RIGHT", -20, 0)
       P.hakiDist = e
     end)
+    -- Show on screen (test, off by default) and its background (0-100 %, default 0: none)
+    cardRow(inner, put, "Show on screen", nil, false, function(r)
+      local t = toggle(r, function(on)
+        if H and H.DB then H.DB().show = on and true or nil end
+        if H and H.Redraw then H.Redraw() end
+        U.RefreshSettings()
+      end)
+      t:SetPoint("RIGHT", r, "RIGHT", 0, 0)
+      P.hakiShow = t
+    end)
+    cardRow(inner, put, "Background", nil, false, function(r)
+      P.hakiBg = sizeBar(r, 0, 100, 5, (H and H.DB and H.DB().bg) or 0, function(val)
+        if H and H.DB then H.DB().bg = (val > 0) and val or nil end
+        if H and H.Redraw then H.Redraw() end
+      end, "%")
+      P.hakiBg:SetPoint("RIGHT", r, "RIGHT", 0, 0)
+    end)
     for _, pt in ipairs(PARTS) do
       local key = pt[2]
       cardRow(inner, put, pt[1], nil, false, function(r)
@@ -632,11 +649,11 @@ local function buildHaki(page)
   P.cardBottom.haki = y
   y = howTo(f, y, {
     { "Range", "How far Haki and Dots see. Same number in both." },
+    { "Show on screen", "Short lines while you test. Background 0 %: none. Move: Dots › Move." },
     { "Boss swing timing", "When the boss hits next." },
     { "Cast finish", "When an enemy's cast ends." },
     { "Time to kill", "How long your target has left." },
     { "Out of mana", "How long your mana lasts. Who runs out first." },
-    { "Check it", "Type /og haki." },
   })
   P.pageBottom.haki = y
 end
@@ -785,6 +802,8 @@ function U.RefreshSettings()
   end
   if P.haki and OG_Haki then
     for key, t in pairs(P.haki) do t:SetPicked(OG_Haki.On(key)) end
+    if P.hakiShow then P.hakiShow:SetPicked(OG_Haki.DB().show == true) end
+    if P.hakiBg and not P.hakiBg.drag then P.hakiBg:SetValue(OG_Haki.DB().bg or 0) end
   end
   if P.hakiDist and OG_Dot and OG_Dot.BarDistance then
     local e, v = P.hakiDist, OG_Dot.BarDistance()
