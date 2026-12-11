@@ -627,10 +627,22 @@ local function sampleHP()
   end
   if table.getn(out) > 0 then put("H", table.concat(out, ";")) end
 end
+-- 7.0 test (Geo, 11 Dec: 1-2 fps in Alterac Valley fights): "R" lines, every 5 s while a log records:
+-- fps|memory of all add-ons in KB (GetFramerate, gcinfo). Shows when the game slowed down and what was going on then.
+local rateT = 0
+local function sampleRate(now)
+  if now - rateT < 5 then return end
+  rateT = now
+  local fps = GetFramerate and GetFramerate() or nil
+  local kb = gcinfo and gcinfo() or nil
+  if fps or kb then put("R", (fps and (math.floor(fps * 10 + 0.5) / 10) or "") .. "|" .. (kb or "")) end
+end
+OG_SampleRate = sampleRate   -- tests
 local pf = CreateFrame("Frame")
 pf:SetScript("OnUpdate", function()
   if not attach() then return end
   local now = GetTime()
+  sampleRate(now)
   local every = UnitAffectingCombat("player") and 1 or 5
   if now - posT < every then return end
   posT = now
