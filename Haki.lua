@@ -12,7 +12,16 @@
 --   OG_Haki.Swing()        seconds until the boss's next hit (0 when it is due), or nil while not known
 --   OG_Haki.SwingTarget()  the name of who it hits (your target's target)
 --   OG_Haki.Every()        the boss's measured time between swings, or nil
+--   OG_Haki.TimeToKill(unit)  seconds until the unit dies at the damage of the last 10 s ("target" if none), or nil
+--   OG_Haki.ManaLeft(unit)    seconds of mana left at the spending of the last 10 s ("player" if none), or nil
+--   OG_Haki.NeedsMana()       the group member (unit, name) who runs out of mana first, or nil
+--   OG_Haki.CastLeft(unit)    seconds until the unit's cast finishes, and the spell's name ("target" if none), or nil
 --   e.g. /run if (OG_Haki.Swing() or 9) < 0.5 then CastSpellByName("Healing Touch(Rank 4)") end   (needs your key press)
+--
+-- Time to kill and out of mana: a sample of health / mana every second, 10 kept per unit (fixed tables, made once
+-- per unit name, so nothing new is made while fighting). Seconds left = what's left / how fast it fell over them.
+-- Cast finish: Nampower's UNIT_CASTEVENT (caster guid, target guid, START/CAST/FAIL/CHANNEL, spell id, ms):
+-- START or CHANNEL stores the end time by caster guid; CAST or FAIL clears it. Cleared when combat ends.
 OG_Haki = {}
 local H = OG_Haki
 
@@ -78,6 +87,101 @@ function H.SwingTarget()
 end
 function H.Count() return ng end   -- gaps measured so far (tests, /og haki)
 
+-- ---------- time to kill, out of mana: 10 samples a unit, one a second ----------
+local N = 10
+local function ring() return { t = {}, v = {}, n = 0, i = 0, key = nil } end
+local function push(r, t, v)
+  r.i = math.mod(r.i, N) + 1; r.t[r.i] = t; r.v[r.i] = v
+  if r.n < N then r.n = r.n + 1 end
+end
+-- seconds until the value reaches 0 at the fall of the kept samples, or nil while it isn't falling
+local function eta(r, now)
+  if r.n < 3 then return nil end
+  local old = r.n < N and 1 or (math.mod(r.i, N) + 1)
+  local dt, dv = r.t[r.i] - r.t[old], r.v[old] - r.v[r.i]
+  if dt <= 0 or dv <= 0 then return nil end
+  local left = r.v[r.i] / (dv / dt) - (now - r.t[r.i])
+  if left < 0 then left = 0 end
+  return left
+end
+H.Eta = eta   -- tests
+
+local hpR = ring()          -- your target's health (by name: it starts again when the target changes)
+local manaR = {}            -- unit -> ring, for you and your group
+local GROUP = { "player" }
+for i = 1, 4 do table.insert(GROUP, "party" .. i) end
+for i = 1, 40 do table.insert(GROUP, "raid" .. i) end
+for _, u in ipairs(GROUP) do manaR[u] = ring() end
+
+function H.TimeToKill(unit)
+  if not H.On("ttk") then return nil end
+  unit = unit or "target"
+  if unit ~= "target" or not tname then return nil end
+  return eta(hpR, GetTime())
+end
+function H.ManaLeft(unit)
+  if not H.On("mana") then return nil end
+  local r = manaR[unit or "player"]
+  if not r or not UnitExists(unit or "player") then return nil end
+  if UnitPowerType and UnitPowerType(unit or "player") ~= 0 then return nil end   -- not on mana now (a form)
+  return eta(r, GetTime())
+end
+function H.NeedsMana()
+  if not H.On("mana") then return nil end
+  local best, bu
+  local now = GetTime()
+  for _, u in ipairs(GROUP) do
+    if UnitExists(u) and not (UnitIsDeadOrGhost and UnitIsDeadOrGhost(u)) and (not UnitPowerType or UnitPowerType(u) == 0) then
+      local s = eta(manaR[u], now)
+      if s and (not best or s < best) then best, bu = s, u end
+    end
+  end
+  if bu then return bu, UnitName(bu), best end
+  return nil
+end
+local function sample()
+  local now = GetTime()
+  if tname and H.On("ttk") then
+    local h = UnitHealth("target")
+    if hpR.n > 0 and h > hpR.v[hpR.i] then hpR.n, hpR.i = 0, 0 end   -- healed or reset: start again
+    push(hpR, now, h)
+  end
+  if H.On("mana") then
+    for _, u in ipairs(GROUP) do
+      local r = manaR[u]
+      if UnitExists(u) then
+        local name, m = UnitName(u), UnitMana(u) or 0
+        if r.key ~= name or (r.n > 0 and m > r.v[r.i]) then r.n, r.i, r.key = 0, 0, name end   -- someone new, or drank
+        push(r, now, m)
+      elseif r.n > 0 then r.n, r.i, r.key = 0, 0, nil end
+    end
+  end
+end
+H.Sample = sample
+
+-- ---------- cast finish ----------
+local castEnd, castSpell = {}, {}   -- caster guid -> end time, spell id
+local function castName(id)
+  if type(SpellInfo) == "function" then local ok, n = pcall(SpellInfo, id); if ok and type(n) == "string" then return n end end
+  return id and tostring(id) or nil
+end
+function H.CastLeft(unit)
+  if not H.On("cast") then return nil end
+  local _, g = UnitExists(unit or "target")
+  local e = g and castEnd[g]
+  if not e then return nil end
+  local left = e - GetTime()
+  if left < 0 then castEnd[g] = nil; return nil end
+  return left, castName(castSpell[g])
+end
+function H.CastEvent(src, what, id, ms)
+  if not src or not H.On("cast") then return end
+  if what == "START" or what == "CHANNEL" then
+    castEnd[src] = GetTime() + (tonumber(ms) or 0) / 1000; castSpell[src] = id
+  elseif what == "CAST" or what == "FAIL" then castEnd[src] = nil; castSpell[src] = nil end
+end
+local function clearCasts() for g in pairs(castEnd) do castEnd[g] = nil; castSpell[g] = nil end end
+
 -- the melee lines: "X hits Y for N.", "X crits you for N.", "X misses Y.", "X attacks. Y parries." (Y can be "you")
 local function attacker(msg)
   local _, _, a = string.find(msg, "^(.-) hits .- for %d")
@@ -120,21 +224,28 @@ for _, e in ipairs({
   "CHAT_MSG_COMBAT_CREATURE_VS_CREATURE_HITS", "CHAT_MSG_COMBAT_CREATURE_VS_CREATURE_MISSES",
   "PLAYER_TARGET_CHANGED", "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED",
 }) do ev:RegisterEvent(e) end
+pcall(function() ev:RegisterEvent("UNIT_CASTEVENT") end)   -- Nampower / SuperWoW
 ev:SetScript("OnEvent", function()
-  if event == "PLAYER_TARGET_CHANGED" then
+  if event == "UNIT_CASTEVENT" then
+    H.CastEvent(arg1, arg3, arg4, arg5)
+  elseif event == "PLAYER_TARGET_CHANGED" then
     tname = enemyTarget(); ttname = tname and UnitName("targettarget") or nil; reset()
+    hpR.n, hpR.i = 0, 0
   elseif event == "PLAYER_REGEN_DISABLED" or event == "PLAYER_REGEN_ENABLED" then
     reset()
+    if event == "PLAYER_REGEN_ENABLED" then clearCasts() end
   else
     line(arg1)
   end
 end)
 -- your target's target can change without an event: look every 0.1 s
-local acc = 0
+local acc, sec = 0, 0
 ev:SetScript("OnUpdate", function()
   acc = acc + (arg1 or 0)
   if acc < 0.1 then return end
+  sec = sec + acc
   acc = 0
+  if sec >= 1 then sec = 0; sample() end
   if not tname then return end
   local tt = UnitName("targettarget")
   if tt ~= ttname then ttname = tt; reset() end
@@ -143,13 +254,24 @@ end)
 -- /og haki: what Haki knows now, and the time it takes
 local function say(msg) DEFAULT_CHAT_FRAME:AddMessage("|cff9f7aea[OctoGear]|r " .. msg) end
 function H.Slash()
-  if not H.On("swing") then say(OG_L("Haki: boss swing timing is off.")) return end
   local m = H.ms
   local cost = m.n > 0 and (" " .. OG_L("(%.2f ms)", m.max)) or ""
-  if not tname then say(OG_L("Haki: no target.")) return end
-  if ng < NEED then say(OG_L("Haki: %s, %d of %d hits seen.", tname, ng + (last and 1 or 0), NEED + 1) .. cost) return end
-  local left = H.Swing()
-  say(OG_L("Haki: %s hits every %.1f s. Next in %s.", tname, median(), left and string.format("%.1f s", left) or "—") .. cost)
+  if H.On("swing") then
+    if not tname then say(OG_L("Haki: no target."))
+    elseif ng < NEED then say(OG_L("Haki: %s, %d of %d hits seen.", tname, ng + (last and 1 or 0), NEED + 1) .. cost)
+    else
+      local left = H.Swing()
+      say(OG_L("Haki: %s hits every %.1f s. Next in %s.", tname, median(), left and string.format("%.1f s", left) or "—") .. cost)
+    end
+  end
+  local k = H.TimeToKill()
+  if k then say(OG_L("Haki: %s dies in %d s.", tname, math.floor(k + 0.5))) end
+  local c, sp = H.CastLeft()
+  if c then say(OG_L("Haki: %s casts %s, %.1f s left.", tname or "?", sp or "?", c)) end
+  local mana = H.ManaLeft()
+  if mana then say(OG_L("Haki: your mana lasts %d s.", math.floor(mana + 0.5))) end
+  local _, who, s = H.NeedsMana()
+  if who then say(OG_L("Haki: %s runs out of mana first (%d s).", who, math.floor(s + 0.5))) end
 end
 local oldSlash = SlashCmdList["OCTOGEAR"]
 if oldSlash then

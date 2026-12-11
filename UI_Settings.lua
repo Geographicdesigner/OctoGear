@@ -603,7 +603,7 @@ local function buildHaki(page)
   local H = OG_Haki
   local f = CreateFrame("Frame", nil, page); f:SetPoint("TOPLEFT", PAGE_X, 0); f:SetWidth(GEN_W); f:SetHeight(U.BODY_H)
   P.haki = {}
-  local PARTS = { { "Boss swing timing", "swing" } }
+  local PARTS = { { "Boss swing timing", "swing" }, { "Cast finish", "cast" }, { "Time to kill", "ttk" }, { "Out of mana", "mana" } }
   local y = card(f, 0, "Haki", "Works in the background. Shows nothing.", function(inner, put)
     -- Range: its own row (Geo 11 Dec: on the title line it crowded the note). The same box and number as Dots';
     -- "yd" ends on the switches' right edge.
@@ -633,6 +633,9 @@ local function buildHaki(page)
   y = howTo(f, y, {
     { "Range", "How far Haki and Dots see. Same number in both." },
     { "Boss swing timing", "When the boss hits next." },
+    { "Cast finish", "When an enemy's cast ends." },
+    { "Time to kill", "How long your target has left." },
+    { "Out of mana", "How long your mana lasts. Who runs out first." },
     { "Check it", "Type /og haki." },
   })
   P.pageBottom.haki = y
