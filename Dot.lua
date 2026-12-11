@@ -24,6 +24,17 @@ local OTHERS = {
   ["Judgement of the Crusader"] = 1,
 }
 D.OTHERS = OTHERS
+-- one copy per mob, whoever cast it (Geo 11 Dec, ZG: his Faerie Fire and the other druid's showed side by side).
+-- Bleeds and other DoTs are one per caster, so they are not here.
+local ONE = {
+  ["Faerie Fire"] = 1, ["Faerie Fire (Feral)"] = 1, ["Sunder Armor"] = 1, ["Expose Armor"] = 1,
+  ["Curse of Recklessness"] = 1, ["Curse of the Elements"] = 1, ["Curse of Shadow"] = 1, ["Hunter's Mark"] = 1,
+  ["Demoralizing Shout"] = 1, ["Demoralizing Roar"] = 1, ["Thunder Clap"] = 1, ["Shadow Vulnerability"] = 1,
+  ["Fire Vulnerability"] = 1, ["Winter's Chill"] = 1, ["Judgement of Wisdom"] = 1, ["Judgement of Light"] = 1,
+  ["Judgement of the Crusader"] = 1,
+}
+D.ONE = ONE
+local CHECK = 0.8   -- seconds after your cast: is your debuff really on the mob?
 
 local function db()
   if not OctoGearDB then return {} end
@@ -83,7 +94,8 @@ function D.Cast(spellId, target)
   local name, icon = info(spellId)
   if not name then return end
   local m = mob(target)
-  m.mine[name] = { id = spellId, name = name, icon = icon, start = GetTime(), dur = dur }
+  m.mine[name] = { id = spellId, name = name, icon = icon, start = GetTime(), dur = dur, check = true }
+  D.pending = true
   changed()
 end
 function D.Miss(target, spellId)
@@ -102,9 +114,15 @@ function D.Added(guid, spellId)
   if not name then return end
   local m = D.mobs[guid]
   local e = m and m.mine[name]
-  if e and GetTime() - e.start < 1.5 then e.ok = true; e.gone = nil; return end
+  if e and GetTime() - e.start < 1.5 then
+    e.ok = true; e.gone = nil
+    if ONE[name] and m.other[name] then m.other[name] = nil; changed() end   -- yours replaced theirs
+    return
+  end
   if OTHERS[name] and hostile(guid) and (m or UnitAffectingCombat(guid)) then
     m = m or mob(guid)
+    -- one-per-mob spells: someone else's new copy replaced yours
+    if e and not e.gone and ONE[name] then m.mine[name] = nil end
     if not (m.mine[name] and not m.mine[name].gone) then
       m.other[name] = { id = spellId, name = name, icon = icon, start = GetTime(), dur = duration(spellId) }
       changed()
@@ -122,6 +140,32 @@ local function stillOn(guid, spellId)
   return false
 end
 D.StillOn = stillOn
+-- CHECK s after each cast: if the game never put your debuff on the mob, the timer goes. This covers what the
+-- combat log doesn't say: bleeds on bleed-immune mobs (Gurubashi Berserkers: Rake hits, the bleed never lands),
+-- a lower rank that can't replace a higher one (Faerie Fire Rank 3 under another druid's Rank 4), and any other
+-- silent fail. Dodges, resists and "immune" lines already went through D.Miss.
+function D.Check()
+  if not D.pending then return end
+  local now, more = GetTime(), false
+  for g, m in pairs(D.mobs) do
+    for name, e in pairs(m.mine) do
+      if e.check then
+        if now - e.start < CHECK then more = true
+        else
+          e.check = nil
+          local seen = UnitExists and UnitExists(g)
+          if e.ok or not seen or stillOn(g, e.id) then
+            if ONE[name] and m.other[name] then m.other[name] = nil end
+          else
+            m.mine[name] = nil   -- the mob stays known (others' debuffs on it); D.List hides it while nothing of yours is on it
+          end
+          changed()
+        end
+      end
+    end
+  end
+  D.pending = more
+end
 function D.Removed(guid, spellId)
   local m = D.mobs[guid]
   if not m then return end
@@ -187,6 +231,14 @@ function D.Clock(s)
 end
 
 local f = CreateFrame("Frame")
+local acc = 0
+f:SetScript("OnUpdate", function()
+  if not D.pending then return end
+  acc = acc + (arg1 or 0)
+  if acc < 0.2 then return end
+  acc = 0
+  D.Check()
+end)
 for _, ev in ipairs({ "SPELL_GO_SELF", "SPELL_MISS_SELF", "DEBUFF_ADDED_OTHER", "DEBUFF_REMOVED_OTHER", "UNIT_DIED",
   "PLAYER_REGEN_ENABLED", "PLAYER_REGEN_DISABLED" }) do
   pcall(function() f:RegisterEvent(ev) end)

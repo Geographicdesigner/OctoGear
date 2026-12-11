@@ -12,14 +12,18 @@
 --   OG_Haki.Swing()        seconds until the boss's next hit (0 when it is due), or nil while not known
 --   OG_Haki.SwingTarget()  the name of who it hits (your target's target)
 --   OG_Haki.Every()        the boss's measured time between swings, or nil
---   OG_Haki.TimeToKill(unit)  seconds until the unit dies at the damage of the last 10 s ("target" if none), or nil
---   OG_Haki.ManaLeft(unit)    seconds of mana left at the spending of the last 10 s ("player" if none), or nil
+--   OG_Haki.TimeToKill(unit)  seconds until the target dies at the damage of the last 30 s, or nil
+--   OG_Haki.ManaLeft(unit)    seconds of mana left at the spending of the last 30 s of combat ("player" if none), or nil
 --   OG_Haki.NeedsMana()       the group member (unit, name) who runs out of mana first, or nil
 --   OG_Haki.CastLeft(unit)    seconds until the unit's cast finishes, and the spell's name ("target" if none), or nil
 --   e.g. /run if (OG_Haki.Swing() or 9) < 0.5 then CastSpellByName("Healing Touch(Rank 4)") end   (needs your key press)
 --
--- Time to kill and out of mana: a sample of health / mana every second, 10 kept per unit (fixed tables, made once
--- per unit name, so nothing new is made while fighting). Seconds left = what's left / how fast it fell over them.
+-- Time to kill and out of mana: a sample of health / mana every second in combat, the last 30 kept per unit (fixed
+-- tables, made once per unit, so nothing new is made while fighting). The trend line through them (least squares)
+-- gives how fast it falls; seconds left = what's left / that speed. A 30 s trend doesn't jump with every crit,
+-- regen tick or potion (Geo 11 Dec, ZG: the 10 s count jumped, and mana restarted at each regen tick).
+-- Starts again: time to kill on a new target or a big heal on the mob (over 20 %: evade, new phase);
+-- mana when the player changes or a fight starts. Needs 5 samples first.
 -- Cast finish: Nampower's UNIT_CASTEVENT (caster guid, target guid, START/CAST/FAIL/CHANNEL, spell id, ms):
 -- START or CHANNEL stores the end time by caster guid; CAST or FAIL clears it. Cleared when combat ends.
 OG_Haki = {}
@@ -88,19 +92,25 @@ end
 function H.Count() return ng end   -- gaps measured so far (tests, /og haki)
 
 -- ---------- time to kill, out of mana: 10 samples a unit, one a second ----------
-local N = 10
+local N, NEEDS = 30, 5
 local function ring() return { t = {}, v = {}, n = 0, i = 0, key = nil } end
 local function push(r, t, v)
   r.i = math.mod(r.i, N) + 1; r.t[r.i] = t; r.v[r.i] = v
   if r.n < N then r.n = r.n + 1 end
 end
--- seconds until the value reaches 0 at the fall of the kept samples, or nil while it isn't falling
+local function clear(r) r.n, r.i = 0, 0 end
+-- seconds until the value reaches 0 on the trend of the kept samples, or nil while it isn't falling
 local function eta(r, now)
-  if r.n < 3 then return nil end
-  local old = r.n < N and 1 or (math.mod(r.i, N) + 1)
-  local dt, dv = r.t[r.i] - r.t[old], r.v[old] - r.v[r.i]
-  if dt <= 0 or dv <= 0 then return nil end
-  local left = r.v[r.i] / (dv / dt) - (now - r.t[r.i])
+  if r.n < NEEDS then return nil end
+  local st, sv = 0, 0
+  for k = 1, r.n do st = st + r.t[k]; sv = sv + r.v[k] end
+  local tm, vm = st / r.n, sv / r.n
+  local num, den = 0, 0
+  for k = 1, r.n do local dt = r.t[k] - tm; num = num + dt * (r.v[k] - vm); den = den + dt * dt end
+  if den <= 0 then return nil end
+  local fall = -num / den              -- per second
+  if fall <= 0 then return nil end
+  local left = r.v[r.i] / fall - (now - r.t[r.i])
   if left < 0 then left = 0 end
   return left
 end
@@ -142,18 +152,18 @@ end
 local function sample()
   local now = GetTime()
   if tname and H.On("ttk") then
-    local h = UnitHealth("target")
-    if hpR.n > 0 and h > hpR.v[hpR.i] then hpR.n, hpR.i = 0, 0 end   -- healed or reset: start again
+    local h, hm = UnitHealth("target") or 0, UnitHealthMax and UnitHealthMax("target") or 100
+    if hpR.n > 0 and h - hpR.v[hpR.i] > 0.2 * (hm > 0 and hm or 100) then clear(hpR) end   -- evade, new phase
     push(hpR, now, h)
   end
-  if H.On("mana") then
+  if H.On("mana") and UnitAffectingCombat and UnitAffectingCombat("player") then
     for _, u in ipairs(GROUP) do
       local r = manaR[u]
       if UnitExists(u) then
-        local name, m = UnitName(u), UnitMana(u) or 0
-        if r.key ~= name or (r.n > 0 and m > r.v[r.i]) then r.n, r.i, r.key = 0, 0, name end   -- someone new, or drank
-        push(r, now, m)
-      elseif r.n > 0 then r.n, r.i, r.key = 0, 0, nil end
+        local name = UnitName(u)
+        if r.key ~= name then clear(r); r.key = name end   -- someone new in that place
+        push(r, now, UnitMana(u) or 0)
+      elseif r.n > 0 then clear(r); r.key = nil end
     end
   end
 end
@@ -233,7 +243,8 @@ ev:SetScript("OnEvent", function()
     hpR.n, hpR.i = 0, 0
   elseif event == "PLAYER_REGEN_DISABLED" or event == "PLAYER_REGEN_ENABLED" then
     reset()
-    if event == "PLAYER_REGEN_ENABLED" then clearCasts() end
+    if event == "PLAYER_REGEN_ENABLED" then clearCasts()
+    else for _, u in ipairs(GROUP) do clear(manaR[u]) end end   -- a new fight: mana counts from its start
   else
     line(arg1)
   end
