@@ -638,6 +638,55 @@ local function sampleRate(now)
   if fps or kb then put("R", (fps and (math.floor(fps * 10 + 0.5) / 10) or "") .. "|" .. (kb or "")) end
 end
 OG_SampleRate = sampleRate   -- tests
+
+-- 7.0 test (Geo, 11 Dec): the battleground's final scoreboard, one "W" line when the match ends (a winner is set).
+-- W = winner|match ms|battleground|column,column,...|row;row;...  winner: 0 Horde, 1 Alliance (the game's numbers).
+-- row = name:faction:race:class:rank:killing blows:honorable kills:deaths:honor:n,n,... (the battleground's columns,
+-- in the order of the column names). Damage and healing aren't in the game's scoreboard. Checked on Octo's Alterac
+-- Valley (OctoGearBGProbe, 11 Dec): GetBattlefieldScore gives 9 values, GetBattlefieldStatData(player, column) the columns.
+-- While a battleground log records, the scoreboard is asked for every 20 s (nothing is written until the end).
+local function bgLog()
+  if not attach() or not IsInInstance then return nil end
+  local _, kind = IsInInstance()
+  if kind ~= "pvp" then return nil end
+  return OG_CurrentLog and OG_CurrentLog() or nil
+end
+local function clean(x) return (string.gsub(tostring(x == nil and "" or x), "[|;:,\t\n]", " ")) end
+local function scoreLine()
+  local n = GetNumBattlefieldScores and GetNumBattlefieldScores() or 0
+  local nc = GetNumBattlefieldStats and GetNumBattlefieldStats() or 0
+  local cols, rows = {}, {}
+  for i = 1, nc do cols[i] = clean(GetBattlefieldStatInfo(i)) end
+  for p = 1, n do
+    local name, kb, hk, deaths, honor, faction, rank, race, class = GetBattlefieldScore(p)
+    if name then
+      local st = {}
+      for i = 1, nc do local ok, v = pcall(GetBattlefieldStatData, p, i); st[i] = ok and tonumber(v) or 0 end
+      table.insert(rows, clean(name) .. ":" .. clean(faction) .. ":" .. clean(race) .. ":" .. clean(class) .. ":" .. clean(rank)
+        .. ":" .. clean(kb) .. ":" .. clean(hk) .. ":" .. clean(deaths) .. ":" .. clean(honor) .. ":" .. table.concat(st, ","))
+    end
+  end
+  local run = GetBattlefieldInstanceRunTime and GetBattlefieldInstanceRunTime() or ""
+  return GetBattlefieldWinner() .. "|" .. run .. "|" .. clean(GetRealZoneText and GetRealZoneText() or "") .. "|"
+    .. table.concat(cols, ",") .. "|" .. table.concat(rows, ";"), table.getn(rows)
+end
+local bgf = CreateFrame("Frame")
+bgf:RegisterEvent("UPDATE_BATTLEFIELD_SCORE")
+bgf:SetScript("OnEvent", function()
+  local L = bgLog()
+  if not L or L.bgScore or not GetBattlefieldWinner or not GetBattlefieldWinner() then return end
+  local ok, line, n = pcall(scoreLine)
+  if ok and n and n > 0 then put("W", line); L.bgScore = time() end
+end)
+local askT = 0
+bgf:SetScript("OnUpdate", function()
+  local now = GetTime()
+  if now - askT < 20 then return end
+  askT = now
+  local L = bgLog()
+  if L and not L.bgScore and RequestBattlefieldScoreData then RequestBattlefieldScoreData() end
+end)
+OG_BGScoreLine = scoreLine   -- tests
 local pf = CreateFrame("Frame")
 pf:SetScript("OnUpdate", function()
   if not attach() then return end
