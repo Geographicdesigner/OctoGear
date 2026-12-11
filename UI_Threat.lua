@@ -113,7 +113,7 @@ end
 -- the window's parts on frame w (the real window, or the Settings preview: Geo 11 Dec, one code for both)
 local function make(w)
   U.Box(w, { r = 8, fill = U.C.panel, line = U.C.line })
-  w.title = U.Text(w, "sansB", 13, U.C.fg); w.title:SetPoint("TOPLEFT", PAD + 4, -(PAD + 12) + 7); w.title:SetText("Aggro")
+  w.title = U.Text(w, "sansB", 13, U.C.fg); w.title:SetPoint("TOPLEFT", PAD + 4, -(PAD + 12) + 7); w.title:SetText("Threat")
   w.mob = U.Text(w, "sans", 12, U.C.muted); w.mob:SetPoint("LEFT", w.title, "RIGHT", 6, 0); w.mob:SetJustifyH("LEFT")
   w.x = box(w, function() win:Hide(); byCombat = false; closedThisFight = true end)
   w.x:SetPoint("TOPRIGHT", -PAD, -PAD); w.x:Set("×", false); w.x:SetWidth(24)
@@ -164,7 +164,7 @@ end
 local function paint(w, d)
   local tank = d.tank
   w.tank:Set(OG_L("Tank"), tank)
-  U.FitText(w.mob, d.target or "", W - 2 * PAD - 8 - U.LabelW(w.title, "Aggro") - 6 - w.tank:GetWidth() - 4 - 24 - 6)
+  U.FitText(w.mob, d.target or "", W - 2 * PAD - 8 - U.LabelW(w.title, "Threat") - 6 - w.tank:GetWidth() - 4 - 24 - 6)
   local y = PAD + 24 + 8
   for _, r in ipairs(w.mobRows) do r:Hide(); r.who = nil end
   for _, r in ipairs(w.rows) do r:Hide(); r.tipT = nil end

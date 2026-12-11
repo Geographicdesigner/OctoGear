@@ -46,13 +46,13 @@ U.React(close, U.LOOK.close)
 U.OnClick(close, function() win:Hide() end)
 -- 7.0 test (O47, Geo 10 Dec, option A): Live meter sits in the top bar, left of ×, on every tab
 -- (it left the Fights title row; the meter still opens by itself in group content)
--- Geo 11 Dec: all three mini windows, in the Settings order (Pulse, Aggro, Dots; named OGMeter, OGThreat, OGDot before 11 Dec), each opens or closes its own.
+-- Geo 11 Dec: all three mini windows, in the Settings order (Meter, Threat, Dots; named OGMeter, OGThreat, OGDot before 11 Dec), each opens or closes its own.
 -- U.liveBtn is the leftmost (the "In combat" tag sits left of it).
 local dotBtn = U.Button(tb, "small", "Dots", function() if OG_Dot and OG_Dot.Toggle then OG_Dot.Toggle() end end)
 dotBtn:SetPoint("RIGHT", close, "LEFT", -8, 0)
-local thrBtn = U.Button(tb, "small", "Aggro", function() if OG_ThreatToggle then OG_ThreatToggle() end end)
+local thrBtn = U.Button(tb, "small", "Threat", function() if OG_ThreatToggle then OG_ThreatToggle() end end)
 thrBtn:SetPoint("RIGHT", dotBtn, "LEFT", -6, 0)
-local live = U.Button(tb, "small", "Pulse", function() if OG_MeterToggle then OG_MeterToggle() end end)
+local live = U.Button(tb, "small", "Meter", function() if OG_MeterToggle then OG_MeterToggle() end end)
 live:SetPoint("RIGHT", thrBtn, "LEFT", -6, 0)
 U.liveBtn = live
 -- 6.1.8 (O39, FIX FIRST 1): "Updating gear… 42%" while a Gear build runs, small grey text right after the title,

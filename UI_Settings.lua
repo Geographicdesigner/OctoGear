@@ -33,7 +33,9 @@ local function stack(col)
 end
 U.Stack = stack
 
-local function cardTitle(parent, text) local t = U.Text(parent, "sc", 17, U.C.fg); t:SetText(OG_L(text)); return t end
+-- window names are names, the same in every language (Geo 11 Dec): "Threat" stays Threat in French, not Menace
+local NAMES = { Meter = true, Threat = true, Dots = true, Haki = true }
+local function cardTitle(parent, text) local t = U.Text(parent, "sc", 17, U.C.fg); t:SetText(NAMES[text] and text or OG_L(text)); return t end
 local function note(parent, text) local t = U.Text(parent, "sans", 12.5, U.C.muted); t:SetText(text and text ~= "" and OG_L(text) or ""); return t end
 local function label(parent, text, w)
   local t = U.Text(parent, "sansB", 12, U.C.muted); t:SetText(OG_Upper(OG_L(text))); if w then t:SetWidth(w) end; return t
@@ -430,8 +432,8 @@ local function buildMeter(page)
   local M = OG_Meter
   local f = CreateFrame("Frame", nil, page); f:SetPoint("TOPLEFT", PAGE_X, 0); f:SetWidth(GEN_W); f:SetHeight(U.BODY_H)
   P.meterPage = f
-  local y = card(f, 0, "Pulse", nil, function(inner, put)
-    cardRow(inner, put, "Pulse window", nil, false, function(r)
+  local y = card(f, 0, "Meter", nil, function(inner, put)
+    cardRow(inner, put, "Meter window", nil, false, function(r)
       P.meterAuto = toggle(r, function(on) M.DB().auto = (not on) and false or nil; U.RefreshSettings() end)
       P.meterAuto:SetPoint("RIGHT", r, "RIGHT", 0, 0)
     end)
@@ -462,7 +464,7 @@ local function buildMeter(page)
     end)
   end)
   P.cardBottom.meter = howTo(f, y + 10, {
-    { "Pulse window", "Opens by itself when a group, dungeon or raid fight starts, and on world bosses." },
+    { "Meter window", "Opens by itself when a group, dungeon or raid fight starts, and on world bosses." },
     { "Players nearby", "Also counts players outside your group that your combat log sees (about 40 yards)." },
     { "Rows shown", "How many players the window lists. Pick one or type your own (3 to 14), then Enter." },
     { "Bar height", "The height of each bar." },
@@ -479,8 +481,8 @@ local function buildThreat(page)
   local f = CreateFrame("Frame", nil, page); f:SetPoint("TOPLEFT", PAGE_X, 0); f:SetWidth(GEN_W); f:SetHeight(U.BODY_H)
   P.threatPage = f
   P.thr = {}
-  local y = card(f, 0, "Aggro", nil, function(inner, put)
-    cardRow(inner, put, "Aggro window", nil, false, function(r)
+  local y = card(f, 0, "Threat", nil, function(inner, put)
+    cardRow(inner, put, "Threat window", nil, false, function(r)
       P.thr.auto = toggle(r, function(on)
         if T and T.DB then if on then T.DB().auto = nil else T.DB().auto = false end end
         U.RefreshSettings(); if T and T.Redraw then T.Redraw() end
@@ -508,7 +510,7 @@ local function buildThreat(page)
     end)
   end)
   P.cardBottom.threat = howTo(f, y + 10, {
-    { "Aggro window", "Opens by itself in group fights on elites and bosses." },
+    { "Threat window", "Opens by itself in group fights on elites and bosses." },
     { "Tank mode", "Adds \"Mobs you hold\": each mob you tank and who is closest to taking it. Click one to target it." },
     { "Rows shown", "How many players the list shows." },
     { "Warn at", "Your line at the bottom turns orange from this %." },
@@ -598,8 +600,8 @@ end
 -- the list on the left: four rows, the open one highlighted (fill picked, border epic)
 local NAV = {
   { "gen", "General", "Scan, recording, language, report" },
-  { "meter", "Pulse", "Live damage and healing" },
-  { "threat", "Aggro", "Threat warning" },
+  { "meter", "Meter", "Live damage and healing" },
+  { "threat", "Threat", "Aggro warning" },
   { "dot", "Dots", "Your debuffs on enemies" },
 }
 local function buildNav(page)
