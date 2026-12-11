@@ -1,7 +1,7 @@
--- OctoGear class data: Paladin. Built by ~/octo-logs/tools/build_classdata.py from the All classes site, version 1796996562-abc1. Do not edit.
+-- OctoGear class data: Paladin. Built by ~/octo-logs/tools/build_classdata.py from the All classes site, version 1797011563-fda4. Do not edit.
 -- Item ids, values and tags only (spec O-2); names, stats and tooltips come from the game. UI_Data.lua keeps the player's class only.
 OG_CLASSDATA = OG_CLASSDATA or {}
-OG_CLASSDATA.PALADIN = { version = "1796996562-abc1", specs = {
+OG_CLASSDATA.PALADIN = { version = "1797011563-fda4", specs = {
   { key = "c1", name = "Holy", host = "resto", w = { ["Healing"] = 1, ["SpellPower"] = 1, ["MP5"] = 5.7, ["Intellect"] = 4.5, ["Spirit"] = 0.1, ["SpellCrit"] = 33, ["Haste"] = 6.3 }, wsrc = "Measured from Dhorian's MC and Onyxia logs (6 and 9 Dec, 32 boss fights), solo, his talents 38/0/13; model B: Flash of Light nonstop for each real fight length, mana runs out first in 20 of 32 fights; crit includes Daybreak and Illumination; Spirit not measured (kept 0.1); crit from Intellect not counted (estimated, 11 Dec, Geo chose B)", sheet = [[
 #S	Head	1
 16955		174.3	ok		ony										

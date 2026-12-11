@@ -1,7 +1,7 @@
--- OctoGear class data: Shaman. Built by ~/octo-logs/tools/build_classdata.py from the All classes site, version 1796996562-abc1. Do not edit.
+-- OctoGear class data: Shaman. Built by ~/octo-logs/tools/build_classdata.py from the All classes site, version 1797011563-fda4. Do not edit.
 -- Item ids, values and tags only (spec O-2); names, stats and tooltips come from the game. UI_Data.lua keeps the player's class only.
 OG_CLASSDATA = OG_CLASSDATA or {}
-OG_CLASSDATA.SHAMAN = { version = "1796996562-abc1", specs = {
+OG_CLASSDATA.SHAMAN = { version = "1797011563-fda4", specs = {
   { key = "c1", name = "Elemental", host = "bal", w = { ["SpellPower"] = 1, ["SpellDmg"] = 1, ["Nature"] = 1, ["Fire"] = 1, ["Intellect"] = 0.127, ["SpellHit"] = 12.37, ["SpellCrit"] = 7.57, ["Haste"] = 1.49 }, wsrc = "wowsims-turtle elemental shaman default weights (estimated, pinned for review); Intellect ÷ 1.1 to take out Kings (rule 22, estimated, 10 Dec)", sheet = [[
 #S	Head	1
 16947		43.49	ok		ony										
@@ -409,8 +409,6 @@ OG_CLASSDATA.SHAMAN = { version = "1796996562-abc1", specs = {
 11819		0.0	ok		dungeon										
 #R
 #S	2H Weapon	1
-22589		178.8	ok		dungeon										
-22630		168.82	ok		dungeon										
 19356		102.82	ok		bwl										
 19355		96.43	ok		bwl										
 33152		91.13	ok		ony										
@@ -446,8 +444,6 @@ OG_CLASSDATA.SHAMAN = { version = "1796996562-abc1", specs = {
 55366		9.6	ok		crafted										
 19357		4.03	ok		bwl										
 13249		3.81	ok		dungeon										
-22631		3.56	ok		dungeon										
-22632		3.56	ok		dungeon										
 60383		3.43	ok		rare										
 18717		3.3	ok		dungeon										
 13000		3.18	ok		rare										
@@ -1219,10 +1215,8 @@ OG_CLASSDATA.SHAMAN = { version = "1796996562-abc1", specs = {
 19944		947.75	ok		zg										
 18420		89.4	ok		dungeon										
 19323		950.25	ok		rep										
-22589		992.72	ok		dungeon										
 20696		837.4	ok		rare										
 18324		776.6	ok		dungeon										
-22630		985.58	ok		dungeon										
 80531		854.7	ok		rep										
 80547		854.7	ok		rep										
 80631		854.7	ok		rep										
@@ -1283,8 +1277,6 @@ OG_CLASSDATA.SHAMAN = { version = "1796996562-abc1", specs = {
 61185		858.32	ok		kara10										
 55366		759.78	ok		crafted										
 13249		743.8	ok		dungeon										
-22631		901.88	ok		dungeon										
-22632		901.88	ok		dungeon										
 18717		756.16	ok		dungeon										
 13000		743.5	ok		rare										
 18803		831.64	ok		mc										
@@ -1952,8 +1944,6 @@ OG_CLASSDATA.SHAMAN = { version = "1796996562-abc1", specs = {
 13965		0.0	ok		dungeon										
 #R
 #S	2H Weapon	1
-22630		176.5	ok		dungeon										
-22589		172.0	ok		dungeon										
 33075		153.0	ok		bwl										
 19356		115.0	ok		bwl										
 33148		105.5	ok		rep										
@@ -2001,8 +1991,6 @@ OG_CLASSDATA.SHAMAN = { version = "1796996562-abc1", specs = {
 19101		23.0	ok		rep										
 19102		23.0	ok		rep										
 18311		23.0	ok		dungeon										
-22631		20.75	ok		dungeon										
-22632		20.75	ok		dungeon										
 60383		18.75	ok		rare										
 19357		18.0	ok		bwl										
 13000		18.0	ok		rare										
@@ -2842,10 +2830,8 @@ OG_CLASSDATA.SHAMAN = { version = "1796996562-abc1", specs = {
 19944		947.75	ok		zg										
 18420		89.4	ok		dungeon										
 19323		950.25	ok		rep										
-22589		992.72	ok		dungeon										
 20696		837.4	ok		rare										
 18324		776.6	ok		dungeon										
-22630		985.58	ok		dungeon										
 80531		854.7	ok		rep										
 80547		854.7	ok		rep										
 80631		854.7	ok		rep										
@@ -2906,8 +2892,6 @@ OG_CLASSDATA.SHAMAN = { version = "1796996562-abc1", specs = {
 61185		858.32	ok		kara10										
 55366		759.78	ok		crafted										
 13249		743.8	ok		dungeon										
-22631		901.88	ok		dungeon										
-22632		901.88	ok		dungeon										
 18717		756.16	ok		dungeon										
 13000		743.5	ok		rare										
 18803		831.64	ok		mc										
@@ -3925,10 +3909,6 @@ OG_CLASSDATA.SHAMAN = { version = "1796996562-abc1", specs = {
 22406	Stratholme	Stratholme
 22410	Stratholme	Stratholme
 22433	Scholomance	Scholomance
-22589	Quest	Quest
-22630	Quest	Quest
-22631	Quest	Quest
-22632	Quest	Quest
 22657	Argent Dawn	Reputation
 22658	Crafted	Crafted
 22659	Argent Dawn	Reputation

@@ -1,7 +1,7 @@
--- OctoGear class data: Mage. Built by ~/octo-logs/tools/build_classdata.py from the All classes site, version 1796996562-abc1. Do not edit.
+-- OctoGear class data: Mage. Built by ~/octo-logs/tools/build_classdata.py from the All classes site, version 1797011563-fda4. Do not edit.
 -- Item ids, values and tags only (spec O-2); names, stats and tooltips come from the game. UI_Data.lua keeps the player's class only.
 OG_CLASSDATA = OG_CLASSDATA or {}
-OG_CLASSDATA.MAGE = { version = "1796996562-abc1", specs = {
+OG_CLASSDATA.MAGE = { version = "1797011563-fda4", specs = {
   { key = "c1", name = "Arcane", host = "bal", w = { ["SpellPower"] = 1, ["SpellDmg"] = 1, ["Arcane"] = 1, ["Intellect"] = 1.79, ["SpellHit"] = 13.49, ["SpellCrit"] = 14.38, ["Haste"] = 6.94, ["MP5"] = 2.49, ["Spirit"] = 1.25 }, wsrc = "wowsims-turtle mage sim (alpha), solo: no other players' buffs or debuffs, no world buffs, real mana, own consumables, preset BiS gear, lvl 63 boss 2 min, 20,000 runs, 10 Dec 2026 (rule 22) — Arcane ST preset; hit from the Fire solo run (Arcane BiS gear is at the hit cap); Intellect, Spirit, MP5 and haste vary a lot between runs (estimated, pinned for review)", sheet = [[
 #S	Head	1
 60724		95.06	ok		rep										
@@ -514,8 +514,6 @@ OG_CLASSDATA.MAGE = { version = "1796996562-abc1", specs = {
 58244		0.0	ok		mc										
 #R
 #S	2H Weapon	1
-22589		264.26	ok		dungeon										
-22630		230.67	ok		dungeon										
 19356		187.17	ok		bwl										
 19355		172.02	ok		bwl										
 33152		144.5	ok		ony										
@@ -545,8 +543,6 @@ OG_CLASSDATA.MAGE = { version = "1796996562-abc1", specs = {
 19102		43.64	ok		rep										
 55366		63.02	ok		crafted										
 13249		66.2	ok		dungeon										
-22631		83.87	ok		dungeon										
-22632		83.87	ok		dungeon										
 60383		74.58	ok		rare										
 13000		72.25	ok		rare										
 61454		66.07	ok		kara10										
@@ -1186,8 +1182,6 @@ OG_CLASSDATA.MAGE = { version = "1796996562-abc1", specs = {
 58244		0.0	ok		mc										
 #R
 #S	2H Weapon	1
-22630		233.38	ok		dungeon										
-22589		214.02	ok		dungeon										
 19356		169.72	ok		bwl										
 19355		129.62	ok		bwl										
 33152		136.0	ok		ony										
@@ -1216,8 +1210,6 @@ OG_CLASSDATA.MAGE = { version = "1796996562-abc1", specs = {
 19101		31.96	ok		rep										
 19102		31.96	ok		rep										
 13249		33.1	ok		dungeon										
-22631		33.19	ok		dungeon										
-22632		33.19	ok		dungeon										
 60383		31.35	ok		rare										
 13000		29.36	ok		rare										
 61454		28.68	ok		kara10										
@@ -1857,8 +1849,6 @@ OG_CLASSDATA.MAGE = { version = "1796996562-abc1", specs = {
 58244		0.0	ok		mc										
 #R
 #S	2H Weapon	1
-22589		214.02	ok		dungeon										
-22630		210.74	ok		dungeon										
 19356		147.08	ok		bwl										
 19355		129.62	ok		bwl										
 33152		124.68	ok		ony										
@@ -1887,8 +1877,6 @@ OG_CLASSDATA.MAGE = { version = "1796996562-abc1", specs = {
 19102		31.96	ok		rep										
 55366		34.04	ok		crafted										
 13249		33.1	ok		dungeon										
-22631		33.19	ok		dungeon										
-22632		33.19	ok		dungeon										
 60383		31.35	ok		rare										
 13000		29.36	ok		rare										
 61454		28.68	ok		kara10										
@@ -2495,10 +2483,6 @@ OG_CLASSDATA.MAGE = { version = "1796996562-abc1", specs = {
 22405	Stratholme	Stratholme
 22412	Stratholme	Stratholme
 22433	Scholomance	Scholomance
-22589	Quest	Quest
-22630	Quest	Quest
-22631	Quest	Quest
-22632	Quest	Quest
 22652	Crafted	Crafted
 22654	Crafted	Crafted
 22655	Crafted	Crafted
