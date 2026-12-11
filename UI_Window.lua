@@ -44,6 +44,17 @@ close.fs = U.Text(close, "sans", 14, U.C.muted); close.fs:SetText("×")
 U.Moves(close, close.fs, "CENTER", close, "CENTER", 0, 1)
 U.React(close, U.LOOK.close)
 U.OnClick(close, function() win:Hide() end)
+-- 7.0 test (O47, Geo 10 Dec, option A): Live meter sits in the top bar, left of ×, on every tab
+-- (it left the Fights title row; the meter still opens by itself in group content)
+-- Geo 11 Dec: all three mini windows, in the Settings order (Meter, Threat, Dots; named OGMeter, OGThreat, OGDot before 11 Dec), each opens or closes its own.
+-- U.liveBtn is the leftmost (the "In combat" tag sits left of it).
+local dotBtn = U.Button(tb, "small", "Dots", function() if OG_Dot and OG_Dot.Toggle then OG_Dot.Toggle() end end)
+dotBtn:SetPoint("RIGHT", close, "LEFT", -8, 0)
+local thrBtn = U.Button(tb, "small", "Threat", function() if OG_ThreatToggle then OG_ThreatToggle() end end)
+thrBtn:SetPoint("RIGHT", dotBtn, "LEFT", -6, 0)
+local live = U.Button(tb, "small", "Meter", function() if OG_MeterToggle then OG_MeterToggle() end end)
+live:SetPoint("RIGHT", thrBtn, "LEFT", -6, 0)
+U.liveBtn = live
 -- 6.1.8 (O39, FIX FIRST 1): "Updating gear… 42%" while a Gear build runs, small grey text right after the title,
 -- on every tab; gone when the build is done
 local busy = U.Text(tb, "sans", 12, U.C.muted)
@@ -60,8 +71,16 @@ local fightTag = U.Tag(tb)
 if U.liveBtn then fightTag:SetPoint("RIGHT", U.liveBtn, "LEFT", -8, 0) else fightTag:SetPoint("RIGHT", close, "LEFT", -10, 0) end
 fightTag:Hide()
 local saidThisFight
+-- Geo 11 Dec: much redder in combat: a strong red, 2 px (a second ring 1 px inside the first)
+local COMBAT_RED = "ff2d2d"
+local edge2 = CreateFrame("Frame", nil, win)
+edge2:SetPoint("TOPLEFT", win, "TOPLEFT", 1, -1); edge2:SetPoint("BOTTOMRIGHT", win, "BOTTOMRIGHT", -1, 1)
+edge2:SetFrameLevel(win:GetFrameLevel() + 20)
+U.Box(edge2, { r = 8, line = COMBAT_RED })
+edge2:Hide()
 function U.SetCombatLook(on)
-  edgeBox:SetLine(on and U.C.pvp or U.C.line)
+  edgeBox:SetLine(on and COMBAT_RED or U.C.line)
+  if on then edge2:Show() else edge2:Hide() end
   if on then fightTag:Set("missing", OG_L("In combat")); fightTag:Show() else fightTag:Hide() end
 end
 function U.CombatLookOn() return fightTag:IsShown() and true or false end

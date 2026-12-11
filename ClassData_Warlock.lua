@@ -1,7 +1,7 @@
--- OctoGear class data: Warlock. Built by ~/octo-logs/tools/build_classdata.py from the All classes site, version 1796919712-1539. Do not edit.
+-- OctoGear class data: Warlock. Built by ~/octo-logs/tools/build_classdata.py from the All classes site, version 1797012427-2a7d. Do not edit.
 -- Item ids, values and tags only (spec O-2); names, stats and tooltips come from the game. UI_Data.lua keeps the player's class only.
 OG_CLASSDATA = OG_CLASSDATA or {}
-OG_CLASSDATA.WARLOCK = { version = "1796919712-1539", specs = {
+OG_CLASSDATA.WARLOCK = { version = "1797012427-2a7d", specs = {
   { key = "c1", name = "Affliction", host = "bal", w = { ["SpellPower"] = 1, ["SpellDmg"] = 1, ["Shadow"] = 1, ["SpellHit"] = 15.425, ["Haste"] = 13.18, ["SpellCrit"] = 0.464, ["Intellect"] = 0.008 }, wsrc = "Clown's Warlock OctoWoW sheet, Affliction sim", sheet = [[
 #S	Head	1
 61187		51.48	ok		kara10										
@@ -520,8 +520,6 @@ OG_CLASSDATA.WARLOCK = { version = "1796919712-1539", specs = {
 19950		0.0	ok		zg										
 #R
 #S	2H Weapon	1
-22589		181.11	ok		dungeon										
-22630		151.16	ok		dungeon										
 19355		95.68	ok		bwl										
 19356		85.16	ok		bwl										
 33152		80.69	ok		ony										
@@ -549,8 +547,6 @@ OG_CLASSDATA.WARLOCK = { version = "1796919712-1539", specs = {
 13161		14.2	ok		dungeon										
 55366		0.59	ok		crafted										
 13249		0.24	ok		dungeon										
-22631		0.22	ok		dungeon										
-22632		0.22	ok		dungeon										
 60383		0.22	ok		rare										
 13000		0.2	ok		rare										
 61454		0.18	ok		kara10										
@@ -1190,8 +1186,6 @@ OG_CLASSDATA.WARLOCK = { version = "1796919712-1539", specs = {
 19950		0.0	ok		zg										
 #R
 #S	2H Weapon	1
-22589		180.71	ok		dungeon										
-22630		168.91	ok		dungeon										
 19356		102.91	ok		bwl										
 19355		97.39	ok		bwl										
 33152		91.17	ok		ony										
@@ -1219,8 +1213,6 @@ OG_CLASSDATA.WARLOCK = { version = "1796919712-1539", specs = {
 19102		17.03	ok		rep										
 55366		9.64	ok		crafted										
 13249		3.81	ok		dungeon										
-22631		3.56	ok		dungeon										
-22632		3.56	ok		dungeon										
 60383		3.43	ok		rare										
 13000		3.18	ok		rare										
 61454		2.92	ok		kara10										
@@ -1860,8 +1852,6 @@ OG_CLASSDATA.WARLOCK = { version = "1796919712-1539", specs = {
 19950		0.0	ok		zg										
 #R
 #S	2H Weapon	1
-22589		180.71	ok		dungeon										
-22630		168.91	ok		dungeon										
 19356		102.91	ok		bwl										
 19355		97.39	ok		bwl										
 33152		91.17	ok		ony										
@@ -1889,8 +1879,6 @@ OG_CLASSDATA.WARLOCK = { version = "1796919712-1539", specs = {
 19102		17.03	ok		rep										
 55366		9.64	ok		crafted										
 13249		3.81	ok		dungeon										
-22631		3.56	ok		dungeon										
-22632		3.56	ok		dungeon										
 60383		3.43	ok		rare										
 13000		3.18	ok		rare										
 61454		2.92	ok		kara10										
@@ -2493,10 +2481,6 @@ OG_CLASSDATA.WARLOCK = { version = "1796919712-1539", specs = {
 22405	Stratholme	Stratholme
 22412	Stratholme	Stratholme
 22433	Scholomance	Scholomance
-22589	Quest	Quest
-22630	Quest	Quest
-22631	Quest	Quest
-22632	Quest	Quest
 22652	Crafted	Crafted
 22654	Crafted	Crafted
 22655	Crafted	Crafted

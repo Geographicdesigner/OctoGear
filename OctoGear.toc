@@ -11,6 +11,10 @@ ItemList.lua
 SpellList.lua
 OctoGear.lua
 Fights.lua
+Meter.lua
+Threat.lua
+Dot.lua
+Haki.lua
 Raw.lua
 Gear.lua
 Raid.lua
@@ -40,6 +44,10 @@ UI_Gear.lua
 UI_Links.lua
 UI_Sources.lua
 UI_Fights.lua
+UI_Meter.lua
+UI_Threat.lua
+UI_Dot.lua
+UI_Haki.lua
 UI_Players.lua
 UI_Icons.lua
 UI_TimelineData.lua
