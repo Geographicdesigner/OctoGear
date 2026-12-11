@@ -1,5 +1,43 @@
 # OctoGear patch notes
 
+## 6.2.0 (12 Dec 2026)
+
+**English**
+
+- New Meter window: damage and healing of you and your group while you fight. The person icon picks Everyone, My group or Only me. Pets and totems count for their owner. Clear sits at the bottom right, and a report in chat starts with "Damage:".
+- New Threat window: server threat on your target, sorted by how close each player is to pulling aggro, with tank red and yellow to orange-red bars.
+- New Dots window: your damage over time spells on each enemy. Timers the game never applied are dropped, and there's one Faerie Fire per enemy.
+- The windows are named Meter, Threat and Dots. Fights has a Live button for the meter, and its title row shows Summary, Players and Timeline.
+- Fights › All players has Interrupts and Dispels columns.
+- In combat the window outline is a stronger red.
+- Settings page reworked.
+- Battlegrounds: every match gets its own log (OctoGear_<date>_<Battleground>_<Who>.txt), even after a log started by hand. The match's final scoreboard is saved at the end.
+- Logs save your frame rate and add-on memory every 5 seconds, to find what slows the game in big fights.
+- /og log now says in chat that recording started, or since when it's already on.
+- Classes: items not out on Octo WoW yet are gone from every list (AQ, Naxxramas, Tower of Karazhan, Atiesh and more).
+- Classes: healer and caster lists now show exactly the All classes site's scores (before, Atiesh showed at the top for priests).
+- New weights: Holy and Discipline Priest, Frost Mage, Elemental Shaman, Holy Paladin (measured from raid logs).
+- Survival hunters with Lacerate get the melee Survival set; every other Survival hunter gets the bow set.
+- Your base stats are saved with your gear, for the site's Character sheet.
+
+**Français**
+
+- Nouvelle fenêtre Meter : dégâts et soins de toi et de ton groupe pendant le combat. L'icône personnage choisit Tout le monde, Mon groupe ou Moi seul. Les familiers et totems comptent pour leur maître. Effacer est en bas à droite, et un rapport dans le chat commence par « Damage: ».
+- Nouvelle fenêtre Threat : la menace du serveur sur ta cible, triée selon qui est le plus près de prendre l'aggro, barres rouges pour le tank et du jaune au rouge orangé.
+- Nouvelle fenêtre Dots : tes sorts de dégâts sur la durée sur chaque ennemi. Les timers jamais appliqués par le jeu disparaissent, et un seul Lucioles par ennemi.
+- Les fenêtres s'appellent Meter, Threat et Dots. Combats a un bouton Live pour le meter, et sa ligne de titre affiche Résumé, Joueurs et Chronologie.
+- Combats › Tous les joueurs a les colonnes Interruptions et Dissipations.
+- En combat, le contour de la fenêtre est d'un rouge plus vif.
+- Page Réglages refaite.
+- Champs de bataille : chaque partie a son propre journal (OctoGear_<date>_<Champ de bataille>_<Qui>.txt), même après un journal lancé à la main. Le tableau des scores final est enregistré à la fin.
+- Les journaux enregistrent tes images par seconde et la mémoire des add-ons toutes les 5 secondes, pour trouver ce qui ralentit le jeu dans les grands combats.
+- /og log dit maintenant dans le chat que l'enregistrement a commencé, ou depuis quand il tourne.
+- Classes : les objets pas encore sortis sur Octo WoW ont disparu de toutes les listes (AQ, Naxxramas, Tour de Karazhan, Atiesh et d'autres).
+- Classes : les listes des soigneurs et lanceurs de sorts affichent exactement les scores du site Toutes les classes (avant, Atiesh était en tête pour les prêtres).
+- Nouveaux poids : Prêtre Sacré et Discipline, Mage Givre, Chaman Élémentaire, Paladin Sacré (mesurés sur des journaux de raid).
+- Les chasseurs Survie avec Lacération ont l'équipement Survie mêlée ; les autres chasseurs Survie ont l'équipement arc.
+- Tes caractéristiques de base sont enregistrées avec ton équipement, pour la fiche Personnage du site.
+
 ## 6.1.9 (10 Dec 2026)
 
 **English**
