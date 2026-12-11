@@ -460,7 +460,7 @@ function S.hasteShare(spd)
 end
 function S.hunterHaste(X)
   X.hcut = nil
-  if X.D.cls ~= "HUNTER" or not X.W or not X.W.Haste or X.W.Haste == 0 then return end
+  if X.D.cls ~= "HUNTER" or X.D.melee or not X.W or not X.W.Haste or X.W.Haste == 0 then return end   -- melee Survival: no bow-speed share
   local f = S.hasteShare(S.hunterSpeed(X.CHAR))
   local W = {}; for k, v in pairs(X.W) do W[k] = v end
   W.Haste = math.floor(X.W.Haste * f * 10 + 0.5) / 10
@@ -509,7 +509,7 @@ function S.dpsKey(X, k, slot) if k == "DPS" then return DPSKEY[slot or ""] end; 
 function S.wornSkill(X)
   if not X.D.cls or not (X.mode == "cat" or X.mode == "bear") then return nil end
   local C = X.CHAR or {}
-  local want = X.D.cls == "HUNTER" and "Ranged" or "MainHand"
+  local want = (X.D.cls == "HUNTER" and not X.D.melee) and "Ranged" or "MainHand"   -- melee Survival: the main hand
   local w
   for _, it in ipairs(C.items or {}) do
     if has(it.where, "equipped") then
@@ -649,7 +649,9 @@ local function prepSheet(X)
     end
     local items, removed = {}, {}
     -- 6.1.3: a class spec without weights keeps no values (the site leaves them empty, so nothing is ranked)
-    local recalc = (X.mode == "resto" or X.mode == "bal") and not X.D.noW
+    -- Data, 12 Dec: a class spec keeps the site's saved score (weight x the item's stats, "WS:" with WSkill); only the
+    -- Druid's own Restoration and Balance lists are worked out again here
+    local recalc = (X.mode == "resto" or X.mode == "bal") and not X.D.noW and not X.D.cls
     -- 6.1.3 (spec O-2): on class lists an Alliance-only or Horde-only row shows only to that side
     local function side(x) return not (X.D.cls and x.fac and x.fac ~= f) end
     for _, x in ipairs(sl.items) do if side(x) then local h = hydrate(X, x); if h then table.insert(items, prep(h, recalc)) end end end
@@ -674,6 +676,8 @@ local function compute(X)
   -- 6.1.8: the lookups are one saved piece, not made again on every frame of the build
   local pre = memo(false, computePre, X)
   local byId, byName, over, H = pre.byId, pre.byName, pre.over, pre.H
+  local wsW = (X.D.cls and X.W and tonumber(X.W.WSkill)) or 0
+  local wsT = wsW > 0 and S.wornSkill and (S.wornSkill(X) or {}).sk or nil
   local function findOwned(r) return (r.id and byId[r.id]) or byName[norm(r.name)] or (r.horde and byName[norm(r.horde)]) or nil end
   local okCat = function(x) return x.cat == nil or X.SRC[x.cat] end
   local out = {}
@@ -709,14 +713,27 @@ local function compute(X)
         end
       end
     end
-    -- 6.1.8 (O36): the list's own rows lose the hit above what this slot can still use (the site's HLs step; class
-    -- hunters and melee only: Balance already gets it in prepSheet)
-    if H and classMelee(X) then
+    -- 6.1.8 (O36): the list's own rows lose the hit above what this slot can still use (the site's HLs step; every class
+    -- spec, since 12 Dec casters too: their rows keep the site's score; the Druid's Balance gets it in prepSheet)
+    if H and X.D.cls then
       local left = hitLeft(H, slot)
       for _, x in ipairs(items) do
         if not x.added and x.value then
           local hv = (x.full or {})[H.k] or 0
           if hv > left then x.value = r2(x.value - (W[H.k] or 0) * (hv - left)) end
+        end
+      end
+    end
+    -- 6.2.1 (Geo and Data, 12 Dec): a non-weapon item's weapon skill counts in its list number, as on the All classes page:
+    -- the worn weapon's type, else the best "WS:" on the item, x WSkill. S.score takes it back out (wsAdd) and counts weapon
+    -- skill for the planned weapon as before, so the gear score doesn't change.
+    if wsW > 0 and not string.find(slot, "Weapon", 1, true) and slot ~= "Main Hand" then
+      for _, x in ipairs(items) do
+        if x.value then
+          local st, n = x.tt or x.full or {}, 0
+          if wsT then n = st["WS:" .. wsT] or 0
+          else for k, q in pairs(st) do if string.sub(k, 1, 3) == "WS:" and q > n then n = q end end end
+          if n > 0 then x.wsAdd = r2(wsW * n); x.value = r2(x.value + x.wsAdd) end
         end
       end
     end
@@ -791,7 +808,7 @@ local function rec(X, x, slotName)
   if x.proc then local k = {}; for _, s in ipairs({ "Hit", "Crit", "SpellHit", "SpellCrit" }) do if st[s] then k[s] = st[s] end end; st = k end
   local id = x.ownedId or x.id
   return { key = (id or "") .. "|" .. x.name, name = x.name, value = r2(x.value or 0), stats = st, hit = X.HK and (st[X.HK] or 0) or 0,
-    owned = x.owned, cat = x.cat, id = id, setId = setIdOf(X, x.name, x.id), twoH = slotName == "2H Weapon", proc = x.proc }
+    owned = x.owned, cat = x.cat, id = id, setId = setIdOf(X, x.name, x.id), twoH = slotName == "2H Weapon", proc = x.proc, wsAdd = x.wsAdd }
 end
 local function tooltipValue(X, st, slot)
   local v = 0
@@ -926,7 +943,7 @@ function S.score(X, plan)
   local v, h = 0, 0
   for _, s in ipairs(BS) do
     local r = plan[s]
-    if r and active(plan, s) then v = v + r.value - wh * r.hit; h = h + r.hit end
+    if r and active(plan, s) then v = v + r.value - (r.wsAdd or 0) - wh * r.hit; h = h + r.hit end
   end
   local sb, order = setBonusTotals(X, plan)
   -- the page adds set bonus stats in the order they were first added (Object.keys order)
@@ -1089,7 +1106,7 @@ function S.WeaponSkillCtx(X, c, cls)
     K.base[k] = (b and b > 0) and b or K.level * 5
   end
   -- hunters: the hit cap follows the ranged weapon you wear
-  if cls == "HUNTER" then
+  if cls == "HUNTER" and not (X.D and X.D.melee) then   -- melee Survival: the main hand, like the other melee classes
     for _, it in ipairs(X.equipped or {}) do
       local ln = S.weaponLine(it.tooltip)
       if ln == "Bows" or ln == "Guns" or ln == "Crossbows" then

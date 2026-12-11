@@ -504,7 +504,8 @@ local function instNow()
   local zone = GetRealZoneText and GetRealZoneText() or ""
   if IsInInstance then
     local inI, kind = IsInInstance()
-    if inI and (kind == "raid" or kind == "party") then
+    -- 7.0 test (Geo, 11 Dec): battlegrounds ("pvp": Alterac Valley, Warsong Gulch, Arathi Basin, any Octo one) record too
+    if inI and (kind == "raid" or kind == "party" or kind == "pvp") then
       if zone == "" or isOutdoor(zone) then return nil, zone end
       return zone
     end
@@ -571,18 +572,24 @@ local function zoneCheck()
   if LOG and not LOG.kind and LOG.raidLog then LOG.kind = "inst"; LOG.inst = (LOG.zone ~= "" and LOG.zone) or inst end
   if LOG and LOG.kind == "inst" then
     if inst == LOG.inst then if LOG.paused then resume() end return end
-    if not inst then pause() return end
+    -- 7.0 test (Geo, 11 Dec): a battleground log ends when you leave (no pause): the next match is a new log
+    if not inst then if LOG.pvp then endAuto() else pause() end return end
   end
   if not inst then return end
   -- in an instance: a log for it starts and ends the running one. 6.1.9 (Geo): also a log you started yourself,
   -- so a log started in a city never runs on into a raid (one file per raid); only a log already for this place stays
-  if LOG and not (LOG.paused or LOG.kind == "wb" or LOG.kind == "inst") then
+  -- 7.0 test (Geo, 11 Dec): not in a battleground: every match gets its own log, like every dungeon and raid run,
+  -- even after a log you started yourself in that battleground
+  local pvpNow = false
+  if IsInInstance then local _, k = IsInInstance(); pvpNow = k == "pvp" end
+  if LOG and not pvpNow and not (LOG.paused or LOG.kind == "wb" or LOG.kind == "inst") then
     if LOG.zone == inst or (LOG.label and LOG.label == (RAIDS[inst] or inst)) then return end
   end
   local db = OctoGearDB
   if db and db.autoOff and db.autoOff.zone == inst and time() - (db.autoOff.t or 0) < 6 * 3600 then return end
   endAuto()
   startAuto("inst", inst)
+  if LOG and IsInInstance then local _, kind = IsInInstance(); if kind == "pvp" then LOG.pvp = true end end
 end
 -- world bosses: checked once a second
 local wbTick = CreateFrame("Frame")
@@ -778,7 +785,8 @@ function OG_Log(arg)
   local stop = lw == "stop" or lw == "end" or lw == "off" or lw == "done" or lw == "finish"
   local name = (arg and arg ~= "" and not stop) and arg or nil
   if LOG and not stop and not name then
-    -- a plain /og log while one is on never stops it
+    -- a plain /og log while one is on never stops it. 7.0 test (Geo, 11 Dec): it says so in chat
+    say(OG_L("Already recording since %s. /og stop stops it.", since(LOG.date)))
     quiet("\"" .. (LOG.label or "log") .. "\" is already recording (since " .. since(LOG.date) .. ", " .. table.getn(LOG.fights) .. " fights). /og log stop stops it, /og log <name> starts a new one.")
     return
   end
@@ -828,6 +836,8 @@ function OG_Log(arg)
   quiet("Addon " .. (GetAddOnMetadata and GetAddOnMetadata("OctoGear", "Version") or "?") .. ((OG_CustomOK and OG_CustomOK()) and ", writing to the CustomData folder" or ExportFile and ", writing parts to the imports folder" or ", saving in the addon file (no Nampower or SuperWoW file writing found)") .. ".")
   -- a log that starts by itself says only "Recording …" (addendum 3 §3); the mods check is for /og log
   if OG_ClientSay and not AUTO then OG_ClientSay() end
+  -- 7.0 test (Geo, 11 Dec): a log you start yourself says so in chat (it used to show on the status strip only)
+  if not AUTO then say(OG_L("Recording started. /og stop stops it.")) end
 end
 
 -- ---------- 5.11.1: loot, rolls and trades for 10 minutes after a log stops ----------
