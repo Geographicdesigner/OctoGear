@@ -5,7 +5,7 @@
 **English**
 
 - New Meter window: damage and healing of you and your group while you fight. The person icon picks Everyone, My group or Only me. Pets and totems count for their owner. Clear sits at the bottom right, and a report in chat starts with "Damage:".
-- New Threat window: server threat on your target, sorted by how close each player is to pulling aggro, with tank red and yellow to orange-red bars.
+- New Threat window: server threat on your target, sorted by how close each player is to pulling aggro, with player bars in class colours (Settings › Threat › Class colours off brings back the yellow to red heat colours).
 - New Dots window: your damage over time spells on each enemy. Timers the game never applied are dropped, and there's one Faerie Fire per enemy. Icons above health bars are no longer hidden behind other bars.
 - New Haki (Settings › Haki): a helper that works out the boss's next swing, when a cast finishes, time to kill and who runs out of mana first. Macros and other add-ons can ask it; "Show on screen" puts it on screen in four short lines. /og haki shows what it knows.
 - The windows are named Meter, Threat and Dots. Fights has a Live button for the meter, and its title row shows Summary, Players and Timeline.
@@ -26,7 +26,7 @@
 **Français**
 
 - Nouvelle fenêtre Meter : dégâts et soins de toi et de ton groupe pendant le combat. L'icône personnage choisit Tout le monde, Mon groupe ou Moi seul. Les familiers et totems comptent pour leur maître. Effacer est en bas à droite, et un rapport dans le chat commence par « Damage: ».
-- Nouvelle fenêtre Threat : la menace du serveur sur ta cible, triée selon qui est le plus près de prendre l'aggro, barres rouges pour le tank et du jaune au rouge orangé.
+- Nouvelle fenêtre Threat : la menace du serveur sur ta cible, triée selon qui est le plus près de prendre l'aggro, barres des joueurs aux couleurs de classe (Options › Threat › Couleurs de classe désactivé remet les couleurs du jaune au rouge).
 - Nouvelle fenêtre Dots : tes sorts de dégâts sur la durée sur chaque ennemi. Les timers jamais appliqués par le jeu disparaissent, et un seul Lucioles par ennemi. Les icônes au-dessus des barres de vie ne sont plus cachées derrière les autres barres.
 - Nouveau Haki (Options › Haki) : une aide qui calcule le prochain coup du boss, la fin d'un sort, le temps avant la mort et qui tombe à court de mana en premier. Les macros et autres add-ons peuvent l'interroger ; « Afficher à l'écran » l'affiche en quatre lignes courtes. /og haki montre ce qu'il sait.
 - Les fenêtres s'appellent Meter, Threat et Dots. Combats a un bouton Live pour le meter, et sa ligne de titre affiche Résumé, Joueurs et Chronologie.
