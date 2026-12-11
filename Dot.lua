@@ -253,6 +253,7 @@ function D.Clock(s)
 end
 
 local f = CreateFrame("Frame")
+D.frame = f
 local acc = 0
 f:SetScript("OnUpdate", function()
   if not D.pending then return end
@@ -261,8 +262,9 @@ f:SetScript("OnUpdate", function()
   acc = 0
   D.Check()
 end)
-for _, ev in ipairs({ "SPELL_GO_SELF", "SPELL_MISS_SELF", "DEBUFF_ADDED_OTHER", "DEBUFF_REMOVED_OTHER", "UNIT_DIED",
-  "PLAYER_REGEN_ENABLED", "PLAYER_REGEN_DISABLED" }) do
+local MAYBE = { "SPELL_GO_SELF", "SPELL_MISS_SELF", "DEBUFF_ADDED_OTHER", "DEBUFF_REMOVED_OTHER", "UNIT_DIED",
+  "PLAYER_REGEN_ENABLED", "PLAYER_REGEN_DISABLED" }
+for _, ev in ipairs(MAYBE) do
   pcall(function() f:RegisterEvent(ev) end)
 end
 f:SetScript("OnEvent", function()
@@ -275,6 +277,9 @@ f:SetScript("OnEvent", function()
   elseif event == "DEBUFF_REMOVED_OTHER" then D.Removed(arg1, arg3)
   elseif event == "UNIT_DIED" then D.Died(arg1) end
 end)
+-- 12 Dec: Dots' off (/og dot off, or Settings) is now the full off of the other three windows
+OG_Switch.Add("dot", f, nil, MAYBE)
+OG_Switch.OnSwitch("dot", function(on) if not on then D.Clear(); D.pending = nil end end)
 
 -- /og dot (show or hide the window) · on/off
 local function say(msg) DEFAULT_CHAT_FRAME:AddMessage("|cff9f7aea[OctoGear]|r " .. msg) end
@@ -282,11 +287,13 @@ function D.Slash(a)
   local _, _, w1 = string.find(a or "", "^(%S*)")
   if not D.Ready() then say(OG_L("Dots needs Nampower.")) return end
   if w1 == "on" or w1 == "off" then
-    db().off = (w1 == "off") or nil
+    OG_Switch.Set("dot", w1 == "on")
     say(w1 == "on" and OG_L("Dots is on.") or OG_L("Dots is off."))
     if D.OnChange then D.OnChange() end
+    if OG_UI and OG_UI.RefreshSettings then pcall(OG_UI.RefreshSettings) end
     return
   end
+  if not OG_Switch.Check("dot") then return end
   if D.Toggle then D.Toggle() end
 end
 local oldSlash = SlashCmdList["OCTOGEAR"]

@@ -44,6 +44,7 @@ do
     local v = D.DB().dist
     if v and D.BarDistance() then pcall(SetCVar, "NP_NameplateDistance", tostring(v)) end
   end)
+  OG_Switch.Add({ "dot", "haki" }, ev, { "PLAYER_ENTERING_WORLD" })   -- the range is shared by Dots and Haki
 end
 
 -- one icon: the spell texture, a 1 px border (light = yours, red = under 3 s or gone, grey = someone else's) and the
@@ -265,9 +266,10 @@ local function wanted()
   if not D.WinOn() or D.DB().off then return false end
   return table.getn(D.order) > 0
 end
-function D.Show() if not win then build() end; win:Show(); D.Redraw() end
+function D.Show() if not OG_Switch.On("dot") then return end; if not win then build() end; win:Show(); D.Redraw() end
 function D.Toggle()
-  if win and win:IsShown() then manual = false; win:Hide() else manual = true; D.Show() end
+  if win and win:IsShown() then manual = false; win:Hide()
+  elseif OG_Switch.Check("dot") then manual = true; D.Show() end
 end
 function D.Shown() return win and win:IsShown() and true or false end
 D.rows = rows   -- tests
@@ -366,6 +368,13 @@ f:SetScript("OnUpdate", function()
   D.OnChange()
   platesTick()
 end)
+OG_Switch.Add("dot", f)
+OG_Switch.OnSwitch("dot", function(on)
+  if on then return end
+  manual = nil
+  if win then win:Hide() end
+  for _, row in pairs(plates) do row:Hide() end
+end)
 
 -- 7.0 test (Geo 11 Dec): OGMeter, OGThreat and OGDot never cover each other. Checked 4 times a second, on the real
 -- boxes on screen (so saved positions, row counts and the UI scale are all counted). Only a window that overlaps
@@ -430,3 +439,5 @@ keeper:SetScript("OnUpdate", function()
   nextK = now + 0.25
   keepApart()
 end)
+-- runs while any of the three windows can show (Haki's lines move with Dots)
+OG_Switch.Add({ "meter", "threat", "dot" }, keeper)

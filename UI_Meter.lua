@@ -334,13 +334,16 @@ function M.Preview(parent)
 end
 
 function M.Show(fromCombat)
+  if not OG_Switch.On("meter") then return end
   if not win then build() end
   if not win:IsShown() then byCombat = fromCombat and true or false end
   win:Show(); M.Redraw()
 end
 function M.Toggle()
-  if win and win:IsShown() then win:Hide(); byCombat = false else M.Show(false) end
+  if win and win:IsShown() then win:Hide(); byCombat = false
+  elseif OG_Switch.Check("meter") then M.Show(false) end
 end
+OG_Switch.OnSwitch("meter", function(on) if not on and win then win:Hide(); byCombat = false end end)
 OG_MeterToggle = function() M.Toggle() end   -- the Fights tab button (if Geo wants one)
 function M.Shown() return win and win:IsShown() end
 

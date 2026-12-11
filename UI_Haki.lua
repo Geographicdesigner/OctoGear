@@ -94,6 +94,7 @@ end
 
 function H.Redraw()
   if not win then build() end
+  if not OG_Switch.On("haki") then win:Hide() return end
   local moving = H.moving
   if not (H.ShowOn() or moving) then win:Hide() return end
   win.bg:SetAlpha(H.BgAlpha())
@@ -123,3 +124,5 @@ tick:SetScript("OnUpdate", function()
   acc = 0
   if H.ShowOn() or H.moving or (win and win:IsShown()) then H.Redraw() end
 end)
+OG_Switch.Add("haki", tick)
+OG_Switch.OnSwitch("haki", function(on) if not on and win then win:Hide() end end)

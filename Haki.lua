@@ -228,12 +228,14 @@ local function enemyTarget()
 end
 
 local ev = CreateFrame("Frame")
-for _, e in ipairs({
+H.frame = ev
+local EVENTS = {
   "CHAT_MSG_COMBAT_CREATURE_VS_SELF_HITS", "CHAT_MSG_COMBAT_CREATURE_VS_SELF_MISSES",
   "CHAT_MSG_COMBAT_CREATURE_VS_PARTY_HITS", "CHAT_MSG_COMBAT_CREATURE_VS_PARTY_MISSES",
   "CHAT_MSG_COMBAT_CREATURE_VS_CREATURE_HITS", "CHAT_MSG_COMBAT_CREATURE_VS_CREATURE_MISSES",
   "PLAYER_TARGET_CHANGED", "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED",
-}) do ev:RegisterEvent(e) end
+}
+for _, e in ipairs(EVENTS) do ev:RegisterEvent(e) end
 pcall(function() ev:RegisterEvent("UNIT_CASTEVENT") end)   -- Nampower / SuperWoW
 ev:SetScript("OnEvent", function()
   if event == "UNIT_CASTEVENT" then
@@ -261,10 +263,19 @@ ev:SetScript("OnUpdate", function()
   local tt = UnitName("targettarget")
   if tt ~= ttname then ttname = tt; reset() end
 end)
+OG_Switch.Add("haki", ev, EVENTS, { "UNIT_CASTEVENT" })
+-- off: everything it knew is dropped, so other add-ons and macros asking it get nothing instead of old numbers
+OG_Switch.OnSwitch("haki", function(on)
+  tname, ttname = nil, nil; reset(); clearCasts()
+  hpR.n, hpR.i = 0, 0
+  for _, u in ipairs(GROUP) do if manaR[u] then clear(manaR[u]) end end
+  if on then tname = enemyTarget(); ttname = tname and UnitName("targettarget") or nil end
+end)
 
 -- /og haki: what Haki knows now, and the time it takes
 local function say(msg) DEFAULT_CHAT_FRAME:AddMessage("|cff9f7aea[OctoGear]|r " .. msg) end
 function H.Slash()
+  if not OG_Switch.Check("haki") then return end
   local m = H.ms
   local cost = m.n > 0 and (" " .. OG_L("(%.2f ms)", m.max)) or ""
   if H.On("swing") then

@@ -5,6 +5,71 @@
 -- The patterns are built from the game's own combat strings, so any client language works (English fallbacks below).
 -- Own idea from looking at ShaguDPS, DPSMate, DamageMeters, GreedMeter and Caw (10 Dec); no code copied.
 -- Kept in memory only: the last 20 fights and the session's total (Overall). Raw.lua and Fights.lua are not touched.
+-- ---------- On / Off for Meter, Threat, Dots and Haki (Geo 12 Dec) ----------
+-- Off is fully off: the feature's frames stop listening to events and lose their OnUpdate, so it does no work at
+-- all (its windows are hidden too). On again puts both back, no /reload. Saved as OctoGearDB.<feature>.off = true
+-- (nil = on, the default). Meter loads first of the four (toc), so the switch lives here.
+OG_Switch = { FEATS = { "meter", "threat", "dot", "haki" }, parts = {}, hooks = {} }
+local S = OG_Switch
+function S.On(feat)
+  local d = OctoGearDB and OctoGearDB[feat]
+  return not (d and d.off)
+end
+local function anyOn(feats)
+  for i = 1, table.getn(feats) do if S.On(feats[i]) then return true end end
+  return false
+end
+local function applyPart(p)
+  local on = anyOn(p.feats)
+  if on == p.on then return end
+  p.on = on
+  local f = p.f
+  for i = 1, table.getn(p.ev) do if on then f:RegisterEvent(p.ev[i]) else f:UnregisterEvent(p.ev[i]) end end
+  for i = 1, table.getn(p.maybe) do
+    local e = p.maybe[i]
+    if on then pcall(function() f:RegisterEvent(e) end) else pcall(function() f:UnregisterEvent(e) end) end
+  end
+  f:SetScript("OnUpdate", on and p.upd or nil)
+end
+-- a frame of a feature, after its events and OnUpdate are set: feats is one name, or a list (it runs while any is
+-- on); events are the ones it registered; maybe the ones some clients lack (Nampower, SuperWoW)
+function S.Add(feats, f, events, maybe)
+  if type(feats) == "string" then feats = { feats } end
+  local p = { feats = feats, f = f, ev = events or {}, maybe = maybe or {}, upd = f:GetScript("OnUpdate"), on = true }
+  table.insert(S.parts, p)
+  applyPart(p)
+  return p
+end
+function S.Apply() for i = 1, table.getn(S.parts) do applyPart(S.parts[i]) end end
+-- fn(on) runs when a feature is switched (and at login for one saved as off): hide windows, clear data
+function S.OnSwitch(feat, fn) S.hooks[feat] = S.hooks[feat] or {}; table.insert(S.hooks[feat], fn) end
+local function runHooks(feat, on) for _, fn in ipairs(S.hooks[feat] or {}) do pcall(fn, on) end end
+function S.Set(feat, on)
+  if not OctoGearDB then return end
+  OctoGearDB[feat] = OctoGearDB[feat] or {}
+  OctoGearDB[feat].off = (not on) and true or nil
+  S.Apply()
+  runHooks(feat, on and true or false)
+end
+-- the saved settings arrive at VARIABLES_LOADED: a feature saved as off stops there
+do
+  local vl = CreateFrame("Frame")
+  S.loginFrame = vl   -- the switch's own: one event, once a session (not part of the Meter)
+  vl:RegisterEvent("VARIABLES_LOADED")
+  vl:SetScript("OnEvent", function()
+    S.Apply()
+    for _, k in ipairs(S.FEATS) do if not S.On(k) then runHooks(k, false) end end
+  end)
+end
+local OFF_SAY = { meter = "Meter is off. Turn it on in Settings.", threat = "Threat is off. Turn it on in Settings.",
+  dot = "Dots is off. Turn it on in Settings.", haki = "Haki is off. Turn it on in Settings." }
+-- for /og meter, threat, dot, haki and the window buttons: false (and a chat line) while the feature is off
+function S.Check(feat)
+  if S.On(feat) then return true end
+  DEFAULT_CHAT_FRAME:AddMessage("|cff9f7aea[OctoGear]|r " .. OG_L(OFF_SAY[feat]))
+  return false
+end
+
 OG_Meter = {}
 local M = OG_Meter
 local MAX_FIGHTS = 20
@@ -347,10 +412,11 @@ local CHANNELS = {
 }
 local f = CreateFrame("Frame")
 M.frame = f
-for _, e in ipairs(CHANNELS) do f:RegisterEvent(e) end
-for _, e in ipairs({ "PLAYER_ENTERING_WORLD", "PARTY_MEMBERS_CHANGED", "RAID_ROSTER_UPDATE", "UNIT_PET", "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED" }) do
-  f:RegisterEvent(e)
-end
+local EVENTS = {}
+for _, e in ipairs(CHANNELS) do table.insert(EVENTS, e) end
+for _, e in ipairs({ "PLAYER_ENTERING_WORLD", "PARTY_MEMBERS_CHANGED", "RAID_ROSTER_UPDATE", "UNIT_PET", "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED",
+  "PLAYER_TARGET_CHANGED", "UPDATE_MOUSEOVER_UNIT" }) do table.insert(EVENTS, e) end
+for _, e in ipairs(EVENTS) do f:RegisterEvent(e) end
 -- which side of each channel's lines is a friendly player
 local function hintOf(ev)
   if string.find(ev, "FRIENDLYPLAYER", 1, true) or string.find(ev, "PARTY", 1, true) then
@@ -360,7 +426,6 @@ local function hintOf(ev)
     return "src"
   end
 end
-f:RegisterEvent("PLAYER_TARGET_CHANGED"); f:RegisterEvent("UPDATE_MOUSEOVER_UNIT")
 f:SetScript("OnEvent", function()
   if string.sub(event, 1, 9) == "CHAT_MSG_" then M.Line(arg1, hintOf(event))
   elseif event == "PLAYER_REGEN_DISABLED" then if not M.cur then newFight() end; if M.OnCombat then M.OnCombat() end
@@ -377,6 +442,9 @@ f:SetScript("OnUpdate", function()
   if M.cur and not groupInCombat() and GetTime() - M.cur.last >= QUIET_END then close() end
   if M.OnTick then M.OnTick() end
 end)
+S.Add("meter", f, EVENTS)
+-- off: the group is read again when it comes back on (it may have changed meanwhile)
+S.OnSwitch("meter", function(on) if on then readGroup() end end)
 
 -- ---------- chat ----------
 local MODES = { dmg = "Damage", heal = "Healing" }
