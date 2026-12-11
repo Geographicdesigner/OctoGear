@@ -25,7 +25,10 @@ function D.PlatesOn() return D.DB().plates ~= false end
 function D.OthersOn() return D.DB().others ~= false end   -- Settings: Other players' debuffs (Geo 11 Dec: wired)
 -- How far away enemy health bars show, in yards (Geo 11 Dec): Nampower's own setting NP_NameplateDistance (41 when
 -- Nampower starts). Settings saves your number and sets it again at every login. nil = no Nampower.
-D.DIST_MIN, D.DIST_MAX = 10, 200
+-- Geo 12 Dec (fps): 41 yards by default, and at most 60 (was 200): every extra yard is more health bars for pfUI
+-- and the Dots scan to update. Once, at the next login, a saved number other than 41 goes back to 41 (distReset
+-- remembers it was done, so a number set after that stays).
+D.DIST_MIN, D.DIST_MAX, D.DIST_DEFAULT = 10, 60, 41
 function D.BarDistance()
   local ok, v = pcall(GetCVar, "NP_NameplateDistance")
   return ok and tonumber(v) or nil
@@ -41,7 +44,13 @@ do
   local ev = CreateFrame("Frame")
   ev:RegisterEvent("PLAYER_ENTERING_WORLD")
   ev:SetScript("OnEvent", function()
-    local v = D.DB().dist
+    local db = D.DB()
+    if not db.distReset and OctoGearDB then
+      if db.dist and db.dist ~= D.DIST_DEFAULT then db.dist = D.DIST_DEFAULT end
+      db.distReset = 1
+    end
+    local v = db.dist
+    if v and v > D.DIST_MAX then v = D.DIST_MAX; db.dist = v end
     if v and D.BarDistance() then pcall(SetCVar, "NP_NameplateDistance", tostring(v)) end
   end)
   OG_Switch.Add({ "dot", "haki" }, ev, { "PLAYER_ENTERING_WORLD" })   -- the range is shared by Dots and Haki
