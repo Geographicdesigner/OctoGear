@@ -564,10 +564,10 @@ OG_FR = {
   -- 6.2.1 (Geo 12 Dec): French for the Settings pages of Meter, Threat, Dots and Haki, and for Haki. Paste inside OG_FR.
   -- Window names (Meter, Threat, Dots, Haki) stay in English. Same words as above: Options, Terminé, Portée, "tu".
   -- ---------- Settings: page list ----------
-  ["Scan, recording, language, report"] = "Scan, enregistrement, langue, rapport",
+  ["Scan, recording, language, report"] = "Scan, journal, langue, rapport",
   ["Live damage and healing"] = "Dégâts et soins en direct",
   ["Aggro warning"] = "Alerte d'aggro",
-  ["Your debuffs on enemies"] = "Tes affaiblissements sur les ennemis",
+  ["Your debuffs on enemies"] = "Tes effets sur les ennemis",
   ["Background helper"] = "Aide en arrière-plan",
   -- ---------- Settings: shared ----------
   ["Auto"] = "Auto",
