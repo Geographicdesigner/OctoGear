@@ -2,7 +2,7 @@
 -- Item ids, values and tags only (spec O-2); names, stats and tooltips come from the game. UI_Data.lua keeps the player's class only.
 OG_CLASSDATA = OG_CLASSDATA or {}
 OG_CLASSDATA.PALADIN = { version = "1796919712-1539", specs = {
-  { key = "c1", name = "Holy", host = "resto", w = { ["Healing"] = 1, ["SpellPower"] = 1, ["MP5"] = 1.5, ["Intellect"] = 0.6, ["Spirit"] = 0.1, ["SpellCrit"] = 10, ["Haste"] = 8 }, wsrc = "Healer estimate from the approved Restoration Druid weights, more crit for Illumination (estimated, pinned for review)", sheet = [[
+  { key = "c1", name = "Holy", host = "resto", w = { ["Healing"] = 1, ["SpellPower"] = 1, ["MP5"] = 5.7, ["Intellect"] = 4.5, ["Spirit"] = 0.1, ["SpellCrit"] = 33, ["Haste"] = 6.3 }, wsrc = "Measured from Dhorian's MC and Onyxia logs (6 and 9 Dec, 32 boss fights), solo, his talents 38/0/13; model B: Flash of Light nonstop for each real fight length, mana runs out first in 20 of 32 fights; crit includes Daybreak and Illumination; Spirit not measured (kept 0.1); crit from Intellect not counted (estimated, 11 Dec, Geo chose B)", sheet = [[
 #S	Head	1
 16955		74.6	ok		ony										
 16854		52.6	ok		mc										
