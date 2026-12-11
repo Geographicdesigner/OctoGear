@@ -559,4 +559,6 @@ OG_FR = {
   ["Empties Current and Overall."] = "Vide En cours et Total.",
   ["Meter shows by itself when you fight in a group."] = "Meter s'affiche tout seul en combat de groupe.",
   ["Meter stays hidden. Type /og meter to show it."] = "Meter reste caché. Tape /og meter pour l'afficher.",
+  ["Recording started. /og stop stops it."] = "Enregistrement lancé. /og stop l'arrête.",
+  ["Already recording since %s. /og stop stops it."] = "Enregistrement déjà en cours depuis %s. /og stop l'arrête.",
 }
