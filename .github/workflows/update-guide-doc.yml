@@ -1,0 +1,202 @@
+name: Update OctoGear guide Doc
+
+# Updates the patch notes in the Google Doc "OctoGear: guide et patch notes (FR + EN)"
+# (Français and English tabs) every time CHANGELOG.md changes on main.
+# Needs one repo secret: GOOGLE_SERVICE_ACCOUNT_KEY (the service account's JSON key).
+
+on:
+  push:
+    branches: [main]
+    paths: [CHANGELOG.md]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  update-doc:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install google-api-python-client google-auth
+      - name: Update the Doc
+        env:
+          GOOGLE_SERVICE_ACCOUNT_KEY: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_KEY }}
+          DOC_ID: 1CzRfcQSJpPcuJdk12nIr9rJdUM5mtMP8tQRRIgpng9w
+          CHANGELOG: CHANGELOG.md
+          KEEP: "3"
+        run: |
+          cat > /tmp/update_guide_doc.py <<'PY'
+          # Updates the patch notes in the OctoGear guide Google Doc (tabs "Français" and "English")
+          # from CHANGELOG.md. Run by .github/workflows/update-guide-doc.yml on each push that changes CHANGELOG.md.
+          import json, os, re, sys
+
+          FR_MONTHS = {"Jan": "janv.", "Feb": "févr.", "Mar": "mars", "Apr": "avr.", "May": "mai", "Jun": "juin",
+                       "Jul": "juil.", "Aug": "août", "Sep": "sept.", "Oct": "oct.", "Nov": "nov.", "Dec": "déc."}
+          TABS = {  # tab title: (language, first paragraph after the patch notes)
+              "Français": ("fr", "Anciennes versions"),
+              "English": ("en", "Older versions"),
+          }
+
+
+          def u16(s):
+              return len(s.encode("utf-16-le")) // 2
+
+
+          def parse_changelog(path, keep):
+              rels, cur, lang = [], None, None
+              for line in open(path, encoding="utf-8").read().splitlines():
+                  m = re.match(r"^##\s+(\S+)\s+\((\d{1,2}) ([A-Za-z]{3}) (\d{4})\)\s*$", line)
+                  if m:
+                      cur = {"v": m.group(1), "d": m.group(2), "m": m.group(3), "y": m.group(4), "en": [], "fr": []}
+                      rels.append(cur)
+                      lang = None
+                      continue
+                  if cur is None:
+                      continue
+                  s = line.strip()
+                  if s == "**English**":
+                      lang = "en"
+                  elif s == "**Français**":
+                      lang = "fr"
+                  elif lang and s.startswith("- "):
+                      cur[lang].append(s[2:].strip())
+              return [r for r in rels if r["en"] or r["fr"]][:keep]
+
+
+          def date_text(r, lang):
+              mon = FR_MONTHS.get(r["m"], r["m"]) if lang == "fr" else r["m"]
+              return "%s %s %s" % (r["d"], mon, r["y"])
+
+
+          def notes_blocks(rels, lang):
+              out = []
+              for r in rels:
+                  out.append(("h3", [(r["v"] + " (" + date_text(r, lang) + ")", {})]))
+                  for line in r[lang]:
+                      out.append(("li", [(line, {})]))
+              return out
+
+
+          STYLE = {"h1": "HEADING_1", "h2": "HEADING_2", "h3": "HEADING_3", "p": "NORMAL_TEXT", "li": "NORMAL_TEXT", "ol": "NORMAL_TEXT"}
+          PRESET = {"li": "BULLET_DISC_CIRCLE_SQUARE", "ol": "NUMBERED_DECIMAL_ALPHA_ROMAN"}
+          LINK_STYLE = {"foregroundColor": {"color": {"rgbColor": {"red": 0.0666, "green": 0.3333, "blue": 0.8}}}, "underline": True}
+
+
+          def insert_blocks(blocks, at, tab, before_paragraph):
+              """Requests that insert blocks at index `at` of tab `tab`.
+              before_paragraph=True: `at` is the start of an existing paragraph, the blocks go before it.
+              before_paragraph=False: `at` is an empty paragraph (a new tab, or a cleared one) that the last block fills."""
+              texts = ["".join(seg for seg, _ in segs) for _, segs in blocks]
+              full = "\n".join(texts) + ("\n" if before_paragraph else "")
+              reqs = [{"insertText": {"location": {"index": at, "tabId": tab}, "text": full}}]
+              end = at + u16(full) + (0 if before_paragraph else 1)
+              rng = lambda a, b: {"startIndex": a, "endIndex": b, "tabId": tab}
+              reqs.append({"deleteParagraphBullets": {"range": rng(at, end)}})
+              reqs.append({"updateTextStyle": {"range": rng(at, end), "textStyle": {},
+                                               "fields": "bold,italic,underline,link,foregroundColor,fontSize,weightedFontFamily"}})
+              pos, groups = at, []
+              for (kind, segs), text in zip(blocks, texts):
+                  pend = pos + u16(text) + 1
+                  reqs.append({"updateParagraphStyle": {"range": rng(pos, pend), "paragraphStyle": {"namedStyleType": STYLE[kind]},
+                                                        "fields": "namedStyleType"}})
+                  if kind in PRESET:
+                      if groups and groups[-1][0] == kind and groups[-1][2] == pos:
+                          groups[-1][2] = pend
+                      else:
+                          groups.append([kind, pos, pend])
+                  p = pos
+                  for seg, st in segs:
+                      n = u16(seg)
+                      if st.get("bold"):
+                          reqs.append({"updateTextStyle": {"range": rng(p, p + n), "textStyle": {"bold": True}, "fields": "bold"}})
+                      if st.get("link"):
+                          s = dict(LINK_STYLE, link={"url": st["link"]})
+                          reqs.append({"updateTextStyle": {"range": rng(p, p + n), "textStyle": s, "fields": "link,foregroundColor,underline"}})
+                      p += n
+                  pos = pend
+              for kind, a, b in groups:
+                  reqs.append({"createParagraphBullets": {"range": rng(a, b), "bulletPreset": PRESET[kind]}})
+              return reqs
+
+
+          def paragraphs(tab_doc):
+              out = []
+              for e in tab_doc["body"]["content"]:
+                  p = e.get("paragraph")
+                  if not p:
+                      continue
+                  text = "".join(x.get("textRun", {}).get("content", "") for x in p["elements"]).rstrip("\n")
+                  out.append({"start": e["startIndex"], "end": e["endIndex"], "text": text,
+                              "style": p["paragraphStyle"].get("namedStyleType")})
+              return out
+
+
+          def tab_requests(tab_id, tab_doc, lang, end_marker, rels):
+              paras = paragraphs(tab_doc)
+              head = next((i for i, p in enumerate(paras) if p["text"] == "Patch notes" and p["style"] == "HEADING_2"), None)
+              if head is None:
+                  sys.exit("No 'Patch notes' heading in the %s tab" % lang)
+              stop = next((i for i in range(head + 1, len(paras)) if paras[i]["text"].startswith(end_marker)), None)
+              if stop is None:
+                  sys.exit("No '%s' line after the patch notes in the %s tab" % (end_marker, lang))
+              a, b = paras[head]["end"], paras[stop]["start"]
+              reqs = []
+              if b > a:
+                  reqs.append({"deleteContentRange": {"range": {"startIndex": a, "endIndex": b, "tabId": tab_id}}})
+              reqs += insert_blocks(notes_blocks(rels, lang), a, tab_id, True)
+              ver = next((p for p in paras[:head] if re.match(r"^Version \d", p["text"])), None)
+              if ver and rels:  # the version line is above the patch notes, so it is changed last
+                  new = "Version %s · %s" % (rels[0]["v"], date_text(rels[0], lang))
+                  if ver["text"] != new:
+                      reqs.append({"deleteContentRange": {"range": {"startIndex": ver["start"], "endIndex": ver["end"] - 1, "tabId": tab_id}}})
+                      reqs.append({"insertText": {"location": {"index": ver["start"], "tabId": tab_id}, "text": new}})
+              return reqs
+
+
+          def find_tabs(doc):
+              found, stack = {}, list(doc.get("tabs", []))
+              while stack:
+                  t = stack.pop()
+                  found[t["tabProperties"]["title"]] = t
+                  stack += t.get("childTabs", [])
+              return found
+
+
+          def main():
+              from google.oauth2 import service_account
+              from googleapiclient.discovery import build
+              info = json.loads(os.environ["GOOGLE_SERVICE_ACCOUNT_KEY"])
+              creds = service_account.Credentials.from_service_account_info(info, scopes=["https://www.googleapis.com/auth/documents"])
+              docs = build("docs", "v1", credentials=creds, cache_discovery=False)
+              doc_id = os.environ["DOC_ID"]
+              rels = parse_changelog(os.environ.get("CHANGELOG", "CHANGELOG.md"), int(os.environ.get("KEEP", "3")))
+              if not rels:
+                  sys.exit("No releases found in CHANGELOG.md")
+              print("Newest in CHANGELOG.md:", rels[0]["v"])
+              doc = docs.documents().get(documentId=doc_id, includeTabsContent=True).execute()
+              tabs = find_tabs(doc)
+              reqs = []
+              for title, (lang, marker) in TABS.items():
+                  if title not in tabs:
+                      sys.exit("No tab named '%s' in the Doc" % title)
+                  t = tabs[title]
+                  reqs += tab_requests(t["tabProperties"]["tabId"], t["documentTab"], lang, marker, rels)
+              docs.documents().batchUpdate(documentId=doc_id, body={"requests": reqs,
+                                           "writeControl": {"requiredRevisionId": doc["revisionId"]}}).execute()
+              # read back and check the newest version heading is in both tabs
+              doc = docs.documents().get(documentId=doc_id, includeTabsContent=True).execute()
+              for title, (lang, _) in TABS.items():
+                  want = rels[0]["v"] + " (" + date_text(rels[0], lang) + ")"
+                  if not any(p["text"] == want for p in paragraphs(find_tabs(doc)[title]["documentTab"])):
+                      sys.exit("Check failed: '%s' not found in the %s tab" % (want, title))
+              print("Doc updated to", rels[0]["v"])
+
+
+          if __name__ == "__main__":
+              main()
+          PY
+          python3 /tmp/update_guide_doc.py
