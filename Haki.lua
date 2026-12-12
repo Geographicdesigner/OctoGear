@@ -93,7 +93,13 @@ function H.Count() return ng end   -- gaps measured so far (tests, /og haki)
 
 -- ---------- time to kill, out of mana: 10 samples a unit, one a second ----------
 local N, NEEDS = 30, 5
-local function ring() return { t = {}, v = {}, n = 0, i = 0, key = nil } end
+-- 12 Dec (speed): the 30 slots are made at once, so filling a ring later makes no garbage (the tables grew as they
+-- filled, for each of the 45 rings)
+local function ring()
+  local r = { t = {}, v = {}, n = 0, i = 0, key = nil }
+  for k = 1, N do r.t[k] = 0; r.v[k] = 0 end
+  return r
+end
 local function push(r, t, v)
   r.i = math.mod(r.i, N) + 1; r.t[r.i] = t; r.v[r.i] = v
   if r.n < N then r.n = r.n + 1 end
@@ -184,11 +190,15 @@ function H.CastLeft(unit)
   if left < 0 then castEnd[g] = nil; return nil end
   return left, castName(castSpell[g])
 end
+-- 12 Dec (speed): most of these events in a raid are melee swings (MAINHAND, OFFHAND) and finished casts of
+-- someone who was never seen starting one; both leave at the first test, before the settings are read
 function H.CastEvent(src, what, id, ms)
-  if not src or not H.On("cast") then return end
   if what == "START" or what == "CHANNEL" then
+    if not src or not H.On("cast") then return end
     castEnd[src] = GetTime() + (tonumber(ms) or 0) / 1000; castSpell[src] = id
-  elseif what == "CAST" or what == "FAIL" then castEnd[src] = nil; castSpell[src] = nil end
+  elseif what == "CAST" or what == "FAIL" then
+    if src and castEnd[src] then castEnd[src] = nil; castSpell[src] = nil end
+  end
 end
 local function clearCasts() for g in pairs(castEnd) do castEnd[g] = nil; castSpell[g] = nil end end
 
