@@ -170,6 +170,22 @@ local function compile(fmt)
   return pat .. "$", order
 end
 M.compile = compile
+-- 12 Dec (speed, Geo "minimize Meter"): the longest plain text of a format string (" heals ", "You hit "). A line can
+-- only fit the pattern if it holds that text, so a plain find (fast, no pattern) rules most patterns out first.
+-- Same results: it never rejects a line the pattern would take.
+local function literal(fmt)
+  local best, cur, i, len = "", "", 1, string.len(fmt)
+  while i <= len do
+    local _, e = string.find(fmt, "^%%%d*%$?[sd]", i)
+    if e then
+      if string.len(cur) > string.len(best) then best = cur end
+      cur = ""; i = e + 1
+    else cur = cur .. string.sub(fmt, i, i); i = i + 1 end
+  end
+  if string.len(cur) > string.len(best) then best = cur end
+  return best
+end
+M.literal = literal
 local compiled
 local function rules()
   if compiled then return compiled end
@@ -178,7 +194,8 @@ local function rules()
     local fmt = getglobal(r[1]) or EN[r[1]]
     if type(fmt) == "string" and fmt ~= "" then
       local pat, order = compile(fmt)
-      table.insert(compiled, { pat = pat, order = order, r = r })
+      local lit = literal(fmt)
+      table.insert(compiled, { pat = pat, order = order, r = r, lit = (lit ~= "") and lit or nil })
     end
   end
   return compiled
@@ -282,12 +299,15 @@ local function get(v) if v == "me" then return me elseif type(v) == "number" the
 function M.Line(text, hint)
   if not text or text == "" then return end
   if not me then readGroup() end
-  -- "You hit X for 100. (20 resisted)": the trailer is dropped
-  text = string.gsub(text, "%.%s+%(.*$", ".")
+  -- "You hit X for 100. (20 resisted)": the trailer is dropped (only looked for when the line has a bracket)
+  if string.find(text, "(", 1, true) then text = string.gsub(text, "%.%s+%(.*$", ".") end
   local list = rules()
   for i = 1, table.getn(list) do
     local c = list[i]
-    local s1, _, c1, c2, c3, c4, c5, c6, c7, c8 = string.find(text, c.pat)
+    local s1, c1, c2, c3, c4, c5, c6, c7, c8
+    if not c.lit or string.find(text, c.lit, 1, true) then
+      s1, _, c1, c2, c3, c4, c5, c6, c7, c8 = string.find(text, c.pat)
+    end
     if s1 then
       CAP[1], CAP[2], CAP[3], CAP[4], CAP[5], CAP[6], CAP[7], CAP[8] = c1, c2, c3, c4, c5, c6, c7, c8
       for k = 1, 8 do ARG[k] = nil end
@@ -417,8 +437,8 @@ for _, e in ipairs(CHANNELS) do table.insert(EVENTS, e) end
 for _, e in ipairs({ "PLAYER_ENTERING_WORLD", "PARTY_MEMBERS_CHANGED", "RAID_ROSTER_UPDATE", "UNIT_PET", "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED",
   "PLAYER_TARGET_CHANGED", "UPDATE_MOUSEOVER_UNIT" }) do table.insert(EVENTS, e) end
 for _, e in ipairs(EVENTS) do f:RegisterEvent(e) end
--- which side of each channel's lines is a friendly player
-local function hintOf(ev)
+-- which side of each channel's lines is a friendly player (worked out once per channel: HINT)
+local function hintOf0(ev)
   if string.find(ev, "FRIENDLYPLAYER", 1, true) or string.find(ev, "PARTY", 1, true) then
     if string.find(ev, "PERIODIC", 1, true) and string.find(ev, "DAMAGE", 1, true) then return "tgt" end
     if string.find(ev, "BUFF", 1, true) then return "both" end
@@ -426,8 +446,17 @@ local function hintOf(ev)
     return "src"
   end
 end
+local HINT = {}
+for _, e in ipairs(CHANNELS) do HINT[e] = hintOf0(e) or false end
+local function hintOf(ev)
+  local h = HINT[ev]
+  if h == nil then h = hintOf0(ev) or false; HINT[ev] = h end
+  return h or nil
+end
+M.HintOf = hintOf   -- tests
 f:SetScript("OnEvent", function()
-  if string.sub(event, 1, 9) == "CHAT_MSG_" then M.Line(arg1, hintOf(event))
+  if HINT[event] ~= nil then M.Line(arg1, hintOf(event))
+  elseif string.sub(event, 1, 9) == "CHAT_MSG_" then M.Line(arg1, hintOf(event))
   elseif event == "PLAYER_REGEN_DISABLED" then if not M.cur then newFight() end; if M.OnCombat then M.OnCombat() end
   elseif event == "PLAYER_TARGET_CHANGED" then seen("target")
   elseif event == "UPDATE_MOUSEOVER_UNIT" then seen("mouseover")
@@ -448,13 +477,24 @@ S.OnSwitch("meter", function(on) if on then readGroup() end end)
 
 -- ---------- chat ----------
 local MODES = { dmg = "Damage", heal = "Healing" }
+-- 12 Dec (speed): one list and its entries, filled again on each call (use it at once: the next call overwrites it)
+local RANKED, RPOOL = {}, {}
+local function byValue(x, y) return x.v > y.v end
 function M.Ranked(fi, mode)
-  local list = {}
-  for n, p in pairs(fi.players) do
+  local list = RANKED
+  local n = 0
+  for name, p in pairs(fi.players) do
     local v = mode == "heal" and p.heal or p.dmg
-    if v > 0 then table.insert(list, { name = n, v = v, p = p }) end
+    if v > 0 then
+      n = n + 1
+      local x = RPOOL[n]; if not x then x = {}; RPOOL[n] = x end
+      x.name, x.v, x.p, x.rank = name, v, p, nil
+      list[n] = x
+    end
   end
-  table.sort(list, function(x, y) return x.v > y.v end)
+  for k = table.getn(list), n + 1, -1 do list[k] = nil end
+  table.setn(list, n)
+  if n > 1 then table.sort(list, byValue) end
   return list
 end
 function M.ChatLines(fi, mode, n)
