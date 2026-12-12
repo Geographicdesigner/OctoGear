@@ -252,6 +252,7 @@ local function row(r, left, right, col, frac, mine)
   r:Show()
 end
 
+local SHOW = {}
 function M.Redraw()
   if not win or not win:IsShown() then return end
   relayout(win)
@@ -278,7 +279,9 @@ function M.Redraw()
     local show = list
     -- the place shown is the place in the whole raid
     if V.who ~= "all" then
-      show = {}
+      show = SHOW   -- 12 Dec (speed): one table, emptied and filled again
+      for k = table.getn(show), 1, -1 do show[k] = nil end
+      table.setn(show, 0)
       local sg = M.SubOf(mine)
       for i, x in ipairs(list) do
         if x.name == mine or (V.who == "sub" and sg and M.SubOf(x.name) == sg) then x.rank = i; table.insert(show, x) end

@@ -1,5 +1,21 @@
 # OctoGear patch notes
 
+## 6.2.1 (12 Dec 2026)
+
+**English**
+
+- New Gathering gear macro (Macros › Utility): puts on your herbalism, mining or skinning gear when you start gathering, and your normal gear back after the loot. No key needed. English game client only.
+- Smoother fights: Meter, Haki and Dots do about 40% less work per second (Dots redraws only what changed). Meter totals are exactly the same.
+- Fewer memory clean-ups land in a fight: when one is coming soon, it runs 2 seconds after the fight ends.
+- Logs now save the longest frame and slow frames every 5 seconds, to find short freezes.
+
+**Français**
+
+- Nouvelle macro Équipement de récolte (Macros › Utilitaire) : met votre équipement d'herboristerie, de minage ou de dépeçage quand vous commencez à récolter, et remet le normal après le butin. Pas besoin de touche. Client du jeu en anglais seulement.
+- Combats plus fluides : Meter, Haki et Dots font environ 40 % de travail en moins par seconde (Dots ne redessine que ce qui change). Les totaux du Meter sont exactement les mêmes.
+- Moins de nettoyages de mémoire en plein combat : quand l'un approche, il se fait 2 secondes après la fin du combat.
+- Les journaux enregistrent maintenant l'image la plus longue et les images lentes toutes les 5 secondes, pour trouver les petits gels.
+
 ## 6.2.0 (12 Dec 2026)
 
 **English**

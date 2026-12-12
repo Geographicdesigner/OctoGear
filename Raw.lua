@@ -643,14 +643,44 @@ local function sampleHP()
 end
 -- 7.0 test (Geo, 11 Dec: 1-2 fps in Alterac Valley fights): "R" lines, every 5 s while a log records:
 -- fps|memory of all add-ons in KB (GetFramerate, gcinfo). Shows when the game slowed down and what was going on then.
-local rateT = 0
+-- 6.2.2 (Geo, 12 Dec): R = fps|memory KB|next clean-up at KB|longest frame ms|frames over 100 ms|calm clean-ups.
+-- The fps average hides short freezes; the longest frame in the 5 s shows them, and the clean-up point shows
+-- how close the game's next memory clean-up (a stop of every add-on) is.
+local rateT, worst, slow, calmN, lastKb = 0, 0, 0, 0, nil
+local GAP   -- room the game leaves between clean-ups, learnt from the game's own clean-ups
 local function sampleRate(now)
   if now - rateT < 5 then return end
   rateT = now
   local fps = GetFramerate and GetFramerate() or nil
-  local kb = gcinfo and gcinfo() or nil
-  if fps or kb then put("R", (fps and (math.floor(fps * 10 + 0.5) / 10) or "") .. "|" .. (kb or "")) end
+  local kb, thr
+  if gcinfo then kb, thr = gcinfo() end
+  -- the game just cleaned up by itself: remember how much room it gives until the next one
+  if kb and thr and lastKb and kb < lastKb - 3000 and thr > kb then GAP = thr - kb end
+  lastKb = kb
+  if fps or kb then
+    put("R", (fps and (math.floor(fps * 10 + 0.5) / 10) or "") .. "|" .. (kb or "") .. "|" .. (thr or "") .. "|"
+      .. math.floor(worst * 1000 + 0.5) .. "|" .. slow .. "|" .. calmN)
+  end
+  worst, slow, calmN = 0, 0, 0
 end
+-- 6.2.2 (Geo, 12 Dec): clean-up between fights. 7 of the 12 clean-ups in the Scarlet Monastery logs fell in a fight.
+-- 2 s after a fight ends, if the game's next clean-up is more than half due, it is done now, out of combat, and the
+-- game's usual room is set again after it, so the next one isn't due before the next fight is over.
+local calmAt, wasIn = nil, false
+local function calmClean(now, inFight)
+  if inFight then wasIn = true; calmAt = nil return end
+  if wasIn then wasIn = false; calmAt = now + 2 end
+  if not calmAt or now < calmAt then return end
+  calmAt = nil
+  if not (GAP and gcinfo and collectgarbage) then return end
+  local kb, thr = gcinfo()
+  if not thr or thr - kb > GAP / 2 then return end
+  pcall(collectgarbage)
+  local after = gcinfo()
+  pcall(collectgarbage, after + GAP)
+  lastKb = after; calmN = calmN + 1
+end
+OG_CalmClean = calmClean   -- tests
 OG_SampleRate = sampleRate   -- tests
 
 -- 7.0 test (Geo, 11 Dec): the battleground's final scoreboard, one "W" line when the match ends (a winner is set).
@@ -705,8 +735,11 @@ local pf = CreateFrame("Frame")
 pf:SetScript("OnUpdate", function()
   if not attach() then return end
   local now = GetTime()
+  if arg1 then if arg1 > worst then worst = arg1 end if arg1 > 0.1 then slow = slow + 1 end end
+  local inFight = UnitAffectingCombat("player")
   sampleRate(now)
-  local every = UnitAffectingCombat("player") and 1 or 5
+  calmClean(now, inFight)
+  local every = inFight and 1 or 5
   if now - posT < every then return end
   posT = now
   samplePos()
