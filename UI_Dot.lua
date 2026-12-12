@@ -70,18 +70,37 @@ local function newIcon(parent)
   if b.t.SetShadowColor then b.t:SetShadowColor(0, 0, 0, 1) end
   return b
 end
+-- 12 Dec (fps, Geo "reduce the FPS drop"): the icon remembers what it shows (size, picture, colour state, font
+-- size, time text, alpha) and tells the game only what changed. Before, every pass set all of it again on every
+-- icon, 10 times a second, even when nothing moved. Mostly only the time text changes now.
+local NOTEX = {}   -- "no picture yet" (SetTexture(nil) is a real value: a gone debuff)
+local Q_ICON = "Interface\\Icons\\INV_Misc_QuestionMark"
 local function paintIcon(b, x, size, other)
   local sz = other and math.floor(size * 0.72 + 0.5) or size
-  b:SetWidth(sz); b:SetHeight(sz)
+  if b.pSz ~= sz then b:SetWidth(sz); b:SetHeight(sz); b.pSz = sz end
   local e = x.e
-  if x.gone then b.tex:SetTexture(nil) else b.tex:SetTexture(e.icon or "Interface\\Icons\\INV_Misc_QuestionMark") end
+  local tex = (not x.gone) and (e.icon or Q_ICON) or nil
+  if b.pTex == nil then b.pTex = NOTEX end
+  if b.pTex ~= (tex or false) then b.tex:SetTexture(tex); b.pTex = tex or false end
   local low = x.gone or (x.left and x.left < 3)
-  b.bx:SetLine((low and not other) and "ff5a4e" or (other and U.C.line or U.C.fg))
-  U.SetFont(b.t, "sansB", math.max(9, math.floor(sz * 0.53 + 0.5)))
-  b.t:SetText((not x.gone) and D.Clock(x.left) or "")
-  b.t:SetTextColor(U.hex((low and not other) and "ff5a4e" or "ffffff"))
-  b:SetAlpha(other and 0.55 or 1)
-  b:Show()
+  local state = (low and not other) and 1 or (other and 2 or 3)
+  if b.pState ~= state then
+    b.bx:SetLine(state == 1 and "ff5a4e" or (state == 2 and U.C.line or U.C.fg))
+    b.t:SetTextColor(U.hex(state == 1 and "ff5a4e" or "ffffff"))
+    b.pState = state
+  end
+  local fs = math.max(9, math.floor(sz * 0.53 + 0.5))
+  if b.pFont ~= fs then U.SetFont(b.t, "sansB", fs); b.pFont = fs end
+  local txt = (not x.gone) and D.Clock(x.left) or ""
+  if b.pTxt ~= txt then b.t:SetText(txt); b.pTxt = txt; D.textSets = (D.textSets or 0) + 1 end
+  local a = other and 0.55 or 1
+  if b.pA ~= a then b:SetAlpha(a); b.pA = a end
+  if not b:IsShown() then b:Show() end
+end
+-- hides icons k and up on a row (only the ones still shown)
+local function hideFrom(r, k)
+  local list = r.icons
+  for i = k, table.getn(list) do local b = list[i]; if b:IsShown() then b:Hide() end end
 end
 local function markTex(t, i)
   t:SetTexture("Interface\\TargetingFrame\\UI-RaidTargetingIcons")
@@ -126,8 +145,11 @@ local EMPTY = {}
 local function putIcon(r, k, item, size, isOther, x, anchor)
   local b = r.icons[k] or newIcon(r); r.icons[k] = b
   paintIcon(b, item, size, isOther)
-  b:ClearAllPoints(); b:SetPoint(anchor, r, anchor, x, 0)
-  return x + b:GetWidth() + ICON_GAP
+  if b.pX ~= x or b.pAnchor ~= anchor then
+    b:ClearAllPoints(); b:SetPoint(anchor, r, anchor, x, 0); b.pX, b.pAnchor = x, anchor
+    D.moves = (D.moves or 0) + 1
+  end
+  return x + b.pSz + ICON_GAP
 end
 
 -- draws a list of enemies into a window frame w (the real window or the preview):
@@ -153,12 +175,12 @@ local function layout(w, rowsT, list)
     local nm = it.name or "?"
     if r.fitName ~= nm or r.fitW ~= barW then U.FitText(r.name, nm, barW - 10); r.fitName, r.fitW = nm, barW end
     local x, k = bx + barW + 4, 0
-    for _, ic in ipairs(r.icons) do ic:Hide() end
     local mine, other = it.mine or EMPTY, it.other or EMPTY
     for j = 1, table.getn(mine) do if x + size <= inner then k = k + 1; x = putIcon(r, k, mine[j], size, false, x, "LEFT") end end
     if D.OthersOn() then
       for j = 1, table.getn(other) do if x + size * 0.72 <= inner then k = k + 1; x = putIcon(r, k, other[j], size, true, x, "LEFT") end end
     end
+    hideFrom(r, k + 1)
     r:Show()
     y = y + rh + ROW_GAP; n = i
   end
@@ -166,12 +188,17 @@ local function layout(w, rowsT, list)
 end
 
 -- the icons above one enemy health bar, into row (a frame hung on the bar); returns how many
+-- 12 Dec (fps): only what changed is set (see paintIcon); the row's size only when it changes
 local function paintPlate(row, mine, other, size)
-  for _, ic in ipairs(row.icons) do ic:Hide() end
   local x, n = 0, 0
   for j = 1, table.getn(mine) do n = n + 1; x = putIcon(row, n, mine[j], size, false, x, "BOTTOMLEFT") end
   if D.OthersOn() then for j = 1, table.getn(other) do n = n + 1; x = putIcon(row, n, other[j], size, true, x, "BOTTOMLEFT") end end
-  if n > 0 then row:SetWidth(x - ICON_GAP); row:SetHeight(size) end
+  hideFrom(row, n + 1)
+  if n > 0 then
+    local w = x - ICON_GAP
+    if row.pW ~= w then row:SetWidth(w); row.pW = w end
+    if row.pH ~= size then row:SetHeight(size); row.pH = size end
+  end
   return n
 end
 
@@ -330,10 +357,15 @@ end
 D.PLATE_STRATA = PLATE_STRATA
 
 local kids, kidsN = {}, nil
+-- 12 Dec (fps): rows are no longer all hidden first and shown again; a row not seen this pass is hidden at the end
+local pass = 0
+local function hideUnseen()
+  for _, row in pairs(plates) do if row.seen ~= pass and row:IsShown() then row:Hide() end end
+end
 local function platesTick()
   local on = D.PlatesOn() and not D.DB().off and table.getn(D.order) > 0
-  for f, row in pairs(plates) do row:Hide() end
-  if not on or not WorldFrame or not WorldFrame.GetChildren then return end
+  pass = pass + 1
+  if not on or not WorldFrame or not WorldFrame.GetChildren then hideUnseen(); return end
   -- the world's frames are read again only when their number changes (health bars are made once and reused)
   local nk = WorldFrame.GetNumChildren and WorldFrame:GetNumChildren() or -1
   if nk ~= kidsN or nk == -1 then kids = { WorldFrame:GetChildren() }; kidsN = nk end
@@ -351,10 +383,14 @@ local function platesTick()
         end
         onTop(row)
         local mine, other = D.Icons(g)
-        if paintPlate(row, mine, other, size) > 0 then row:Show() end
+        if paintPlate(row, mine, other, size) > 0 then
+          row.seen = pass
+          if not row:IsShown() then row:Show() end
+        end
       end
     end
   end
+  hideUnseen()
 end
 D.PlatesTick = platesTick
 D.plates = plates   -- tests
@@ -366,15 +402,22 @@ end
 D.OnCombat = function(on) if not on then manual = nil end; D.OnChange() end
 local f = CreateFrame("Frame")
 local nextT = 0
+-- 12 Dec (fps): the window is redrawn when an event changed something (D.dirty, set by Dot.lua) and otherwise at
+-- most 4 times a second for its clocks; the health bars' pass stays at 10 a second (it only sets what changed)
+local nextWin = 0
 f:SetScript("OnUpdate", function()
   local now = GetTime()
   if now < nextT then return end
   nextT = now + 0.1
   if table.getn(D.order) == 0 and not D.Shown() then
-    for _, row in pairs(plates) do row:Hide() end
+    if D.dirty then D.dirty = nil; D.OnChange() end
+    pass = pass + 1; hideUnseen()
     return
   end
-  D.OnChange()
+  if D.dirty or now >= nextWin then
+    D.dirty = nil; nextWin = now + 0.25
+    D.OnChange()
+  end
   platesTick()
 end)
 OG_Switch.Add("dot", f)
