@@ -359,7 +359,7 @@ function U.RefreshMacros()
     ch:SetPicked(k == cur); ch:Show()
     x = x + ch:GetWidth() + 8
   end
-  P.note:SetText(OG_L("On: OctoGear runs it, no SuperMacro needed. Changes work at once."))
+  P.note:SetText("")   -- 15 Dec (Geo): the "no SuperMacro needed" note is gone
   local n, np = 0, 0
   for _, p in ipairs(U.MacroLayout()) do
     local f
