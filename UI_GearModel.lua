@@ -388,23 +388,29 @@ local logCache = {}
 function M.LogLoot(L)
   if not L then return nil end
   local key = (L.t0 or 0) .. ":" .. (L.fullParts or 0) .. ":" .. table.getn(L.ev or {}) .. ":" .. table.getn(L.after or {})
-  if logCache[L] and logCache[L].key == key then return logCache[L].v end
+  if logCache[L] and logCache[L].key == key then return logCache[L].v, logCache[L].all end
   local code = OG_ChanCode and OG_ChanCode("CHAT_MSG_LOOT") or 57
   local pat = "([%d%.]+)\t" .. code .. "\tYou receive loot: [^\n]-item:(%d+)"
   local best
-  -- the newest gear loot in one piece of text
+  local all = {}   -- 15 Dec (task 2): every gear item looted in the log, for New loot's per-spec pick
+  -- the gear loot in one piece of text: the newest, and all of them
   local function scanOne(text)
-    local i, b0 = 1, nil
+    local i, b0, list = 1, nil, {}
     while true do
       local a, b, ts, id = string.find(text, pat, i)
       if not a then break end
       i = b + 1
       local t = (L.t0 or 0) + (tonumber(ts) or 0)
-      if (not b0 or t >= b0.t) and isGear(id) and greenPlus(id) then b0 = { id = tonumber(id), t = t } end
+      if isGear(id) and greenPlus(id) then
+        table.insert(list, { id = tonumber(id), t = t })
+        if not b0 or t >= b0.t then b0 = { id = tonumber(id), t = t } end
+      end
     end
+    if b0 then b0.list = list end
     return b0
   end
-  local function scan(text) local b0 = scanOne(text); if b0 and (not best or b0.t >= best.t) then best = b0 end end
+  local function keep(b0) if b0 then for _, x in ipairs(b0.list or {}) do table.insert(all, x) end end end
+  local function scan(text) local b0 = scanOne(text); keep(b0); if b0 and (not best or b0.t >= best.t) then best = b0 end end
   -- 6.1.8 (A): each saved block of the log is read in pieces of about 150,000 characters, cut at a line break
   -- (only clients without Nampower still keep these blocks)
   local function scanPart(ch, a, b) return scanOne(string.sub(ch, a, b)) end
@@ -415,30 +421,58 @@ function M.LogLoot(L)
         local b = n
         if a + 150000 < n then b = string.find(ch, "\n", a + 150000, true) or n end
         local b0 = S.memo(true, scanPart, ch, a, b)
+        keep(b0)
         if b0 and (not best or b0.t >= best.t) then best = b0 end
         a = b + 1
       end
     end
   else for _, e in ipairs(L.ev or {}) do scan(e) end end
   for _, e in ipairs(L.after or {}) do scan(e) end
-  if best then best.z = U.LogName and U.LogName(L) or L.zone end
-  logCache[L] = { key = key, v = best }
-  return best
+  local z = U.LogName and U.LogName(L) or L.zone
+  if best then best = { id = best.id, t = best.t, z = z } end
+  for _, x in ipairs(all) do x.z = z end
+  logCache[L] = { key = key, v = best, all = all }
+  return best, all
 end
 
 -- the newest of: your newest listed log's loot, and the loot list kept since 6.0
 function M.NewestLoot(c)
+  local list = M.LootList(c)
+  return list and list[1]
+end
+-- 15 Dec (task 2): every gear item you looted (newest log + the loot list, 20 kept), newest first, each id once
+function M.LootList(c)
   if not c then return nil end
-  local pick
+  local out, seen = {}, {}
   local logs = U.FightLogs and U.FightLogs() or {}
-  if logs[1] then pick = M.LogLoot(logs[1]) end
+  if logs[1] then local _, all = M.LogLoot(logs[1]); for _, x in ipairs(all or {}) do table.insert(out, x) end end
   for _, l in ipairs(c.loot or {}) do
-    if isGear(l.id) and greenPlus(l.id) then
-      if not pick or (l.t or 0) > pick.t then pick = { id = l.id, t = l.t or 0, z = l.z } end
-      break
+    if isGear(l.id) and greenPlus(l.id) then table.insert(out, { id = l.id, t = l.t or 0, z = l.z }) end
+  end
+  table.sort(out, function(a, b) return (a.t or 0) > (b.t or 0) end)
+  local list = {}
+  for _, x in ipairs(out) do if not seen[x.id] then seen[x.id] = true; table.insert(list, x) end end
+  return list
+end
+-- 15 Dec (task 2, Geo): armor your class can wear (cloth, leather, mail, plate, shields, relics). Weapons are left to
+-- the spec's gear list (rule 3), which only holds weapons the class can use.
+local WEAR = {
+  WARRIOR = { Cloth = 1, Leather = 1, Mail = 1, Plate = 1, Shields = 1 }, PALADIN = { Cloth = 1, Leather = 1, Mail = 1, Plate = 1, Shields = 1, Librams = 1 },
+  HUNTER = { Cloth = 1, Leather = 1, Mail = 1 }, SHAMAN = { Cloth = 1, Leather = 1, Mail = 1, Shields = 1, Totems = 1 },
+  ROGUE = { Cloth = 1, Leather = 1 }, DRUID = { Cloth = 1, Leather = 1, Idols = 1 },
+  MAGE = { Cloth = 1 }, PRIEST = { Cloth = 1 }, WARLOCK = { Cloth = 1 } }
+local ARMORSUB = { Cloth = 1, Leather = 1, Mail = 1, Plate = 1, Shields = 1, Librams = 1, Idols = 1, Totems = 1 }
+function M.CanWear(cls, id)
+  local sub = M.Info(id).sub
+  if not sub then   -- the game doesn't know the item yet: the saved tooltip's slot line ("Waist<tab>Mail")
+    for l in string.gfind(tipOf(id) or "", "[^\n]+") do
+      local _, _, w2 = string.find(l, "\t%s*(%a+)%s*$")
+      if w2 and ARMORSUB[w2] then sub = w2; break end
     end
   end
-  return pick
+  local w = WEAR[cls or ""]
+  if not w or not sub or not ARMORSUB[sub] then return true end
+  return w[sub] ~= nil
 end
 
 -- 6.1.8 (O36): the All classes site's bag extras. Hunters: quivers (bows, crossbows) and ammo pouches (guns) speed up
@@ -491,11 +525,23 @@ end
 
 function M.Loot(X, R, cur, groups, c, D)
   -- 6.1.8 (A): one saved piece, because LogLoot's own cache would skip pieces when the build runs again
-  local L = S.memo(false, M.NewestLoot, c)
+  -- 15 Dec (task 2, Geo): the newest looted item that 1. your class can wear, 2. you still have (worn, bags or bank),
+  -- 3. is in this spec's gear list with a value above 0 and 4. beats what you wear in that slot for this spec.
+  -- Each spec picks its own; none passes: no card.
+  local list = S.memo(false, M.LootList, c)
+  if not list then return nil end
+  local cls = D and D.cls or (X.D and X.D.cls)
+  local L, sl, x
+  for _, cand in ipairs(list) do
+    local cid = tostring(cand.id)
+    local s1, x1 = findIn(R, cid)
+    if x1 and x1.value and x1.value > 0 and x1.owned and M.CanWear(cls, cid) then
+      local w = wornIn(R, s1.slot)
+      if not w or ((w.ownedId or w.id) ~= cid and x1.value > (w.value or 0)) then L, sl, x = cand, s1, x1; break end
+    end
+  end
   if not L then return nil end
   local id = tostring(L.id)
-  local sl, x = findIn(R, id)
-  if x and not (x.value and x.value > 0) then x = nil end
   local info = M.Info(id)
   local o = { id = id, name = (x and x.name) or nameOf(id), q = info.q, tex = info.tex, link = "item:" .. id .. ":0:0:0" }
   o.when = (L.z and L.z ~= "" and (L.z .. " · ") or "") .. U.DayTime(L.t)
@@ -635,8 +681,10 @@ lf:SetScript("OnEvent", function()
   if not msg or not string.find(msg, "^You receive loot:") then return end
   local _, _, id = string.find(msg, "item:(%d+)")
   if not id then return end
-  local _, _, _, _, _, _, _, loc = GetItemInfo(tonumber(id))
+  local _, _, q, _, _, _, _, loc = GetItemInfo(tonumber(id))
   if not loc or loc == "" then return end
+  -- 15 Dec (task 2): grey and white gear isn't kept, so it can't push your real loot out of the 20
+  if q and q < 2 then return end
   local c = U.Char(); if not c then return end
   c.loot = c.loot or {}
   table.insert(c.loot, 1, { id = tonumber(id), t = time(), z = GetRealZoneText and GetRealZoneText() or "" })

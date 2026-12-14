@@ -189,7 +189,8 @@ local function copy(v, seen)
   return o
 end
 -- 6.1.8 (O33): the language too, since the saved result holds words
-local function fullKey(c, mode) return gearKey(c) .. "|" .. tostring(mode) .. "|" .. U.Version() .. "|" .. (OG_Lang and OG_Lang() or "en") end
+-- 15 Dec (task 2): "loot2" = the New loot rules changed with no version step, so each spec builds once again
+local function fullKey(c, mode) return gearKey(c) .. "|" .. tostring(mode) .. "|" .. U.Version() .. "|loot2|" .. (OG_Lang and OG_Lang() or "en") end
 local function keep(c, mode, m)
   if not c or not m then return end
   local seen, snap = {}, {}
@@ -608,8 +609,9 @@ U.GearSwapNote = swapNote
 local function drawLoot(m)
   local L = P.loot
   local o = m and m.loot
-  if not o then L:Hide(); P.lootWhen:SetText(""); if m then P.lootNone:Show() else P.lootNone:Hide() end return end
-  P.lootNone:Hide()
+  -- 15 Dec (task 2, Geo): no item passes the New loot rules: no card at all (no title, no note, no empty box)
+  if not o then L:Hide(); P.lootWhen:SetText(""); P.lootNone:Hide(); if m then P.lootTitle:Hide() else P.lootTitle:Show() end return end
+  P.lootNone:Hide(); P.lootTitle:Show()
   L:Show()
   P.lootWhen:SetText(o.when)
   L.link = o.link
@@ -717,6 +719,7 @@ function U.RefreshGear()
   -- Enchants block (column 1, under the loot)
   -- the loot frame starts under the title (LH.ct + 10); lootBottom already ends with its 10 px gap
   y = U.LH.ct + 10 + (P.loot:IsShown() and (P.lootBottom or 0) or (P.lootNone:IsShown() and (U.LH.nt + 10) or 0))
+  if m and not P.loot:IsShown() then y = 0 end   -- 15 Dec (task 2): no New loot card: Enchants moves to the top
   if not m then y = U.LH.ct + 10 + (failedNow and (17 + 10) or (P.skel[1]:GetHeight() + 10)) end
   P.enchY = y
   P.enchSec:ClearAllPoints(); P.enchSec:SetPoint("TOPLEFT", 0, -y)
