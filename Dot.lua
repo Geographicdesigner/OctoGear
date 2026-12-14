@@ -89,8 +89,19 @@ function D.Clear() D.mobs, D.order = {}, {} end
 local function changed() D.dirty = true end
 
 -- the events, one function each (tests call them directly)
+-- 15 Dec (Geo, LBRS: Demoralizing Roar showed only on the targeted mob): a spell cast with no target that lasts
+-- (Demoralizing Roar or Shout, Thunder Clap, Frost Nova, Psychic Scream, Howl of Terror...) is kept for 1 s. When the
+-- game then puts that debuff on a hostile mob, it is YOUR timer there, full size, as for a targeted spell.
+local AREA_SECS = 1
+local area   -- { id, name, icon, dur, t }
 function D.Cast(spellId, target)
-  if not realGuid(target) or not hostile(target) then return end
+  if not realGuid(target) then
+    local dur = duration(spellId)
+    local name, icon = info(spellId)
+    if dur and name then area = { id = spellId, name = name, icon = icon, dur = dur, t = GetTime() } end
+    return
+  end
+  if not hostile(target) then return end
   local dur = duration(spellId)
   if not dur then return end
   local name, icon = info(spellId)
@@ -119,6 +130,15 @@ function D.Added(guid, spellId)
   if e and GetTime() - e.start < 1.5 then
     e.ok = true; e.gone = nil
     if ONE[name] and m.other[name] then m.other[name] = nil; changed() end   -- yours replaced theirs
+    return
+  end
+  -- your no-target spell landing on this mob (see AREA_SECS above)
+  if area and area.name == name and GetTime() - area.t <= AREA_SECS and hostile(guid) then
+    m = m or mob(guid)
+    m.mine[name] = { id = area.id, name = name, icon = area.icon or icon, start = area.t, dur = area.dur, check = true, ok = true }
+    m.other[name] = nil
+    D.pending = true
+    changed()
     return
   end
   if OTHERS[name] and hostile(guid) and (m or UnitAffectingCombat(guid)) then
