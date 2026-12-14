@@ -26,11 +26,27 @@ local LAST_HITS = 8
 
 -- 6.1.2: dungeon bosses count too. The game marks only raid bosses "worldboss"; BossData.lua has every raid,
 -- dungeon and world boss name (from Atlas-CFM), plus the world bosses in OG_DATA.WBOSS.
+-- 15 Dec (task 6, Geo 13 Dec): Snowball (Winter Veil Vale world boss, id 50112) isn't in the site's world boss list
+-- yet, so no log started for it. Added here until the site's list has it; Meter's boss check reads the same list.
+-- SiteData.lua loads after this file and sets the list, so it's added at login and before each check builds its set.
+local function addSnowball()
+  if not OG_DATA then return end
+  OG_DATA.WBOSS = OG_DATA.WBOSS or {}
+  for _, n in ipairs(OG_DATA.WBOSS) do if n == "Snowball" then return end end
+  table.insert(OG_DATA.WBOSS, "Snowball")
+end
+OG_AddSnowball = addSnowball
+do
+  local sf = CreateFrame("Frame")
+  sf:RegisterEvent("PLAYER_LOGIN")
+  sf:SetScript("OnEvent", function() addSnowball() end)
+end
 local bossSet
 local function isBossName(name)
   if not name then return false end
   if not bossSet then
     bossSet = {}
+    addSnowball()
     for _, n in ipairs(OG_BOSSNAMES or {}) do bossSet[n] = true end
     for _, n in ipairs(OG_DATA and OG_DATA.WBOSS or {}) do bossSet[n] = true end
   end
@@ -518,6 +534,7 @@ local wbSet
 local function isWorldBoss(name)
   if not wbSet then
     wbSet = {}
+    addSnowball()
     for _, n in ipairs(OG_DATA and OG_DATA.WBOSS or {}) do wbSet[n] = true end
   end
   return name and wbSet[name] or false
