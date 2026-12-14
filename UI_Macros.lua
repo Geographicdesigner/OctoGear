@@ -266,7 +266,15 @@ local function build(page)
   P.secNote = U.Text(page, "sans", 12.5, U.C.muted)
   P.secNote:SetPoint("LEFT", P.secLbl, "RIGHT", 12, 0)
   P.buffs = buffsCard(page)
+  -- 15 Dec (task 4, Geo: Utility showed one card): one frame per passive card. They all shared P.mount, so the
+  -- last one (Gathering gear) overwrote the first (Mount speed gear) and left a gap above it.
   P.mount = newCard(page)
+  P.passive = { P.mount }
+end
+local function passiveAt(i)
+  local c = P.passive[i]
+  if not c then c = newCard(P.page); P.passive[i] = c end
+  return c
 end
 local function cardAt(i)
   local c = P.cards[i]
@@ -304,6 +312,7 @@ function U.MacroSub()
   for _, k in ipairs(subs) do if k == ui.mtab then return k end end
   return subs[1] or "util"
 end
+U.MacPanel = function() return P end   -- tests (15 Dec)
 U.MAC_TOP = 42   -- the sub-tab row (28) + 14
 -- where each piece goes: { k, x, y, w, h } (tests read this too); sub: the sub-tab (default: the one shown)
 function U.MacroLayout(sub)
@@ -338,7 +347,8 @@ end
 function U.RefreshMacros()
   if not P.page then return end
   for _, c in ipairs(P.cards) do c:Hide() end
-  P.buffs:Hide(); P.mount:Hide()
+  P.buffs:Hide()
+  for _, c in ipairs(P.passive) do c:Hide() end
   P.secLbl:SetText(""); P.secNote:SetText("")
   -- the sub-tab row: only the ones this character has, the shown one picked
   local cur, x = U.MacroSub(), 0
@@ -350,7 +360,7 @@ function U.RefreshMacros()
     x = x + ch:GetWidth() + 8
   end
   P.note:SetText(OG_L("On: OctoGear runs it, no SuperMacro needed. Changes work at once."))
-  local n = 0
+  local n, np = 0, 0
   for _, p in ipairs(U.MacroLayout()) do
     local f
     if p.k == "sec" then
@@ -358,7 +368,7 @@ function U.RefreshMacros()
       P.secLbl:SetText(OG_Upper(OG_L("Set up once")))
       P.secNote:SetText(OG_L("Works by itself, never press it."))
     elseif p.k == "mCatBuffs" then f = P.buffs; f:Fill(p.c)
-    elseif p.passive then f = P.mount; f:Fill(p.c, true)
+    elseif p.passive then np = np + 1; f = passiveAt(np); f:Fill(p.c, true)
     else n = n + 1; f = cardAt(n); f:Fill(p.c) end
     if f then f:ClearAllPoints(); f:SetPoint("TOPLEFT", P.page, "TOPLEFT", p.x, -p.y) end
   end
