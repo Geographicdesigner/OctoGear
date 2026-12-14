@@ -45,8 +45,19 @@ function logName0(L)
   end
   return first or ((L.zone and L.zone ~= "") and L.zone) or L.label or OG_L("Log")
 end
-local function shown(L)
+-- Geo 13 Dec: "Show dummy tests" (bottom of the log column, off by default, saved per character). A dummy log is
+-- one with a fight on a training dummy (or labelled dummy); on, it shows like any other log. Outdoor trash-only logs
+-- stay hidden either way.
+local function dummyOn() local c = U.Char(); return c and c.showDummy and true or false end
+local function isDummyLog(L)
+  if string.find(string.lower(L.label or ""), "dummy", 1, true) then return true end
+  for _, f in ipairs(L.fights or {}) do if OG_IsDummy and OG_IsDummy(f.name) then return true end end
+  return false
+end
+U.IsDummyLog = isDummyLog   -- tests
+local function shown(L, dummies)
   if not L.fights or table.getn(L.fights) == 0 then return false end
+  if dummies and isDummyLog(L) then return true end
   if string.find(string.lower((L.label or "") .. " " .. (L.inst or "")), "test") or string.find(string.lower(L.label or ""), "dummy") then return false end
   if L.inst or L.kind then return true end
   for _, f in ipairs(L.fights) do
@@ -58,9 +69,10 @@ local function logs()
   local c = U.Char()
   local out = {}
   if not c or not c.logs then return out end
+  local dummies = c.showDummy and true or false
   for i = table.getn(c.logs), 1, -1 do
     local L = c.logs[i]
-    if shown(L) then table.insert(out, L) end
+    if shown(L, dummies) then table.insert(out, L) end
   end
   return out
 end
@@ -885,9 +897,37 @@ local function build(page)
   P.hidLine:Hide()
   P.HID_H = 18 + 8
 
+  -- Geo 13 Dec: "Show dummy tests" at the bottom of the column: the Settings switch (36 x 20, radius 10, epic when
+  -- on, line when off, a 16 px white knob) and its label, muted 12.5, 10 px right of it
+  local dm = CreateFrame("Frame", nil, left); dm:SetWidth(LEFT_W); dm:SetHeight(20)
+  dm:SetPoint("BOTTOMLEFT", left, "BOTTOMLEFT", 0, 0)
+  local t = CreateFrame("Button", nil, dm)
+  t:SetWidth(36); t:SetHeight(20); t:SetPoint("LEFT", 0, 0)
+  t.onF = CreateFrame("Frame", nil, t); t.onF:SetAllPoints(t); U.Box(t.onF, { r = 10, fill = U.C.epic })
+  t.offF = CreateFrame("Frame", nil, t); t.offF:SetAllPoints(t); U.Box(t.offF, { r = 10, fill = U.C.line })
+  t.knob = CreateFrame("Frame", nil, t); t.knob:SetWidth(16); t.knob:SetHeight(16)
+  if t.knob.SetFrameLevel and t.GetFrameLevel then t.knob:SetFrameLevel((t:GetFrameLevel() or 1) + 4) end
+  U.Box(t.knob, { r = 8, fill = U.C.white })
+  function t:SetPicked(on)
+    self.on = on and true or false
+    if self.on then self.onF:Show(); self.offF:Hide() else self.onF:Hide(); self.offF:Show() end
+    self.knob:ClearAllPoints()
+    if self.on then self.knob:SetPoint("RIGHT", t, "RIGHT", -2, 0) else self.knob:SetPoint("LEFT", t, "LEFT", 2, 0) end
+  end
+  U.OnClick(t, function()
+    local c = U.Char(); if not c then return end
+    c.showDummy = (not t.on) and true or nil
+    S.sel = nil; S.picked = false; S.page = 0
+    U.RefreshFights()
+  end)
+  P.dummySw = t
+  P.dummyText = U.Text(dm, "sans", 12.5, U.C.muted); P.dummyText:SetText(OG_L("Show dummy tests"))
+  P.dummyText:SetPoint("LEFT", t, "RIGHT", 10, 0)
+  P.dummyRow = dm
+
   -- pull rows: name 128 · time 34 · bar · DPS 40, 8 px apart, 8 px in from each side (as many as fit in the column)
   P.rowsTop = chipY + 28 + 10
-  P.rowsBottom = U.BODY_H - 10
+  P.rowsBottom = U.BODY_H - 10 - 20 - 8   -- the dummy switch (20) and 8 px above it
   P.maxRows = math.floor((P.rowsBottom - P.rowsTop) / ROW_H)
   P.rows = {}
   local barW = LEFT_W - 16 - 128 - 34 - 40 - 3 * 8
@@ -958,6 +998,7 @@ function U.RefreshFights()
   if not found then L = all[1]; S.log = L end
   for k, ch in pairs(P.chips) do ch:SetPicked(S.kind == k) end
   P.wipeChip:SetPicked(S.wipes)
+  if P.dummySw then P.dummySw:SetPicked(dummyOn()) end
   if not L then
     P.logBtn:SetLabel(OG_L("No log")); P.logBtn:SetWidth(LEFT_W); P.logNote:SetText("")
     for _, r in ipairs(P.rows) do r:Hide() end
