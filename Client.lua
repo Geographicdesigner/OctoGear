@@ -17,6 +17,48 @@ local function addonVer(name)
   return (v and v ~= "") and v or "yes"
 end
 
+-- 15 Dec (Boomfasa: three game crashes in a row inside UnitXP_SP3.dll): every OctoGear call to UnitXP goes through
+-- GeoXP. It never asks during a loading screen (from PLAYER_LEAVING_WORLD until 2 s after PLAYER_ENTERING_WORLD, and
+-- at login until 2 s after the first one), only with two units that exist and aren't dead, never with nil, and always
+-- inside pcall. Not ready or not safe: nil. The macros call it too ("GeoXP or UnitXP"), so they are safe with OctoGear.
+local xpLoading, xpAt, xpVer = true, 0, nil
+local function xpReady()
+  return type(UnitXP) == "function" and not xpLoading and GetTime and GetTime() >= xpAt
+end
+function GeoXP(cmd, a, b)
+  if type(cmd) ~= "string" or not xpReady() then return nil end
+  if cmd ~= "version" then
+    if type(a) ~= "string" or type(b) ~= "string" then return nil end
+    if not (UnitExists and UnitExists(a) and UnitExists(b)) then return nil end
+    if UnitIsDead and (UnitIsDead(a) or UnitIsDead(b)) then return nil end
+  end
+  local ok, r
+  if b ~= nil then ok, r = pcall(UnitXP, cmd, a, b)
+  elseif a ~= nil then ok, r = pcall(UnitXP, cmd, a)
+  else ok, r = pcall(UnitXP, cmd) end
+  if ok then return r end
+  return nil
+end
+OG_XPReady = xpReady   -- tests
+-- the version is read once, the first time it is safe, and kept for the rest of the session
+local function xpVersion()
+  if xpVer or not xpReady() then return xpVer end
+  local v = GeoXP("version", "coffTimeDateStamp")
+  if type(v) == "number" and v > 0 then xpVer = date("%Y-%m-%d", v)
+  else local v2 = GeoXP("version"); xpVer = v2 and tostring(v2) or "yes (no version number)" end
+  return xpVer
+end
+local xpf = CreateFrame("Frame")
+xpf:RegisterEvent("PLAYER_LEAVING_WORLD")
+xpf:RegisterEvent("PLAYER_ENTERING_WORLD")
+xpf:SetScript("OnEvent", function()
+  if event == "PLAYER_LEAVING_WORLD" then xpLoading = true
+  else xpLoading = false; xpAt = GetTime() + 2; xpf:Show() end
+end)
+xpf:SetScript("OnUpdate", function()
+  if xpReady() then xpVersion(); xpf:Hide() end
+end)
+
 -- every value is a short string, or nil when it is not there
 function OG_ClientInfo()
   local I = {}
@@ -34,14 +76,8 @@ function OG_ClientInfo()
     else I.nampower = "yes (no version number)" end
   elseif QueueSpellByName or GetCastInfo or GetSpellIdForName then I.nampower = "yes (no version number)" end
   -- UnitXP Service Pack 3
-  if UnitXP then
-    local ok, v = pcall(UnitXP, "version", "coffTimeDateStamp")
-    if ok and type(v) == "number" and v > 0 then I.unitxp = date("%Y-%m-%d", v)
-    else
-      local ok2, v2 = pcall(UnitXP, "version")
-      I.unitxp = (ok2 and v2 and tostring(v2)) or "yes (no version number)"
-    end
-  end
+  -- 15 Dec: never asked during a loading screen; until it is safe it says "yes" (the log's V line at login may)
+  if UnitXP then I.unitxp = xpVersion() or "yes" end
   -- SuperMacro: only the Turtle WoW version has buffed() and the Extended LUA code box
   local sm = addonVer("SuperMacro")
   if sm then I.supermacro = sm .. (buffed and " (Turtle WoW version)" or " (not the Turtle WoW version: no buffed())") end

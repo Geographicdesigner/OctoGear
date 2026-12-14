@@ -551,13 +551,15 @@ local bossLast, bossFull = {}, 0
 -- SuperWoW only gives positions of friendly units, so a boss is found from how far raid members are from it
 -- (UnitXP distanceBetween), like a GPS: least squares over up to 8 members. Rough by a yard or two.
 local function bossPos(t)
-  local ok, a, b = UnitPosition and pcall(UnitPosition, t)
-  if ok and type(a) == "number" and type(b) == "number" then return a, b end
-  if type(UnitXP) ~= "function" then return nil end
+  -- 15 Dec: "UnitPosition and pcall(...)" kept only pcall's first value, so a and b were always nil
+  local ok, a, b = false, nil, nil
+  if UnitPosition then ok, a, b = pcall(UnitPosition, t) end
+  if ok and type(a) == "number" and type(b) == "number" and (a ~= 0 or b ~= 0) then return a, b end
+  if type(UnitXP) ~= "function" or not GeoXP then return nil end
   local P = {}
   for _, m in ipairs(posNow) do
-    local okd, d = pcall(UnitXP, "distanceBetween", m[1], t)
-    if okd and type(d) == "number" and d >= 0 and d < 100 then table.insert(P, { m[2], m[3], d }) end
+    local d = GeoXP("distanceBetween", m[1], t)   -- 15 Dec: safe call (no loading screen, units exist, pcall)
+    if type(d) == "number" and d >= 0 and d < 100 then table.insert(P, { m[2], m[3], d }) end
     if table.getn(P) >= 8 then break end
   end
   local n = table.getn(P)

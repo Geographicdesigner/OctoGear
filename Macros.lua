@@ -173,8 +173,14 @@ function MAC.SpellTex(name)
     if n == name then return GetSpellTexture(i, "spell") end
     i = i + 1
   end
-  local b, sl = MAC.FindBag and MAC.FindBag(name)
-  if b and GetContainerItemInfo then return (GetContainerItemInfo(b, sl)) end
+  -- 15 Dec (Boomfasa, TurtleMail.lua:659 "Usage: GetContainerItemInfo(index, slot)"): "x and f()" kept only f's first
+  -- value, so the slot was always nil. Both are read now, and the game is asked only with two numbers.
+  local b, sl
+  if MAC.FindBag then b, sl = MAC.FindBag(name) end
+  if type(b) == "number" and type(sl) == "number" and GetContainerItemInfo then
+    local ok, tex = pcall(GetContainerItemInfo, b, sl)
+    if ok then return tex end
+  end
 end
 function MAC.CardIcon(c)
   if c.fb then
