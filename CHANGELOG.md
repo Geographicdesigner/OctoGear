@@ -21,7 +21,7 @@
 - New installs start with Meter, Threat, Dots and Haki off. New characters start with both Utility macros off. Your current settings do not change.
 - Shaman Tank has new weights from the All classes site.
 - Fights: pets count for their owner (a warlock with her Felguard now shows the same damage as the meter). Damage to your own pet or to group members, like Power Overwhelming or a mind-controlled player, no longer counts.
-- One fight time for the whole group: a fight starts when the first player in your group enters combat and ends when the last one leaves it. The meter and the Fights tab use this same time, so they show the same DPS. Older logs keep their old times.
+- One fight time for the whole group: a fight starts when the first player in your group enters combat and ends when the last one leaves it. The meter and the Fights tab use this same time, so they show the same DPS. Older logs get the group time from their record the first time you open them in Fights.
 
 **Français**
 
@@ -42,7 +42,7 @@
 - Les nouvelles installations commencent avec Meter, Threat, Dots et Haki désactivés. Les nouveaux personnages commencent avec les deux macros utilitaires désactivées. Vos réglages actuels ne changent pas.
 - Chaman Tank a de nouveaux poids venant du site All classes.
 - Combats : les familiers comptent pour leur maître (une démoniste avec son gangregarde montre maintenant les mêmes dégâts que le compteur). Les dégâts sur votre propre familier ou sur les membres du groupe, comme Puissance accablante ou un joueur contrôlé, ne comptent plus.
-- Un seul temps de combat pour tout le groupe : un combat commence quand le premier joueur du groupe entre en combat et finit quand le dernier en sort. Le compteur et l'onglet Combats utilisent ce même temps, donc ils montrent le même DPS. Les anciens journaux gardent leurs anciens temps.
+- Un seul temps de combat pour tout le groupe : un combat commence quand le premier joueur du groupe entre en combat et finit quand le dernier en sort. Le compteur et l'onglet Combats utilisent ce même temps, donc ils montrent le même DPS. Les anciens journaux reçoivent le temps du groupe depuis leur enregistrement la première fois que vous les ouvrez dans Combats.
 
 ## 6.2.1 (12 Dec 2026)
 

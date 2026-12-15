@@ -178,6 +178,7 @@ startFight = function()
   recent = {}
   F = { at = time() - math.floor(GetTime() - T0 + 0.5), zone = GetRealZoneText and GetRealZoneText() or "", ab = {}, tg = {}, tk = {}, deaths = {}, cons = {}, aura = {}, dur = 0, dmg = 0, taken = 0 }
   if UnitAffectingCombat("player") then F.mine = true end
+  F.gclock = 1   -- the group fight clock's time (old logs get theirs from the record: UI_Players.lua)
   for _, c in ipairs(pending) do c.t = -1; table.insert(F.cons, c) end
   pending = {}
   active = {}

@@ -72,7 +72,9 @@ local function get(fs, name)
 end
 local function add(fs, name, key, amt) local o = get(fs, name); o[key] = o[key] + amt end
 -- damage: kind "hit" | "crit" | "tick", on target tgt
+local HITS = 0   -- damage lines counted so far (the group-time scan below looks for a change)
 local function dmg(fs, name, spell, amt, kind, tgt)
+  HITS = HITS + 1
   local o = get(fs, name)
   o.d = o.d + amt
   local a = o.ab[spell]
@@ -216,12 +218,60 @@ function U.PlayersLoad(L)
     ranges[i] = { a = a - 0.5, b = a + (f.dur or 0) + 1 }
   end
   local _, cls = UnitClass("player")
-  LD = { L = L, nf = table.getn(fights), src = sources(L), si = 1, pos = 1, fi = 1, ranges = ranges,
+  -- 6.2.2 (Geo 15 Dec): a log saved before the group fight clock first gets its fights' group times from the record
+  local scan = t0 and not L.gfix and table.getn(fights) > 0 or nil
+  LD = { L = L, nf = table.getn(fights), src = sources(L), si = 1, pos = 1, fi = 1, ranges = ranges, scan = scan, gh = {},
     mem = { [me] = cls or "?" }, me = me, stats = {}, lines = 0, done = false, noRecord = not t0,
     book = U.Char() and U.Char().spells or nil, wide = {}, rw = {}, hurt = {} }
   for i = 1, table.getn(fights) do LD.stats[i] = {} end
   if LD.noRecord or table.getn(LD.src) == 0 then LD.done = true; LD.empty = true end
   U.RefreshPlayers()
+end
+-- 6.2.2 (Geo 15 Dec): old logs. Each fight was saved with your own time in combat; the group's fight is from its
+-- first hit to its last. From the record: the group's hits (you, group members and their pets on an enemy) that
+-- join a fight with gaps of 5 s or less, never into the pull before or after. The time saved before is kept in
+-- f.oat / f.odur (put back with U.FightTimesUndo). New fights (f.gclock) already have the group's time.
+local GAP = 5
+function U.GroupTimes(L, hits)
+  local fights = L.fights or {}
+  local t0 = L.t0 or 0
+  local n = table.getn(fights)
+  local win = {}
+  for i, f in ipairs(fights) do local a = (f.at or 0) - t0; win[i] = { a = a, b = a + (f.dur or 0) } end
+  local nh = table.getn(hits)
+  local j = 1
+  for i, f in ipairs(fights) do
+    if not f.gclock and not f.odur then
+      local a, b = win[i].a, win[i].b
+      local lo = (i > 1) and win[i - 1].b or -1 / 0
+      local hi = (i < n) and win[i + 1].a or 1 / 0
+      -- the hits inside the fight, then walk out from its first and last one
+      while j <= nh and hits[j] < a do j = j + 1 end
+      local s, e = a, b
+      local k = j - 1
+      local edge = a
+      while k >= 1 and hits[k] > lo and edge - hits[k] <= GAP do edge = hits[k]; k = k - 1 end
+      s = math.min(a, edge)
+      local m = j
+      while m <= nh and hits[m] <= b do m = m + 1 end
+      edge = b
+      while m <= nh and hits[m] < hi and hits[m] - edge <= GAP do edge = hits[m]; m = m + 1 end
+      e = math.max(b, edge)
+      if s < a - 0.05 or e > b + 0.05 then
+        f.oat, f.odur = f.at, f.dur
+        f.at = t0 + s
+        f.dur = math.floor((e - s) * 10 + 0.5) / 10
+        win[i] = { a = s, b = e }
+      end
+    end
+  end
+  L.gfix = 1
+end
+function U.FightTimesUndo(L)
+  for _, f in ipairs(L.fights or {}) do
+    if f.odur then f.at, f.dur, f.oat, f.odur = f.oat, f.odur, nil, nil end
+  end
+  L.gfix = nil
 end
 function U.PlayersStop() LD = nil; U.RefreshPlayers() end
 function U.PlayersDebug() return LD and LD.stats end   -- the read's raw numbers (tests)
@@ -233,6 +283,17 @@ local function step()
   local n = 0
   while n < STEP do
     local s = LD.src[LD.si]
+    if not s and LD.scan then
+      -- the scan is done: group times, then read again with the new ranges
+      U.GroupTimes(LD.L, LD.gh)
+      local t0 = LD.L.t0 or 0
+      for i, f in ipairs(LD.L.fights or {}) do
+        local a = (f.at or 0) - t0
+        LD.ranges[i] = { a = a - 0.5, b = a + (f.dur or 0) + 1 }
+      end
+      LD.scan, LD.gh, LD.si, LD.pos, LD.fi, LD.hurt = nil, nil, 1, 1, 1, {}
+      return
+    end
     if not s then
       -- 6.1.8 (O35): raid-wide effects (the Timeline's rule) are not casts
       for _, fs in pairs(LD.stats) do for _, o in pairs(fs) do
@@ -263,7 +324,18 @@ local function step()
     if text then
       n = n + 1
       local _, _, t, code, x = string.find(text, "^([%d%.]+)\t(%w+)\t([^\r]*)")
-      if code == "G" then
+      if LD.scan then
+        -- the scan: the group list and the times of the group's hits on enemies
+        if code == "G" then
+          for name, c in string.gfind(x, "([^:,]+):(%u+):") do LD.mem[name] = c end
+        elseif t and string.find(code, "^%d+$") then
+          local h = HITS
+          LD.scratch = LD.scratch or {}
+          line(LD.scratch, x, LD.mem, LD.me)
+          if HITS ~= h then table.insert(LD.gh, tonumber(t)) end
+          if math.mod(LD.lines + n, 2000) == 0 then LD.scratch = {} end
+        end
+      elseif code == "G" then
         for name, c in string.gfind(x, "([^:,]+):(%u+):") do LD.mem[name] = c end
       elseif t and code == "S" and string.sub(x, 1, 5) == "CAST|" then
         t = tonumber(t)
