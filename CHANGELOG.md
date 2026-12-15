@@ -30,6 +30,7 @@
 - Priest, Mage and Warlock: wands are in the Ranged slot.
 - Holy and Discipline Priest and Holy Paladin have new healer weights from the All classes site: mana stats and haste count 0, so their scores change.
 - Druid lists use the newest main site data.
+- Warlock: the spec menu lists Demonology and Destruction twice, with the site's Shadow set (default) or Fire set, for example "Destruction · Fire". Gear score, Swap now, Upgrades and Suggested use the set you pick.
 - Kara 10 logs are saved under its official name, Lower Karazhan Halls. Older logs still show as Kara 10.
 
 **Français**
@@ -60,6 +61,7 @@
 - Prêtre, Mage et Démoniste : les baguettes sont dans l'emplacement À distance.
 - Prêtre Sacré et Discipline et Paladin Sacré ont de nouveaux poids de soigneur venant du site All classes : les stats de mana et la hâte comptent 0, donc leurs scores changent.
 - Les listes Druide utilisent les dernières données du site principal.
+- Démoniste : le menu des spés montre Démonologie et Destruction deux fois, avec l'ensemble Ombre du site (par défaut) ou l'ensemble Feu, par exemple « Destruction · Feu ». Le score d'équipement, À changer, Améliorations et Suggéré utilisent l'ensemble choisi.
 - Les journaux de Kara 10 sont enregistrés sous son nom officiel, Lower Karazhan Halls. Les anciens journaux s'affichent toujours comme Kara 10.
 
 ## 6.2.1 (12 Dec 2026)
