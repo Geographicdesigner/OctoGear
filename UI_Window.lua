@@ -72,7 +72,7 @@ if U.liveBtn then fightTag:SetPoint("RIGHT", U.liveBtn, "LEFT", -8, 0) else figh
 fightTag:Hide()
 local saidThisFight
 -- Geo 11 Dec: much redder in combat: a strong red, 2 px (a second ring 1 px inside the first)
-local COMBAT_RED = "ff2d2d"
+local COMBAT_RED = U.C.combat   -- ff2d2d, shared with the "In combat" tag
 local edge2 = CreateFrame("Frame", nil, win)
 edge2:SetPoint("TOPLEFT", win, "TOPLEFT", 1, -1); edge2:SetPoint("BOTTOMRIGHT", win, "BOTTOMRIGHT", -1, 1)
 edge2:SetFrameLevel(win:GetFrameLevel() + 20)
@@ -81,7 +81,7 @@ edge2:Hide()
 function U.SetCombatLook(on)
   edgeBox:SetLine(on and COMBAT_RED or U.C.line)
   if on then edge2:Show() else edge2:Hide() end
-  if on then fightTag:Set("missing", OG_L("In combat")); fightTag:Show() else fightTag:Hide() end
+  if on then fightTag:Set("combat", OG_L("In combat")); fightTag:Show() else fightTag:Hide() end
 end
 function U.CombatLookOn() return fightTag:IsShown() and true or false end
 local function sayCombat()
@@ -187,7 +187,8 @@ function U.ShowTab(key)
   U.cur = key
   if not t.built then t.build(t.page); t.built = true end
   t.page:Show()
-  if not U.InCombat() and t.refresh then t.refresh(t.page) end
+  -- 15 Dec (Geo): Settings is drawn in combat too (only switches and notes, nothing heavy); other tabs wait
+  if t.refresh and (not U.InCombat() or t.inCombat) then t.refresh(t.page) end
   local c = U.Char(); if c then c.ui = c.ui or {}; c.ui.tab = key end
 end
 

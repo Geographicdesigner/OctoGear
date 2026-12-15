@@ -266,9 +266,9 @@ local function buildGeneral(page)
     local sw = SWITCHES[i]
     local rowF = CreateFrame("Frame", nil, c1); rowF:SetWidth(COLW)
     local idx = i
-    local off = U.Chip(rowF, OG_L("Off"), function() if U.InCombat() then return end SWITCHES[idx][4](false); U.RefreshSettings() end)
+    local off = U.Chip(rowF, OG_L("Off"), function() SWITCHES[idx][4](false); U.RefreshSettings() end)   -- 15 Dec (Geo): works in combat
     off:SetPoint("RIGHT", rowF, "RIGHT", 0, 0)
-    local on = U.Chip(rowF, OG_L("On"), function() if U.InCombat() then return end SWITCHES[idx][4](true); U.RefreshSettings() end)
+    local on = U.Chip(rowF, OG_L("On"), function() SWITCHES[idx][4](true); U.RefreshSettings() end)
     on:SetPoint("RIGHT", off, "LEFT", -6, 0)
     local l = label(rowF, sw[1]); l:SetPoint("TOPLEFT", rowF, "TOPLEFT", 0, 0)
     local n = note(rowF, sw[2]); n:SetPoint("TOPLEFT", rowF, "TOPLEFT", 0, -U.LH.lbl)
@@ -421,7 +421,7 @@ local function buildGeneral(page)
     P.lang[v] = ch
   end
   X3.h = xput(lr, 28, 0)
-  P.reload = U.Button(lr, "small", OG_L("Reload"), function() if U.InCombat() then return end if ReloadUI then ReloadUI() end end)
+  P.reload = U.Button(lr, "small", OG_L("Reload"), function() if ReloadUI then ReloadUI() end end)   -- 15 Dec (Geo): works in combat too
   P.reload:SetPoint("LEFT", 0, 0); P.reload:Hide()
   P.reload.tip, P.reload.tipLine = OG_L("Language"), OG_L("Applies after a reload.")
   X3:SetHeight(X3.h)
@@ -986,3 +986,4 @@ U.AddTab("set", "Settings", function(pg) build(pg); about(P.pages.gen) end, func
   if P.aboutNote then P.aboutNote:SetText(U.AboutLine()) end
   if P.aboutText then U.LayoutAbout(P.aboutText:GetParent()) end
 end)
+U.tabs.set.inCombat = true   -- 15 Dec (Geo): Settings opens and redraws in combat (U.ShowTab)

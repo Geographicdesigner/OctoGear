@@ -20,6 +20,7 @@ U.C = {
   bg = "0c111b", panel = "131a28", line = "26304a", rowline = "1b2336", fg = "e4e8f1", muted = "97a0b5",
   epic = "b77cf0", picked = "2a1f3d", eq = "7cc487", bags = "72bcc2", bank = "a3a8e0", next = "e0a066",
   pvp = "de8a98", check = "e7c85a", boss = "e8770a", gone = "5f6880", white = "ffffff", ver = "b4bccd",
+  combat = "ff2d2d",   -- 15 Dec (Geo): the combat outline's red, shared by the "In combat" tag
 }
 U.QUALITY = { [0] = "9d9d9d", [1] = "e6e6e6", [2] = "3ddc3d", [3] = "4aa3ff", [4] = "c27cff", [5] = "ff9a2e" }
 -- class colours from the style guide tokens (class-*)
@@ -650,6 +651,7 @@ local TAG = {
   bags = { fill = "bags", text = "bg" }, bank = { fill = "bank", text = "bg" }, ok = { fill = "eq", text = "bg" },
   update = { fill = "next", text = "bg" }, bis = { line = "next", text = "next" }, missing = { line = "pvp", text = "pvp" },
   muted = { line = "muted", text = "muted" },
+  combat = { line = "combat", text = "combat" },   -- 15 Dec (Geo: "the colors don't match"): the window outline's red
   time = { fill = "bg", line = "muted", text = "fg" },   -- 6.1.9: the Timeline cursor time (filled, so nothing shows through)
   wip = { fill = "check", text = "bg" },   -- 6.1.3: yellow WIP pill (spec O-2)
 }
