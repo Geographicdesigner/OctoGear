@@ -13,7 +13,7 @@
 - The Snowball world boss (Winter Veil Vale) starts a world boss log, like Kazzak.
 - Fixed an error with TurtleMail. Distance checks are safer and no longer cause errors on loading screens.
 - Settings opens and works in combat. The In combat tag uses the same red as the window outline.
-- Class lists use the newest All classes data (same scores as before).
+- Class lists use the newest All classes data. Elemental Shaman has new weights measured from the game, so its scores change.
 
 **Français**
 
@@ -26,7 +26,7 @@
 - Le boss mondial Snowball (Winter Veil Vale) lance un journal de boss mondial, comme Kazzak.
 - Erreur avec TurtleMail corrigée. Les mesures de distance sont plus sûres et ne font plus d'erreurs pendant les écrans de chargement.
 - Les Options s'ouvrent et marchent en combat. L'étiquette En combat utilise le même rouge que le contour de la fenêtre.
-- Les listes de classe utilisent les dernières données All classes (mêmes scores qu'avant).
+- Les listes de classe utilisent les dernières données All classes. Le Chaman Élémentaire a de nouveaux poids mesurés en jeu, donc ses scores changent.
 
 ## 6.2.1 (12 Dec 2026)
 
