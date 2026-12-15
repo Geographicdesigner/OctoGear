@@ -170,7 +170,8 @@ function OG_Json(v, depth)
   depth = depth or 0
   local tv = type(v)
   if tv == "number" then
-    if v ~= v or v == math.huge or v == -math.huge then return "0" end
+    -- 6.2.2: 1/0, not math.huge: Lua 5.0 has no math.huge, so every fight summary failed unless another add-on (aux) added it
+    if v ~= v or v == 1/0 or v == -1/0 then return "0" end
     if math.floor(v) == v then return string.format("%d", v) end
     return string.format("%.3f", v)
   elseif tv == "string" then return esc(v)

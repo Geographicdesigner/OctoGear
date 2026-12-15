@@ -11,6 +11,7 @@
 - Gear: the New loot card shows only the newest loot your class can wear, that you still own and that beats what you wear. Grey and white items no longer fill the loot memory.
 - Utility: Mount speed gear and Gathering gear each have their own card with On/Off.
 - The Snowball world boss (Winter Veil Vale) starts a world boss log, like Kazzak.
+- Logs: fight summaries are written to the log file again for players without the aux add-on.
 - Fixed an error with TurtleMail. Distance checks are safer and no longer cause errors on loading screens.
 - Settings opens and works in combat. The In combat tag uses the same red as the window outline.
 - Class lists use the newest All classes data. Elemental Shaman has new weights measured from the game, so its scores change.
@@ -24,6 +25,7 @@
 - Équipement : la carte Nouveau butin montre seulement le butin le plus récent que votre classe peut porter, que vous avez encore et qui est meilleur que ce que vous portez. Les objets gris et blancs ne remplissent plus la mémoire du butin.
 - Utilitaire : Équipement de vitesse de monture et Équipement de récolte ont chacun leur carte avec Oui/Non.
 - Le boss mondial Snowball (Winter Veil Vale) lance un journal de boss mondial, comme Kazzak.
+- Journaux : les résumés de combat sont de nouveau écrits dans le fichier du journal pour les joueurs sans l'add-on aux.
 - Erreur avec TurtleMail corrigée. Les mesures de distance sont plus sûres et ne font plus d'erreurs pendant les écrans de chargement.
 - Les Options s'ouvrent et marchent en combat. L'étiquette En combat utilise le même rouge que le contour de la fenêtre.
 - Les listes de classe utilisent les dernières données All classes. Le Chaman Élémentaire a de nouveaux poids mesurés en jeu, donc ses scores changent.
