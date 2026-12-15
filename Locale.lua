@@ -5,7 +5,7 @@
 
 OG_FR = OG_FR or {}
 -- a key whose English words differ from the key (the same English word with two meanings): OG_EN[key] = English
-OG_EN = { ["Hit (amount)"] = "Hit", ["Back (button)"] = "Back", ["On (target)"] = "On", ["On (switch)"] = "On" }
+OG_EN = { ["Hit (amount)"] = "Hit", ["Back (button)"] = "Back", ["On (target)"] = "On", ["On (switch)"] = "On", ["All (fights)"] = "All" }
 
 local cached
 function OG_Lang()

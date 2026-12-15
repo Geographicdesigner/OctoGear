@@ -1192,7 +1192,8 @@ function U.RefreshFights()
     for _, b in ipairs(G.bosses) do if b.kill then maxD = math.max(maxD, dps(b.kill)) end end
     local y = P.rowsTop
     P.raidRow:ClearAllPoints(); P.raidRow:SetPoint("TOPLEFT", 0, -y)
-    fillLeft(P.raidRow, "raid", OG_L("Bosses and trash"), U.C.fg, G.raid, maxD, S.grp == "raid")
+    -- 15 Dec (Geo via Lead): All · Bosses · Trash, like the site
+    fillLeft(P.raidRow, "raid", OG_L("All (fights)"), U.C.fg, G.raid, maxD, S.grp == "raid")
     y = y + ROW_H
     local nb, nt = table.getn(G.bosses), table.getn(G.trash)
     -- 15 Dec (Geo: "an option to select bosses or trash, and both"): Bosses and trash · Bosses · Trash at the top,
