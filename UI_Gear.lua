@@ -508,12 +508,15 @@ local function build(page)
   -- Swap now (6.1, addendum 6 §2): title, score line, the swap rows, then Equip right under the list, with
   -- "Open your bank first" next to it when a swap is in the bank
   local y = 0
-  local t2 = cardTitle(c2, "Swap now"); t2:SetPoint("LEFT", c2, "TOPLEFT", 0, -12)
+  -- 16 Dec (Geo: everything aligned): Swap now and Upgrades titles on the New loot title line (TOPLEFT 0, 0), their
+  -- content where New loot's starts (title line + 10)
+  local TROW = U.LH.ct + 10
+  local t2 = cardTitle(c2, "Swap now"); t2:SetPoint("TOPLEFT", 0, 0); P.swapTitle = t2
   -- Equip is the main button (addendum 4 §1-2); faded in combat with "Not in combat" on hover
   P.equip = U.Button(c2, "primary", OG_L("Equip"), function() U.GearEquip() end)
   P.equipNote = note(c2, 12)
   P.equipNote:SetPoint("LEFT", P.equip, "RIGHT", 8, 0)
-  y = 24 + 10
+  y = TROW
   P.from = U.Text(c2, "mono", 16, U.C.fg); P.from:SetPoint("TOPLEFT", 0, -y)
   P.gain = U.Text(c2, "mono", 16, U.C.eq); P.gain:SetPoint("LEFT", P.from, "RIGHT", 10, 0)
   -- 6.1.4 (G28): "Hit drops to 6% (cap 8%)" under the score line when the whole swap set leaves you under the cap
@@ -528,9 +531,9 @@ local function build(page)
   P.swapMore = U.Button(c2, "more", "", function() swapOff = swapOff + 6; U.RefreshGear() end)
 
   -- Upgrades: a 24 px title row with the source menu on its right (addendum 6 §2)
-  local t3 = cardTitle(c3, "Upgrades"); t3:SetPoint("LEFT", c3, "TOPLEFT", 0, -12)
+  local t3 = cardTitle(c3, "Upgrades"); t3:SetPoint("TOPLEFT", 0, 0)
   P.src = U.Button(c3, "more", OG_L("All sources") .. " ▾", function() U.GearSourceMenu(this) end)
-  P.src:SetPoint("TOPRIGHT", 0, 0)
+  P.src:SetPoint("RIGHT", c3, "TOPRIGHT", 0, -U.LH.ct / 2)   -- centred on the title line
   -- 6.2.2 (mock-up 15 Dec): "Suggested" directly left of All sources; it swaps the tab body for the Suggested list
   P.sug = U.Button(c3, "sug", OG_L("Suggested"), function() U.GearSuggest(true) end)
   P.sug:SetPoint("RIGHT", P.src, "LEFT", -8, 0)
@@ -542,10 +545,10 @@ local function build(page)
   P.upScanHover = CreateFrame("Frame", nil, c3); P.upScanHover:SetAllPoints(P.upScan); U.TipOn(P.upScanHover)
   P.upRows = {}
   for i = 1, 7 do
-    local r = itemRow(c3, C3, 50, true); r:SetPoint("TOPLEFT", 0, -(24 + 10 + (i - 1) * 50)); P.upRows[i] = r
+    local r = itemRow(c3, C3, 50, true); r:SetPoint("TOPLEFT", 0, -(TROW + (i - 1) * 50)); P.upRows[i] = r
   end
   P.upMore = U.Button(c3, "more", "", function() upOff = upOff + 7; U.RefreshGear() end)
-  P.upEmpty = note(c3); P.upEmpty:SetPoint("TOPLEFT", 0, -(24 + 10)); P.upEmpty:SetWidth(C3); P.upEmpty:SetJustifyH("LEFT")
+  P.upEmpty = note(c3); P.upEmpty:SetPoint("TOPLEFT", 0, -(U.LH.ct + 10)); P.upEmpty:SetWidth(C3); P.upEmpty:SetJustifyH("LEFT")
   -- 6.1.8 (O36): hunters' best quiver or ammo pouch (one row, no score) and warlocks' soul bag note, under the upgrades
   P.bagRow = itemRow(c3, C3, 50, true); P.bagRow:Hide()
   P.bagNote = note(c3); P.bagNote:SetWidth(C3); P.bagNote:SetJustifyH("LEFT"); P.bagNote:SetJustifyV("TOP"); P.bagNote:Hide()
@@ -720,7 +723,7 @@ function U.RefreshGear()
   -- nothing touches the ENCHANTS label
   if not P.skel then
     P.skel = { U.Skeleton(P.cols[1], C1, { 1, 0.8, 0.6 }), U.Skeleton(P.cols[2], C2), U.Skeleton(P.cols[3], C3), U.Skeleton(P.cols[1], C1, { 1, 0.86, 0.94, 0.7 }) }
-    P.skel[1]:SetPoint("TOPLEFT", 0, -(U.LH.ct + 10)); P.skel[2]:SetPoint("TOPLEFT", 0, -P.swapY); P.skel[3]:SetPoint("TOPLEFT", 0, -(24 + 10))
+    P.skel[1]:SetPoint("TOPLEFT", 0, -(U.LH.ct + 10)); P.skel[2]:SetPoint("TOPLEFT", 0, -P.swapY); P.skel[3]:SetPoint("TOPLEFT", 0, -(U.LH.ct + 10))
     P.fail = note(P.cols[1], 12.5); P.fail:SetPoint("TOPLEFT", 0, -(U.LH.ct + 10)); P.fail:SetWidth(C1)
     P.fail:SetText(OG_L("Gear couldn't load. Type /og report."))
   end
@@ -820,10 +823,10 @@ function U.RefreshGear()
     else P.upRows[i]:Hide() end
   end
   local ushown = math.max(0, math.min(7, table.getn(ups) - uoff))
-  local by = 24 + 10 + ushown * 50 + ((m and table.getn(ups) == 0 and P.upEmpty:IsShown()) and (U.LH.nt + 10) or 0)
+  local by = U.LH.ct + 10 + ushown * 50 + ((m and table.getn(ups) == 0 and P.upEmpty:IsShown()) and (U.LH.nt + 10) or 0)
   if umore > 0 then
     P.upMore:SetLabel(OG_L("%d more", umore)); P.upMore:ClearAllPoints()
-    P.upMore:SetPoint("TOPLEFT", 0, -(24 + 10 + ushown * 50 + 10)); P.upMore:Show()
+    P.upMore:SetPoint("TOPLEFT", 0, -(U.LH.ct + 10 + ushown * 50 + 10)); P.upMore:Show()
     by = by + 10 + 24
   else P.upMore:Hide() end
   -- 6.1.8 (O36): the bag extras, 10 px under what is above
