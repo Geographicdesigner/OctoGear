@@ -339,7 +339,8 @@ function H.MeleeShort(u)   -- yd you are too far for a melee hit (0 = you can hi
 end
 
 -- Range log (Geo 15 Dec): /og rings log starts it. Every 0.2 s while you have a target it stores UnitXP's distance
--- modes, and between two samples whether a melee swing of yours landed ("h") or the game said "too far" ("f").
+-- modes, and between two samples whether a melee swing of yours landed ("h"), the game said "too far" ("f") or your
+-- target swung at you ("m"). The target line also has its display id and yours (form), so rings can be sized per mob.
 -- Stops by itself after 1500 samples (5 min) or with /og rings log again. Saved in OctoGearDB.haki.rangeLog; Claude
 -- reads it from the save file after a /reload and works out where the true edge is.
 local lf = CreateFrame("Frame")
@@ -358,9 +359,13 @@ local function logStart()
   db().rangeLog = L
   lacc, lev = 0, ""
   lf:RegisterEvent("UI_ERROR_MESSAGE"); lf:RegisterEvent("CHAT_MSG_COMBAT_SELF_HITS"); lf:RegisterEvent("CHAT_MSG_COMBAT_SELF_MISSES")
-  lf:SetScript("OnEvent", function()
+  lf:RegisterEvent("CHAT_MSG_COMBAT_CREATURE_VS_SELF_HITS"); lf:RegisterEvent("CHAT_MSG_COMBAT_CREATURE_VS_SELF_MISSES")
+  lf:SetScript("OnEvent", function()   -- f: "too far" · h: your swing · m: your target's swing at you
     if event == "UI_ERROR_MESSAGE" then
       if arg1 and string.find(string.lower(arg1), "too far") then lev = lev .. "f" end
+    elseif string.find(event, "CREATURE_VS_SELF") then
+      local n = UnitName("target")
+      if n and arg1 and string.find(arg1, n, 1, true) == 1 then lev = lev .. "m" end
     else lev = lev .. "h" end
   end)
   lf:SetScript("OnUpdate", function()
@@ -372,7 +377,8 @@ local function logStart()
     if L.t[table.getn(L.t)] ~= name then
       table.insert(L.t, name)
       table.insert(L.s, "T," .. name .. "," .. fr("player", "boundingRadius") .. "," .. fr("target", "boundingRadius") .. ","
-        .. fr("player", "combatReach") .. "," .. fr("target", "combatReach") .. "," .. (UnitLevel("target") or ""))
+        .. fr("player", "combatReach") .. "," .. fr("target", "combatReach") .. "," .. (UnitLevel("target") or "") .. ","
+        .. fr("target", "displayId") .. "," .. fr("player", "displayId") .. "," .. (UnitClassification and UnitClassification("target") or ""))
     end
     table.insert(L.s, string.format("%.1f", GetTime()) .. "," .. xr(nil) .. "," .. xr("ranged") .. "," .. xr("AoE") .. ","
       .. xr("chains") .. "," .. xr("meleeAutoAttack") .. "," .. lev)
