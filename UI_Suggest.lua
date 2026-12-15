@@ -89,6 +89,8 @@ function U.SuggestFor(spec)
   local m = U.GearModelFor and U.GearModelFor(spec)
   if not (m and (m.all or m.noW)) then
     if U.GearStart and not (U.InCombat and U.InCombat()) then U.GearStart(spec) end
+    -- 16 Dec: a build that failed (or none running) never leaves "Working out" up for good: the Gear tab's line
+    if not (U.GearBusy and U.GearBusy()) and U.GearFailed and U.GearFailed(spec) then return { failed = true } end
     return { busy = true }
   end
   if m.noW or not m.all then return { none = true } end
@@ -173,15 +175,18 @@ function U.SuggestView(parent, w, opt)
   local function row(i)
     if v.rows[i] then return v.rows[i] end
     local r = U.GearItemRow(v, colW, ROW, false)
-    -- the whole row is a clickable row (H2: hover fill, pressed); a click opens Atlas-CFM, without it nothing happens
-    r.hit = CreateFrame("Button", nil, r); r.hit:SetAllPoints(r)
-    U.RowReact(r.hit)
-    r.hit:SetScript("OnClick", function() open(r) end)
-    -- the icon, the name and the note line sit above the row: they keep their own hover (tooltip, full note) and pass
-    -- the row's hover and press on, so the row lights and clicks as one
-    local hb = r.hit
+    -- the whole row is a clickable row (H2: hover fill, pressed); a click opens Atlas-CFM, without it nothing happens.
+    -- 16 Dec (Geo: hover turned the row grey): the row itself takes the mouse, so its hover fill (BACKGROUND) stays
+    -- under the icon and the texts; nothing is laid over the row
+    r:EnableMouse(true)
+    U.RowReact(r)
+    local up = r:GetScript("OnMouseUp")
+    r:SetScript("OnMouseUp", function() local was = this.down; up(); if was then open(r) end end)
+    -- the icon, the name and the note line keep their own hover (tooltip, full note) and pass the row's hover and
+    -- press on, so the row lights and clicks as one
+    local hb = r
+    r.hit = r   -- tests
     local function pass(f)
-      f:SetFrameLevel(hb:GetFrameLevel() + 1)
       local en, le = f:GetScript("OnEnter"), f:GetScript("OnLeave")
       f:SetScript("OnEnter", function() hb.over = true; hb:Paint(); if en then en() end end)
       f:SetScript("OnLeave", function() hb.over, hb.down = nil, nil; hb:Paint(); if le then le() end end)
@@ -247,9 +252,9 @@ function U.SuggestView(parent, w, opt)
     if not S then self.wip:Hide(); self.box:Hide(); return end
     local hover = { OG_LIn(lang, "WIP"), OG_LIn(lang, "Values for this spec are still estimated.") }
     if S.est then self.wip:Set("wipsoft", "WIP"); self.wip.tipT = hover; self.wip:Show() else self.wip:Hide() end
-    if S.busy then
+    if S.busy or S.failed then
       self.wip:Hide()
-      self.box.t:SetText(OG_LIn(lang, "Working out the best set…")); self.box.p:Hide(); self.box:Show()
+      self.box.t:SetText(OG_LIn(lang, S.failed and "Gear couldn't load. Type /og report." or "Working out the best set…")); self.box.p:Hide(); self.box:Show()
       self:SetHeight(self.top + 46)
       return
     end

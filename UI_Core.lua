@@ -773,7 +773,8 @@ function U.ItemHover(f, getLink)
   f:SetScript("OnEnter", function()
     local link = getLink()
     if not link then return end
-    GameTooltip:SetOwner(this, "ANCHOR_RIGHT")
+    -- 16 Dec (Geo): at the mouse, so the icon and the name show it in the same place
+    GameTooltip:SetOwner(this, "ANCHOR_CURSOR")
     local _, _, item = string.find(link, "(item:[%d:]+)")
     GameTooltip:SetHyperlink(item or link)
     GameTooltip:Show()

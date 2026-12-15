@@ -277,7 +277,10 @@ local function start(mode)
   local host = U.HostOf(mode)
   if not c or not D or not D.sheet[host] then return end
   local k = gearKey(c)
-  if wantKey[mode] == k and (model[mode] or (job and jobMode == mode)) then return end
+  -- 16 Dec (Geo: Balance stuck on "Working out"): a result without the Optimizer set (saved by an older build) counts
+  -- as not built
+  local have = model[mode] and (model[mode].all or model[mode].noW)
+  if wantKey[mode] == k and (have or (job and jobMode == mode)) then return end
   -- failed with this gear: one more try, then wait for a gear change
   local f = failed[mode]
   if f and f.key == k and (f.n >= 2 or f.opens == (U.opens or 0)) then return end
@@ -289,6 +292,8 @@ local function start(mode)
     if sv.key == fullKey(c, mode) and (sv.m.all or sv.m.noW) then wantKey[mode] = k; return end
   end
   wantKey[mode] = k
+  -- a build for another spec still running is dropped: that spec is asked for again next time it's shown
+  if job and jobMode and jobMode ~= mode then wantKey[jobMode] = nil end
   jobMode = mode
   job = { sess = { m = {}, n = 0, left = 0 }, mode = mode, c = c, fn = function() return M.Build(host, c, D) end }
   runner:Show(); setBusy()
@@ -376,7 +381,7 @@ local function itemRow(parent, w, h, withAtlas)
   r.subHover:SetScript("OnEnter", function()
     local p = this:GetParent()
     if not p.subFull or not p.subCut then return end
-    GameTooltip:SetOwner(this, "ANCHOR_TOPLEFT"); GameTooltip:SetText(p.subFull, 1, 1, 1, 1, true); GameTooltip:Show()
+    GameTooltip:SetOwner(this, "ANCHOR_CURSOR"); GameTooltip:SetText(p.subFull, 1, 1, 1, 1, true); GameTooltip:Show()
   end)
   r.subHover:SetScript("OnLeave", function() GameTooltip:Hide() end)
   -- place the gain and give the texts the rest (called after the gain's text is set)
