@@ -338,6 +338,44 @@ function H.MeleeShort(u)   -- yd you are too far for a melee hit (0 = you can hi
   return GeoXP and GeoXP("distanceBetween", "player", u, "meleeAutoAttack")
 end
 
+-- Mob sizes (Geo 15 Dec): every enemy you target, its numbers as the server sends them, so ring sizes are worked out
+-- from the game's own data, never guessed: name -> "display,combat reach,bounding radius,level,classification,scale".
+-- Scale comes from nampower's GetUnitData when it has it. Kept to 3000 mobs. tools/patch/build_rings.py reads it.
+local mc = CreateFrame("Frame")
+H.mobFrame = mc
+local function dataScale(u)
+  if not GetUnitData then return "" end
+  local ok, t = pcall(GetUnitData, u)
+  if not ok or type(t) ~= "table" then return "" end
+  local d = db()
+  if not d.unitDataKeys then   -- once: which names nampower gives, to find the scale field
+    local ks = {}
+    for k in pairs(t) do table.insert(ks, tostring(k)) end
+    table.sort(ks); d.unitDataKeys = table.concat(ks, " ")
+  end
+  local v = t.scale or t.scaleX or t.objectScale or t.fscale
+  return v and string.format("%.3f", v) or ""
+end
+function H.NoteMob(u)
+  u = u or "target"
+  if not UnitExists(u) or UnitIsPlayer(u) or not (UnitCanAttack and UnitCanAttack("player", u)) then return nil end
+  local disp, cr, br = field(u, "displayId"), field(u, "combatReach"), field(u, "boundingRadius")
+  if not disp or not cr then return nil end
+  local d = db()
+  d.mobs = d.mobs or {}
+  local name = UnitName(u) or "?"
+  if not d.mobs[name] then
+    d.mobCount = (d.mobCount or 0) + 1
+    if d.mobCount > 3000 then return nil end
+  end
+  d.mobs[name] = string.format("%d,%.3f,%.3f,%s,%s,%s", disp, cr, br or 0, tostring(UnitLevel(u) or ""),
+    UnitClassification and UnitClassification(u) or "", dataScale(u))
+  return d.mobs[name]
+end
+mc:RegisterEvent("PLAYER_TARGET_CHANGED")
+mc:SetScript("OnEvent", function() H.NoteMob("target") end)
+OG_Switch.Add("haki", mc, { "PLAYER_TARGET_CHANGED" })
+
 -- Range log (Geo 15 Dec): /og rings log starts it. Every 0.2 s while you have a target it stores UnitXP's distance
 -- modes, and between two samples whether a melee swing of yours landed ("h"), the game said "too far" ("f") or your
 -- target swung at you ("m"). The target line also has its display id and yours (form), so rings can be sized per mob.
