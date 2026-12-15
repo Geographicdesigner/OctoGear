@@ -845,7 +845,7 @@ function U.ItemIcon(name, id)
 end
 
 -- ---------- 15 Dec, layout B (Geo picked it): the left list is the filter ----------
--- Whole raid, then every boss (its kill, in kill order, "N wipes" tag), then All trash. Wipes never count in a total;
+-- Bosses and trash (was Whole raid), then every boss (its kill, in kill order, "N wipes" tag); the All trash row is gone (15 Dec). Wipes never count in a total;
 -- they show as their own rows in Pulls. Right: Players · Pulls (+ Timeline on a boss with a full record).
 local function groups(L)
   local ps = pulls(L)
@@ -926,6 +926,8 @@ local function leftRow(left, barW)
   r.dps = U.Text(r, "mono", 12.5, U.C.fg); r.dps:SetJustifyH("RIGHT")
   U.Moves(r, r.dps, "RIGHT", r, "RIGHT", -8, 0)
   U.OnClick(r, function()
+    -- 15 Dec (Geo: "I cannot go back into the whole raid"): a left row always goes back to its list, even when picked
+    if U.PlayersBackToList then U.PlayersBackToList() end
     S.grp = this.grp; S.pull = nil; S.ppage = 0
     if S.view == "tl" and (S.grp == "raid" or S.grp == "trash") then S.view = "players" end
     U.RefreshFights()
@@ -1059,7 +1061,11 @@ local function build(page)
     U.RefreshFights()
   end)
   P.apBtn = P.vPl   -- older tests and links call it by this name
-  P.back = U.Button(row, "more", OG_L("‹ All pulls"), function() S.pull = nil; U.RefreshFights() end)
+  -- "‹ All pulls" with one pull open in Pulls; "‹ All players" with one player open in Players (15 Dec, Geo)
+  P.back = U.Button(row, "more", OG_L("‹ All pulls"), function()
+    if S.pull then S.pull = nil elseif U.PlayersBackToList then U.PlayersBackToList() end
+    U.RefreshFights()
+  end)
   P.back:Hide()
   P.pulls = buildPulls(right, RW)
   P.card = U.SummaryCard(right, RW, U.BODY_H - 30 - 12)
@@ -1169,10 +1175,13 @@ function U.RefreshFights()
     for _, b in ipairs(G.bosses) do if b.kill then maxD = math.max(maxD, dps(b.kill)) end end
     local y = P.rowsTop
     P.raidRow:ClearAllPoints(); P.raidRow:SetPoint("TOPLEFT", 0, -y)
-    fillLeft(P.raidRow, "raid", OG_L("Whole raid"), U.C.fg, G.raid, maxD, S.grp == "raid")
+    fillLeft(P.raidRow, "raid", OG_L("Bosses and trash"), U.C.fg, G.raid, maxD, S.grp == "raid")
     y = y + ROW_H
     local nb, nt = table.getn(G.bosses), table.getn(G.trash)
     -- room left for boss rows (the trash label and row stay at the bottom when there is trash)
+    -- 15 Dec (Geo: "All trash is repetitive"): no TRASH section; trash pulls are in Pulls under Bosses and trash
+    local SHOW_TRASH = false
+    if not SHOW_TRASH then nt = 0 end
     local tail = nt > 0 and (LBL_H + ROW_H) or 0
     local room = math.floor((P.rowsBottom - y - (nb > 0 and LBL_H or 0) - tail) / ROW_H)
     if nb > 0 then
@@ -1259,14 +1268,16 @@ function U.RefreshFights()
   P.vPl:SetPoint("RIGHT", P.vPu, "LEFT", -6, 0)
   if L then P.vPl:Show(); P.vPu:Show() else P.vPl:Hide(); P.vPu:Hide(); P.vTl:Hide() end
   P.vPl:SetPicked(S.view == "players"); P.vPu:SetPicked(S.view == "pulls"); P.vTl:SetPicked(S.view == "tl" and canTL)
-  local leftEnd = P.vPl
-  if L and S.pull then
-    P.back:ClearAllPoints(); P.back:SetPoint("RIGHT", P.vPl, "LEFT", -10, 0); P.back:Show(); leftEnd = P.back
-  end
   if L and S.view == "players" then
     P.view:Hide(); U.PlayersParts.frame:Show(); U.RefreshPlayers()
   else
     U.PlayersParts.frame:Hide(); P.view:Show()
+  end
+  -- the back button: a pull open in Pulls, or a player open in Players
+  local who = L and S.view == "players" and U.PlayersWho and U.PlayersWho()
+  if L and (S.pull or who) then
+    P.back:SetLabel(OG_L(S.pull and "‹ All pulls" or "‹ All players"))
+    P.back:ClearAllPoints(); P.back:SetPoint("RIGHT", P.vPl, "LEFT", -10, 0); P.back:Show()
   end
   -- the left list hides only while the Timeline shows (its "‹" button); the right column then takes the full width
   local wide = canTL and S.view == "tl" and U.TimelineListHidden()

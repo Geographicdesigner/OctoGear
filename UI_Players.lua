@@ -407,7 +407,8 @@ function U.PlayersBuild(parent, RW)
       end
       r.cells[c[1]] = fs
     end
-    U.OnClick(r, function() V.who = this.who; U.RefreshPlayers() end)
+    -- 15 Dec (Geo): the Fights title row shows "‹ All players" while one player is open, so the whole tab redraws
+    U.OnClick(r, function() V.who = this.who; if U.RefreshFights then U.RefreshFights() else U.RefreshPlayers() end end)
     P.rows[i] = r
   end
   P.more = U.Button(f, "more", "", function() V.page = V.page + 1; U.RefreshPlayers() end)
@@ -421,6 +422,7 @@ function U.PlayersBuild(parent, RW)
 end
 -- the Players chip clicked again while one player is open: back to the list
 function U.PlayersBackToList() V.who = nil end
+function U.PlayersWho() return V.who end
 function U.PlayersSort(k) V.sort = k; V.page = 0 end   -- tests
 -- 15 Dec (layout B, Pulls): the group's damage per second in one pull, once the log is read; nil before
 function U.PullRaidDps(L, f)
