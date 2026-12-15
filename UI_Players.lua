@@ -86,39 +86,66 @@ local function cast(fs, name, spell) local o = get(fs, name); o.ca[spell] = (o.c
 -- CAST lines uses only these, an older log keeps the casts from the chat lines
 local function castS(fs, name, spell) local o = get(fs, name); o.cs[spell] = (o.cs[spell] or 0) + 1 end
 
+-- 6.2.2 (Lead 15 Dec, Snowball log): the meter's rules. A pet or helper ("Felguard (Mom)": this server puts the owner
+-- in brackets) counts for its owner, its abilities shown as "Felguard (Mom): Legion Strike". Damage to you, a group
+-- member or a group member's pet (Power Overwhelming, Soul Link, mind control) is never damage done.
+local function ownerOf(name, mem)
+  if not name then return nil end
+  if mem[name] then return name end
+  local _, _, o = string.find(name, " %((%S+)%)$")
+  if o and mem[o] then return o, name end
+end
+local function friendly(t, mem) return t == "you" or ownerOf(t, mem) ~= nil end
+U.PlayersOwnerOf = ownerOf   -- tests
+
 -- one combat line inside fight fs. mem = group members (name -> class), me = your name
 local function line(fs, x, mem, me)
   local _, _, a, b, c, d
   -- damage done (the same patterns as the site's Fights timeline), with the target and hit / crit / tick
   local done = false
+  -- who a source counts for (nil: not the group); its pet's spells get the pet's name in front
+  local function src(name, spell)
+    local o, pn = ownerOf(name, mem)
+    if pn then spell = pn .. ": " .. spell end
+    return o, spell
+  end
   _, _, a, d, c = string.find(x, "^Your (.-) hits (.-) for (%d+)")
   local kind = "hit"
   if not a then _, _, a, d, c = string.find(x, "^Your (.-) crits (.-) for (%d+)"); kind = "crit" end
   if a and d == "you" then done = true; if LD then LD.hurt[a] = true end   -- 6.1.8 (O35): "Your X hits you" is damage taken
+  elseif a and friendly(d, mem) then done = true   -- your hit on a group member or a pet of the group
   elseif a then dmg(fs, me, a, tonumber(c), kind, d); done = true
   else
     kind = "hit"
-    _, _, b, a, d, c = string.find(x, "^(%S+)'s (.-) hits (.-) for (%d+)")
-    if not b then _, _, b, a, d, c = string.find(x, "^(%S+)'s (.-) crits (.-) for (%d+)"); kind = "crit" end
+    _, _, b, a, d, c = string.find(x, "^(.-)'s (.-) hits (.-) for (%d+)")
+    if not b then _, _, b, a, d, c = string.find(x, "^(.-)'s (.-) crits (.-) for (%d+)"); kind = "crit" end
+    local o, sp = src(b, a)
     if b and d == b then done = true; if LD then LD.hurt[a] = true end   -- 6.1.8 (O35): damage to yourself is never damage done (it stays damage taken)
-    elseif b and mem[b] then dmg(fs, b, a, tonumber(c), kind, d); done = true
+    elseif o and friendly(d, mem) then done = true
+    elseif o then dmg(fs, o, sp, tonumber(c), kind, d); done = true
     elseif not b then
       kind = "hit"
       _, _, d, c = string.find(x, "^You hit (.-) for (%d+)")
       if not c then _, _, d, c = string.find(x, "^You crit (.-) for (%d+)"); kind = "crit" end
-      if c then dmg(fs, me, "Auto attack", tonumber(c), kind, d); done = true
+      if c and friendly(d, mem) then done = true
+      elseif c then dmg(fs, me, "Auto attack", tonumber(c), kind, d); done = true
       else
         kind = "hit"
-        _, _, b, d, c = string.find(x, "^(%S+) hits (.-) for (%d+)")
-        if not b then _, _, b, d, c = string.find(x, "^(%S+) crits (.-) for (%d+)"); kind = "crit" end
-        if b and mem[b] then dmg(fs, b, "Auto attack", tonumber(c), kind, d); done = true
+        _, _, b, d, c = string.find(x, "^(.-) hits (.-) for (%d+)")
+        if not b then _, _, b, d, c = string.find(x, "^(.-) crits (.-) for (%d+)"); kind = "crit" end
+        local o, sp = src(b, "Auto attack")
+        if o and friendly(d, mem) then done = true
+        elseif o then dmg(fs, o, sp, tonumber(c), kind, d); done = true
         else
           _, _, d, c, a = string.find(x, "^(.-) suffers (%d+) .- from your (.-)%.")
-          if a then dmg(fs, me, a, tonumber(c), "tick", d); done = true
+          if a and friendly(d, mem) then done = true
+          elseif a then dmg(fs, me, a, tonumber(c), "tick", d); done = true
           else
-            _, _, d, c, b, a = string.find(x, "^(.-) suffers (%d+) .- from (%S+)'s (.-)%.")
+            _, _, d, c, b, a = string.find(x, "^(.-) suffers (%d+) .- from (.-)'s (.-)%.")
+            local o2, sp2 = src(b, a or "")
             if b and d == b then done = true; if LD then LD.hurt[a] = true end   -- 6.1.8 (O35)
-            elseif b and mem[b] then dmg(fs, b, a, tonumber(c), "tick", d); done = true end
+            elseif o2 and friendly(d, mem) then done = true
+            elseif o2 then dmg(fs, o2, sp2, tonumber(c), "tick", d); done = true end
           end
         end
       end

@@ -220,8 +220,11 @@ local function endFight()
 end
 
 -- ---------- your damage ----------
+-- 6.2.2 (Lead 15 Dec): your damage on a group member or a group pet (mind control, Alchemist's Fire) isn't damage
+-- done: the same rule as the Players view and the meter
+local function friendly(who) return OG_Meter and OG_Meter.Friendly and OG_Meter.Friendly(who) end
 local function myHit(spell, who, amt, crit, glance)
-  if not F then return end
+  if not F or friendly(who) then return end
   local a = abOf(spell); if not a then return end
   a.n = a.n + 1; a.h = a.h + 1; a.d = a.d + amt
   if crit then a.c = a.c + 1 end
@@ -230,7 +233,7 @@ local function myHit(spell, who, amt, crit, glance)
   local x = tgOf(who); if x then x.d = x.d + amt end
 end
 local function myTick(spell, who, amt)
-  if not F then return end
+  if not F or friendly(who) then return end
   local a = abOf(spell); if not a then return end
   a.t = a.t + 1; a.td = a.td + amt; a.d = a.d + amt
   F.dmg = F.dmg + amt

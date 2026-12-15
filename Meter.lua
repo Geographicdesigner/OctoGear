@@ -240,6 +240,14 @@ end
 function M.SubOf(name) return subs[name] end
 function M.InRaid() return next(subs) ~= nil end
 M.ReadGroup = readGroup
+-- 6.2.2 (Lead 15 Dec): you, a group member or a group member's pet ("Felguard (Mom)"). Damage to them is never
+-- damage done, in the meter and in the Fights tab (Fights.lua, UI_Players.lua)
+function M.Friendly(name)
+  if not name then return false end
+  if name == "you" or name == me or group[name] or pets[name] then return true end
+  local _, _, o = string.find(name, " %((%S+)%)$")
+  return (o and group[o]) and true or false
+end
 function M.SetGroup(g, p) group, pets, summons = g or {}, p or {}, {}; me = UnitName("player") end   -- tests: a log's group
 function M.ClassOf(name) return group[name] or classes[name] end
 -- a friendly player you target or mouse over: remember the class for their bar colour

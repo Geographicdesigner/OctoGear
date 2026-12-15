@@ -20,6 +20,7 @@
 - Gear: a Suggested button shows the best item for each slot for your spec. Back returns to the normal tab.
 - New installs start with Meter, Threat, Dots and Haki off. New characters start with both Utility macros off. Your current settings do not change.
 - Shaman Tank has new weights from the All classes site.
+- Fights: pets count for their owner (a warlock with her Felguard now shows the same damage as the meter). Damage to your own pet or to group members, like Power Overwhelming or a mind-controlled player, no longer counts.
 
 **Français**
 
@@ -39,6 +40,7 @@
 - Équipement : un bouton Suggéré montre le meilleur objet de chaque emplacement pour votre spé. Retour ramène à l'onglet normal.
 - Les nouvelles installations commencent avec Meter, Threat, Dots et Haki désactivés. Les nouveaux personnages commencent avec les deux macros utilitaires désactivées. Vos réglages actuels ne changent pas.
 - Chaman Tank a de nouveaux poids venant du site All classes.
+- Combats : les familiers comptent pour leur maître (une démoniste avec son gangregarde montre maintenant les mêmes dégâts que le compteur). Les dégâts sur votre propre familier ou sur les membres du groupe, comme Puissance accablante ou un joueur contrôlé, ne comptent plus.
 
 ## 6.2.1 (12 Dec 2026)
 
