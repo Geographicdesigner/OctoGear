@@ -98,7 +98,12 @@ local function pulls(L)
 end
 U.FightPulls = pulls
 
-local function dps(f) return (f.dur and f.dur > 0) and (f.dmg or 0) / f.dur or 0 end
+-- your DPS in one pull: from the log lines once read (same as the Players table), else the live count (15 Dec, Geo)
+local function dps(f)
+  if not (f.dur and f.dur > 0) then return 0 end
+  local m = U.PullMine and U.PullMine(S.log, f)
+  return (m and m.d or f.dmg or 0) / f.dur
+end
 U.FightDps = dps
 
 local function filtered(L)
@@ -889,11 +894,19 @@ local function pullRows(G, grp)
   return out
 end
 U.FightPullRows = pullRows
+-- 15 Dec (Geo: "886 vs 885 is misleading"): your damage, healing and taken come from the log lines once the log is
+-- read, the same count as your row in the Players table; the live count stands in until then
 local function sumOf(list)
   local t = { dur = 0, dmg = 0, heal = 0, taken = 0, deaths = 0 }
   for _, f in ipairs(list) do
-    t.dur = t.dur + (f.dur or 0); t.dmg = t.dmg + (f.dmg or 0); t.heal = t.heal + (f.heal or 0)
-    t.taken = t.taken + (f.taken or 0); t.deaths = t.deaths + table.getn(f.deaths or {})
+    local m = U.PullMine and U.PullMine(S.log, f)
+    t.dur = t.dur + (f.dur or 0)
+    if m then
+      t.dmg = t.dmg + (m.d or 0); t.heal = t.heal + (m.h or 0); t.taken = t.taken + (m.t or 0)
+    else
+      t.dmg = t.dmg + (f.dmg or 0); t.heal = t.heal + (f.heal or 0); t.taken = t.taken + (f.taken or 0)
+    end
+    t.deaths = t.deaths + table.getn(f.deaths or {})
   end
   return t
 end

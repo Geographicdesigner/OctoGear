@@ -424,6 +424,23 @@ end
 function U.PlayersBackToList() V.who = nil end
 function U.PlayersWho() return V.who end
 function U.PlayersSort(k) V.sort = k; V.page = 0 end   -- tests
+-- 15 Dec (Geo: "886 vs 885 is misleading"): your own damage, healing and taken in one pull from the log lines,
+-- the same count the Players table uses; nil until the log is read (the Fights tab then uses its live count)
+local mineIdx = setmetatable({}, { __mode = "k" })
+function U.PullMine(L, f)
+  if not LD or not LD.done or LD.L ~= L or LD.empty or not f then return nil end
+  local idx = mineIdx[L]
+  if not idx or idx.n ~= table.getn(L.fights or {}) then
+    idx = { n = table.getn(L.fights or {}) }
+    for j, x in ipairs(L.fights or {}) do idx[x] = j end
+    mineIdx[L] = idx
+  end
+  local st = idx[f] and LD.stats[idx[f]]
+  if not st then return nil end
+  local o = st[LD.me]
+  if not o then return { d = 0, h = 0, t = 0 } end
+  return o
+end
 -- 15 Dec (layout B, Pulls): the group's damage per second in one pull, once the log is read; nil before
 function U.PullRaidDps(L, f)
   if not LD or not LD.done or LD.L ~= L or not f or not f.dur or f.dur <= 0 then return nil end
