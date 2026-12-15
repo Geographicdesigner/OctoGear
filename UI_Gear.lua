@@ -405,6 +405,7 @@ local function itemRow(parent, w, h, withAtlas)
   r.nameLink = U.NameLink(r, r.name, function() return r.link end)
   return r
 end
+U.GearItemRow = itemRow   -- 6.2.2: the Suggested view uses the Swap now row as it is (Lead 16 Dec, rules.md: existing parts only)
 -- 6.1.8: items whose value depends on the case (the sheet's situ field, per spec): OG_SITU from SiteData.lua
 OG_T_SITU = { lion = "Works only when you're hit (2% chance). Better for tanks." }
 function U.Situ(id)

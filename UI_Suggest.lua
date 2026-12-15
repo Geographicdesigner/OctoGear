@@ -3,18 +3,19 @@
 -- site): the whole set scored together, gear hit only up to the cap minus your talent hit, weapon skill lowering the
 -- cap, set bonuses, weapons as a set (one-hand + off-hand, or a two-hand). Nothing is picked slot by slot any more,
 -- except the Idol / Relic row, which the Optimizer doesn't hold (its best scored item, or WIP).
--- A slot the set leaves empty shows a yellow WIP pill; a spec with no list at all, one yellow WIP box.
--- Shown on the Gear tab (the "Suggested" button, U.GearSuggest) and on the setup page's step 1 (read-only there:
--- the same rows; Atlas and Shift + Click work the same).
+-- 16 Dec: the rows are the Swap now rows (see "the view" below). A slot with nothing on its list shows its slot name
+-- and "No items on the gear list yet"; a spec with no list at all, one yellow WIP box.
+-- Shown on the Gear tab (the "Suggested" button, U.GearSuggest) and on the setup page's step 1 (the same rows).
 
 local U = OG_UI
 local M = U.GearModel
 
 -- the 14 armor and jewelry slots, 7 + 7 (task point 2), as the Optimizer's plan names them; then the weapons block
-local LEFT = { { "Head", "Head" }, { "Neck", "Neck" }, { "Shoulders", "Shoulders" }, { "Cloak", "Back" }, { "Chest", "Chest" },
-  { "Wrists", "Wrists" }, { "Gloves", "Hands" } }
-local RIGHT = { { "Waist", "Waist" }, { "Legs", "Legs" }, { "Boots", "Feet" }, { "Ring1", "Ring" }, { "Ring2", "Ring" },
-  { "Trinket1", "Trinket" }, { "Trinket2", "Trinket" } }
+-- 16 Dec (next-16dec-suggested-look.md, Geo's OK): the Gear tab's slot words
+local LEFT = { { "Head", "Head" }, { "Neck", "Neck" }, { "Shoulders", "Shoulders" }, { "Cloak", "Cloak" }, { "Chest", "Chest" },
+  { "Wrists", "Wrists" }, { "Gloves", "Gloves" } }
+local RIGHT = { { "Waist", "Waist" }, { "Legs", "Legs" }, { "Boots", "Boots" }, { "Ring1", "Ring 1" }, { "Ring2", "Ring 2" },
+  { "Trinket1", "Trinket 1" }, { "Trinket2", "Trinket 2" } }
 local WEAP = { { "2H Weapon", "Two-hand" }, { "1H Weapon", "One-hand" }, { "Off-hand", "Off-hand" }, { "Ranged", "Ranged" },
   { "Idol", "Idol" }, { "Relic", "Relic" } }
 U.SUG_SLOTS = { L = LEFT, R = RIGHT, W = WEAP }   -- tests
@@ -71,12 +72,13 @@ local function haveOf(where)
   if type(where) ~= "table" then return nil end
   local w = {}
   for _, x in ipairs(where) do w[x] = true end
-  if w.equipped then return "Worn" elseif w.bags then return "In bags" elseif w.bank then return "In bank" end
+  -- 16 Dec: worn items say nothing; "In bags" / "In bank" as words in the note line, like Swap now
+  if w.equipped then return nil elseif w.bags then return "In bags" elseif w.bank then return "In bank" end
 end
 U.SuggestHave = haveOf   -- tests
 local function planItem(r)
   if not r or not r.id or r.id == "" then return nil end
-  return { id = r.id, name = r.name, cat = r.cat, value = r.value, have = haveOf(r.owned) }
+  return { id = r.id, name = r.name, cat = r.cat, value = r.value, have = haveOf(r.owned), src = U.SourceOf and U.SourceOf(r.id) }
 end
 -- { busy = true } (the Optimizer is still working this spec out), { none = true } (no list), or
 -- { est = true|nil, L = {...}, R = {...}, W = {...} }; each row { slot, label = English slot word, item = {...} or nil }
@@ -110,17 +112,21 @@ function U.SuggestFor(spec)
     add(o.W, "1H Weapon", "One-hand", planItem(wpn))
     if bySlot["Off-hand"] then add(o.W, "Off-hand", "Off-hand", planItem(plan["Off-hand"])) end
   end
+  -- 16 Dec: Ranged (wands for Priest, Mage and Warlock from the class lists), then the relic; one list with the weapons
   if plan.Ranged or bySlot.Ranged then add(o.X, "Ranged", "Ranged", planItem(plan.Ranged)) end
   -- Idol / Relic: not part of the Optimizer's plan; its best scored item, or WIP
   local mine = {}
   for _, it in ipairs(m.X and m.X.CHAR and m.X.CHAR.items or {}) do mine[tostring(it.id)] = it.where end
-  for _, s in ipairs({ { "Idol", "Idol" }, { "Relic", "Relic" } }) do
+  local RELIC = ({ PALADIN = "Libram", SHAMAN = "Totem" })[myClass() or ""] or "Relic"
+  for _, s in ipairs({ { "Idol", "Idol" }, { "Relic", RELIC } }) do
     local sl = bySlot[s[1]]
     if sl then
       local r = ranked(D, sl)[1]
-      add(o.X, s[1], s[2], r and { id = r.x.id, name = r.x.name, cat = r.x.cat, value = r.v, have = haveOf(mine[tostring(r.x.id)]) } or nil)
+      add(o.X, s[1], s[2], r and { id = r.x.id, name = r.x.name, cat = r.x.cat, value = r.v, have = haveOf(mine[tostring(r.x.id)]),
+        src = U.SourceOf and U.SourceOf(r.x.id) } or nil)
     end
   end
+  for _, e in ipairs(o.X) do table.insert(o.W, e) end
   if not any then return { none = true } end
   o.est = (myClass() ~= "DRUID" and U.SpecEst and U.SpecEst(spec)) and true or nil
   o.score = m.allScore
@@ -130,63 +136,87 @@ end
 -- ---------- the view ----------
 -- parent, width; opt = { note = English text key, back = function or nil (a Back button at the title line's end) }
 -- view:Fill(spec, lang) draws it; lang = "en" / "fr" (the setup page passes its own pick)
--- task points 2-3 (15 Dec): one row height for both columns, 36 px icon with a 12 px gap, the icon's top on the name's top,
--- the pills (where it drops, what you have) on a second line under the name
-local ROW, GAPX, LBLW, ICON, IGAP, PAD = 42, 32, 74, 36, 12, 3
+-- 16 Dec (next-16dec-suggested-look.md, Geo's OK 00:37; rules.md: existing parts only): every row is the Gear tab's
+-- Swap now row (G14: 40 px, 32 px icon, name Medium 13.5 in quality colour, one note line 12 muted, row line) without
+-- the gain: "<slot> · <source> · In bags". Clicking it opens Atlas-CFM at the item (as the enchant rows, G12), hover is
+-- the game tooltip, Shift + Click the link. Card title + Back on one line (Upgrades header), two columns 7 + 7, then the
+-- weapons, Ranged and the relic in the same columns straight after (no line, no gap).
+local ROW, GAPX = 40, 24
 function U.SuggestView(parent, w, opt)
   opt = opt or {}
   local v = CreateFrame("Frame", nil, parent)
   v:SetWidth(w); v:SetHeight(400)
-  v.title = U.Text(v, "sc", 17, U.C.fg); v.title:SetPoint("TOPLEFT", 0, -3)
+  v.title = U.Text(v, "sc", 17, U.C.fg); v.title:SetPoint("LEFT", v, "TOPLEFT", 0, -12)
   v.wip = U.Tag(v); v.wip:SetPoint("LEFT", v.title, "RIGHT", 8, 0)
   U.TipOn(v.wip)
   if opt.back then
     v.back = U.Button(v, "sug", "Back", opt.back)
-    v.back:SetPoint("TOPRIGHT", 0, 0)
+    v.back:SetPoint("RIGHT", v, "TOPRIGHT", 0, -12)
   end
-  v.note = U.Text(v, "sans", 12.5, U.C.muted); v.note:SetPoint("TOPLEFT", 0, -(26 + 4)); v.note:SetWidth(w); v.note:SetJustifyH("LEFT")
-  local TOP = 26 + 4 + 18 + 10
+  -- the setup page keeps its own sentence (its approved mock-up); the Gear tab has none
+  local TOP = 24 + 10
+  if opt.note then
+    v.note = U.Text(v, "sans", 12.5, U.C.muted); v.note:SetPoint("TOPLEFT", 0, -(24 + 4)); v.note:SetWidth(w); v.note:SetJustifyH("LEFT")
+    TOP = 24 + 4 + 18 + 10
+  end
   v.top = TOP
   local colW = math.floor((w - GAPX) / 2)
   v.colW = colW
-  -- the yellow box for a spec with no list
+  -- the yellow box for a spec with no list, or the line while the set is worked out
   v.box = CreateFrame("Frame", nil, v); v.box:SetPoint("TOPLEFT", 0, -TOP); v.box:SetWidth(w); v.box:SetHeight(46)
   U.Box(v.box, { r = 8, fill = U.C.wipbg, line = U.C.check })
   v.box.t = U.Text(v.box, "sc", 17, U.C.fg); v.box.t:SetPoint("LEFT", 17, 0)
   v.box.p = U.Tag(v.box); v.box.p:SetPoint("LEFT", v.box.t, "RIGHT", 8, 0)
   v.box:Hide()
-  v.sep = U.Rect(v, "ARTWORK", U.C.line); v.sep:SetHeight(1); v.sep:Hide()
   v.rows = {}
+  local function open(r) if r.item and U.AtlasOK and U.AtlasOK() then U.OpenAtlas(r.item) end end
   local function row(i)
     if v.rows[i] then return v.rows[i] end
-    local r = CreateFrame("Frame", nil, v); r:SetWidth(colW); r:SetHeight(ROW)
-    U.HLine(r, ROW - 1, U.C.rowline)
-    r.slot = U.Text(r, "sans", 12.5, U.C.muted); r.slot:SetPoint("TOPLEFT", 0, -PAD - 1); r.slot:SetWidth(LBLW)
-    r.icon = U.Icon(r, ICON); r.icon:SetPoint("TOPLEFT", LBLW, -PAD)
-    U.ItemHover(r.icon, function() return r.link end)
-    U.ShiftLink(r.icon, function() return r.link end)
-    r.name = U.Text(r, "sansM", 14, U.C.fg); r.name:SetPoint("TOPLEFT", r.icon, "TOPRIGHT", IGAP, 0)
-    r.nameLink = U.NameLink(r, r.name, function() return r.link end)
-    r.atlas = U.Button(r, "small", "Atlas", function() local it = this:GetParent().item; if U.OpenAtlas and it then U.OpenAtlas(it) end end)
-    r.atlas:SetPoint("TOPRIGHT", 0, -PAD)
-    r.place = U.Tag(r); U.TipOn(r.place)
-    r.place:SetPoint("BOTTOMLEFT", r.icon, "BOTTOMRIGHT", IGAP, 0)
-    r.have = U.Tag(r)
-    r.have:SetPoint("LEFT", r.place, "RIGHT", 6, 0)
-    r.wip = U.Tag(r); r.wip:SetPoint("TOPLEFT", r.icon, "TOPRIGHT", IGAP, 0)
+    local r = U.GearItemRow(v, colW, ROW, false)
+    -- the whole row is a clickable row (H2: hover fill, pressed); a click opens Atlas-CFM, without it nothing happens
+    r.hit = CreateFrame("Button", nil, r); r.hit:SetAllPoints(r)
+    U.RowReact(r.hit)
+    r.hit:SetScript("OnClick", function() open(r) end)
+    -- the icon, the name and the note line sit above the row: they keep their own hover (tooltip, full note) and pass
+    -- the row's hover and press on, so the row lights and clicks as one
+    local hb = r.hit
+    local function pass(f)
+      f:SetFrameLevel(hb:GetFrameLevel() + 1)
+      local en, le = f:GetScript("OnEnter"), f:GetScript("OnLeave")
+      f:SetScript("OnEnter", function() hb.over = true; hb:Paint(); if en then en() end end)
+      f:SetScript("OnLeave", function() hb.over, hb.down = nil, nil; hb:Paint(); if le then le() end end)
+      f:SetScript("OnMouseDown", function() hb.down = true; hb:Paint() end)
+    end
+    for _, f in ipairs({ r.icon, r.nameLink }) do
+      pass(f)
+      f:SetScript("OnClick", function()
+        hb.down = nil; hb:Paint()
+        if IsShiftKeyDown and IsShiftKeyDown() then U.PutLink(r.link) return end
+        open(r)
+      end)
+    end
+    if r.subHover then
+      pass(r.subHover)
+      r.subHover:SetScript("OnMouseUp", function() hb.down = nil; hb:Paint(); if MouseIsOver and MouseIsOver(this) then open(r) end end)
+    end
     v.rows[i] = r
     return r
   end
   local function fillRow(r, e, lang, redraw)
-    r.slot:SetText(OG_LIn(lang, e.label))
     local it = e.item
     r.item, r.link = nil, nil
+    r.gain:SetText(""); r.opt:Hide()
     if not it then
-      r.icon:SetIcon(nil); r.name:SetText(""); r.name:Hide(); r.nameLink:Hide(); r.place:Hide(); r.have:Hide(); r.atlas:Hide()
-      r.wip:Set("wipsoft", "WIP"); r.wip.tipT = nil; r.wip:Show()
+      -- a slot with nothing on its list: the slot name and the note, no icon box
+      r.icon:Hide(); r.nameLink:Hide()
+      r.name:SetText(OG_LIn(lang, e.label)); r.name:SetTextColor(U.hex(U.C.muted))
+      r.sub:SetText(OG_LIn(lang, "No items on the gear list yet")); r.subFull = nil
+      r.name:ClearAllPoints(); r.name:SetPoint("BOTTOMLEFT", r, "LEFT", 0, 0)
+      r:Layout(); r.name:SetWidth(colW); r.sub:SetWidth(colW)
       return
     end
-    r.wip:Hide()
+    r.icon:Show(); r.nameLink:Show()
+    r.name:ClearAllPoints(); r.name:SetPoint("BOTTOMLEFT", r.icon, "RIGHT", 10, 0)
     local info = M.Info(it.id)
     local name = info.name or it.name
     if not name and U.ItemFacts then local f = U.ItemFacts(it.id); name = f and f.name end
@@ -194,36 +224,29 @@ function U.SuggestView(parent, w, opt)
     r.item = { id = it.id, name = name }
     r.link = "item:" .. it.id .. ":0:0:0"
     r.icon:SetIcon(info.tex, info.q)
+    r.name:SetText(name or OG_LIn(lang, "Item %s", it.id))
     r.name:SetTextColor(U.hex(info.q and U.QUALITY[info.q] or U.C.fg))
-    -- the place pill (its hover: where exactly), then the Atlas button only with Atlas-CFM
-    local atlasOn = U.AtlasOK and U.AtlasOK()
-    if atlasOn then r.atlas:SetLabel(OG_LIn(lang, "Atlas")); r.atlas:Show() else r.atlas:Hide() end
-    local pl = PLACE[lang == "fr" and "fr" or "en"][it.cat] or PLACE.en[it.cat] or ""
-    r.place:Set("place", pl)
-    local full = U.SourceOf and U.SourceOf(it.id)
-    r.place.tipT = full and { pl, full } or nil
-    if pl ~= "" then r.place:Show() else r.place:Hide() end
-    r.have:ClearAllPoints()
-    if pl ~= "" then r.have:SetPoint("LEFT", r.place, "RIGHT", 6, 0) else r.have:SetPoint("BOTTOMLEFT", r.icon, "BOTTOMRIGHT", IGAP, 0) end
-    if it.have then r.have:Set("place", OG_LIn(lang, it.have)); r.have:Show() else r.have:Hide() end
-    local avail = colW - LBLW - ICON - IGAP - (atlasOn and (8 + r.atlas:GetWidth()) or 0)
-    U.FitText(r.name, name or OG_LIn(lang, "Item %s", it.id), math.max(40, avail))
-    r.name:Show(); r.nameLink:Show()
+    -- "<slot> · <source> · In bags": the Upgrades source (G21), the Swap now "In bags" word
+    local parts = { OG_LIn(lang, e.label) }
+    local src = it.src or PLACE[lang == "fr" and "fr" or "en"][it.cat or ""]
+    if src and src ~= "" then table.insert(parts, src) end
+    if it.have then table.insert(parts, OG_LIn(lang, it.have)) end
+    local t = table.concat(parts, " · ")
+    r.sub:SetText(t); r.subFull = t
+    r:Layout()
   end
   function v:Fill(spec, lang)
     lang = lang or (OG_Lang and OG_Lang()) or "en"
     self.spec, self.lang = spec, lang
     self.title:SetText(OG_LIn(lang, "Suggested gear"))
     if self.back then self.back:SetLabel(OG_LIn(lang, "Back (button)")) end
-    self.note:SetText(OG_LIn(lang, opt.note or "A suggestion, not a must: wear what works for you. Atlas shows where an item drops; Shift + Click puts its link in chat."))
+    if self.note then self.note:SetText(OG_LIn(lang, opt.note)) end
     local S = U.SuggestFor(spec)
     self.data = S
     for _, r in ipairs(self.rows) do r:Hide() end
     if not S then self.wip:Hide(); self.box:Hide(); return end
     local hover = { OG_LIn(lang, "WIP"), OG_LIn(lang, "Values for this spec are still estimated.") }
     if S.est then self.wip:Set("wipsoft", "WIP"); self.wip.tipT = hover; self.wip:Show() else self.wip:Hide() end
-    -- the Optimizer is still working this spec out (the Gear tab's "Updating gear" build): one line, filled when done
-    self.sep:Hide()
     if S.busy then
       self.wip:Hide()
       self.box.t:SetText(OG_LIn(lang, "Working out the best set…")); self.box.p:Hide(); self.box:Show()
@@ -248,20 +271,14 @@ function U.SuggestView(parent, w, opt)
       fillRow(r, e, lang, redraw)
       r:Show()
     end
-    -- 7 + 7, a 1 px line, the weapon set on one row (two-hand alone, or one-hand + off-hand), then Ranged / Idol / Relic
     for i, e in ipairs(S.L) do put(e, 0, self.top + (i - 1) * ROW) end
     for i, e in ipairs(S.R) do put(e, colW + GAPX, self.top + (i - 1) * ROW) end
-    local ly = self.top + math.max(table.getn(S.L), table.getn(S.R)) * ROW + 6
-    self.sep:ClearAllPoints(); self.sep:SetPoint("TOPLEFT", 0, -ly); self.sep:SetWidth(2 * colW + GAPX); self.sep:Show()
-    local wy = ly + 1 + 6
-    for i, e in ipairs(S.W) do put(e, (i - 1) * (colW + GAPX), wy) end
-    if table.getn(S.W) > 0 then wy = wy + ROW end
-    local X = S.X or {}
-    for i, e in ipairs(X) do
-      local c = math.mod(i - 1, 2)
-      put(e, c * (colW + GAPX), wy + math.floor((i - 1) / 2) * ROW)
+    -- the weapon set, Ranged and the relic straight after, two to a line in the same columns
+    local wy = self.top + math.max(table.getn(S.L), table.getn(S.R)) * ROW
+    for i, e in ipairs(S.W) do
+      put(e, math.mod(i - 1, 2) * (colW + GAPX), wy + math.floor((i - 1) / 2) * ROW)
     end
-    self:SetHeight(wy + math.ceil(table.getn(X) / 2) * ROW)
+    self:SetHeight(wy + math.ceil(table.getn(S.W) / 2) * ROW)
   end
   return v
 end
