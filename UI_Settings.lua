@@ -74,24 +74,8 @@ local GENERAL_SWITCHES = 3
 
 -- ---------- small controls ----------
 -- an On/Off toggle: a 36 x 20 round pill (epic when on, line when off) with a 14 px white knob
-local function toggle(parent, onClick)
-  local t = CreateFrame("Button", nil, parent)
-  t:SetWidth(36); t:SetHeight(20)
-  t.onF = CreateFrame("Frame", nil, t); t.onF:SetAllPoints(t); U.Box(t.onF, { r = 10, fill = U.C.epic })
-  t.offF = CreateFrame("Frame", nil, t); t.offF:SetAllPoints(t); U.Box(t.offF, { r = 10, fill = U.C.line })
-  -- a full 16 px circle, 2 px from the pill's edge on every side, drawn above the pill (Geo 11 Dec: it was cut flat)
-  t.knob = CreateFrame("Frame", nil, t); t.knob:SetWidth(16); t.knob:SetHeight(16)
-  if t.knob.SetFrameLevel and t.GetFrameLevel then t.knob:SetFrameLevel((t:GetFrameLevel() or 1) + 4) end
-  U.Box(t.knob, { r = 8, fill = U.C.white })
-  function t:SetPicked(on)
-    self.on = on and true or false
-    if self.on then self.onF:Show(); self.offF:Hide() else self.onF:Hide(); self.offF:Show() end
-    self.knob:ClearAllPoints()
-    if self.on then self.knob:SetPoint("RIGHT", t, "RIGHT", -2, 0) else self.knob:SetPoint("LEFT", t, "LEFT", 2, 0) end
-  end
-  U.OnClick(t, function() if onClick then onClick(not t.on) end end)
-  return t
-end
+-- 6.2.2: the switch moved to UI_Core.lua (U.Switch), shared with the setup page
+local function toggle(parent, onClick) return U.Switch(parent, onClick) end
 
 -- a size drag bar with the Window size slider's look (U.SizeSlider): a 6 px track (radius 3), the fill in your class
 -- colour, a 12 px round thumb, the value in px at the right end. Drag, click or wheel; onSet(v) runs when let go.

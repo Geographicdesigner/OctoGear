@@ -497,6 +497,8 @@ SlashCmdList["OCTOGEAR"] = function(msg)
   elseif cmd == "dll" or cmd == "check" or cmd == "version" then
     OG_ClientSay()
     if OG_RaidInfo then say(OG_RaidInfo()) end
+  elseif cmd == "setup" then   -- 6.2.2: the setup page again
+    if OG_UI and OG_UI.OpenSetup then OG_UI.OpenSetup() end
   elseif cmd == "status" then
     if OG_Status then OG_Status() end
   elseif cmd == "talents" or cmd == "save" then

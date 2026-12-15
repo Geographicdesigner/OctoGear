@@ -5,7 +5,8 @@
 
 OG_FR = OG_FR or {}
 -- a key whose English words differ from the key (the same English word with two meanings): OG_EN[key] = English
-OG_EN = { ["Hit (amount)"] = "Hit", ["Back (button)"] = "Back", ["On (target)"] = "On", ["On (switch)"] = "On", ["All (fights)"] = "All" }
+OG_EN = { ["Hit (amount)"] = "Hit", ["Back (button)"] = "Back", ["On (target)"] = "On", ["On (switch)"] = "On", ["All (fights)"] = "All",
+  ["Off (switch)"] = "Off" }
 
 local cached
 function OG_Lang()
@@ -29,6 +30,19 @@ function OG_L(key, ...)
     local e = OG_EN[key] or key
     if t ~= e then ok, s = pcall(string.format, e, unpack(arg)); if ok then return s end end
     return e
+  end
+  return t
+end
+
+-- 6.2.2: the same text in a given language (the setup page switches its words at once; the rest after /reload)
+function OG_LIn(lang, key, ...)
+  if OG_L_SEEN then OG_L_SEEN[key] = true end   -- tests: every text asked for
+  local t = OG_EN[key] or key
+  if lang == "fr" then t = OG_FR[key] or t end
+  if arg.n > 0 then
+    local ok, s = pcall(string.format, t, unpack(arg))
+    if ok then return s end
+    return OG_EN[key] or key
   end
   return t
 end

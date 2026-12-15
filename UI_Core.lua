@@ -21,6 +21,8 @@ U.C = {
   epic = "b77cf0", picked = "2a1f3d", eq = "7cc487", bags = "72bcc2", bank = "a3a8e0", next = "e0a066",
   pvp = "de8a98", check = "e7c85a", boss = "e8770a", gone = "5f6880", white = "ffffff", ver = "b4bccd",
   combat = "ff2d2d",   -- 15 Dec (Geo): the combat outline's red, shared by the "In combat" tag
+  wipbg = "352d0f",
+  placebg = "232c40",  -- 6.2.2: the Suggested list's place pill (text: ver)    -- 6.2.2: the WIP pill and box fill (yellow text on it, the standing WIP look)
 }
 U.QUALITY = { [0] = "9d9d9d", [1] = "e6e6e6", [2] = "3ddc3d", [3] = "4aa3ff", [4] = "c27cff", [5] = "ff9a2e" }
 -- class colours from the style guide tokens (class-*)
@@ -485,6 +487,7 @@ LOOK.more = function(b, st)
   b.fs:SetTextColor(hex(st == "normal" and U.C[b.kind.text] or U.C.fg))
 end
 LOOK.smallgrey = LOOK.more
+LOOK.sug = LOOK.small
 -- 6.1.5 (O27): the Update button: red, filled, when a newer version was heard; otherwise a plain "Up to date"
 LOOK.update = function(b, st)
   if b.newer then
@@ -593,6 +596,8 @@ local KIND = {
   more = { h = 24, pad = 10, font = "sans", size = 12.5, fill = "panel", line = "line", text = "muted" },
   smallgrey = { h = 24, pad = 10, font = "sans", size = 12.5, fill = "panel", line = "line", text = "fg" },
   update = { h = 30, pad = 14, font = "sansB", size = 14, fill = "panel", line = "line", text = "muted" },
+  -- 6.2.2: the Gear tab's Suggested and Back buttons (26 px, purple outline, mock-up 15 Dec)
+  sug = { h = 26, pad = 12, font = "sans", size = 12.5, fill = "panel", line = "epic", text = "epic" },
 }
 function U.Button(parent, kind, label, onClick, arrow)
   local k = KIND[kind] or KIND.button
@@ -654,6 +659,8 @@ local TAG = {
   combat = { line = "combat", text = "combat" },   -- 15 Dec (Geo: "the colors don't match"): the window outline's red
   time = { fill = "bg", line = "muted", text = "fg" },   -- 6.1.9: the Timeline cursor time (filled, so nothing shows through)
   wip = { fill = "check", text = "bg" },   -- 6.1.3: yellow WIP pill (spec O-2)
+  wipsoft = { fill = "wipbg", text = "check" },
+  place = { fill = "placebg", text = "ver" },   -- 6.2.2: where an item drops (Suggested list)   -- 6.2.2: the standing WIP look, yellow text on #352d0f
 }
 function U.Tag(parent)
   local t = CreateFrame("Frame", nil, parent)
@@ -671,6 +678,27 @@ function U.Tag(parent)
     self.fs:SetTextColor(hex(U.C[k.text]))
     self:SetWidth(U.BoxW(self.fs, label, 8))   -- padding 8 each side (addendum 9 §3)
   end
+  return t
+end
+
+-- 6.2.2: the 36 x 20 On/Off switch (Settings' own, shared with the setup page). onClick(newState)
+function U.Switch(parent, onClick)
+  local t = CreateFrame("Button", nil, parent)
+  t:SetWidth(36); t:SetHeight(20)
+  t.onF = CreateFrame("Frame", nil, t); t.onF:SetAllPoints(t); U.Box(t.onF, { r = 10, fill = U.C.epic })
+  t.offF = CreateFrame("Frame", nil, t); t.offF:SetAllPoints(t); U.Box(t.offF, { r = 10, fill = U.C.line })
+  -- a full 16 px circle, 2 px from the pill's edge on every side, drawn above the pill (Geo 11 Dec: it was cut flat)
+  t.knob = CreateFrame("Frame", nil, t); t.knob:SetWidth(16); t.knob:SetHeight(16)
+  if t.knob.SetFrameLevel and t.GetFrameLevel then t.knob:SetFrameLevel((t:GetFrameLevel() or 1) + 4) end
+  U.Box(t.knob, { r = 8, fill = U.C.white })
+  function t:SetPicked(on)
+    self.on = on and true or false
+    if self.on then self.onF:Show(); self.offF:Hide() else self.onF:Hide(); self.offF:Show() end
+    self.knob:ClearAllPoints()
+    if self.on then self.knob:SetPoint("RIGHT", t, "RIGHT", -2, 0) else self.knob:SetPoint("LEFT", t, "LEFT", 2, 0) end
+  end
+  U.OnClick(t, function() if onClick then onClick(not t.on) end end)
+  t:SetPicked(false)
   return t
 end
 

@@ -1,5 +1,5 @@
 -- OctoGear Macros (O45, O46). The site's macros, run by OctoGear: no SuperMacro paste needed.
---   * Each macro has On/Off per character (Macros tab). Off by default, Mount speed gear on by default.
+--   * Each macro has On/Off per character (Macros tab). Off by default (6.2.2: Mount speed gear too, for new characters).
 --   * A macro that is on runs at login (after SuperMacro), out of combat, one per frame. Its code is the site's code
 --     byte for byte (MacroData.lua); only the `local VO` / `local VD` lines change, from the Buffs card.
 --   * A pasted SuperMacro copy of the same macro is replaced: its named frames stop, its guards are cleared, then
@@ -22,7 +22,10 @@ local SHORT = { ["Molten Emberstone"] = "Emberstone", ["Mighty Rage Potion"] = "
   ["Potion of Quickness"] = "Quickness" }
 local BUFFNAME = { ["Mighty Rage Potion"] = "Mighty Rage", ["Juju Flurry"] = "Juju Flurry", ["Potion of Quickness"] = "Quickness" }
 MAC.TRK, MAC.SHORT = TRK, SHORT
-MAC.DEFAULT_ON = { mUtilMount = true }
+-- 6.2.2 (setup page, Lead 15 Dec): both Utility macros start Off for a new character. A character saved before this
+-- version that never touched Mount speed gear had it On (the old default): MAC.DB keeps that On for them.
+MAC.DEFAULT_ON = {}
+MAC.OLD_DEFAULT_ON = { mUtilMount = true }
 local VAEL = "Vaelastrasz the Corrupt"
 
 -- ---------- saved settings ----------
@@ -36,6 +39,13 @@ function MAC.DB()
   local m = c.mac
   if type(m) ~= "table" then m = {}; c.mac = m end
   if type(m.on) ~= "table" then m.on = {} end
+  -- 6.2.2: a character saved before this session (OG_Switch.knownChars, from VARIABLES_LOADED) keeps the old defaults
+  if not m.oldDef and OG_Switch and OG_Switch.knownChars then
+    if OG_Switch.knownChars[charKey()] then
+      for k, v in pairs(MAC.OLD_DEFAULT_ON) do if m.on[k] == nil then m.on[k] = v end end
+    end
+    m.oldDef = true
+  end
   if type(m.b) ~= "table" then m.b = { e = true, m = true, j = true, q = true } end
   if type(m.vd) ~= "number" then m.vd = 10 end
   return m

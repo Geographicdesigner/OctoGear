@@ -40,6 +40,7 @@ UI_Data.lua
 UI_Score.lua
 UI_GearModel.lua
 UI_Window.lua
+UI_Suggest.lua
 UI_Gear.lua
 UI_Links.lua
 UI_Sources.lua
@@ -57,6 +58,7 @@ MacroData.lua
 Macros.lua
 UI_Macros.lua
 UI_Settings.lua
+UI_Setup.lua
 UI_Strip.lua
 UI_Minimap.lua
 UI_Update.lua

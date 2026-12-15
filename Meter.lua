@@ -57,6 +57,15 @@ do
   S.loginFrame = vl   -- the switch's own: one event, once a session (not part of the Meter)
   vl:RegisterEvent("VARIABLES_LOADED")
   vl:SetScript("OnEvent", function()
+    -- 6.2.2 (setup page, Lead 15 Dec): a new install starts with all four Off. An install with saved data keeps what it
+    -- has (nil = on, as before). The characters already saved are noted, so a macro default can tell new from old.
+    if type(OctoGearDB) ~= "table" or next(OctoGearDB) == nil then
+      OctoGearDB = type(OctoGearDB) == "table" and OctoGearDB or {}
+      for _, k in ipairs(S.FEATS) do OctoGearDB[k] = { off = true } end
+      S.fresh = true
+    end
+    S.knownChars = {}
+    for k in pairs(type(OctoGearDB.chars) == "table" and OctoGearDB.chars or {}) do S.knownChars[k] = true end
     S.Apply()
     for _, k in ipairs(S.FEATS) do if not S.On(k) then runHooks(k, false) end end
   end)

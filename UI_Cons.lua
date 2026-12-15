@@ -156,11 +156,12 @@ function U.ConsRivals(n)
   return out
 end
 -- the list for this class and spec: { { label, items = { {n, id, best} } } }, or nil when the site has none
-function U.ConsList()
+-- 6.2.2: want = another spec of yours (the setup page's spec chips); nil = the header's spec
+function U.ConsList(want)
   local _, cls = UnitClass("player")
   local C = type(OG_CONS) == "table" and OG_CONS[cls or ""]
   if not C then return nil end
-  local spec = U.Spec and U.Spec() or nil
+  local spec = want or (U.Spec and U.Spec()) or nil
   local lname = C.specs and spec and C.specs[spec]
   local cards = lname and C.lists and C.lists[lname]
   if not cards then return nil end
@@ -174,7 +175,7 @@ function U.ConsList()
       -- "n": not for this spec (6.1.3: other classes' rank cards carry "@<spec>" = "n" for stats the spec doesn't use)
       local tag = consTag(card, it, spec, W, host)
       local at = it.tag and it.tag["@" .. spec]
-      if tag ~= "n" and at ~= "n" then table.insert(into.items, { n = it.n, id = it.id, best = tag == "b" }) end
+      if tag ~= "n" and at ~= "n" then table.insert(into.items, { n = it.n, id = it.id, best = tag == "b", ic = it.ic, fx = it.fx }) end
     end
   end
   table.insert(groups, other)

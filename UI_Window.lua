@@ -478,6 +478,8 @@ function U.Toggle(tab)
   U.SnapWin()
   local c = U.Char()
   U.ShowTab(tab or (c and c.ui and c.ui.tab) or U.tabOrder[1])
+  -- 6.2.2: the setup page, the first time the window opens after a new version (UI_Setup.lua)
+  if U.SetupDue and U.SetupDue() and U.OpenSetup then U.OpenSetup() end
 end
 win:SetScript("OnHide", function() U.MenuHide() end)
 win:SetScript("OnMouseDown", function() U.MenuHide() end)

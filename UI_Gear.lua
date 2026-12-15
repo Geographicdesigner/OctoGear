@@ -516,9 +516,15 @@ local function build(page)
   local t3 = cardTitle(c3, "Upgrades"); t3:SetPoint("LEFT", c3, "TOPLEFT", 0, -12)
   P.src = U.Button(c3, "more", OG_L("All sources") .. " ▾", function() U.GearSourceMenu(this) end)
   P.src:SetPoint("TOPRIGHT", 0, 0)
+  -- 6.2.2 (mock-up 15 Dec): "Suggested" directly left of All sources; it swaps the tab body for the Suggested list
+  P.sug = U.Button(c3, "sug", OG_L("Suggested"), function() U.GearSuggest(true) end)
+  P.sug:SetPoint("RIGHT", P.src, "LEFT", -8, 0)
+  P.sugView = U.SuggestView(page, U.BODY_W, { back = function() U.GearSuggest(false) end })
+  P.sugView:SetPoint("TOPLEFT", 0, 0); P.sugView:Hide()
   -- 6.1 (addendum 7 §2): list items the game hasn't shown yet get no score and stay out of Swap now; their count here
   P.upTitle = t3
   P.upScan = note(c3); P.upScan:SetPoint("LEFT", t3, "RIGHT", 10, 0)
+  P.upScanHover = CreateFrame("Frame", nil, c3); P.upScanHover:SetAllPoints(P.upScan); U.TipOn(P.upScanHover)
   P.upRows = {}
   for i = 1, 7 do
     local r = itemRow(c3, C3, 50, true); r:SetPoint("TOPLEFT", 0, -(24 + 10 + (i - 1) * 50)); P.upRows[i] = r
@@ -667,10 +673,25 @@ local function drawNoGear()
   else ng.icon:Hide(); ng.name:Hide(); ng.when:Hide(); ng.link = nil end
 end
 
+-- 6.2.2: the Suggested list on (Back turns it off); kept while the session lasts
+function U.GearSuggest(on)
+  P.sugOn = on and true or nil
+  U.RefreshGear()
+end
+function U.GearSuggestOn() return P.sugOn and true or false end
 function U.RefreshGear()
   if not P.cols then return end
   -- 6.1: no gear list for this class
   local has = U.HasGear()
+  if P.sugOn and has then
+    for _, col in ipairs(P.cols) do col:Hide() end
+    P.noGear:Hide()
+    U.HeaderNumbers()
+    P.sugView:Fill(U.Spec())
+    P.sugView:Show()
+    return
+  end
+  P.sugView:Hide()
   for _, col in ipairs(P.cols) do if has then col:Show() else col:Hide() end end
   if not has then P.noGear:Show(); U.HeaderNumbers(); drawNoGear(); return end
   P.noGear:Hide()
@@ -765,7 +786,14 @@ function U.RefreshGear()
   local ups = {}
   for _, r in ipairs(m and m.ups or {}) do if srcMatch(r) then table.insert(ups, r) end end
   P.src:SetLabel((srcName or OG_L("All sources")) .. " ▾")
-  if m and (m.unscanned or 0) > 0 then P.upScan:SetText(OG_L("Not scanned yet: %d", m.unscanned)); P.upScan:Show() else P.upScan:Hide() end
+  if m and (m.unscanned or 0) > 0 then
+    -- 6.2.2: room left of the Suggested button; a longer line ends in "…" (the whole line on hover)
+    local full = OG_L("Not scanned yet: %d", m.unscanned)
+    local room = C3 - math.ceil(U.LabelW(P.upTitle, P.upTitle:GetText() or "")) - 10 - 8 - P.sug:GetWidth() - 8 - P.src:GetWidth()
+    local _, cut = U.FitText(P.upScan, full, math.max(30, room))
+    P.upScanHover.tipT = cut and { full } or nil
+    P.upScan:Show()
+  else P.upScan:Hide(); P.upScanHover.tipT = nil end
   if m and table.getn(ups) == 0 and srcPick ~= "all" then P.upEmpty:SetText(OG_L("No upgrades from %s for your spec.", srcName or OG_L("All sources"))); P.upEmpty:Show()
   else P.upEmpty:Hide() end
   local uoff, umore = page(ups, upOff, 7); upOff = uoff
