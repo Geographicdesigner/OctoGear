@@ -17,11 +17,20 @@
 - Settings opens and works in combat. The In combat tag uses the same red as the window outline.
 - Class lists use the newest All classes data. Elemental Shaman has new weights measured from the game, so its scores change.
 - New setup page: it opens the first time you open OctoGear after each new version, and shows gear, consumables, macros and the small windows for your spec. Open it again with /og setup.
-- Gear: a Suggested button shows the best item for each slot for your spec. Back returns to the normal tab.
+- Gear: a Suggested button shows the best set for your spec, worked out like the site's Optimizer (hit up to the cap, set bonuses, weapons as a set). Its rows look like Swap now: click one to open it in Atlas, hover it to see the item, Shift + Click to link it. Back returns to the normal tab.
+- Item tooltips open at the mouse, so the icon and the name show them in the same place.
 - New installs start with Meter, Threat, Dots and Haki off. New characters start with both Utility macros off. Your current settings do not change.
 - Shaman Tank has new weights from the All classes site.
 - Fights: pets count for their owner (a warlock with her Felguard now shows the same damage as the meter). Damage to your own pet or to group members, like Power Overwhelming or a mind-controlled player, no longer counts.
 - One fight time for the whole group: a fight starts when the first player in your group enters combat and ends when the last one leaves it. The meter and the Fights tab use this same time, so they show the same DPS. Older logs get the group time from their record the first time you open them in Fights.
+- Gear score counts the enchants you wear, like the site.
+- Dual wield: hit above the cap still counts for Rogues, and for Warriors with a one-hand weapon in the off-hand, like the site.
+- Hunter: ranged specs value weapon skill (0.2 × Hit), Surefooted counts for melee Survival with an off-hand weapon, and melee Survival has its own consumables.
+- Idols, Librams and Totems now have scores.
+- Priest, Mage and Warlock: wands are in the Ranged slot.
+- Holy and Discipline Priest and Holy Paladin have new healer weights from the All classes site: mana stats and haste count 0, so their scores change.
+- Druid lists use the newest main site data.
+- Kara 10 logs are saved under its official name, Lower Karazhan Halls. Older logs still show as Kara 10.
 
 **Français**
 
@@ -38,11 +47,20 @@
 - Les Options s'ouvrent et marchent en combat. L'étiquette En combat utilise le même rouge que le contour de la fenêtre.
 - Les listes de classe utilisent les dernières données All classes. Le Chaman Élémentaire a de nouveaux poids mesurés en jeu, donc ses scores changent.
 - Nouvelle page de réglage : elle s'ouvre la première fois que vous ouvrez OctoGear après chaque nouvelle version, et montre l'équipement, les consommables, les macros et les petites fenêtres pour votre spé. Rouvrez-la avec /og setup.
-- Équipement : un bouton Suggéré montre le meilleur objet de chaque emplacement pour votre spé. Retour ramène à l'onglet normal.
+- Équipement : un bouton Suggéré montre le meilleur ensemble pour votre spé, calculé comme l'Optimiseur du site (toucher jusqu'au plafond, bonus d'ensemble, armes ensemble). Ses lignes ressemblent à À changer : cliquez pour l'ouvrir dans Atlas, survolez pour voir l'objet, Maj + clic pour le lier. Retour ramène à l'onglet normal.
+- Les infobulles des objets s'ouvrent à la souris, donc l'icône et le nom les montrent au même endroit.
 - Les nouvelles installations commencent avec Meter, Threat, Dots et Haki désactivés. Les nouveaux personnages commencent avec les deux macros utilitaires désactivées. Vos réglages actuels ne changent pas.
 - Chaman Tank a de nouveaux poids venant du site All classes.
 - Combats : les familiers comptent pour leur maître (une démoniste avec son gangregarde montre maintenant les mêmes dégâts que le compteur). Les dégâts sur votre propre familier ou sur les membres du groupe, comme Puissance accablante ou un joueur contrôlé, ne comptent plus.
 - Un seul temps de combat pour tout le groupe : un combat commence quand le premier joueur du groupe entre en combat et finit quand le dernier en sort. Le compteur et l'onglet Combats utilisent ce même temps, donc ils montrent le même DPS. Les anciens journaux reçoivent le temps du groupe depuis leur enregistrement la première fois que vous les ouvrez dans Combats.
+- Le score d'équipement compte les enchantements que vous portez, comme le site.
+- Deux armes : le toucher au-dessus du plafond compte encore pour les Voleurs, et pour les Guerriers avec une arme à une main en main gauche, comme le site.
+- Chasseur : les spés à distance comptent la compétence d'arme (0,2 × toucher), Pied sûr compte pour Survie (mêlée) avec une arme en main gauche, et Survie (mêlée) a ses propres consommables.
+- Les Idoles, Librams et Totems ont maintenant un score.
+- Prêtre, Mage et Démoniste : les baguettes sont dans l'emplacement À distance.
+- Prêtre Sacré et Discipline et Paladin Sacré ont de nouveaux poids de soigneur venant du site All classes : les stats de mana et la hâte comptent 0, donc leurs scores changent.
+- Les listes Druide utilisent les dernières données du site principal.
+- Les journaux de Kara 10 sont enregistrés sous son nom officiel, Lower Karazhan Halls. Les anciens journaux s'affichent toujours comme Kara 10.
 
 ## 6.2.1 (12 Dec 2026)
 
