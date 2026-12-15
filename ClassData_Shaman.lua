@@ -1,7 +1,7 @@
--- OctoGear class data: Shaman. Built by ~/octo-logs/tools/build_classdata.py from the All classes site, version 1797338685-f9af. Do not edit.
+-- OctoGear class data: Shaman. Built by ~/octo-logs/tools/build_classdata.py from the All classes site, version 1797341308-d47f. Do not edit.
 -- Item ids, values and tags only (spec O-2); names, stats and tooltips come from the game. UI_Data.lua keeps the player's class only.
 OG_CLASSDATA = OG_CLASSDATA or {}
-OG_CLASSDATA.SHAMAN = { version = "1797338685-f9af", specs = {
+OG_CLASSDATA.SHAMAN = { version = "1797341308-d47f", specs = {
   { key = "c1", name = "Elemental", host = "bal", w = { ["SpellPower"] = 1, ["SpellDmg"] = 1, ["Nature"] = 1, ["Fire"] = 1, ["Intellect"] = 0.155, ["SpellHit"] = 11.8, ["SpellCrit"] = 9.2, ["Haste"] = 11.3 }, wsrc = "Measured from the game: Zool's Zandalarian Hero Charm windows in Geo's combat log (16 Nov-12 Dec, 43 windows) give damage per 1 spell power with his talents and boss debuffs: Lightning Bolt 1.00, Chain Lightning 0.91, Earth Shock 0.39 (about 12% uncertain). From his 2,900 hits: crit 25%, crits 2.02x, 3.8% resisted, these 3 spells 83% of his spell damage. Crit 9.2, hit 11.8, haste 11.3 (casting nonstop); Intellect = crit only (59.2 per 1%), mana not measured; Earthquake assumed to scale like his other spells; raid-buffed player, solo base assumed (estimated, 15 Dec)", sheet = [[
 #S	Head	1
 47128		52.2	ok		mc										
