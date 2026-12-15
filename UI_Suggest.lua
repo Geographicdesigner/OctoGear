@@ -148,18 +148,21 @@ function U.SuggestView(parent, w, opt)
   opt = opt or {}
   local v = CreateFrame("Frame", nil, parent)
   v:SetWidth(w); v:SetHeight(400)
-  v.title = U.Text(v, "sc", 17, U.C.fg); v.title:SetPoint("LEFT", v, "TOPLEFT", 0, -12)
+  -- 16 Dec (Geo: a couple of pixels lower than the Gear tab and Consumables): the title sits where New loot's and the
+  -- Consumables title sit (TOPLEFT 0, 0); the rows start where New loot's content starts (title line + 10)
+  v.title = U.Text(v, "sc", 17, U.C.fg); v.title:SetPoint("TOPLEFT", 0, 0)
+  local TY = (math.ceil(17) + 4) / 2   -- the title's middle, for the Back button
   v.wip = U.Tag(v); v.wip:SetPoint("LEFT", v.title, "RIGHT", 8, 0)
   U.TipOn(v.wip)
   if opt.back then
     v.back = U.Button(v, "sug", "Back", opt.back)
-    v.back:SetPoint("RIGHT", v, "TOPRIGHT", 0, -12)
+    v.back:SetPoint("RIGHT", v, "TOPRIGHT", 0, -TY)
   end
   -- the setup page keeps its own sentence (its approved mock-up); the Gear tab has none
-  local TOP = 24 + 10
+  local TOP = U.LH.ct + 10
   if opt.note then
-    v.note = U.Text(v, "sans", 12.5, U.C.muted); v.note:SetPoint("TOPLEFT", 0, -(24 + 4)); v.note:SetWidth(w); v.note:SetJustifyH("LEFT")
-    TOP = 24 + 4 + 18 + 10
+    v.note = U.Text(v, "sans", 12.5, U.C.muted); v.note:SetPoint("TOPLEFT", 0, -(U.LH.ct + 4)); v.note:SetWidth(w); v.note:SetJustifyH("LEFT")
+    TOP = U.LH.ct + 4 + 18 + 10
   end
   v.top = TOP
   local colW = math.floor((w - GAPX) / 2)
