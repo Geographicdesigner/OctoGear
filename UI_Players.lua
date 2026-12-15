@@ -19,7 +19,8 @@ local COLS = { { "name", 150 }, { "d", 70, "Damage" }, { "dps", 48, "DPS" }, { "
 -- Dispels = casts of a cure on a group member ("Name casts Cleanse on X."); the log doesn't say if something came off
 local DISPEL = { ["Remove Curse"] = 1, ["Remove Lesser Curse"] = 1, ["Dispel Magic"] = 1, ["Cleanse"] = 1, ["Purify"] = 1,
   ["Cure Poison"] = 1, ["Abolish Poison"] = 1, ["Cure Disease"] = 1, ["Abolish Disease"] = 1 }
-local SORTCOL = { d = "d", t = "t", h = "h" }
+-- 15 Dec (layout B, Geo): every number column sorts by a click on its header (the Damage · Taken · Healing chips went)
+local SORTCOL = { d = "d", dps = "dps", h = "h", hps = "hps", t = "t", x = "x", k = "k", u = "u" }
 
 local P = {}
 local V = { sort = "d", page = 0, who = nil }   -- view state
@@ -350,16 +351,8 @@ function U.PlayersBuild(parent, RW)
   P.title = U.Text(f, "sc", 17, U.C.fg)
   P.title:SetPoint("LEFT", f, "TOPLEFT", 0, -14)
   P.chips = {}
-  local prev
-  for _, c in ipairs({ { "Damage", "d" }, { "Taken", "t" }, { "Healing", "h" } }) do
-    local k = c[2]
-    local ch = U.Chip(f, OG_L(c[1]), function() V.sort = k; V.page = 0; U.RefreshPlayers() end)
-    if prev then ch:SetPoint("LEFT", prev, "RIGHT", 6, 0) else ch:SetPoint("LEFT", f, "TOPLEFT", 0, -14) end
-    prev = ch
-    P.chips[k] = ch
-  end
-  -- column labels
-  local y = 28 + 12
+  -- column labels: the header row is the first line (no chips above it any more); a click sorts by that column
+  local y = 6
   P.heads = {}
   -- a header is never cut: its column grows to the label in the player's language (Geo 10 Dec, "DEAT…");
   -- when that runs past the right edge, the name column gives up the difference
@@ -377,7 +370,17 @@ function U.PlayersBuild(parent, RW)
   if total > RW then COLS[1][2] = COLS[1][2] - (total - RW) end
   local x = 0
   for i, c in ipairs(COLS) do
-    if i > 1 then P.heads[c[1]]:SetPoint("TOPLEFT", x, -y) end
+    if i > 1 then
+      P.heads[c[1]]:SetPoint("TOPLEFT", x, -y)
+      local hb = CreateFrame("Button", nil, f)
+      hb:SetWidth(c[2]); hb:SetHeight(U.LH.lbl + 4); hb:SetPoint("TOPLEFT", x, -(y - 2))
+      local key = c[1]
+      hb:SetScript("OnEnter", function() local h = P.heads[key]; if h then h:SetTextColor(U.hex(U.C.white)) end end)
+      hb:SetScript("OnLeave", function() U.RefreshPlayers() end)
+      U.OnClick(hb, function() V.sort = key; V.page = 0; U.RefreshPlayers() end)
+      P.headBtn = P.headBtn or {}
+      P.headBtn[key] = hb
+    end
     c.x = x
     x = x + c[2] + 10
   end
@@ -418,6 +421,18 @@ function U.PlayersBuild(parent, RW)
 end
 -- the Players chip clicked again while one player is open: back to the list
 function U.PlayersBackToList() V.who = nil end
+function U.PlayersSort(k) V.sort = k; V.page = 0 end   -- tests
+-- 15 Dec (layout B, Pulls): the group's damage per second in one pull, once the log is read; nil before
+function U.PullRaidDps(L, f)
+  if not LD or not LD.done or LD.L ~= L or not f or not f.dur or f.dur <= 0 then return nil end
+  local i
+  for j, x in ipairs(L.fights or {}) do if x == f then i = j; break end end
+  local st = i and LD.stats[i]
+  if not st then return nil end
+  local d = 0
+  for _, o in pairs(st) do d = d + (o.d or 0) end
+  return d / f.dur
+end
 
 -- one player's numbers -> what the Summary card shows; only what the log has
 local function playerSum(t)
@@ -486,14 +501,13 @@ end
 
 function U.RefreshPlayers()
   if not P.frame or not P.frame:IsShown() then return end
-  for k, ch in pairs(P.chips) do ch:SetPicked(V.sort == k) end
   local list = rows()
   -- one player's damage by ability
   local who
   if V.who then for _, t in ipairs(list) do if t.name == V.who then who = t end end end
   if not who then V.who = nil end
   local showList = not who
-  for _, ch in pairs(P.chips) do if showList then ch:Show() else ch:Hide() end end
+  for _, hb in pairs(P.headBtn or {}) do if showList then hb:Show() else hb:Hide() end end
   P.nameHead:Hide(); for _, h in pairs(P.heads) do h:Hide() end
   P.card:Hide(); P.stats:SetText("")
   for _, r in ipairs(P.rows) do r:Hide() end

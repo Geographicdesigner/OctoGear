@@ -14,7 +14,9 @@ local ROW_H = 32
 
 local P = {}
 -- picked = a pull you clicked (All players then counts only it; else the pulls the chips show)
-local S = { log = nil, kind = "boss", wipes = false, sel = nil, picked = false, page = 0, players = false, tl = false }
+-- 15 Dec (layout B, Geo): grp = the picked left row ("raid", a boss's name, or "trash"); view = "players", "pulls" or
+-- "tl"; pull = one pull opened in Pulls. kind and wipes stay for older tests (U.FightFiltered).
+local S = { log = nil, grp = "raid", view = "players", pull = nil, page = 0, ppage = 0, kind = "all", wipes = false }
 
 -- ---------- data ----------
 -- 6.0.1 (addendum 2 §5): a log is named after the instance its fights were in (ZG -> Zul'Gurub); a world boss log
@@ -842,14 +844,151 @@ function U.ItemIcon(name, id)
   return U.SpellIcon(name)
 end
 
+-- ---------- 15 Dec, layout B (Geo picked it): the left list is the filter ----------
+-- Whole raid, then every boss (its kill, in kill order, "N wipes" tag), then All trash. Wipes never count in a total;
+-- they show as their own rows in Pulls. Right: Players · Pulls (+ Timeline on a boss with a full record).
+local function groups(L)
+  local ps = pulls(L)
+  local G = { raid = {}, all = ps, bosses = {}, trash = {}, byName = {}, wipes = 0 }
+  for i, p in ipairs(ps) do
+    if not p.wipe then table.insert(G.raid, p.f) end
+    if p.f.boss then
+      local b = G.byName[p.f.name]
+      if not b then b = { name = p.f.name, pulls = {}, wipes = 0 }; G.byName[p.f.name] = b end
+      table.insert(b.pulls, p)
+      if p.wipe then b.wipes = b.wipes + 1; G.wipes = G.wipes + 1 else b.kill = p.f; b.at = i end
+    else table.insert(G.trash, p.f) end
+  end
+  for _, b in pairs(G.byName) do table.insert(G.bosses, b) end
+  table.sort(G.bosses, function(a, b) return (a.at or 0) < (b.at or 0) end)
+  return G
+end
+U.FightGroups = groups
+-- the pulls a left row counts (wipes left out)
+local function counted(G, grp)
+  if grp == "raid" then return G.raid end
+  if grp == "trash" then return G.trash end
+  local b = G.byName[grp or ""]
+  return b and { b.kill } or {}
+end
+-- the rows Pulls lists for a left row: { f, wipe, n (wipe number) }, in time order, wipes included
+local function pullRows(G, grp)
+  local out = {}
+  if grp == "trash" then for _, f in ipairs(G.trash) do table.insert(out, { f = f }) end return out end
+  local b = grp ~= "raid" and G.byName[grp or ""]
+  local src = b and b.pulls or G.all
+  local wn = {}
+  for _, p in ipairs(src) do
+    local r = { f = p.f, wipe = p.wipe }
+    if p.wipe then wn[p.f.name] = (wn[p.f.name] or 0) + 1; r.n = wn[p.f.name] end
+    table.insert(out, r)
+  end
+  return out
+end
+U.FightPullRows = pullRows
+local function sumOf(list)
+  local t = { dur = 0, dmg = 0, heal = 0, taken = 0, deaths = 0 }
+  for _, f in ipairs(list) do
+    t.dur = t.dur + (f.dur or 0); t.dmg = t.dmg + (f.dmg or 0); t.heal = t.heal + (f.heal or 0)
+    t.taken = t.taken + (f.taken or 0); t.deaths = t.deaths + table.getn(f.deaths or {})
+  end
+  return t
+end
+local function rate(t) return t.dur > 0 and t.dmg / t.dur or 0 end
+local function logNote(L, G)
+  local n, nb = table.getn(L.fights or {}), table.getn(G.bosses)
+  local txt = OG_L("%d pulls · %d bosses", n, nb)
+  if G.wipes > 0 then txt = txt .. " · " .. (G.wipes == 1 and OG_L("1 wipe, not counted") or OG_L("%d wipes, not counted", G.wipes)) end
+  return txt
+end
+
 -- ---------- build ----------
+local LBL_H = 8 + 16 + 6   -- a section label: 8 above, the 16 px line, 6 under
+local function leftRow(left, barW)
+  local r = CreateFrame("Button", nil, left)
+  r:SetWidth(LEFT_W); r:SetHeight(ROW_H)
+  r.sel = U.Rect(r, "BACKGROUND", U.C.picked); r.sel:SetPoint("TOPLEFT", 0, 0); r.sel:SetPoint("BOTTOMRIGHT", 0, 1); r.sel:Hide()
+  U.HLine(r, ROW_H - 1, U.C.rowline)
+  U.RowReact(r)
+  r.name = U.Text(r, "sansM", 13, U.C.boss); r.name:SetWidth(128); r.name:SetJustifyH("LEFT")
+  r.onEnter = function() if r.tipT then U.TipRows(r, r.tipT) end end
+  r.dead = U.Rect(r, "ARTWORK", U.C.pvp); r.dead:SetWidth(3); r.dead:SetHeight(14); r.dead:SetPoint("LEFT", 2, 0); r.dead:Hide()
+  U.Moves(r, r.name, "LEFT", r, "LEFT", 8, 0)
+  r.tag = U.Tag(r); r.tag:Hide()
+  r.time = U.Text(r, "mono", 12, U.C.muted)
+  U.Moves(r, r.time, "LEFT", r, "LEFT", 8 + 128 + 8, 0)
+  r.track = CreateFrame("Frame", nil, r); r.track:SetWidth(barW); r.track:SetHeight(6)
+  r.track:SetPoint("LEFT", 8 + 128 + 8 + 34 + 8, 0)
+  U.Box(r.track, { r = 3, fill = U.C.rowline })
+  r.bar = CreateFrame("Frame", nil, r.track); r.bar:SetPoint("TOPLEFT", 0, 0); r.bar:SetHeight(6); r.bar:SetWidth(barW)
+  r.barBox = U.Box(r.bar, { r = 3, fill = U.classHex() })
+  r.barW = barW
+  r.dps = U.Text(r, "mono", 12.5, U.C.fg); r.dps:SetJustifyH("RIGHT")
+  U.Moves(r, r.dps, "RIGHT", r, "RIGHT", -8, 0)
+  U.OnClick(r, function()
+    S.grp = this.grp; S.pull = nil; S.ppage = 0
+    if S.view == "tl" and (S.grp == "raid" or S.grp == "trash") then S.view = "players" end
+    U.RefreshFights()
+  end)
+  return r
+end
+local function label(left)
+  local l = U.Text(left, "sansB", 12, U.C.muted)
+  l.n = U.Text(left, "sans", 12, U.C.muted); l.n:SetPoint("LEFT", l, "RIGHT", 6, 0)
+  return l
+end
+-- the Pulls table: START 56 · PULL (rest, with its tag) · TIME 50 · RAID DPS 76 · YOUR DPS 76 · DEATHS 58, 10 apart
+local PCOLS = { { "start", 56, "Start" }, { "pull", 0, "Pull" }, { "time", 50, "Time" }, { "raid", 76, "Raid DPS" },
+  { "mine", 76, "Your DPS" }, { "deaths", 58, "Deaths" } }
+local function buildPulls(parent, RW)
+  local f = CreateFrame("Frame", nil, parent)
+  f:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, -(30 + 12)); f:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", 0, 0)
+  f:Hide()
+  local fixed = 0
+  for i, c in ipairs(PCOLS) do if c[2] > 0 then fixed = fixed + c[2] end end
+  PCOLS[2][2] = RW - 16 - fixed - 10 * (table.getn(PCOLS) - 1)
+  local x = 8
+  f.heads = {}
+  for _, c in ipairs(PCOLS) do
+    local h = U.Text(f, "sansB", 12, U.C.muted); h:SetText(OG_Upper(OG_L(c[3])))
+    h:SetWidth(c[2]); h:SetJustifyH(c[1] == "pull" and "LEFT" or "RIGHT")
+    if c[1] == "start" then h:SetJustifyH("LEFT") end
+    h:SetPoint("TOPLEFT", x, -6)
+    c.x = x; x = x + c[2] + 10
+    f.heads[c[1]] = h
+  end
+  f.top = 6 + U.LH.lbl + 6
+  f.per = math.floor((U.BODY_H - 42 - f.top) / ROW_H)
+  f.rows = {}
+  for i = 1, f.per do
+    local r = CreateFrame("Button", nil, f)
+    r:SetWidth(RW); r:SetHeight(ROW_H)
+    r:SetPoint("TOPLEFT", 0, -(f.top + (i - 1) * ROW_H))
+    U.HLine(r, ROW_H - 1, U.C.rowline)
+    U.RowReact(r)
+    r.cells = {}
+    for _, c in ipairs(PCOLS) do
+      local fs
+      if c[1] == "pull" then fs = U.Text(r, "sansM", 13, U.C.fg) else fs = U.Text(r, "mono", 12.5, U.C.muted) end
+      fs:SetWidth(c[2]); fs:SetJustifyH((c[1] == "pull" or c[1] == "start") and "LEFT" or "RIGHT")
+      U.Moves(r, fs, "LEFT", r, "LEFT", c.x, 0)
+      r.cells[c[1]] = fs
+    end
+    r.tag = U.Tag(r); r.tag:Hide()
+    r.onEnter = function() if r.tipT then U.TipRows(r, r.tipT) end end
+    U.OnClick(r, function() S.pull = this.fight; U.RefreshFights() end)
+    f.rows[i] = r
+  end
+  f.more = U.Button(f, "more", "", function() S.ppage = S.ppage + 1; U.RefreshFights() end)
+  return f
+end
+
 local function build(page)
   local left = CreateFrame("Frame", nil, page); left:SetPoint("TOPLEFT", 0, 0); left:SetWidth(LEFT_W); left:SetHeight(U.BODY_H)
   local right = CreateFrame("Frame", nil, page); right:SetPoint("TOPLEFT", LEFT_W + 24, 0); right:SetPoint("BOTTOMRIGHT", 0, 0)
   P.left, P.right, P.page = left, right, page
   local RW = U.BODY_W - LEFT_W - 24   -- 794
   P.RW = RW
-  -- 6.0.1: the picked fight sits in its own frame; All players takes its place (addendum 3 §6)
   U.PlayersBuild(right, RW)
   right = CreateFrame("Frame", nil, P.right); right:SetAllPoints(P.right)
   P.view = right
@@ -859,46 +998,14 @@ local function build(page)
     if U.InCombat() then return end
     local items = {}
     for _, L in ipairs(logs()) do table.insert(items, { logLabel(L), L }) end
-    U.Menu(this, items, function(L) S.log = L; S.sel = nil; S.picked = false; S.page = 0; U.RefreshFights() end)
+    U.Menu(this, items, function(L) S.log = L; S.grp = "raid"; S.pull = nil; S.page = 0; S.ppage = 0; U.RefreshFights() end)
   end, true)
-  P.logBtn:AlignLeft()   -- a select box: label left, arrow right
+  P.logBtn:AlignLeft()
   P.logBtn:SetPoint("TOPLEFT", 0, 0)
   P.logNote = U.Text(left, "sans", 12.5, U.C.muted)
   P.logNote:SetPoint("TOPLEFT", 0, -(30 + 6))
 
-  -- chips
-  local chips = { { "All", "all" }, { "Bosses", "boss" }, { "Trash", "trash" } }
-  P.chips = {}
-  local prev
-  local chipY = 30 + 6 + U.LH.nt + 10
-  for _, c in ipairs(chips) do
-    local k = c[2]
-    local ch = U.Chip(left, OG_L(c[1]), function() S.kind = k; S.sel = nil; S.picked = false; S.page = 0; U.RefreshFights() end)
-    if prev then ch:SetPoint("LEFT", prev, "RIGHT", 6, 0) else ch:SetPoint("TOPLEFT", 0, -chipY) end
-    prev = ch
-    P.chips[k] = ch
-  end
-  P.wipeChip = U.Chip(left, OG_L("Include wipes"), function() S.wipes = not S.wipes; S.sel = nil; S.picked = false; S.page = 0; U.RefreshFights() end)
-  P.wipeChip:SetPoint("LEFT", prev, "RIGHT", 6, 0)
-  -- 6.1.7: "N deaths in hidden pulls · Include wipes" under the chips, only when the chips hide a pull with a death
-  P.hidLine = CreateFrame("Frame", nil, left); P.hidLine:SetWidth(LEFT_W); P.hidLine:SetHeight(18)
-  P.hidLine:SetPoint("TOPLEFT", 0, -(chipY + 28 + 8))
-  P.hidText = U.Text(P.hidLine, "sans", 12.5, U.C.muted); P.hidText:SetPoint("LEFT", 0, 0)
-  P.hidBtn = CreateFrame("Button", nil, P.hidLine); P.hidBtn:SetHeight(18)
-  P.hidBtn:SetPoint("LEFT", P.hidText, "RIGHT", 0, 0)
-  P.hidLink = U.Text(P.hidBtn, "sansM", 12.5, U.C.fg); P.hidLink:SetPoint("LEFT", 0, 0)
-  P.hidBtn:SetScript("OnEnter", function() P.hidLink:SetTextColor(U.hex(U.C.white)) end)
-  P.hidBtn:SetScript("OnLeave", function() P.hidLink:SetTextColor(U.hex(U.C.fg)) end)
-  U.OnClick(P.hidBtn, function()
-    S.wipes = true
-    if P.hidKind then S.kind = "all" end
-    S.sel = nil; S.picked = false; S.page = 0; U.RefreshFights()
-  end)
-  P.hidLine:Hide()
-  P.HID_H = 18 + 8
-
-  -- Geo 13 Dec: "Show dummy tests" at the bottom of the column: the Settings switch (36 x 20, radius 10, epic when
-  -- on, line when off, a 16 px white knob) and its label, muted 12.5, 10 px right of it
+  -- Geo 13 Dec: "Show dummy tests" at the bottom of the column
   local dm = CreateFrame("Frame", nil, left); dm:SetWidth(LEFT_W); dm:SetHeight(20)
   dm:SetPoint("BOTTOMLEFT", left, "BOTTOMLEFT", 0, 0)
   local t = CreateFrame("Button", nil, dm)
@@ -917,7 +1024,7 @@ local function build(page)
   U.OnClick(t, function()
     local c = U.Char(); if not c then return end
     c.showDummy = (not t.on) and true or nil
-    S.sel = nil; S.picked = false; S.page = 0
+    S.grp = "raid"; S.pull = nil; S.page = 0; S.ppage = 0
     U.RefreshFights()
   end)
   P.dummySw = t
@@ -925,58 +1032,36 @@ local function build(page)
   P.dummyText:SetPoint("LEFT", t, "RIGHT", 10, 0)
   P.dummyRow = dm
 
-  -- pull rows: name 128 · time 34 · bar · DPS 40, 8 px apart, 8 px in from each side (as many as fit in the column)
-  P.rowsTop = chipY + 28 + 10
-  P.rowsBottom = U.BODY_H - 10 - 20 - 8   -- the dummy switch (20) and 8 px above it
+  -- the list: Whole raid · BOSSES label · boss rows · TRASH label · All trash
+  P.rowsTop = 30 + 6 + U.LH.nt + 10
+  P.rowsBottom = U.BODY_H - 10 - 20 - 8
+  local barW = LEFT_W - 16 - 128 - 34 - 40 - 3 * 8
+  P.raidRow = leftRow(left, barW)
+  P.trashRow = leftRow(left, barW)
+  P.bossLbl, P.trashLbl = label(left), label(left)
   P.maxRows = math.floor((P.rowsBottom - P.rowsTop) / ROW_H)
   P.rows = {}
-  local barW = LEFT_W - 16 - 128 - 34 - 40 - 3 * 8
-  for i = 1, P.maxRows do
-    local r = CreateFrame("Button", nil, left)
-    r:SetWidth(LEFT_W); r:SetHeight(ROW_H)
-    r:SetPoint("TOPLEFT", 0, -(P.rowsTop + (i - 1) * ROW_H))
-    r.sel = U.Rect(r, "BACKGROUND", U.C.picked); r.sel:SetPoint("TOPLEFT", 0, 0); r.sel:SetPoint("BOTTOMRIGHT", 0, 1); r.sel:Hide()
-    U.HLine(r, ROW_H - 1, U.C.rowline)
-    U.RowReact(r)
-    r.name = U.Text(r, "sansM", 13, U.C.boss); r.name:SetWidth(128); r.name:SetJustifyH("LEFT")
-    r.onEnter = function() if r.tipT then U.TipRows(r, r.tipT) end end
-    -- 6.1.7: a small red mark on a pull with a death (3 x 14, in the row's left padding)
-    r.dead = U.Rect(r, "ARTWORK", U.C.pvp); r.dead:SetWidth(3); r.dead:SetHeight(14); r.dead:SetPoint("LEFT", 2, 0); r.dead:Hide()
-    U.Moves(r, r.name, "LEFT", r, "LEFT", 8, 0)
-    r.time = U.Text(r, "mono", 12, U.C.muted)
-    U.Moves(r, r.time, "LEFT", r, "LEFT", 8 + 128 + 8, 0)
-    r.track = CreateFrame("Frame", nil, r); r.track:SetWidth(barW); r.track:SetHeight(6)
-    r.track:SetPoint("LEFT", 8 + 128 + 8 + 34 + 8, 0)
-    U.Box(r.track, { r = 3, fill = U.C.rowline })
-    r.bar = CreateFrame("Frame", nil, r.track); r.bar:SetPoint("TOPLEFT", 0, 0); r.bar:SetHeight(6); r.bar:SetWidth(barW)
-    r.barBox = U.Box(r.bar, { r = 3, fill = U.classHex() })
-    r.barW = barW
-    r.dps = U.Text(r, "mono", 12.5, U.C.fg); r.dps:SetJustifyH("RIGHT")
-    U.Moves(r, r.dps, "RIGHT", r, "RIGHT", -8, 0)
-    U.OnClick(r, function() S.sel = this.fight; S.picked = true; U.RefreshFights() end)
-    P.rows[i] = r
-  end
+  for i = 1, P.maxRows do P.rows[i] = leftRow(left, barW) end
   P.more = U.Button(left, "more", "", function() S.page = S.page + 1; U.RefreshFights() end)
 
-  -- right: the title row (30 px), then the Summary card, the Timeline or All players.
-  -- 7.0 test (Geo 10 Dec, option A): the title row belongs to the whole right column, so it stays put whichever
-  -- view shows. Its right end is one set of round chips: Summary · Players · Timeline (Timeline on boss pulls with
-  -- a full record). No All players button, no Back button, no Live meter here (it moved to the window's top bar).
+  -- right: the title row (30 px), then Players, Pulls (or one pull's Summary card) or the Timeline.
+  -- Its right end: Players · Pulls (+ Timeline on a boss). No Summary chip: your Summary = click your row in Players.
   local row = P.right
   P.title = U.Text(row, "sc", 17, U.C.boss); P.title:SetPoint("LEFT", row, "TOPLEFT", 0, -15)
   P.stats = U.Text(row, "mono", 12.5, U.C.muted); P.stats:SetPoint("LEFT", P.title, "RIGHT", 12, 0)
   P.titleHit = CreateFrame("Frame", nil, row); U.TipOn(P.titleHit); P.titleHit:EnableMouse(false)
-  P.vTl = U.Chip(row, OG_L("Timeline"), function() S.tl = true; S.players = false; U.RefreshFights() end)
+  P.vTl = U.Chip(row, OG_L("Timeline"), function() S.view = "tl"; U.RefreshFights() end)
+  P.vPu = U.Chip(row, OG_L("Pulls"), function() if S.view == "pulls" then S.pull = nil end S.view = "pulls"; U.RefreshFights() end)
   P.vPl = U.Chip(row, OG_L("Players"), function()
-    -- a second click while one player is open goes back to the list
-    if S.players and U.PlayersBackToList then U.PlayersBackToList() end
-    S.players = true
+    if S.view == "players" and U.PlayersBackToList then U.PlayersBackToList() end
+    S.view = "players"
     if S.log and not U.PlayersReady(S.log) and not U.PlayersLoading() then U.PlayersLoad(S.log) end
     U.RefreshFights()
   end)
-  P.vSum = U.Chip(row, OG_L("Summary"), function() S.tl = false; S.players = false; U.RefreshFights() end)
   P.apBtn = P.vPl   -- older tests and links call it by this name
-  P.apNote = U.Text(row, "sans", 12.5, U.C.muted); P.apNote:SetJustifyH("RIGHT")
+  P.back = U.Button(row, "more", OG_L("‹ All pulls"), function() S.pull = nil; U.RefreshFights() end)
+  P.back:Hide()
+  P.pulls = buildPulls(right, RW)
   P.card = U.SummaryCard(right, RW, U.BODY_H - 30 - 12)
   P.card:SetPoint("TOPLEFT", 0, -(30 + 12))
   U.TimelineBuild(right, RW, U.BODY_W, U.BODY_H - 30 - 12)
@@ -987,166 +1072,238 @@ local function hasRecord(L)
   return L and L.t0 and (L.full or L.file or L.files or (L.ev and table.getn(L.ev) > 0)) and true or false
 end
 
+local function fillLeft(r, grp, name, color, list, maxD, picked, tag)
+  r.grp = grp
+  local t = sumOf(list)
+  local w = 128
+  if tag then r.tag:Set("muted", tag); r.tag:ClearAllPoints(); w = 128 - 6 - r.tag:GetWidth() end
+  U.FitName(r.name, name, w, r)
+  r.name:SetTextColor(U.hex(color))
+  if tag then r.tag:SetPoint("LEFT", r.name, "LEFT", math.min(w, U.TextFits(r.name, r.name:GetText() or "")) + 6, 0); r.tag:Show() else r.tag:Hide() end
+  if t.deaths > 0 then r.dead:Show() else r.dead:Hide() end
+  U.Num(r.time, U.Clock(t.dur))
+  local d = rate(t)
+  r.bar:SetWidth(math.max(1, maxD > 0 and math.floor(r.barW * d / maxD + 0.5) or 1))
+  r.barBox:SetFill(U.classHex())
+  U.Num(r.dps, U.Comma(d))
+  if picked then r.sel:Show() else r.sel:Hide() end
+  r:Show()
+end
+
+local function fillPulls(L, G)
+  local F = P.pulls
+  local list = pullRows(G, S.grp)
+  local n = table.getn(list)
+  local per = F.per
+  if n > per then per = F.per - 1 end
+  local pages = math.max(1, math.ceil(n / per))
+  if S.ppage >= pages then S.ppage = 0 end
+  local first = S.ppage * per
+  local t0 = L.t0 or (L.fights and L.fights[1] and L.fights[1].at) or 0
+  local shown = 0
+  for i, r in ipairs(F.rows) do
+    local p = (i <= per) and list[first + i] or nil
+    if p then
+      local f = p.f
+      r.fight = f
+      local c = r.cells
+      local st = f.at and math.max(0, f.at - t0)
+      if st and st >= 3600 then st = string.format("%d:%02d:%02d", math.floor(st / 3600), math.floor(math.mod(st, 3600) / 60), math.floor(math.mod(st, 60)))
+      elseif st then st = U.Clock(st) end
+      U.Num(c.start, st or "")
+      local tag
+      if p.wipe then tag = { "muted", OG_L("wipe %d", p.n or 1) } elseif f.boss then tag = { "ok", OG_L("kill") } end
+      local w = c.pull:GetWidth()
+      if tag then r.tag:Set(tag[1], tag[2]); w = w - 6 - r.tag:GetWidth() end
+      U.FitName(c.pull, f.name or OG_L("Fight"), w, r)
+      c.pull:SetTextColor(U.hex(f.boss and U.C.boss or U.C.fg))
+      if tag then r.tag:ClearAllPoints(); r.tag:SetPoint("LEFT", c.pull, "LEFT", math.min(w, U.TextFits(c.pull, c.pull:GetText() or "")) + 6, 0); r.tag:Show() else r.tag:Hide() end
+      U.Num(c.time, U.Clock(f.dur))
+      local rd = U.PullRaidDps and U.PullRaidDps(L, f)
+      U.Num(c.raid, rd and U.Comma(rd) or "—")
+      U.Num(c.mine, U.Comma(dps(f)))
+      local nd = table.getn(f.deaths or {})
+      U.Num(c.deaths, tostring(nd))
+      c.deaths:SetTextColor(U.hex(nd > 0 and U.C.pvp or U.C.muted))
+      r:Show(); shown = i
+    else r:Hide() end
+  end
+  if n > per then
+    local rest = n - (first + shown)
+    if rest <= 0 then rest = first end
+    F.more:SetLabel(OG_L("%d more", rest))
+    F.more:ClearAllPoints(); F.more:SetPoint("TOPLEFT", 0, -(F.top + shown * ROW_H + 10))
+    F.more:Show()
+  else F.more:Hide() end
+end
+
 -- ---------- refresh ----------
 function U.RefreshFights()
   if not P.rows then return end
-  local canTL = false
   local all = logs()
   local L = S.log
   local found = false
   for _, x in ipairs(all) do if x == L then found = true end end
-  if not found then L = all[1]; S.log = L end
-  for k, ch in pairs(P.chips) do ch:SetPicked(S.kind == k) end
-  P.wipeChip:SetPicked(S.wipes)
+  if not found then L = all[1]; S.log = L; S.grp = "raid"; S.pull = nil end
   if P.dummySw then P.dummySw:SetPicked(dummyOn()) end
+  local G = L and groups(L)
+  if G and S.grp ~= "raid" and S.grp ~= "trash" and not G.byName[S.grp or ""] then S.grp = "raid" end
+  local isBoss = G and G.byName[S.grp or ""] and true or false
+  local kill = isBoss and G.byName[S.grp].kill or nil
+  local canTL = kill and hasRecord(L) and true or false
+  if S.view == "tl" and not canTL then S.view = "players" end
+  for _, r in ipairs(P.rows) do r:Hide() end
+  P.raidRow:Hide(); P.trashRow:Hide(); P.bossLbl:Hide(); P.bossLbl.n:Hide(); P.trashLbl:Hide(); P.trashLbl.n:Hide(); P.more:Hide()
+  P.back:Hide()
   if not L then
     P.logBtn:SetLabel(OG_L("No log")); P.logBtn:SetWidth(LEFT_W); P.logNote:SetText("")
-    for _, r in ipairs(P.rows) do r:Hide() end
-    P.more:Hide(); P.hidLine:Hide()
     P.title:SetText(""); P.stats:SetText(""); P.statParts = nil
-    P.card:Fill(nil)
+    P.card:Fill(nil); P.card:Hide(); P.pulls:Hide()
   else
     P.logBtn:SetLabel(logLabel(L))
     P.logBtn:SetWidth(LEFT_W)
     if P.logBtn.arrow then P.logBtn.arrow:ClearAllPoints(); P.logBtn.arrow:SetPoint("RIGHT", P.logBtn, "RIGHT", -13, -1) end
-    P.logNote:SetText(summary(L))
-    local list = filtered(L)
-    local n = table.getn(list)
-    -- 6.1.7: the hidden-deaths line pushes the rows down (one row less)
-    local hid, kindHides = hiddenDeaths(L)
-    local dy = 0
-    if hid > 0 then
-      P.hidKind = kindHides
-      P.hidText:SetText((hid == 1 and OG_L(U.T_HIDDEN_DEATHS1) or OG_L(U.T_HIDDEN_DEATHS, hid)) .. " · ")
-      -- Geo 12 Dec: exact sign widths (U.LabelW), not U.Num's padded guess, which pushed the link past the column
-      -- in French ("Tout afficher" after "1 mort dans les combats masqués · ")
-      local ht = P.hidText:GetText()
-      P.hidText:SetWidth(2000); P.hidText:SetText(ht); P.hidText:SetWidth(U.LabelW(P.hidText, ht))
-      local lk = OG_L(kindHides and "Show all" or "Include wipes")
-      P.hidLink:SetWidth(2000); P.hidLink:SetText(lk); P.hidLink:SetWidth(U.LabelW(P.hidLink, lk))
-      P.hidBtn:SetWidth(P.hidLink:GetWidth())
-      P.hidLine:Show()
-      dy = P.HID_H
-    else P.hidLine:Hide(); P.hidKind = nil end
-    for i, r in ipairs(P.rows) do r:ClearAllPoints(); r:SetPoint("TOPLEFT", 0, -(P.rowsTop + dy + (i - 1) * ROW_H)) end
-    -- rows that fit; with a "N more" button one row less
-    local per = math.floor((P.rowsBottom - P.rowsTop - dy) / ROW_H)
-    if n > per then per = math.floor((P.rowsBottom - P.rowsTop - dy - 10 - 24) / ROW_H) end
-    local pages = math.max(1, math.ceil(n / per))
-    if S.page >= pages then S.page = 0 end
-    local first = S.page * per
-    local maxD = 0
-    for _, p in ipairs(list) do maxD = math.max(maxD, dps(p.f)) end
-    if not S.sel and list[1] then S.sel = list[1].f end
-    local shown = 0
-    for i, r in ipairs(P.rows) do
-      local p = (i <= per) and list[first + i] or nil
-      if p then
-        local f = p.f
-        r.fight = f
-        U.FitName(r.name, f.name or OG_L("Fight"), 128, r)
-        r.name:SetTextColor(U.hex(f.boss and U.C.boss or U.C.fg))
-        local nd = table.getn(f.deaths or {})
-        if nd > 0 then
-          r.dead:Show()
-          r.tipT = { f.name or OG_L("Fight"), nd == 1 and OG_L(U.T_PULL_DEATH1) or OG_L(U.T_PULL_DEATHS, nd) }
-        else r.dead:Hide() end
-        U.Num(r.time, U.Clock(f.dur))
-        local d = dps(f)
-        r.bar:SetWidth(math.max(1, maxD > 0 and math.floor(r.barW * d / maxD + 0.5) or 1))
-        r.barBox:SetFill(U.classHex())
-        U.Num(r.dps, U.Comma(d))
-        if S.sel == f then r.sel:Show() else r.sel:Hide() end
-        r:Show()
-        shown = i
-      else r:Hide() end
+    P.logNote:SetText(logNote(L, G))
+    -- the bars share one scale: the best DPS of the rows shown
+    local maxD = math.max(rate(sumOf(G.raid)), rate(sumOf(G.trash)))
+    for _, b in ipairs(G.bosses) do if b.kill then maxD = math.max(maxD, dps(b.kill)) end end
+    local y = P.rowsTop
+    P.raidRow:ClearAllPoints(); P.raidRow:SetPoint("TOPLEFT", 0, -y)
+    fillLeft(P.raidRow, "raid", OG_L("Whole raid"), U.C.fg, G.raid, maxD, S.grp == "raid")
+    y = y + ROW_H
+    local nb, nt = table.getn(G.bosses), table.getn(G.trash)
+    -- room left for boss rows (the trash label and row stay at the bottom when there is trash)
+    local tail = nt > 0 and (LBL_H + ROW_H) or 0
+    local room = math.floor((P.rowsBottom - y - (nb > 0 and LBL_H or 0) - tail) / ROW_H)
+    if nb > 0 then
+      local kt = 0
+      for _, b in ipairs(G.bosses) do kt = kt + (b.kill and b.kill.dur or 0) end
+      P.bossLbl:ClearAllPoints(); P.bossLbl:SetPoint("TOPLEFT", 0, -(y + 8))
+      P.bossLbl:SetText(OG_Upper(OG_L("Bosses"))); P.bossLbl:Show()
+      P.bossLbl.n:SetText(OG_L("%d kills · %s", nb, U.Clock(kt))); P.bossLbl.n:Show()
+      y = y + LBL_H
+      local per = nb
+      if nb > room then per = math.max(1, math.floor((P.rowsBottom - y - tail - 10 - 24) / ROW_H)) end
+      local pages = math.max(1, math.ceil(nb / per))
+      if S.page >= pages then S.page = 0 end
+      local first = S.page * per
+      local shown = 0
+      for i = 1, math.min(per, table.getn(P.rows)) do
+        local b = G.bosses[first + i]
+        if b then
+          local r = P.rows[i]
+          r:ClearAllPoints(); r:SetPoint("TOPLEFT", 0, -(y + (i - 1) * ROW_H))
+          local tag = b.wipes > 0 and (b.wipes == 1 and OG_L("1 wipe") or OG_L("%d wipes", b.wipes)) or nil
+          fillLeft(r, b.name, b.name, U.C.boss, { b.kill }, maxD, S.grp == b.name, tag)
+          shown = i
+        end
+      end
+      y = y + shown * ROW_H
+      if nb > per then
+        local rest = nb - (first + shown)
+        if rest <= 0 then rest = first end
+        P.more:SetLabel(OG_L("%d more", rest))
+        P.more:ClearAllPoints(); P.more:SetPoint("TOPLEFT", 0, -(y + 10)); P.more:Show()
+        y = y + 10 + 24
+      end
     end
-    if n > per then
-      local rest = n - (first + shown)
-      if rest <= 0 then rest = first end      -- last page: the button goes back to the first rows
-      P.more:SetLabel(OG_L("%d more", rest))
-      P.more:ClearAllPoints(); P.more:SetPoint("TOPLEFT", 0, -(P.rowsTop + dy + shown * ROW_H + 10))
-      P.more:Show()
-    else P.more:Hide() end
+    if nt > 0 then
+      P.trashLbl:ClearAllPoints(); P.trashLbl:SetPoint("TOPLEFT", 0, -(y + 8))
+      P.trashLbl:SetText(OG_Upper(OG_L("Trash"))); P.trashLbl:Show()
+      P.trashLbl.n:SetText(nt == 1 and OG_L("1 pull") or OG_L("%d pulls", nt)); P.trashLbl.n:Show()
+      y = y + LBL_H
+      P.trashRow:ClearAllPoints(); P.trashRow:SetPoint("TOPLEFT", 0, -y)
+      fillLeft(P.trashRow, "trash", OG_L("All trash"), U.C.fg, G.trash, maxD, S.grp == "trash")
+    end
 
-    -- the picked fight: the Summary card, or the Timeline (boss pulls with a full record)
-    local f = S.sel
-    if f then
-      local o = U.FightSum(f)
-      o.tip = U.FightTip(list, f)
-      -- 6.1.9 (Geo, 10 Dec): no "Buffs:" line here any more; the buffs already show in the Timeline and Consumables
-      P.title:SetText(o.title); P.title:SetTextColor(U.hex(o.color))
-      U.Num(P.title, o.title); P.titleFull = o.title
-      P.statParts = o.statParts   -- fitted at the end, once the right side of the row is known
-      canTL = f.boss and hasRecord(L)
-      if canTL and S.tl and not S.players then
-        P.card:Hide()
-        U.TimelineShow(L, f, U.TimelineListHidden() and not S.players)
+    -- the title row: the picked row's name and its numbers (one pull open in Pulls: that pull)
+    local list = counted(G, S.grp)
+    if S.view ~= "pulls" then S.pull = nil end
+    if S.pull then
+      local o = U.FightSum(S.pull)
+      o.tip = U.FightTip(pullRows(G, S.grp), S.pull)   -- compared with the pulls of the picked row, as listed
+      P.title:SetText(o.title); P.title:SetTextColor(U.hex(o.color)); P.titleFull = o.title
+      P.statParts = o.statParts
+      P.pulls:Hide(); U.TimelineHide()
+      P.card:Fill(o); P.card:Show()
+    else
+      local t = sumOf(list)
+      local name = S.grp == "raid" and U.LogName(L) or (S.grp == "trash" and OG_L("All trash") or S.grp)
+      P.title:SetText(name); P.title:SetTextColor(U.hex(isBoss and U.C.boss or U.C.fg)); P.titleFull = name
+      local _, myCls = UnitClass("player")
+      local rateTxt = U.IsHealer(UnitName("player"), myCls, t.dmg, t.heal) and (U.Comma(t.dur > 0 and t.heal / t.dur or 0) .. " HPS")
+        or (U.Comma(rate(t)) .. " DPS")
+      local tk, dd = OG_L("%s taken", U.Comma(t.taken)), OG_L("%d deaths", t.deaths)
+      P.statParts = { { "time", U.Clock(t.dur) }, { "dps", rateTxt }, { "taken", tk }, { "deaths", dd } }
+      P.card:Fill(nil); P.card:Hide()
+      if S.view == "tl" and canTL then
+        P.pulls:Hide()
+        U.TimelineShow(L, kill, U.TimelineListHidden())
       else
         U.TimelineHide()
-        P.card:Fill(o)
+        if S.view == "pulls" then fillPulls(L, G); P.pulls:Show() else P.pulls:Hide() end
       end
-    else
-      P.title:SetText(""); P.stats:SetText(""); P.card:Fill(nil); U.TimelineHide(); P.statParts = nil
     end
   end
   if not L then U.TimelineHide() end
-  -- 7.0 test (option A): Players reads the whole log by itself, out of combat, as soon as a log is open, so the
-  -- list is ready when you click Players (the reading pauses in combat and is done once per log)
+  -- Players reads the whole log by itself, out of combat, as soon as a log is open
   if L and not U.PlayersReady(L) and not U.PlayersLoading() and not U.InCombat() then U.PlayersLoad(L) end
-  if not L then S.players = false end
-  if S.players then S.tl = false end
-  -- the view chips, right to left: Timeline (when it can show), Players, Summary
-  P.vTl:ClearAllPoints(); P.vPl:ClearAllPoints(); P.vSum:ClearAllPoints()
+  -- the view chips, right to left: Timeline (on a boss with a full record), Pulls, Players
+  P.vTl:ClearAllPoints(); P.vPu:ClearAllPoints(); P.vPl:ClearAllPoints()
   if canTL then
     P.vTl:SetPoint("RIGHT", P.right, "TOPRIGHT", 0, -15); P.vTl:Show()
-    P.vPl:SetPoint("RIGHT", P.vTl, "LEFT", -6, 0)
+    P.vPu:SetPoint("RIGHT", P.vTl, "LEFT", -6, 0)
   else
-    P.vTl:Hide(); P.vPl:SetPoint("RIGHT", P.right, "TOPRIGHT", 0, -15)
+    P.vTl:Hide(); P.vPu:SetPoint("RIGHT", P.right, "TOPRIGHT", 0, -15)
   end
-  P.vSum:SetPoint("RIGHT", P.vPl, "LEFT", -6, 0)
-  if L then P.vSum:Show(); P.vPl:Show() else P.vSum:Hide(); P.vPl:Hide(); P.vTl:Hide() end
-  P.vSum:SetPicked(not S.players and not (S.tl and canTL)); P.vPl:SetPicked(S.players and true or false)
-  P.vTl:SetPicked((S.tl and not S.players) and true or false)
-  P.apNote:ClearAllPoints(); P.apNote:SetPoint("RIGHT", P.vSum, "LEFT", -10, 0)
-  P.apNote:SetText("")   -- while it loads, the Players view itself says "Loading… pauses in combat"
-  if S.players then
+  P.vPl:SetPoint("RIGHT", P.vPu, "LEFT", -6, 0)
+  if L then P.vPl:Show(); P.vPu:Show() else P.vPl:Hide(); P.vPu:Hide(); P.vTl:Hide() end
+  P.vPl:SetPicked(S.view == "players"); P.vPu:SetPicked(S.view == "pulls"); P.vTl:SetPicked(S.view == "tl" and canTL)
+  local leftEnd = P.vPl
+  if L and S.pull then
+    P.back:ClearAllPoints(); P.back:SetPoint("RIGHT", P.vPl, "LEFT", -10, 0); P.back:Show(); leftEnd = P.back
+  end
+  if L and S.view == "players" then
     P.view:Hide(); U.PlayersParts.frame:Show(); U.RefreshPlayers()
   else
     U.PlayersParts.frame:Hide(); P.view:Show()
   end
-  -- the pull list hides only while the Timeline shows (its "‹" button); the right column then takes the full width
-  local wide = canTL and S.tl and not S.players and U.TimelineListHidden()
+  -- the left list hides only while the Timeline shows (its "‹" button); the right column then takes the full width
+  local wide = canTL and S.view == "tl" and U.TimelineListHidden()
   P.right:ClearAllPoints()
   if wide then P.left:Hide(); P.right:SetPoint("TOPLEFT", P.page, "TOPLEFT", 0, 0)
   else P.left:Show(); P.right:SetPoint("TOPLEFT", P.page, "TOPLEFT", LEFT_W + 24, 0) end
   P.right:SetPoint("BOTTOMRIGHT", P.page, "BOTTOMRIGHT", 0, 0)
-
-  -- 6.1.2 (addendum 9 §2, option C): the stats fit between the boss name (+12) and the first part on the right (−12)
   if P.statParts then
     local rowW = wide and U.BODY_W or P.RW
-    local rightW = (P.vSum:GetWidth() or 0) + 6 + (P.vPl:GetWidth() or 0)
+    local rightW = (P.vPl:GetWidth() or 0) + 6 + (P.vPu:GetWidth() or 0)
     if canTL then rightW = rightW + 6 + (P.vTl:GetWidth() or 0) end
-    if (P.apNote:GetText() or "") ~= "" then rightW = rightW + 10 + U.TextFits(P.apNote, P.apNote:GetText()) end
-    -- 6.1.7 (item 15): a long name ends in "…" (full on hover) so the shortest stats still fit
+    if P.back:IsShown() then rightW = rightW + 10 + (P.back:GetWidth() or 0) end
     U.FitTitleRow(P.title, P.titleHit, P.stats, P.titleFull or P.title:GetText() or "", P.statParts, rowW - rightW - 12)
-  else P.titleHit.tipT = nil; P.titleHit:EnableMouse(false)
+  else P.titleHit.tipT = nil; P.titleHit:EnableMouse(false); P.stats:SetText("")
   end
 end
 U.FightsParts = P
 
--- for All players: the log and the pulls it counts (the clicked pull, else the pulls the chips show)
+-- for Players: the log and the pulls the picked left row counts (wipes left out)
 function U.FightsCounted()
   local L = S.log
   if not L then return nil end
-  if S.picked and S.sel then return L, { S.sel } end
-  local out = {}
-  for _, p in ipairs(filtered(L)) do table.insert(out, p.f) end
-  return L, out
+  return L, counted(groups(L), S.grp)
 end
-function U.FightsShowPlayers(on) S.players = on and true or false end
+function U.FightsShowPlayers(on) S.view = on and "players" or "pulls" end
 
 U.AddTab("fights", "Fights", build, function() U.SpellIconReset(); U.RefreshFights() end)
--- pick log L and pull f (tests and links)
-function U.FightsPick(L, f) S.log = L; S.sel = f; S.picked = true; U.RefreshFights() end
-U.FightsState = S   -- 6.1.7: for the tests (check617x)
+-- pick log L and open pull f in Pulls (tests and links); a boss kill picks its boss row
+function U.FightsPick(L, f)
+  S.log = L; S.ppage = 0; S.page = 0
+  S.grp = "raid"
+  if f and f.boss then
+    local b = groups(L).byName[f.name or ""]
+    if b and b.kill == f then S.grp = f.name end
+  end
+  S.view = "pulls"; S.pull = f
+  U.RefreshFights()
+end
+function U.FightsGroup(g) S.grp = g; S.pull = nil; U.RefreshFights() end   -- tests
+U.FightsState = S
