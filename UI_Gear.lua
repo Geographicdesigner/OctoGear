@@ -21,7 +21,15 @@ function U.Specs()
   if myClass() == "DRUID" then return M.SPECS end
   local o = {}
   -- Geo 11 Dec: no menu entry for the melee Survival hunter set; Lacerate picks it (U.Spec, Data 11 Dec)
-  for _, s in ipairs(U.ClassSpecs and U.ClassSpecs() or {}) do if s.name ~= U.MELEE_SV then table.insert(o, { s.name, s.key }) end end
+  -- 6.2.2 (Lead 16 Dec, Geo option A): a spec with two weight sets (Warlock Demonology and Destruction) shows both,
+  -- "Demonology · Shadow" then "Demonology · Fire"; the Fire record (set = "Fire", base = its Shadow key) follows its base
+  local list = U.ClassSpecs and U.ClassSpecs() or {}
+  for _, s in ipairs(list) do
+    if s.name ~= U.MELEE_SV and not s.base then
+      table.insert(o, { s.set and (s.name .. " · " .. s.set) or s.name, s.key })
+      for _, f in ipairs(list) do if f.base == s.key then table.insert(o, { f.name .. " · " .. f.set, f.key }) end end
+    end
+  end
   return o
 end
 -- a melee weapon in the main hand (a hunter's main hand only ever holds a melee weapon): the live slot, else the save

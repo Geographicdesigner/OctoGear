@@ -279,6 +279,11 @@ OG_FR = {
   ["Frost"] = "Givre",
   ["Affliction"] = "Affliction",
   ["Demonology"] = "Démonologie",
+  -- 6.2.2: the Warlock spec menu, Shadow or Fire set (Lead 16 Dec)
+  ["Demonology · Shadow"] = "Démonologie · Ombre",
+  ["Demonology · Fire"] = "Démonologie · Feu",
+  ["Destruction · Shadow"] = "Destruction · Ombre",
+  ["Destruction · Fire"] = "Destruction · Feu",
   ["Destruction"] = "Destruction",
 
   -- ---------- Consumables ----------
