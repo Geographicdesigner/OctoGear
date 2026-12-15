@@ -137,10 +137,47 @@ local function takenOf(src, spell)
   return x
 end
 
-local function startFight()
-  T0 = GetTime()
+-- ---------- 6.2.2 (Geo 15 Dec): one fight clock for the whole group ----------
+-- A fight starts the moment anyone in your group (or a pet) is in combat, the first to pull, and ends the moment
+-- nobody is. Your own fight record, the Fights tab and the meter all use this clock, so DPS is the same everywhere.
+local GF = { on = false, start = nil, stop = nil }
+OG_GroupFight = GF
+local function groupInCombat()
+  if GF.me or UnitAffectingCombat("player") or UnitAffectingCombat("pet") then return true end
+  local nr = GetNumRaidMembers and GetNumRaidMembers() or 0
+  for i = 1, nr do if UnitAffectingCombat("raid" .. i) or UnitAffectingCombat("raidpet" .. i) then return true end end
+  if nr == 0 then
+    for i = 1, (GetNumPartyMembers and GetNumPartyMembers() or 0) do
+      if UnitAffectingCombat("party" .. i) or UnitAffectingCombat("partypet" .. i) then return true end
+    end
+  end
+  return false
+end
+GF.InCombat = groupInCombat
+function GF.Running() return GF.on end
+-- the start of the fight going on now (GetTime), or nil
+function GF.Start() return GF.on and GF.start or nil end
+local startFight, endFight
+-- the first hit from anyone in the group (the meter calls this) or the first one in combat starts it
+local function gfBegin(at)
+  if GF.on then return end
+  GF.on, GF.start, GF.stop, GF.quiet = true, at or GetTime(), nil, nil
+  if LOG and not LOG.paused and not F then startFight() end
+end
+-- the end: the first moment nobody was in combat (stop), seen twice in a row so a hit before the combat flag
+-- doesn't end it at once
+local function gfEnd(at)
+  if not GF.on then return end
+  GF.on, GF.stop, GF.quiet = false, at or GetTime(), nil
+  if F then endFight() end
+end
+GF.Begin, GF.End = gfBegin, gfEnd   -- tests
+
+startFight = function()
+  T0 = GF.Start() or GetTime()
   recent = {}
-  F = { at = time(), zone = GetRealZoneText and GetRealZoneText() or "", ab = {}, tg = {}, tk = {}, deaths = {}, cons = {}, aura = {}, dur = 0, dmg = 0, taken = 0 }
+  F = { at = time() - math.floor(GetTime() - T0 + 0.5), zone = GetRealZoneText and GetRealZoneText() or "", ab = {}, tg = {}, tk = {}, deaths = {}, cons = {}, aura = {}, dur = 0, dmg = 0, taken = 0 }
+  if UnitAffectingCombat("player") then F.mine = true end
   for _, c in ipairs(pending) do c.t = -1; table.insert(F.cons, c) end
   pending = {}
   active = {}
@@ -195,16 +232,18 @@ local function consFromCasts(f)
 end
 -- 6.1.7 (item 16): the fight that just ended and when, for a "You die." the game sends right after combat ends
 local lastEnded
-local function endFight()
+endFight = function()
   if not F then return end
   for n in pairs(active) do closeAura(n) end
-  F.dur = r1(GetTime() - T0)
+  F.dur = r1((GF.stop and GF.stop >= T0 and not GF.on) and (GF.stop - T0) or (GetTime() - T0))
   for _, x in pairs(F.aura) do x.s = r1(x.s) end
   -- drop zero counts so a long raid keeps the saved file small
   local function trim(t) for _, x in pairs(t) do for k, v in pairs(x) do if v == 0 then x[k] = nil end end end end
   trim(F.ab); trim(F.tk)
   for _, x in pairs(F.tg) do if next(x.tk) == nil then x.tk = nil end if next(x.im) == nil then x.im = nil end end
-  local kept = F.dur >= 3 and (F.dmg > 0 or F.taken > 0 or (F.heal or 0) > 0 or table.getn(F.deaths) > 0)
+  -- a group fight you were never in (someone fighting elsewhere) isn't kept
+  local kept = F.dur >= 3 and (F.dmg > 0 or F.taken > 0 or (F.heal or 0) > 0 or table.getn(F.deaths) > 0 or F.mine)
+  F.mine = nil
   lastEnded = { f = F, at = GetTime(), kept = kept, log = LOG }
   if kept then
     F.name, F.boss = fightName(F)
@@ -748,8 +787,16 @@ ev:SetScript("OnEvent", function()
     if arg1 == MYGUID then myCast(arg4) end
     return
   end
-  if event == "PLAYER_REGEN_DISABLED" then startFight(); addPreCasts() return end
-  if event == "PLAYER_REGEN_ENABLED" or event == "PLAYER_LOGOUT" then endFight() return end
+  -- 6.2.2: the fight is the group's (the clock below); you entering combat starts it if nobody else did
+  if event == "PLAYER_REGEN_DISABLED" then
+    GF.me = true
+    gfBegin()
+    if not F then startFight() end
+    F.mine = true; addPreCasts() return
+  end
+  -- you left combat: if nobody else in the group is in combat, the fight ends now; otherwise it goes on
+  if event == "PLAYER_REGEN_ENABLED" then return end   -- the clock's own frame below ends the fight
+  if event == "PLAYER_LOGOUT" then endFight() return end
   if HEALEV[event] then
     -- other players' heal ticks (2): only your own ticks count, and nothing else is read from them
     local h = F and arg1 and healOf(arg1)
@@ -847,7 +894,7 @@ function OG_Log(arg)
   if OctoGearDB then OctoGearDB.autoOff = nil end
   table.insert(c.logs, LOG)
   trimLogs(c)
-  if UnitAffectingCombat("player") then startFight() end
+  if UnitAffectingCombat("player") or GF.on then gfBegin(); startFight() end
   -- the game's own combat log file too (Logs\WoWCombatLog.txt), for other log sites
   if LoggingCombat and not LoggingCombat() then LoggingCombat(1); LOG.cl = 1 end
   if CombatLogAdd then pcall(CombatLogAdd, "OCTO_LOG_START " .. (LOG.label or "log") .. " " .. LOG.date) end
@@ -900,3 +947,32 @@ af:SetScript("OnEvent", function()
   if not code then return end
   table.insert(AL.after, string.format("%.1f", time() - AL.t0) .. "\t" .. code .. "\t" .. text)
 end)
+
+-- the group fight clock: checked 4 times a second (UnitAffectingCombat on up to 40 raid members and their pets).
+-- Its start and end open and close your fight record while a log runs.
+do
+  local gt = CreateFrame("Frame")
+  local wait = 0
+  gt:SetScript("OnUpdate", function()
+    wait = wait - (arg1 or 0)
+    if wait > 0 then return end
+    wait = 0.25
+    local inC = groupInCombat()
+    if inC then
+      GF.quiet = nil
+      if not GF.on then gfBegin() end
+    elseif GF.on then
+      local t = GetTime()
+      if not GF.quiet then GF.quiet = t
+      elseif t - GF.quiet >= 0.4 and t - GF.start >= 1 then gfEnd(GF.quiet) end
+    end
+  end)
+  -- you entering and leaving combat, with or without a log: between the two you count as in combat. Leaving when
+  -- nobody else is in combat ends the fight at once
+  gt:RegisterEvent("PLAYER_REGEN_DISABLED")
+  gt:RegisterEvent("PLAYER_REGEN_ENABLED")
+  gt:SetScript("OnEvent", function()
+    if event == "PLAYER_REGEN_DISABLED" then GF.me = true; gfBegin()
+    else GF.me = nil; if not groupInCombat() then gfEnd() end end
+  end)
+end

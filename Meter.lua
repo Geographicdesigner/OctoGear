@@ -275,8 +275,15 @@ local function owner(name)
 end
 
 -- ---------- fights ----------
+-- 6.2.2 (Geo 15 Dec): the fight's start and end are the group fight clock's (Fights.lua, OG_GroupFight), the same
+-- as the Fights tab: from the first in the group to enter combat to the last to leave it
+local function clockStart() local g = OG_GroupFight; return g and g.Start and g.Start() end
 local function newFight()
-  M.cur = { start = GetTime(), last = GetTime(), players = {}, deaths = {}, kicks = {}, foes = {}, lastHit = {} }
+  local t = GetTime()
+  local g = OG_GroupFight
+  if g and g.Begin and not g.on then g.Begin(t) end   -- the first hit in the group starts the group's fight
+  local s = clockStart()
+  M.cur = { start = (s and s <= t) and s or t, last = t, players = {}, deaths = {}, kicks = {}, foes = {}, lastHit = {} }
   return M.cur
 end
 local function actor(f, name)
@@ -418,7 +425,8 @@ local function close()
   local best, bv = nil, 0
   for n, v in pairs(f.foes) do if v > bv then best, bv = n, v end end
   if not best then return end   -- nothing was hit: not a fight
-  f.stop = f.last
+  local g = OG_GroupFight
+  f.stop = (g and not g.on and g.stop and g.stop >= f.start and g.stop >= f.last - QUIET_END) and g.stop or f.last
   M.all.dur = M.all.dur + math.max(1, f.stop - f.start)
   f.name = best
   f.boss = isBoss(best)
