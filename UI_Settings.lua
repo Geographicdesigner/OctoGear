@@ -705,7 +705,7 @@ local function buildRings(page)
   end)
   P.cardBottom.rings = y
   y = howTo(f, y, {
-    { "Attack range", "Orange line. Your centre inside it: you can hit." },
+    { "Attack range", "Orange line. Your nose past it: you can hit." },
     { "Aggro range", "Red line. For a level 60. Bosses: 23 yd." },
     { "To apply", "Quit the game, run Switch rings.command, start again." },
     { "True numbers", "/og rings with a target: its range and how far you are." },

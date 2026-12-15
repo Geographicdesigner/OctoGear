@@ -432,6 +432,7 @@ if oldSlash then
         if R then
           say(OG_L("%s: you can hit it from %.1f yd, centre to centre (your reach %.2f + its %.2f + 1.33, at least 5).",
             UnitName("target") or "?", R, a, b) .. " " .. now)
+          say(OG_L("Nose line (orange ring): %.1f yd from its centre.", R - a))
         else say(OG_L("True attack range needs nampower.") .. " " .. now) end
         -- raw numbers to pin the true edge (Geo 15 Dec): bounding radii and UnitXP's distance modes
         local function xd(m) local v = GeoXP and GeoXP("distanceBetween", "player", "target", m); return v and string.format("%.2f", v) or "?" end
