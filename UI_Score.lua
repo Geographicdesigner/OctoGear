@@ -941,6 +941,12 @@ S.totals = function(X, plan) return totals(X, plan, enchTotals(X)) end
 function S.score(X, plan)
   local wh, hk = WH(X), X.HK
   local v, h = 0, 0
+  -- 6.2.2 (main site 1532, 15 Dec): the worn enchants count in the set score, as the page's enchCached(): their stats
+  -- by weight, their hit toward the cap. Same for every plan, so the best set doesn't change; the score does.
+  for k, q in pairs(enchTotals(X)) do
+    local kk = (X.mode == "bear" and k == "Crit") and "Crit +" or k
+    if kk == hk or k == hk then h = h + q else v = v + (X.W[kk] or 0) * q end
+  end
   for _, s in ipairs(BS) do
     local r = plan[s]
     if r and active(plan, s) then v = v + r.value - (r.wsAdd or 0) - wh * r.hit; h = h + r.hit end
