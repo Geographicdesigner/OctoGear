@@ -2,7 +2,7 @@
 -- Item ids, values and tags only (spec O-2); names, stats and tooltips come from the game. UI_Data.lua keeps the player's class only.
 OG_CLASSDATA = OG_CLASSDATA or {}
 OG_CLASSDATA.HUNTER = { version = "1797359433-8036", specs = {
-  { key = "c1", name = "Beast Mastery", host = "cat", w = { ["Agility"] = 2.45, ["Crit"] = 32, ["Haste"] = 14, ["Hit"] = 30, ["AP"] = 1, ["RAP"] = 1, ["RDPS"] = 14 }, wsrc = "Clown's MM Hunter sheet (OctoWoW Hub) (Marksmanship weights, no Beast Mastery weights yet); Kings taken out (÷ 1.1, rule 22, estimated, 10 Dec); weapon DPS = 14 attack power (off hand 7; round C, 10 Dec, estimated)", sheet = [[
+  { key = "c1", name = "Beast Mastery", host = "cat", w = { ["Agility"] = 2.45, ["Crit"] = 32, ["Haste"] = 14, ["Hit"] = 30, ["AP"] = 1, ["RAP"] = 1, ["RDPS"] = 14, ["WSkill"] = 6.0 }, wsrc = "Clown's MM Hunter sheet (OctoWoW Hub) (Marksmanship weights, no Beast Mastery weights yet); Kings taken out (÷ 1.1, rule 22, estimated, 10 Dec); weapon DPS = 14 attack power (off hand 7; round C, 10 Dec, estimated)", sheet = [[
 #S	Head	1
 22718		113.9	ok		zg										
 18817		108.0	ok		mc										
@@ -217,7 +217,7 @@ OG_CLASSDATA.HUNTER = { version = "1797359433-8036", specs = {
 83267		31.15	ok		rare										
 12966		30.0	ok		dungeon										
 61565		30.0	ok		dungeon										
-18296		29.4	ok		dungeon										
+18296		41.4	ok		dungeon										
 22663		29.4	ok		crafted										
 61449		26.95	ok		kara10										
 20481		24.5	ok		rep										
@@ -277,7 +277,7 @@ OG_CLASSDATA.HUNTER = { version = "1797359433-8036", specs = {
 20259		32.0	ok		zg										
 60541		31.85	ok		dungeon										
 18744		31.85	ok		dungeon										
-13255		30.0	ok		dungeon										
+13255		78.0	ok		dungeon										
 81378		29.6	ok		rare										
 11814		24.5	ok		dungeon										
 60504		24.5	ok		dungeon										
@@ -317,7 +317,7 @@ OG_CLASSDATA.HUNTER = { version = "1797359433-8036", specs = {
 14636		40.0	ok		dungeon										
 20261		39.2	ok		zg										
 61041		36.75	ok		dungeon										
-22207		36.75	ok		dungeon										
+22207		48.75	ok		dungeon										
 13252		36.75	ok		dungeon										
 14502		36.75	ok		dungeon										
 16713		34.3	ok		dungeon										
@@ -612,7 +612,7 @@ OG_CLASSDATA.HUNTER = { version = "1797359433-8036", specs = {
 18680		463.75	ok		dungeon										
 22318		456.8	ok		dungeon										
 18323		454.55	ok		dungeon										
-16007		448.2	ok		crafted										
+16007		472.2	ok		crafted										
 12653		444.8	ok		dungeon										
 20663		444.5	ok		rep										
 13022		415.8	ok		rare										
@@ -658,7 +658,7 @@ OG_CLASSDATA.HUNTER = { version = "1797359433-8036", specs = {
 	Scope (+2% Ranged Crit)		ok			
 	Scope (+7 Damage)		ok			
 ]] },
-  { key = "c2", name = "Marksmanship", host = "cat", w = { ["Agility"] = 2.45, ["Crit"] = 39, ["Haste"] = 14, ["Hit"] = 30, ["AP"] = 1, ["RAP"] = 1, ["RDPS"] = 14 }, wsrc = "Clown's MM Hunter sheet (OctoWoW Hub); crit 39 with Lock and Load (raid log 7 Dec, estimated); Kings taken out (÷ 1.1, rule 22, estimated, 10 Dec); weapon DPS = 14 attack power (off hand 7; round C, 10 Dec, estimated)", sheet = [[
+  { key = "c2", name = "Marksmanship", host = "cat", w = { ["Agility"] = 2.45, ["Crit"] = 39, ["Haste"] = 14, ["Hit"] = 30, ["AP"] = 1, ["RAP"] = 1, ["RDPS"] = 14, ["WSkill"] = 6.0 }, wsrc = "Clown's MM Hunter sheet (OctoWoW Hub); crit 39 with Lock and Load (raid log 7 Dec, estimated); Kings taken out (÷ 1.1, rule 22, estimated, 10 Dec); weapon DPS = 14 attack power (off hand 7; round C, 10 Dec, estimated)", sheet = [[
 #S	Head	1
 19945		122.0	ok		zg										
 18817		122.0	ok		mc										
@@ -873,7 +873,7 @@ OG_CLASSDATA.HUNTER = { version = "1797359433-8036", specs = {
 83267		31.15	ok		rare										
 12966		30.0	ok		dungeon										
 61565		30.0	ok		dungeon										
-18296		29.4	ok		dungeon										
+18296		41.4	ok		dungeon										
 22663		29.4	ok		crafted										
 61449		26.95	ok		kara10										
 20481		24.5	ok		rep										
@@ -933,7 +933,7 @@ OG_CLASSDATA.HUNTER = { version = "1797359433-8036", specs = {
 16712		34.3	ok		dungeon										
 60541		31.85	ok		dungeon										
 18744		31.85	ok		dungeon										
-13255		30.0	ok		dungeon										
+13255		78.0	ok		dungeon										
 81378		29.6	ok		rare										
 11814		24.5	ok		dungeon										
 60504		24.5	ok		dungeon										
@@ -975,7 +975,7 @@ OG_CLASSDATA.HUNTER = { version = "1797359433-8036", specs = {
 18505		39.0	ok		dungeon										
 13962		39.0	ok		dungeon										
 61041		36.75	ok		dungeon										
-22207		36.75	ok		dungeon										
+22207		48.75	ok		dungeon										
 13252		36.75	ok		dungeon										
 14502		36.75	ok		dungeon										
 16713		34.3	ok		dungeon										
@@ -1268,7 +1268,7 @@ OG_CLASSDATA.HUNTER = { version = "1797359433-8036", specs = {
 18680		463.75	ok		dungeon										
 22318		456.8	ok		dungeon										
 18323		454.55	ok		dungeon										
-16007		448.2	ok		crafted										
+16007		472.2	ok		crafted										
 12653		444.8	ok		dungeon										
 20663		444.5	ok		rep										
 13022		415.8	ok		rare										
@@ -1314,7 +1314,7 @@ OG_CLASSDATA.HUNTER = { version = "1797359433-8036", specs = {
 	Scope (+2% Ranged Crit)		ok			
 	Scope (+7 Damage)		ok			
 ]] },
-  { key = "c3", name = "Survival", host = "cat", w = { ["Agility"] = 2.45, ["Crit"] = 32, ["Haste"] = 14, ["Hit"] = 30, ["AP"] = 1, ["RAP"] = 1, ["RDPS"] = 14 }, wsrc = "Clown's MM Hunter sheet (OctoWoW Hub) (Marksmanship weights, no Survival weights yet); Kings taken out (÷ 1.1, rule 22, estimated, 10 Dec); weapon DPS = 14 attack power (off hand 7; round C, 10 Dec, estimated)", sheet = [[
+  { key = "c3", name = "Survival", host = "cat", w = { ["Agility"] = 2.45, ["Crit"] = 32, ["Haste"] = 14, ["Hit"] = 30, ["AP"] = 1, ["RAP"] = 1, ["RDPS"] = 14, ["WSkill"] = 6.0 }, wsrc = "Clown's MM Hunter sheet (OctoWoW Hub) (Marksmanship weights, no Survival weights yet); Kings taken out (÷ 1.1, rule 22, estimated, 10 Dec); weapon DPS = 14 attack power (off hand 7; round C, 10 Dec, estimated)", sheet = [[
 #S	Head	1
 22718		113.9	ok		zg										
 18817		108.0	ok		mc										
@@ -1529,7 +1529,7 @@ OG_CLASSDATA.HUNTER = { version = "1797359433-8036", specs = {
 83267		31.15	ok		rare										
 12966		30.0	ok		dungeon										
 61565		30.0	ok		dungeon										
-18296		29.4	ok		dungeon										
+18296		41.4	ok		dungeon										
 22663		29.4	ok		crafted										
 61449		26.95	ok		kara10										
 20481		24.5	ok		rep										
@@ -1589,7 +1589,7 @@ OG_CLASSDATA.HUNTER = { version = "1797359433-8036", specs = {
 20259		32.0	ok		zg										
 60541		31.85	ok		dungeon										
 18744		31.85	ok		dungeon										
-13255		30.0	ok		dungeon										
+13255		78.0	ok		dungeon										
 81378		29.6	ok		rare										
 11814		24.5	ok		dungeon										
 60504		24.5	ok		dungeon										
@@ -1629,7 +1629,7 @@ OG_CLASSDATA.HUNTER = { version = "1797359433-8036", specs = {
 14636		40.0	ok		dungeon										
 20261		39.2	ok		zg										
 61041		36.75	ok		dungeon										
-22207		36.75	ok		dungeon										
+22207		48.75	ok		dungeon										
 13252		36.75	ok		dungeon										
 14502		36.75	ok		dungeon										
 16713		34.3	ok		dungeon										
@@ -1924,7 +1924,7 @@ OG_CLASSDATA.HUNTER = { version = "1797359433-8036", specs = {
 18680		463.75	ok		dungeon										
 22318		456.8	ok		dungeon										
 18323		454.55	ok		dungeon										
-16007		448.2	ok		crafted										
+16007		472.2	ok		crafted										
 12653		444.8	ok		dungeon										
 20663		444.5	ok		rep										
 13022		415.8	ok		rare										
@@ -3806,9 +3806,9 @@ OG_CONS.HUNTER = { specs = { c1 = "c1", c2 = "c2", c3 = "c3", c4 = "c4" }, lists
         { id = "elix", rule = "cStack", items = {
           { n = "Elixir of the Mongoose", id = 13452, ic = "INV_Potion_32", tag = { c4 = "b" }, fx = { Agility = 25, Crit = 2 } },
           { n = "Elixir of Giants", id = 9206, ic = "INV_Potion_61", tag = { c4 = "a" }, fx = { Strength = 25 } },
-          { n = "Winterfall Firewater", id = 12820, ic = "INV_Potion_92", tag = { c4 = "n" }, fx = { AP = 35 } },
-          { n = "Juju Power", id = 12451, ic = "INV_Misc_MonsterScales_11", tag = { c4 = "b" }, fx = { Strength = 30 } },
-          { n = "Juju Might", id = 12460, ic = "INV_Misc_MonsterScales_07", tag = { c4 = "b" }, fx = { AP = 40 } },
+          { n = "Winterfall Firewater", id = 12820, ic = "INV_Potion_92", tag = { c4 = "a" }, fx = { AP = 35 } },
+          { n = "Juju Power", id = 12451, ic = "INV_Misc_MonsterScales_11", tag = { c4 = "a" }, fx = { Strength = 30 } },
+          { n = "Juju Might", id = 12460, ic = "INV_Misc_MonsterScales_07", tag = { c4 = "a" }, fx = { AP = 40 } },
           { n = "Elixir of Superior Defense", id = 13445, ic = "INV_Potion_66", tag = { c4 = "n", ["@c4"] = "n" }, fx = { Armor = 450 } },
           { n = "Mageblood Potion", id = 20007, ic = "INV_Potion_45", tag = { c4 = "a" } },
         } },
@@ -3849,7 +3849,8 @@ OG_CONS.HUNTER = { specs = { c1 = "c1", c2 = "c2", c3 = "c3", c4 = "c4" }, lists
           { n = "Lucidity Potion", id = 61225, ic = "inv_potion_141", tag = { c4 = "u" } },
         } },
         { id = "weap", rule = "cOne", items = {
-          { n = "Elemental Sharpening Stone", id = 18262, ic = "INV_Stone_02", tag = { c4 = "n" }, fx = { Crit = 2 } },
+          { n = "Elemental Sharpening Stone", id = 18262, ic = "INV_Stone_02", tag = { c4 = "a" }, fx = { Crit = 2 } },
+          { n = "Consecrated Sharpening Stone", id = 23122, ic = "INV_Stone_SharpeningStone_02", tag = { c4 = "u" } },
         } },
         { id = "ammo", rule = "cOne", items = {
           { n = "Miniature Cannon Balls", id = 13377, ic = "INV_Ammo_Bullet_02", tag = { c4 = "a" }, ak = "Bullet", dps = 20.5 },

@@ -391,7 +391,20 @@ local CLASSHIT = {
   PRIEST = { { "Shadow Focus", 2, { Shadow = 1 } } },
   WARLOCK = { { "Suppression", 2, { Affliction = 1 } } },
 }
-function S.ClassTalHit(c, cls, spec)
+-- the site's H.dwWorn: a one-hand Sword, Axe, Mace, Dagger or Fist Weapon worn in the off-hand (items with where "equipped")
+local DWTYPE = { Sword = 1, Axe = 1, Mace = 1, Dagger = 1, ["Fist Weapon"] = 1 }
+function S.DWWorn(items)
+  for _, it in ipairs(items or {}) do
+    if has(it.where, "equipped") and has(it.slotKeys, "SecondaryHandSlot") then
+      for _, l in ipairs(lines(it.tooltip or "")) do
+        local _, _, sl, ty = string.find(l, "^(%a[%a%- ]-)[ \t]+(%a[%a ]-)[ \t]*$")
+        if (sl == "One-Hand" or sl == "Off Hand") and ty and DWTYPE[ty] then return true end
+      end
+    end
+  end
+  return false
+end
+function S.ClassTalHit(c, cls, spec, items)
   local L = CLASSHIT[cls or ""]
   if not L then return 0 end
   local n = 0
@@ -399,6 +412,11 @@ function S.ClassTalHit(c, cls, spec)
     if type(x) == "table" and x.rank and x.rank > 0 then
       for _, h in ipairs(L) do
         if x.name == h[1] and (not h[3] or h[3][spec or ""]) then n = n + math.min(x.rank, x.max or x.rank) * h[2] end
+      end
+      -- 6.2.2 (All classes site, Geo 13 Dec): Surefooted's second number, "an additional 1/2/3% while dual wielding", for
+      -- melee Survival with a one-hand weapon worn in the off-hand
+      if cls == "HUNTER" and x.name == "Surefooted" and spec == "Survival (melee)" and S.DWWorn(items) then
+        n = n + math.min(x.rank, x.max or x.rank)
       end
     end
   end
@@ -942,18 +960,7 @@ S.totals = function(X, plan) return totals(X, plan, enchTotals(X)) end
 -- 6.2.2 (All classes site 30c7, hitW / dwX): hit above the cap still counts for up to 19% more hit when auto attacks can
 -- miss more: Rogues (every spec) at 0.41 x the Hit weight; Warriors other than Protection at 0.34 x when a one-hand
 -- weapon is worn in the off-hand. Estimated on the site (9 raid logs). Nil for every other class and spec.
-local DWTYPE = { Sword = 1, Axe = 1, Mace = 1, Dagger = 1, ["Fist Weapon"] = 1 }
-local function dwWorn(X)
-  for _, it in ipairs(X.equipped or {}) do
-    if has(it.slotKeys, "SecondaryHandSlot") then
-      for _, l in ipairs(lines(it.tooltip or "")) do
-        local _, _, sl, ty = string.find(l, "^(%a[%a%- ]-)[ \t]+(%a[%a ]-)[ \t]*$")
-        if (sl == "One-Hand" or sl == "Off Hand") and ty and DWTYPE[ty] then return true end
-      end
-    end
-  end
-  return false
-end
+local function dwWorn(X) return S.DWWorn(X.equipped) end
 function S.hitX(X)
   if X._hitx ~= nil then return X._hitx or nil end
   local c, r = X.D and X.D.cls, false

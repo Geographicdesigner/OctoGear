@@ -636,7 +636,7 @@ function M.Build(mode, c, D)
   local TAL = memo(false, function()
     if D.cls then
       local sr = U.SpecRec and U.SpecRec(D.key)
-      return { [mode] = { hit = S.ClassTalHit(c, D.cls, sr and sr.name) } }
+      return { [mode] = { hit = S.ClassTalHit(c, D.cls, sr and sr.name, CHAR and CHAR.items) } }
     end
     return S.TalentsFrom(c)
   end)
