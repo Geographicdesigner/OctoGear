@@ -338,6 +338,53 @@ function H.MeleeShort(u)   -- yd you are too far for a melee hit (0 = you can hi
   return GeoXP and GeoXP("distanceBetween", "player", u, "meleeAutoAttack")
 end
 
+-- Range log (Geo 15 Dec): /og rings log starts it. Every 0.2 s while you have a target it stores UnitXP's distance
+-- modes, and between two samples whether a melee swing of yours landed ("h") or the game said "too far" ("f").
+-- Stops by itself after 1500 samples (5 min) or with /og rings log again. Saved in OctoGearDB.haki.rangeLog; Claude
+-- reads it from the save file after a /reload and works out where the true edge is.
+local lf = CreateFrame("Frame")
+H.logFrame = lf
+local lacc, lev = 0, ""
+local function xr(m) local v = GeoXP and GeoXP("distanceBetween", "player", "target", m); return v and string.format("%.3f", v) or "" end
+local function fr(u, k) local v = field(u, k); return v and string.format("%.3f", v) or "" end
+local function logStop(why)
+  lf:UnregisterAllEvents(); lf:SetScript("OnUpdate", nil); lf:SetScript("OnEvent", nil)
+  local L = db().rangeLog
+  local n = L and table.getn(L.s) or 0
+  DEFAULT_CHAT_FRAME:AddMessage("|cff9f7aea[OctoGear]|r " .. OG_L("Range log stopped (%s): %d samples. Type /reload so Claude can read it.", why, n))
+end
+local function logStart()
+  local L = { started = date and date("%Y-%m-%d %H:%M:%S") or "", s = {}, t = {} }
+  db().rangeLog = L
+  lacc, lev = 0, ""
+  lf:RegisterEvent("UI_ERROR_MESSAGE"); lf:RegisterEvent("CHAT_MSG_COMBAT_SELF_HITS"); lf:RegisterEvent("CHAT_MSG_COMBAT_SELF_MISSES")
+  lf:SetScript("OnEvent", function()
+    if event == "UI_ERROR_MESSAGE" then
+      if arg1 and string.find(string.lower(arg1), "too far") then lev = lev .. "f" end
+    else lev = lev .. "h" end
+  end)
+  lf:SetScript("OnUpdate", function()
+    lacc = lacc + (arg1 or 0)
+    if lacc < 0.2 then return end
+    lacc = 0
+    if not UnitExists("target") then return end
+    local name = UnitName("target") or "?"
+    if L.t[table.getn(L.t)] ~= name then
+      table.insert(L.t, name)
+      table.insert(L.s, "T," .. name .. "," .. fr("player", "boundingRadius") .. "," .. fr("target", "boundingRadius") .. ","
+        .. fr("player", "combatReach") .. "," .. fr("target", "combatReach") .. "," .. (UnitLevel("target") or ""))
+    end
+    table.insert(L.s, string.format("%.1f", GetTime()) .. "," .. xr(nil) .. "," .. xr("ranged") .. "," .. xr("AoE") .. ","
+      .. xr("chains") .. "," .. xr("meleeAutoAttack") .. "," .. lev)
+    lev = ""
+    if table.getn(L.s) >= 1500 then logStop("full") end
+  end)
+  DEFAULT_CHAT_FRAME:AddMessage("|cff9f7aea[OctoGear]|r " .. OG_L("Range log on. Auto-attack the dummy and walk slowly in and out of range a few times."))
+end
+function H.RangeLog()
+  if lf:GetScript("OnUpdate") then logStop("by you") else logStart() end
+end
+
 -- /og haki: what Haki knows now, and the time it takes
 local function say(msg) DEFAULT_CHAT_FRAME:AddMessage("|cff9f7aea[OctoGear]|r " .. msg) end
 function H.Slash()
@@ -368,6 +415,7 @@ if oldSlash then
     if cmd == "haki" then H.Slash()
     elseif cmd == "rings" then
       local _, _, w, arg = string.find(string.lower(msg or ""), "^%S+%s+(%S+)%s*(%S*)")
+      if w == "log" then H.RangeLog(); return end
       if RKEY[w or ""] and (arg == "on" or arg == "off") then H.SetRing(w, arg == "on") end
       say(OG_L("Rings: attack range %s, aggro %s.", H.RingOn("reach") and OG_L("on") or OG_L("off"),
         H.RingOn("aggro") and OG_L("on") or OG_L("off")))
