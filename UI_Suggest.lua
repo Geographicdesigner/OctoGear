@@ -66,9 +66,17 @@ U.SuggestRanked = ranked   -- tests
 -- { none = true } (no list), or { est = true|nil, L = {...}, R = {...}, W = {...} }; each row { slot = list slot,
 -- label = English slot word, item = { id, name, cat, value } or nil (WIP) }
 -- a row of the Optimizer's plan as the view shows it
+-- what you already have: "Worn", "In bags" or "In bank" (task point 4; bank from the saved bank scan), or nil
+local function haveOf(where)
+  if type(where) ~= "table" then return nil end
+  local w = {}
+  for _, x in ipairs(where) do w[x] = true end
+  if w.equipped then return "Worn" elseif w.bags then return "In bags" elseif w.bank then return "In bank" end
+end
+U.SuggestHave = haveOf   -- tests
 local function planItem(r)
   if not r or not r.id or r.id == "" then return nil end
-  return { id = r.id, name = r.name, cat = r.cat, value = r.value }
+  return { id = r.id, name = r.name, cat = r.cat, value = r.value, have = haveOf(r.owned) }
 end
 -- { busy = true } (the Optimizer is still working this spec out), { none = true } (no list), or
 -- { est = true|nil, L = {...}, R = {...}, W = {...} }; each row { slot, label = English slot word, item = {...} or nil }
@@ -94,19 +102,23 @@ function U.SuggestFor(spec)
   for _, s in ipairs(LEFT) do add(o.L, s[1], s[2], planItem(plan[s[1]])) end
   for _, s in ipairs(RIGHT) do add(o.R, s[1], s[2], planItem(plan[s[1]])) end
   -- weapons as the Optimizer holds them: a two-hand alone, or a one-hand with its off-hand
+  -- o.W = the weapon set (one grid row: a two-hand alone, or one-hand + off-hand side by side); o.X = the rows after it
+  o.X = {}
   local wpn = plan.Weapon
   if wpn and wpn.twoH then add(o.W, "2H Weapon", "Two-hand", planItem(wpn))
   else
     add(o.W, "1H Weapon", "One-hand", planItem(wpn))
     if bySlot["Off-hand"] then add(o.W, "Off-hand", "Off-hand", planItem(plan["Off-hand"])) end
   end
-  if plan.Ranged or bySlot.Ranged then add(o.W, "Ranged", "Ranged", planItem(plan.Ranged)) end
+  if plan.Ranged or bySlot.Ranged then add(o.X, "Ranged", "Ranged", planItem(plan.Ranged)) end
   -- Idol / Relic: not part of the Optimizer's plan; its best scored item, or WIP
+  local mine = {}
+  for _, it in ipairs(m.X and m.X.CHAR and m.X.CHAR.items or {}) do mine[tostring(it.id)] = it.where end
   for _, s in ipairs({ { "Idol", "Idol" }, { "Relic", "Relic" } }) do
     local sl = bySlot[s[1]]
     if sl then
       local r = ranked(D, sl)[1]
-      add(o.W, s[1], s[2], r and { id = r.x.id, name = r.x.name, cat = r.x.cat, value = r.v } or nil)
+      add(o.X, s[1], s[2], r and { id = r.x.id, name = r.x.name, cat = r.x.cat, value = r.v, have = haveOf(mine[tostring(r.x.id)]) } or nil)
     end
   end
   if not any then return { none = true } end
@@ -118,7 +130,9 @@ end
 -- ---------- the view ----------
 -- parent, width; opt = { note = English text key, back = function or nil (a Back button at the title line's end) }
 -- view:Fill(spec, lang) draws it; lang = "en" / "fr" (the setup page passes its own pick)
-local ROW, GAPX, LBLW = 34, 32, 74
+-- task points 2-3 (15 Dec): one row height for both columns, 36 px icon with a 12 px gap, the icon's top on the name's top,
+-- the pills (where it drops, what you have) on a second line under the name
+local ROW, GAPX, LBLW, ICON, IGAP, PAD = 42, 32, 74, 36, 12, 3
 function U.SuggestView(parent, w, opt)
   opt = opt or {}
   local v = CreateFrame("Frame", nil, parent)
@@ -141,21 +155,25 @@ function U.SuggestView(parent, w, opt)
   v.box.t = U.Text(v.box, "sc", 17, U.C.fg); v.box.t:SetPoint("LEFT", 17, 0)
   v.box.p = U.Tag(v.box); v.box.p:SetPoint("LEFT", v.box.t, "RIGHT", 8, 0)
   v.box:Hide()
+  v.sep = U.Rect(v, "ARTWORK", U.C.line); v.sep:SetHeight(1); v.sep:Hide()
   v.rows = {}
   local function row(i)
     if v.rows[i] then return v.rows[i] end
     local r = CreateFrame("Frame", nil, v); r:SetWidth(colW); r:SetHeight(ROW)
     U.HLine(r, ROW - 1, U.C.rowline)
-    r.slot = U.Text(r, "sans", 12.5, U.C.muted); r.slot:SetPoint("LEFT", 0, 0); r.slot:SetWidth(LBLW)
-    r.icon = U.Icon(r, 28); r.icon:SetPoint("LEFT", LBLW, 0)
+    r.slot = U.Text(r, "sans", 12.5, U.C.muted); r.slot:SetPoint("TOPLEFT", 0, -PAD - 1); r.slot:SetWidth(LBLW)
+    r.icon = U.Icon(r, ICON); r.icon:SetPoint("TOPLEFT", LBLW, -PAD)
     U.ItemHover(r.icon, function() return r.link end)
     U.ShiftLink(r.icon, function() return r.link end)
-    r.name = U.Text(r, "sansM", 14, U.C.fg); r.name:SetPoint("LEFT", r.icon, "RIGHT", 10, 0)
+    r.name = U.Text(r, "sansM", 14, U.C.fg); r.name:SetPoint("TOPLEFT", r.icon, "TOPRIGHT", IGAP, 0)
     r.nameLink = U.NameLink(r, r.name, function() return r.link end)
     r.atlas = U.Button(r, "small", "Atlas", function() local it = this:GetParent().item; if U.OpenAtlas and it then U.OpenAtlas(it) end end)
-    r.atlas:SetPoint("RIGHT", 0, 0)
+    r.atlas:SetPoint("TOPRIGHT", 0, -PAD)
     r.place = U.Tag(r); U.TipOn(r.place)
-    r.wip = U.Tag(r); r.wip:SetPoint("LEFT", r.icon, "RIGHT", 10, 0)
+    r.place:SetPoint("BOTTOMLEFT", r.icon, "BOTTOMRIGHT", IGAP, 0)
+    r.have = U.Tag(r)
+    r.have:SetPoint("LEFT", r.place, "RIGHT", 6, 0)
+    r.wip = U.Tag(r); r.wip:SetPoint("TOPLEFT", r.icon, "TOPRIGHT", IGAP, 0)
     v.rows[i] = r
     return r
   end
@@ -164,7 +182,7 @@ function U.SuggestView(parent, w, opt)
     local it = e.item
     r.item, r.link = nil, nil
     if not it then
-      r.icon:SetIcon(nil); r.name:SetText(""); r.name:Hide(); r.nameLink:Hide(); r.place:Hide(); r.atlas:Hide()
+      r.icon:SetIcon(nil); r.name:SetText(""); r.name:Hide(); r.nameLink:Hide(); r.place:Hide(); r.have:Hide(); r.atlas:Hide()
       r.wip:Set("wipsoft", "WIP"); r.wip.tipT = nil; r.wip:Show()
       return
     end
@@ -184,10 +202,11 @@ function U.SuggestView(parent, w, opt)
     r.place:Set("place", pl)
     local full = U.SourceOf and U.SourceOf(it.id)
     r.place.tipT = full and { pl, full } or nil
-    r.place:ClearAllPoints()
-    if atlasOn then r.place:SetPoint("RIGHT", r.atlas, "LEFT", -8, 0) else r.place:SetPoint("RIGHT", r, "RIGHT", 0, 0) end
-    r.place:Show()
-    local avail = colW - LBLW - 28 - 10 - 10 - r.place:GetWidth() - (atlasOn and (8 + r.atlas:GetWidth()) or 0)
+    if pl ~= "" then r.place:Show() else r.place:Hide() end
+    r.have:ClearAllPoints()
+    if pl ~= "" then r.have:SetPoint("LEFT", r.place, "RIGHT", 6, 0) else r.have:SetPoint("BOTTOMLEFT", r.icon, "BOTTOMRIGHT", IGAP, 0) end
+    if it.have then r.have:Set("place", OG_LIn(lang, it.have)); r.have:Show() else r.have:Hide() end
+    local avail = colW - LBLW - ICON - IGAP - (atlasOn and (8 + r.atlas:GetWidth()) or 0)
     U.FitText(r.name, name or OG_LIn(lang, "Item %s", it.id), math.max(40, avail))
     r.name:Show(); r.nameLink:Show()
   end
@@ -204,6 +223,7 @@ function U.SuggestView(parent, w, opt)
     local hover = { OG_LIn(lang, "WIP"), OG_LIn(lang, "Values for this spec are still estimated.") }
     if S.est then self.wip:Set("wipsoft", "WIP"); self.wip.tipT = hover; self.wip:Show() else self.wip:Hide() end
     -- the Optimizer is still working this spec out (the Gear tab's "Updating gear" build): one line, filled when done
+    self.sep:Hide()
     if S.busy then
       self.wip:Hide()
       self.box.t:SetText(OG_LIn(lang, "Working out the best set…")); self.box.p:Hide(); self.box:Show()
@@ -228,14 +248,20 @@ function U.SuggestView(parent, w, opt)
       fillRow(r, e, lang, redraw)
       r:Show()
     end
+    -- 7 + 7, a 1 px line, the weapon set on one row (two-hand alone, or one-hand + off-hand), then Ranged / Idol / Relic
     for i, e in ipairs(S.L) do put(e, 0, self.top + (i - 1) * ROW) end
     for i, e in ipairs(S.R) do put(e, colW + GAPX, self.top + (i - 1) * ROW) end
-    local wy = self.top + math.max(table.getn(S.L), table.getn(S.R)) * ROW + 10
-    for i, e in ipairs(S.W) do
+    local ly = self.top + math.max(table.getn(S.L), table.getn(S.R)) * ROW + 6
+    self.sep:ClearAllPoints(); self.sep:SetPoint("TOPLEFT", 0, -ly); self.sep:SetWidth(2 * colW + GAPX); self.sep:Show()
+    local wy = ly + 1 + 6
+    for i, e in ipairs(S.W) do put(e, (i - 1) * (colW + GAPX), wy) end
+    if table.getn(S.W) > 0 then wy = wy + ROW end
+    local X = S.X or {}
+    for i, e in ipairs(X) do
       local c = math.mod(i - 1, 2)
       put(e, c * (colW + GAPX), wy + math.floor((i - 1) / 2) * ROW)
     end
-    self:SetHeight(wy + math.ceil(table.getn(S.W) / 2) * ROW)
+    self:SetHeight(wy + math.ceil(table.getn(X) / 2) * ROW)
   end
   return v
 end

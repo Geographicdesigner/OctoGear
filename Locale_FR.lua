@@ -721,5 +721,6 @@ OG_FR = {
   ["Sizes and options are in Settings."] = "Tailles et options dans Options.",
   ["Off (switch)"] = "Désactivé",
   ["Working out the best set…"] = "Calcul du meilleur ensemble…",
+  ["Worn"] = "Porté",
 }
 
