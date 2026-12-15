@@ -641,7 +641,8 @@ local function prepSheet(X)
         for _, o in ipairs({ y.full, y.est }) do
           if o then for k, q in pairs(o) do if H and k == H.k and o == y.full then q = math.min(q, left) end; v = v + (X.W[k] or 0) * q end end
         end
-        if sl.slot == "Idol" then y.value = nil else y.value = r2(v) end
+        -- 6.2.2 (Site, 16 Dec): an Idol keeps the site's estimate (raid logs, "Estimated"); it has no stats to work out
+        if sl.slot == "Idol" then y.value = x.value else y.value = r2(v) end
       elseif X.hcut and y.value and y.full and y.full.Haste then
         y.value = r2(y.value - X.hcut * y.full.Haste)   -- hunter haste by weapon speed (S.hunterHaste)
       end

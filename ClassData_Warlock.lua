@@ -1,7 +1,7 @@
--- OctoGear class data: Warlock. Built by ~/octo-logs/tools/build_classdata.py from the All classes site, version 1797343476-4c2c. Do not edit.
+-- OctoGear class data: Warlock. Built by ~/octo-logs/tools/build_classdata.py from the All classes site, version 1797359433-8036. Do not edit.
 -- Item ids, values and tags only (spec O-2); names, stats and tooltips come from the game. UI_Data.lua keeps the player's class only.
 OG_CLASSDATA = OG_CLASSDATA or {}
-OG_CLASSDATA.WARLOCK = { version = "1797343476-4c2c", specs = {
+OG_CLASSDATA.WARLOCK = { version = "1797359433-8036", specs = {
   { key = "c1", name = "Affliction", host = "bal", w = { ["SpellPower"] = 1, ["SpellDmg"] = 1, ["Shadow"] = 1, ["SpellHit"] = 15.425, ["Haste"] = 13.18, ["SpellCrit"] = 0.464, ["Intellect"] = 0.008 }, wsrc = "Clown's Warlock OctoWoW sheet, Affliction sim", sheet = [[
 #S	Head	1
 61187		51.48	ok		kara10										
@@ -638,6 +638,40 @@ OG_CLASSDATA.WARLOCK = { version = "1797343476-4c2c", specs = {
 4696		0.04	ok		rare										
 #R
 #S	Ranged	1
+19367		19.28	ok		bwl										
+19861		18.0	ok		zg										
+13396		14.0	ok		dungeon										
+61020		14.0	ok		dungeon										
+17077		13.26	ok		mc										
+58253		13.18	ok		rep										
+60427		13.0	ok		dungeon										
+13938		11.03	ok		dungeon										
+80544		11.03	ok		rep										
+80644		11.03	ok		rep										
+22408		11.0	ok		dungeon										
+61286		11.0	ok		kara10										
+20672		5.07	ok		rep										
+55134		0.11	ok		dungeon										
+18761		0.09	ok		dungeon										
+19927		0.09	ok		zg										
+83467		0.08	ok		dungeon										
+19130		0.06	ok		world										
+19435		0.06	ok		bwl										
+22254		0.05	ok		dungeon										
+58205		0.05	ok		mc										
+61019		0.04	ok		dungeon										
+60805		0.03	ok		dungeon										
+10836		0.0	ok		dungeon										
+12605		0.0	ok		dungeon										
+13004		0.0	ok		rare										
+13534		0.0	ok		dungeon										
+18338		0.0	ok		dungeon										
+18483		0.0	ok		dungeon										
+19967		0.0	ok		zg										
+33076		0.0	ok		bwl										
+80545		0.0	ok		rep										
+80645		0.0	ok		rep										
+84602		0.0	ok		rep										
 #R
 ]], ench = [[
 #G	Head
@@ -1304,6 +1338,40 @@ OG_CLASSDATA.WARLOCK = { version = "1797343476-4c2c", specs = {
 4696		0.64	ok		rare										
 #R
 #S	Ranged	1
+19367		19.4	ok		bwl										
+19861		18.0	ok		zg										
+13396		14.0	ok		dungeon										
+61020		14.0	ok		dungeon										
+17077		13.14	ok		mc										
+60427		13.0	ok		dungeon										
+58253		11.87	ok		rep										
+13938		11.51	ok		dungeon										
+80544		11.51	ok		rep										
+80644		11.51	ok		rep										
+22408		11.0	ok		dungeon										
+61286		11.0	ok		kara10										
+20672		6.14	ok		rep										
+55134		1.78	ok		dungeon										
+18761		1.4	ok		dungeon										
+19927		1.4	ok		zg										
+83467		1.27	ok		dungeon										
+19130		0.89	ok		world										
+19435		0.89	ok		bwl										
+22254		0.76	ok		dungeon										
+58205		0.76	ok		mc										
+61019		0.64	ok		dungeon										
+60805		0.51	ok		dungeon										
+10836		0.0	ok		dungeon										
+12605		0.0	ok		dungeon										
+13004		0.0	ok		rare										
+13534		0.0	ok		dungeon										
+18338		0.0	ok		dungeon										
+18483		0.0	ok		dungeon										
+19967		0.0	ok		zg										
+33076		0.0	ok		bwl										
+80545		0.0	ok		rep										
+80645		0.0	ok		rep										
+84602		0.0	ok		rep										
 #R
 ]], ench = [[
 #G	Head
@@ -1970,6 +2038,40 @@ OG_CLASSDATA.WARLOCK = { version = "1797343476-4c2c", specs = {
 4696		0.64	ok		rare										
 #R
 #S	Ranged	1
+19367		19.4	ok		bwl										
+19861		18.0	ok		zg										
+13396		14.0	ok		dungeon										
+61020		14.0	ok		dungeon										
+17077		13.14	ok		mc										
+60427		13.0	ok		dungeon										
+58253		11.87	ok		rep										
+13938		11.51	ok		dungeon										
+80544		11.51	ok		rep										
+80644		11.51	ok		rep										
+22408		11.0	ok		dungeon										
+61286		11.0	ok		kara10										
+20672		6.14	ok		rep										
+55134		1.78	ok		dungeon										
+18761		1.4	ok		dungeon										
+19927		1.4	ok		zg										
+83467		1.27	ok		dungeon										
+19130		0.89	ok		world										
+19435		0.89	ok		bwl										
+22254		0.76	ok		dungeon										
+58205		0.76	ok		mc										
+61019		0.64	ok		dungeon										
+60805		0.51	ok		dungeon										
+10836		0.0	ok		dungeon										
+12605		0.0	ok		dungeon										
+13004		0.0	ok		rare										
+13534		0.0	ok		dungeon										
+18338		0.0	ok		dungeon										
+18483		0.0	ok		dungeon										
+19967		0.0	ok		zg										
+33076		0.0	ok		bwl										
+80545		0.0	ok		rep										
+80645		0.0	ok		rep										
+84602		0.0	ok		rep										
 #R
 ]], ench = [[
 #G	Head
@@ -2135,6 +2237,7 @@ OG_CLASSDATA.WARLOCK = { version = "1797343476-4c2c", specs = {
 4696	Rare spawn	World drop
 10806	Sunken Temple	Sunken Temple
 10807	Sunken Temple	Sunken Temple
+10836	Sunken Temple	Sunken Temple
 11782	Blackrock Depths	Blackrock Depths
 11807	Blackrock Depths	Blackrock Depths
 11822	Blackrock Depths	Blackrock Depths
@@ -2154,12 +2257,14 @@ OG_CLASSDATA.WARLOCK = { version = "1797343476-4c2c", specs = {
 12554	Blackrock Depths	Blackrock Depths
 12589	UBRS	Upper Blackrock Spire
 12604	UBRS	Upper Blackrock Spire
+12605	UBRS	Upper Blackrock Spire
 12626	LBRS	Lower Blackrock Spire
 12930	UBRS	Upper Blackrock Spire
 12965	UBRS	Upper Blackrock Spire
 12968	UBRS	Upper Blackrock Spire
 13000	Rare spawn	World drop
 13001	Rare spawn	World drop
+13004	Rare spawn	World drop
 13013	Rare spawn	World drop
 13096	Rare spawn	World drop
 13101	Rare spawn	World drop
@@ -2187,7 +2292,10 @@ OG_CLASSDATA.WARLOCK = { version = "1797343476-4c2c", specs = {
 13390	Stratholme	Stratholme
 13391	Stratholme	Stratholme
 13392	Stratholme	Stratholme
+13396	Stratholme	Stratholme
 13403	Stratholme	Stratholme
+13534	Stratholme	Stratholme
+13938	Scholomance	Scholomance
 13956	Scholomance	Scholomance
 13958	Scholomance	Scholomance
 13960	Scholomance	Scholomance
@@ -2260,6 +2368,7 @@ OG_CLASSDATA.WARLOCK = { version = "1797343476-4c2c", specs = {
 17064	Ony	Onyxia's Lair
 17067	Ony	Onyxia's Lair
 17070	Azuregos	World boss
+17077	MC	Molten Core
 17078	Ony	Onyxia's Lair
 17103	MC	Molten Core
 17109	MC	Molten Core
@@ -2276,6 +2385,7 @@ OG_CLASSDATA.WARLOCK = { version = "1797343476-4c2c", specs = {
 18314	Dire Maul (East)	Dire Maul (East)
 18317	Dire Maul (East)	Dire Maul (East)
 18327	Dire Maul (East)	Dire Maul (East)
+18338	Dire Maul (West)	Dire Maul (West)
 18369	Quest	Quest
 18372	Dire Maul (West)	Dire Maul (West)
 18385	Dire Maul (West)	Dire Maul (West)
@@ -2291,6 +2401,7 @@ OG_CLASSDATA.WARLOCK = { version = "1797343476-4c2c", specs = {
 18407	Crafted	Crafted
 18408	Crafted	Crafted
 18409	Crafted	Crafted
+18483	Dire Maul (North)	Dire Maul (North)
 18486	Crafted	Crafted
 18491	Quest	Quest
 18496	Dire Maul (North)	Dire Maul (North)
@@ -2319,6 +2430,7 @@ OG_CLASSDATA.WARLOCK = { version = "1797343476-4c2c", specs = {
 18740	Stratholme	Stratholme
 18743	Stratholme	Stratholme
 18745	Stratholme	Stratholme
+18761	Scholomance	Scholomance
 18808	MC	Molten Core
 18809	MC	Molten Core
 18811	MC	Molten Core
@@ -2338,6 +2450,7 @@ OG_CLASSDATA.WARLOCK = { version = "1797343476-4c2c", specs = {
 19098	Stormpike Guard	Reputation
 19101	Stormpike Guard	Reputation
 19102	Stormpike Guard	Reputation
+19130	Azuregos	World boss
 19131	Azuregos	World boss
 19132	Azuregos	World boss
 19133	Lord Kazzak	World boss
@@ -2357,6 +2470,7 @@ OG_CLASSDATA.WARLOCK = { version = "1797343476-4c2c", specs = {
 19355	BWL	Blackwing Lair
 19356	BWL	Blackwing Lair
 19366	BWL	Quest
+19367	BWL	Blackwing Lair
 19369	BWL	Blackwing Lair
 19370	BWL	Blackwing Lair
 19371	BWL	Blackwing Lair
@@ -2376,6 +2490,7 @@ OG_CLASSDATA.WARLOCK = { version = "1797343476-4c2c", specs = {
 19426	Darkmoon Faire	Reputation
 19430	BWL	Blackwing Lair
 19434	BWL	Blackwing Lair
+19435	BWL	Blackwing Lair
 19437	BWL	Blackwing Lair
 19438	BWL	Blackwing Lair
 19518	Honor	PvP
@@ -2390,6 +2505,7 @@ OG_CLASSDATA.WARLOCK = { version = "1797343476-4c2c", specs = {
 19848	ZG	Zul'Gurub
 19849	ZG	Zul'Gurub
 19857	ZG	Zul'Gurub
+19861	ZG	Zul'Gurub
 19863	ZG	Zul'Gurub
 19864	ZG	Zul'Gurub
 19870	ZG	Zul'Gurub
@@ -2408,9 +2524,11 @@ OG_CLASSDATA.WARLOCK = { version = "1797343476-4c2c", specs = {
 19920	ZG	Zul'Gurub
 19922	ZG	Zul'Gurub
 19923	ZG	Zul'Gurub
+19927	ZG	Zul'Gurub
 19929	ZG	Zul'Gurub
 19950	ZG	Quest
 19964	ZG	Zul'Gurub
+19967	ZG	Zul'Gurub
 19999	Crafted	Crafted
 20032	ZG	Zul'Gurub
 20033	ZG	Zul'Gurub
@@ -2428,6 +2546,7 @@ OG_CLASSDATA.WARLOCK = { version = "1797343476-4c2c", specs = {
 20220	Honor	PvP
 20258	ZG	Zul'Gurub
 20654	Abyssal Council	Event
+20672	Abyssal Council	Event
 20674	Abyssal Council	Event
 20682	Abyssal Council	Event
 20685	Abyssal Council	Event
@@ -2453,6 +2572,7 @@ OG_CLASSDATA.WARLOCK = { version = "1797343476-4c2c", specs = {
 22245	Blackrock Depths	Blackrock Depths
 22247	UBRS	Upper Blackrock Spire
 22253	UBRS	Upper Blackrock Spire
+22254	Blackrock Depths	Blackrock Depths
 22256	Blackrock Depths	Blackrock Depths
 22257	Blackrock Depths	Blackrock Depths
 22266	Blackrock Depths	Blackrock Depths
@@ -2479,6 +2599,7 @@ OG_CLASSDATA.WARLOCK = { version = "1797343476-4c2c", specs = {
 22394	Scholomance	Scholomance
 22403	Stratholme	Stratholme
 22405	Stratholme	Stratholme
+22408	Stratholme	Stratholme
 22412	Stratholme	Stratholme
 22433	Scholomance	Scholomance
 22652	Crafted	Crafted
@@ -2504,6 +2625,7 @@ OG_CLASSDATA.WARLOCK = { version = "1797343476-4c2c", specs = {
 23129	Dire Maul (West)	Dire Maul (West)
 23156	Scholomance	Scholomance
 33075	BWL	Blackwing Lair
+33076	BWL	Blackwing Lair
 33077	BWL	Blackwing Lair
 33081	BWL	Blackwing Lair
 33124	Earthen Ring	Reputation
@@ -2541,6 +2663,7 @@ OG_CLASSDATA.WARLOCK = { version = "1797343476-4c2c", specs = {
 55052	Crafted	Crafted
 55056	Crafted	Crafted
 55060	Crafted	Crafted
+55134	Stormwind Vault	Stormwind Vault
 55360	Crafted	Crafted
 55361	Crafted	Crafted
 55362	Crafted	Crafted
@@ -2562,6 +2685,7 @@ OG_CLASSDATA.WARLOCK = { version = "1797343476-4c2c", specs = {
 56066	Crafted	Crafted
 56072	Crafted	Crafted
 56096	Crafted	Crafted
+58205	MC	Molten Core
 58208	MC	Molten Core
 58213	MC	Molten Core
 58218	Thorium Brotherhood	Reputation
@@ -2571,6 +2695,7 @@ OG_CLASSDATA.WARLOCK = { version = "1797343476-4c2c", specs = {
 58225	Argent Dawn	Reputation
 58226	Argent Dawn	Reputation
 58237	MC	Molten Core
+58253	Shen'dralar	Reputation
 60005	Honor	PvP
 60333	Quest	Quest
 60347	Quest	Quest
@@ -2590,6 +2715,7 @@ OG_CLASSDATA.WARLOCK = { version = "1797343476-4c2c", specs = {
 60419	Stormwind Vault	Stormwind Vault
 60424	Stormwind Vault	Stormwind Vault
 60425	Stormwind Vault	Stormwind Vault
+60427	Stormwind Vault	Stormwind Vault
 60430	Stormwind Vault	Stormwind Vault
 60459	Quest	Quest
 60461	Quest	Quest
@@ -2617,6 +2743,7 @@ OG_CLASSDATA.WARLOCK = { version = "1797343476-4c2c", specs = {
 60793	Karazhan Crypt	Karazhan Crypt
 60794	Karazhan Crypt	Karazhan Crypt
 60803	Karazhan Crypt	Karazhan Crypt
+60805	Karazhan Crypt	Karazhan Crypt
 60907	Crafted	Crafted
 60909	Crafted	Crafted
 60996	Quest	Quest
@@ -2627,6 +2754,8 @@ OG_CLASSDATA.WARLOCK = { version = "1797343476-4c2c", specs = {
 61012	Wardens of Time	Reputation
 61014	The Black Morass	The Black Morass
 61015	The Black Morass	The Black Morass
+61019	The Black Morass	The Black Morass
+61020	The Black Morass	The Black Morass
 61027	The Black Morass	The Black Morass
 61029	The Black Morass	The Black Morass
 61031	The Black Morass	The Black Morass
@@ -2652,6 +2781,7 @@ OG_CLASSDATA.WARLOCK = { version = "1797343476-4c2c", specs = {
 61283	K10	Lower Karazhan Halls
 61284	K10	Lower Karazhan Halls
 61285	K10	Lower Karazhan Halls
+61286	K10	Lower Karazhan Halls
 61288	K10	Lower Karazhan Halls
 61294	K10	Lower Karazhan Halls
 61297	K10	Lower Karazhan Halls
@@ -2686,6 +2816,8 @@ OG_CLASSDATA.WARLOCK = { version = "1797343476-4c2c", specs = {
 80540	Silvermoon Remnant	Reputation
 80541	Silvermoon Remnant	Reputation
 80542	Silvermoon Remnant	Reputation
+80544	Silvermoon Remnant	Reputation
+80545	Silvermoon Remnant	Reputation
 80606	Revantusk Trolls	Reputation
 80612	Revantusk Trolls	Reputation
 80613	Revantusk Trolls	Reputation
@@ -2697,6 +2829,8 @@ OG_CLASSDATA.WARLOCK = { version = "1797343476-4c2c", specs = {
 80640	Revantusk Trolls	Reputation
 80641	Revantusk Trolls	Reputation
 80642	Revantusk Trolls	Reputation
+80644	Revantusk Trolls	Reputation
+80645	Revantusk Trolls	Reputation
 80850	Elemental Invasion	Event
 81017	Stratholme	Stratholme
 81018	Stratholme	Stratholme
@@ -2729,11 +2863,13 @@ OG_CLASSDATA.WARLOCK = { version = "1797343476-4c2c", specs = {
 83456	Karazhan Crypt	Karazhan Crypt
 83464	Karazhan Crypt	Karazhan Crypt
 83465	Karazhan Crypt	Karazhan Crypt
+83467	Karazhan Crypt	Karazhan Crypt
 83468	Karazhan Crypt	Karazhan Crypt
 83471	Karazhan Crypt	Karazhan Crypt
 83472	Karazhan Crypt	Karazhan Crypt
 83563	Abyssal Council	Event
 84601	Wardens of Time	Reputation
+84602	Wardens of Time	Reputation
 ]] }
 OG_CONS = OG_CONS or {}
 OG_CONS.WARLOCK = { specs = { c1 = "c1", c2 = "c2", c3 = "c3" }, lists = {

@@ -1,7 +1,7 @@
--- OctoGear class data: Shaman. Built by ~/octo-logs/tools/build_classdata.py from the All classes site, version 1797343476-4c2c. Do not edit.
+-- OctoGear class data: Shaman. Built by ~/octo-logs/tools/build_classdata.py from the All classes site, version 1797359433-8036. Do not edit.
 -- Item ids, values and tags only (spec O-2); names, stats and tooltips come from the game. UI_Data.lua keeps the player's class only.
 OG_CLASSDATA = OG_CLASSDATA or {}
-OG_CLASSDATA.SHAMAN = { version = "1797343476-4c2c", specs = {
+OG_CLASSDATA.SHAMAN = { version = "1797359433-8036", specs = {
   { key = "c1", name = "Elemental", host = "bal", w = { ["SpellPower"] = 1, ["SpellDmg"] = 1, ["Nature"] = 1, ["Fire"] = 1, ["Intellect"] = 0.155, ["SpellHit"] = 11.8, ["SpellCrit"] = 9.2, ["Haste"] = 11.3 }, wsrc = "Measured from the game: Zool's Zandalarian Hero Charm windows in Geo's combat log (16 Nov-12 Dec, 43 windows) give damage per 1 spell power with his talents and boss debuffs: Lightning Bolt 1.00, Chain Lightning 0.91, Earth Shock 0.39 (about 12% uncertain). From his 2,900 hits: crit 25%, crits 2.02x, 3.8% resisted, these 3 spells 83% of his spell damage. Crit 9.2, hit 11.8, haste 11.3 (casting nonstop); Intellect = crit only (59.2 per 1%), mana not measured; Earthquake assumed to scale like his other spells; raid-buffed player, solo base assumed (estimated, 15 Dec)", sheet = [[
 #S	Head	1
 47128		52.2	ok		mc										
@@ -557,17 +557,17 @@ OG_CLASSDATA.SHAMAN = { version = "1797343476-4c2c", specs = {
 13083		0.62	ok		rare										
 #R
 #S	Relic	1
+23199		24.78	ok		rare										
+33090		21.0	ok		bwl										
+61292		7.18	ok		kara10										
+22395		1.22	ok		dungeon										
+58241		0.25	ok		mc										
 33089		0.0	ok		ony										
-33090		0.0	ok		bwl										
 33132		0.0	ok		rep										
-58241		0.0	ok		mc										
-61292		0.0	ok		kara10										
-23199		0.0	ok		rare										
 23200		0.0	ok		dungeon										
 61698		0.0	ok		dungeon										
 61547		0.0	ok		rare										
 22345		0.0	ok		dungeon										
-22395		0.0	ok		dungeon										
 #R
 ]], ench = [[
 #G	Head
@@ -1444,17 +1444,17 @@ OG_CLASSDATA.SHAMAN = { version = "1797343476-4c2c", specs = {
 4696		0.3	ok		rare										
 #R
 #S	Relic	1
-33089		0.0	ok		ony										
+33089		69.2	ok		ony										
+23199		30.83	ok		rare										
+22395		6.62	ok		dungeon										
+61292		5.57	ok		kara10										
 33090		0.0	ok		bwl										
 33132		0.0	ok		rep										
 58241		0.0	ok		mc										
-61292		0.0	ok		kara10										
-23199		0.0	ok		rare										
 23200		0.0	ok		dungeon										
 61698		0.0	ok		dungeon										
 61547		0.0	ok		rare										
 22345		0.0	ok		dungeon										
-22395		0.0	ok		dungeon										
 #R
 ]], ench = [[
 #G	Head
@@ -2101,14 +2101,14 @@ OG_CLASSDATA.SHAMAN = { version = "1797343476-4c2c", specs = {
 11935		1.0	ok		dungeon										
 #R
 #S	Relic	1
+33132		17.07	ok		rep										
+61698		12.0	ok		dungeon										
+23200		3.14	ok		dungeon										
 33089		0.0	ok		ony										
 33090		0.0	ok		bwl										
-33132		0.0	ok		rep										
 58241		0.0	ok		mc										
 61292		0.0	ok		kara10										
 23199		0.0	ok		rare										
-23200		0.0	ok		dungeon										
-61698		0.0	ok		dungeon										
 61547		0.0	ok		rare										
 22345		0.0	ok		dungeon										
 22395		0.0	ok		dungeon										
@@ -3100,17 +3100,17 @@ OG_CLASSDATA.SHAMAN = { version = "1797343476-4c2c", specs = {
 4696		0.3	ok		rare										
 #R
 #S	Relic	1
-33089		0.0	ok		ony										
+33089		69.2	ok		ony										
+23199		30.83	ok		rare										
+22395		6.62	ok		dungeon										
+61292		5.57	ok		kara10										
 33090		0.0	ok		bwl										
 33132		0.0	ok		rep										
 58241		0.0	ok		mc										
-61292		0.0	ok		kara10										
-23199		0.0	ok		rare										
 23200		0.0	ok		dungeon										
 61698		0.0	ok		dungeon										
 61547		0.0	ok		rare										
 22345		0.0	ok		dungeon										
-22395		0.0	ok		dungeon										
 #R
 ]], ench = [[
 #G	Head

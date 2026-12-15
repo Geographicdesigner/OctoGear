@@ -1,7 +1,7 @@
--- OctoGear site data. Built by ~/octo-logs/tools/build_sitedata.py from the live site, version 1796860684-faf9. Do not edit.
+-- OctoGear site data. Built by ~/octo-logs/tools/build_sitedata.py from the live site, version 1797357573-e994. Do not edit.
 -- Records are one per line, tab-separated, inside long strings; UI_Data.lua reads them when the window first needs them.
-OG_DATA_VERSION = "1796860684-faf9"
-OG_DATA_DATE = 1796860684   -- 10 Dec 2026
+OG_DATA_VERSION = "1797357573-e994"
+OG_DATA_DATE = 1797357573   -- 15 Dec 2026
 OG_DATA = {}
 OG_DATA.W = {["cat"] = {["AP"] = 1, ["Strength"] = 2.4, ["Agility"] = 2.3, ["Hit"] = 49, ["Crit"] = 25, ["Haste"] = 22, ["Armor Pen"] = 0.5, ["Stamina"] = 0, ["Armor"] = 0}, ["bear"] = {["Armor"] = 0.33, ["Stamina"] = 2.2, ["Defense"] = 0.46, ["AP"] = 1, ["Strength"] = 2.2, ["Agility"] = 1.57, ["Hit"] = 36.1, ["Crit +"] = 25.8, ["Haste"] = 26.6, ["Dodge"] = 0, ["Armor Pen"] = 0.5}, ["bal"] = {["SpellPower"] = 1, ["SpellDmg"] = 1, ["Nature"] = 0.47, ["Arcane"] = 0.53, ["SpellHit"] = 22.49, ["SpellCrit"] = 17, ["Haste"] = 12.85, ["SpellPen"] = 1.6, ["Intellect"] = 0.3, ["Spirit"] = 0.1, ["MP5"] = 0.2, ["Stamina"] = 0}, ["resto"] = {["SpellPower"] = 1, ["Healing"] = 1, ["MP5"] = 1, ["Intellect"] = 0.5, ["Spirit"] = 0.4, ["SpellCrit"] = 8, ["Haste"] = 8, ["Stamina"] = 0}}
 OG_DATA.hc = {["cat"] = {8, 3}, ["bear"] = {8, 3}, ["bal"] = {16, 3}}
@@ -47,7 +47,6 @@ OG_DATA.parts.sheet_cat = [[
 11735		64.4	ok		dungeon										
 83244		64	ok		rare										
 58200		69.1	ok		dungeon										
-20623		55.16	ok		wbl										
 60612		76.6	ok		dungeon										
 16983		52.92	ok		rep										
 58099		58.3	ok		dungeon										
@@ -60,7 +59,6 @@ OG_DATA.parts.sheet_cat = [[
 14539		25.9	ok		dungeon										
 16720		14.4	ok		dungeon										
 22759		27.6	ok		rep										
-23020		41.4	ok		naxx										
 81223		16.1	ok	H	rep										
 #R
 #S	Neck	1
@@ -83,7 +81,6 @@ OG_DATA.parts.sheet_cat = [[
 81374		29.92	ok		rare										
 17111		29.9	ok		world										
 13177		29.9	ok		dungeon										
-83233		27.58	ok		wbl										
 56090		28.2	ok		crafted										
 11933		32	ok		dungeon										
 12929		24.97	ok		dungeon										
@@ -98,12 +95,11 @@ OG_DATA.parts.sheet_cat = [[
 19097		18	ok	A	rep										
 19876		22	ok		zg										
 20695		20	ok		rare										
-21702		24	ok		aq40										
 33143		23.5	ok		rep										
-33302		44	ok		th										
-42195		18.4	ok		th										
+42195		18.4	ok		crafted										
 56072		44	ok		crafted										
 13212		0	ok		dungeon										
+22659		55	ok		rep										
 #R
 #S	Shoulders	1
 47339		119.4	ok		mc										
@@ -130,13 +126,11 @@ OG_DATA.parts.sheet_cat = [[
 11685		26.4	ok		dungeon										
 13257		28.8	ok		dungeon										
 18699		25.3	ok		dungeon										
-20633		22	ok		wbl										
 33368		22	ok		crafted										
 50193		23	ok		dungeon										
 55523		49	ok		crafted										
 81167		14.4	ok	H	rep										
 81361		9.2	ok		rare										
-47397		22	ok		kara40										
 #R
 #S	Cloak	1
 61249		101.8	ok		kara10										
@@ -148,13 +142,11 @@ OG_DATA.parts.sheet_cat = [[
 18541		89	ok		world										
 58258		60.8	ok		rep										
 19907		78.87	ok		zg										
-60488		59	check		wbl										
 13340		54.5	ok		dungeon										
 20073		54.7	ok	A	pvp										
 20068		54.66	ok	H	rep										
 11626		46.6	ok		dungeon										
 23127		47	ok		dungeon										
-51731		47	ok		wbl										
 19398		50	ok		bwl										
 80506		42.3	ok	A	rep										
 80606		42.3	ok	H	rep										
@@ -176,15 +168,12 @@ OG_DATA.parts.sheet_cat = [[
 19083		24	ok	H	rep										
 19084		24	ok	A	rep										
 22712		28	ok		zg										
-33270		22	ok		th										
-55084		22	ok		kara40										
-55118		22	ok		kara40										
-60487		10	ok		wbl										
 60804		23	ok		dungeon										
 81122		16	ok		dungeon										
 81373		16.1	ok		rare										
 3475		0	ok		rare										
 33215		12	ok		pvp										
+55040		54.2	ok		rep										
 #R
 #S	Chest	1
 60390		116	ok		rare										
@@ -217,7 +206,7 @@ OG_DATA.parts.sheet_cat = [[
 19439		28	ok		bwl										
 22661		41.4	ok		crafted										
 80758		39.8	ok		dungeon										
-23089		0	ok		soon										
+23089		0	ok		dungeon										
 #R
 #S	Wrists	1
 19587		74.9	pvp		pvp	p	Outrider's / Warsong equivalent		Warsong Outriders reputation (WSG)						
@@ -236,16 +225,15 @@ OG_DATA.parts.sheet_cat = [[
 16710		34.5	ok		dungeon										
 47357		36	ok		bwl										
 58251		32.16	ok		rep										
-20615		36	ok		wbl										
 22663		27.58	ok		crafted										
 61565		49.05	ok		dungeon										
 18700		16.1	ok		dungeon										
 16714		16.8	ok		dungeon										
-21708		18	ok		aq40										
 61188		24	ok		kara10										
-23093		0	ok		soon										
+22668		65.7	ok		rep										
+23093		0	ok		dungeon										
 47349		22	ok		bwl										
-47375		22	ok		naxx										
+61357		52.4	ok		crafted										
 #R
 #S	Gloves	1
 47342		114.1	ok		mc										
@@ -281,12 +269,10 @@ OG_DATA.parts.sheet_cat = [[
 61518		36	ok		rare										
 18344		23	ok		dungeon										
 18744		29.9	ok		dungeon										
-21458		26.4	ok		aq20										
 60504		23	ok		dungeon										
 61057		20	ok		dungeon										
 81378		28.4	ok		rare										
-23081		0	ok		soon										
-33389		157.9	ok		th										
+23081		0	ok		dungeon										
 #R
 #S	Waist	1
 47359		112.3	ok		bwl										
@@ -315,6 +301,7 @@ OG_DATA.parts.sheet_cat = [[
 15088		32.16	ok		dungeon										
 18505		25	ok		dungeon										
 22761		23	ok		rep										
+61359		102.1	ok		crafted										
 #R
 #S	Legs	1
 65025		149.7	ok		crafted										
@@ -350,8 +337,7 @@ OG_DATA.parts.sheet_cat = [[
 11821		28.2	ok		dungeon										
 14638		52	ok		dungeon										
 18298		26.4	ok		dungeon										
-33390		140.4	ok		th										
-47399		44	ok		kara40										
+61358		125.8	ok		crafted										
 #R
 #S	Boots	1
 47345		118.1	ok		mc										
@@ -389,9 +375,7 @@ OG_DATA.parts.sheet_cat = [[
 20053		20.7	ok	A	rep										
 20167		20.7	ok	H	rep										
 22760		13.8	ok		rep										
-33252		24	ok		th										
 60568		32	ok		dungeon										
-33391		86.6	ok		th										
 47353		22	ok		bwl										
 #R
 #S	Rings	2
@@ -443,27 +427,20 @@ OG_DATA.parts.sheet_cat = [[
 13373		21.3	ok		dungeon										
 18399		25.7	ok		rep										
 19397		22	ok		bwl										
-21601		27.6	ok		aq40										
-21695		26.4	ok		aq40										
 22326		25	ok		dungeon										
 22331		16.8	ok		dungeon										
-23018		49	ok		naxx										
 33123		24	ok		rep										
-33259		49	ok		th										
 41062		49	ok		rare										
 50189		6.9	ok		dungeon										
-55123		31.2	ok		kara40										
 55263		27.6	ok		crafted										
 61004		22	ok		rep										
 61034		27.6	ok		dungeon										
 61251		22	ok		kara10										
 83268		49	ok		rare										
-33328		22	ok		th										
 55359		0	ok		crafted										
 58088		22	ok		mc										
 58209		0	ok		mc										
 60334		26.1	ok		dungeon										
-61195		14.4	ok		es										
 #R
 #S	Trinkets	2
 33147		147	ok		rep										
@@ -503,15 +480,11 @@ OG_DATA.parts.sheet_cat = [[
 19948		0	ok		zg										
 19949		0	ok		zg										
 22321		0	ok		dungeon										
-33276		0	ok		th										
-55101		0	ok		kara40										
 55505		0	ok		bwl										
 #R
 #S	2H Weapon	1
 19357		359.5	ok		bwl										
 33150		328.8	ok		ony										
-61650		285.7	ok		es										
-84503		285.8	ok		es										
 19358		254.8	ok		bwl										
 33905		250.6	ok		pvp	pT			18,000 honor						
 84603		226.5	ok		rep										
@@ -558,14 +531,9 @@ OG_DATA.parts.sheet_cat = [[
 13047		33.6	ok		rare										
 18531		28	ok		dungeon										
 20660		97.2	ok		rep										
-21703		38.4	ok		aq40										
-21806		36	ok		aq20										
 22208		24	ok		dungeon										
-22801		44	ok		naxx										
-22809		22	ok		naxx										
 55037		71.1	ok	A	rep										
 60383		20.7	ok		rare										
-61208		22	ok		es										
 61532		62.4	ok		rare										
 83262		43.2	ok		rare										
 13393		0	ok		dungeon										
@@ -600,7 +568,6 @@ OG_DATA.parts.sheet_cat = [[
 19546		32.16	ok		pvp	p									
 83446		32.4	ok		dungeon										
 19346		29.92	ok		bwl										
-20578		29.92	ok		wbl										
 61001		27.58	ok		rep										
 11964		49.05	ok		dungeon										
 19896		24.97	ok		zg										
@@ -625,7 +592,6 @@ OG_DATA.parts.sheet_cat = [[
 18683		16.8	ok		dungeon										
 18878		22	ok		mc										
 20657		24	ok		rep										
-21498		20	ok		aq20										
 22404		10	ok		dungeon										
 24222		18	ok		rare										
 61063		20	ok		dungeon										
@@ -641,10 +607,11 @@ OG_DATA.parts.sheet_cat = [[
 60431		69.8	ok		dungeon										
 13385		37.6	ok		dungeon										
 55244		25.6	ok		crafted										
-16768		0	ok		th										
-33260		22	ok		th										
 #R
 #S	Idol	1
+22397		64.88	ok		dungeon										
+61699		47.76	ok		dungeon										
+61293		7.29	ok		kara10										
 #R
 ]]
 OG_DATA.parts.ench_cat = [[
@@ -741,7 +708,6 @@ OG_DATA.parts.sheet_bear = [[
 #R
 #S	Neck	1
 18404		100.54	ok		ony										
-20622		92.2	ok		wbl										
 19377		83.2	ok		bwl										
 19383		78	ok		bwl										
 22150		75.5	ok		dungeon										
@@ -754,7 +720,6 @@ OG_DATA.parts.sheet_bear = [[
 61012		59.96	ok		rep										
 22340		59.65	ok		dungeon										
 17782		54.05	ok		mc										
-83234		56.6	ok		wbl										
 20695		53	ok		rare										
 17065		52.08	ok		mc										
 17044		52	ok		dungeon										
@@ -781,10 +746,9 @@ OG_DATA.parts.sheet_bear = [[
 18381		26.77	ok		dungeon										
 19871		21.74	ok		zg										
 19876		37.6	ok		zg										
-33302		70.8	ok		th										
 56072		53.2	ok		crafted										
 81374		20.41	ok		rare										
-83233		18.84	ok		wbl										
+22659		82.2	ok		rep										
 #R
 #S	Shoulders	1
 83435		221.6	ok		pvp	p									
@@ -800,7 +764,6 @@ OG_DATA.parts.sheet_bear = [[
 47339		141.52	ok		mc										
 55523		141.4	ok		crafted										
 12927		138.77	ok		dungeon										
-20633		121.8	ok		wbl										
 61045		121.51	ok		dungeon										
 19689		120.92	ok		rep										
 10783		120.89	ok		dungeon										
@@ -823,13 +786,11 @@ OG_DATA.parts.sheet_bear = [[
 50193		76.3	ok		dungeon										
 81361		66.5	ok		rare										
 33368		69.83	ok		crafted										
-47397		115.48	ok		kara40										
 #R
 #S	Cloak	1
 20691		120.44	ok		rep										
 18541		120.32	ok		world										
 17102		112.96	ok		mc										
-51733		109.6	ok		wbl										
 17107		108.78	ok		mc										
 61010		98.4	ok		rep										
 61249		101.33	ok		kara10										
@@ -844,7 +805,6 @@ OG_DATA.parts.sheet_bear = [[
 19386		84.37	ok		bwl										
 12551		75.9	ok		dungeon										
 21187		74.2	ok		rep										
-60488		73.3	ok		wbl										
 13397		73	ok		dungeon										
 18413		72.92	ok		dungeon										
 19888		71.42	ok		zg										
@@ -864,14 +824,12 @@ OG_DATA.parts.sheet_bear = [[
 18328		57.9	ok		dungeon										
 22269		56.94	ok		dungeon										
 61316		56.65	ok		dungeon										
-20579		56.2	ok		wbl										
 60802		55.7	ok		dungeon										
 12967		52.3	ok		dungeon										
 81122		52.2	ok		dungeon										
 18495		51.07	ok		dungeon										
 55534		50.8	ok		crafted										
 61261		48.84	ok		kara10										
-60487		48.5	ok		wbl										
 11626		47.72	ok		dungeon										
 11677		45.87	ok		dungeon										
 33129		43.6	ok		rep										
@@ -882,11 +840,9 @@ OG_DATA.parts.sheet_bear = [[
 13122		36.42	ok		rare										
 33178		36.1	ok		rep										
 18811		44.42	ok		mc										
-33270		50.14	ok		th										
-55084		48.38	ok		kara40										
-55118		71.7	ok		kara40										
 60804		15.7	ok		dungeon										
 61593		17.61	ok		dungeon										
+55040		97.2	ok		rep										
 #R
 #S	Chest	1
 19405		273.35	ok		bwl										
@@ -922,7 +878,7 @@ OG_DATA.parts.sheet_bear = [[
 17742		110.09	ok		dungeon										
 15085		106.1	ok		dungeon										
 61613		69.9	ok		rare										
-33388		278.49	ok		th										
+22661		162.68	ok		crafted										
 #R
 #S	Wrists	1
 51783		143.5	ok		world										
@@ -948,12 +904,13 @@ OG_DATA.parts.sheet_bear = [[
 18710		61.34	ok		pvp	p			Blood Ring reputation						
 61021		48.7	ok		dungeon										
 16714		38.8	ok		dungeon										
+22663		96.5	ok		crafted										
+22668		106.27	ok		rep										
 47349		58.94	ok		bwl										
-47375		96.23	ok		naxx										
+61357		87.79	ok		crafted										
 #R
 #S	Gloves	1
 60729		167.23	ok	A	rep										
-55553		162.64	check		aq40										
 47358		159.01	ok		bwl										
 21278		157.07	ok		crafted										
 83430		155.75	ok		pvp	p			Blood Ring reputation						
@@ -988,7 +945,7 @@ OG_DATA.parts.sheet_bear = [[
 61499		72.38	ok		dungeon										
 81378		71.7	ok		rare										
 61518		64.7	ok		rare										
-33389		220.13	ok		th										
+22662		116.04	ok		crafted										
 #R
 #S	Waist	1
 47359		171.27	ok		bwl										
@@ -1020,6 +977,7 @@ OG_DATA.parts.sheet_bear = [[
 22761		82.1	ok		rep										
 15088		79.3	ok		dungeon										
 20045		139.7	ok	A	rep										
+61359		158.39	ok		crafted										
 #R
 #S	Legs	1
 47360		234.23	ok		mc										
@@ -1053,8 +1011,7 @@ OG_DATA.parts.sheet_bear = [[
 15087		101	ok		crafted										
 60797		97.9	ok		dungeon										
 11821		96.54	ok		dungeon										
-33390		246.23	ok		th										
-47399		170.57	ok		kara40										
+61358		215.66	ok		crafted										
 #R
 #S	Boots	1
 19381		258.98	ok		bwl										
@@ -1097,7 +1054,6 @@ OG_DATA.parts.sheet_bear = [[
 61327		66.66	ok		dungeon										
 61587		64.1	ok		rare										
 81219		55.6	ok	H	rep										
-33391		166.76	ok		th										
 47353		101.62	ok		bwl										
 #R
 #S	Rings	2
@@ -1122,7 +1078,6 @@ OG_DATA.parts.sheet_bear = [[
 60366		72.8	ok		pvp	p			Blood Ring reputation						
 61545		66.1	ok		rare										
 80760		65.95	ok		dungeon										
-21196		63.9	ok		soon										
 19898		63.4	ok		zg										
 33214		61.9	ok		pvp	p									
 20721		60.64	ok		rep										
@@ -1142,7 +1097,6 @@ OG_DATA.parts.sheet_bear = [[
 22331		45.02	ok		dungeon										
 81367		44	ok		rare										
 18302		44	ok		dungeon										
-20600		44	ok		wbl										
 18701		43.35	ok		dungeon										
 22680		41.9	ok		rep										
 21526		41.8	ok		world										
@@ -1173,7 +1127,6 @@ OG_DATA.parts.sheet_bear = [[
 58256		2.76	ok		rep										
 61004		37.6	ok		rep										
 61251		26.6	ok		kara10										
-33328		26.6	ok		th										
 58088		50.8	ok		mc										
 60547		0	ok		dungeon										
 #R
@@ -1217,27 +1170,18 @@ OG_DATA.parts.sheet_bear = [[
 18370		0	ok		dungeon										
 19024		0	ok		rep										
 19431		5.98	ok		bwl										
-33244		23.55	ok		th										
 55363		50.8	ok		crafted										
 60570		7.85	ok		dungeon										
-65105		0	ok		wbl										
 13209		0	ok		dungeon										
 18406		3.22	ok		ony										
 19948		0	ok		zg										
 21181		0	ok		rep										
-21647		0	ok		aq40										
-21670		0	ok		aq40										
-23001		0	ok		naxx										
-33276		0	ok		th										
-33284		0	ok		th										
 61014		0	ok		dungeon										
 #R
 #S	2H Weapon	1
 19357		393.89	ok		bwl										
 33150		379.72	ok		ony										
 33905		325.8	ok		pvp	pT			18,000 honor						
-84503		319.14	ok		es										
-61650		316.63	ok		es										
 19358		292.8	ok		bwl										
 18803		265	ok		mc										
 61044		259.8	ok		dungeon										
@@ -1288,10 +1232,7 @@ OG_DATA.parts.sheet_bear = [[
 18502		57.4	ok		dungeon										
 20660		82.64	ok		rep										
 22208		52.8	ok		dungeon										
-22801		106	ok		naxx										
-22809		90.4	ok		naxx										
 60383		29.53	ok		rare										
-61208		26.6	ok		es										
 61532		57.2	ok		rare										
 83262		57.2	ok		rare										
 13393		0	ok		dungeon										
@@ -1341,10 +1282,8 @@ OG_DATA.parts.sheet_bear = [[
 13368		30	ok		dungeon										
 22317		29.8	ok		dungeon										
 18044		34.25	ok		dungeon										
-60486		26.4	ok		wbl										
 22322		25.8	ok		dungeon										
 81360		25.8	ok		rare										
-20578		20.4	ok		wbl										
 13204		19.8	ok		dungeon										
 19170		19.8	ok		dungeon										
 61541		16	ok		rare										
@@ -1370,10 +1309,11 @@ OG_DATA.parts.sheet_bear = [[
 55244		62.06	ok		crafted										
 61055		53.9	ok		dungeon										
 13385		47.76	ok		dungeon										
-16768		22	ok		th										
-33260		48.6	ok		th										
 #R
 #S	Idol	1
+23198		196.05	ok		dungeon										
+51802		4.31	ok		dungeon										
+55373		4.19	ok		dungeon										
 #R
 ]]
 OG_DATA.parts.ench_bear = [[
@@ -1441,16 +1381,13 @@ OG_DATA.parts.ench_bear = [[
 OG_DATA.parts.sheet_resto = [[
 #S	Head	1
 19132			ok		world										
-20628			ok		wbl										
 22720			ok		zg										
 19375			ok		bwl										
 51789			ok		world										
 60408			ok		dungeon										
-65102			ok		wbl										
 16900			ok		ony										
 83451			ok		dungeon										
 18490			ok		dungeon										
-83530			ok		wbl										
 61187			ok		kara10										
 14140			ok		crafted										
 19886			ok		zg										
@@ -1481,23 +1418,15 @@ OG_DATA.parts.sheet_resto = [[
 16720			ok		dungeon										
 18526			ok		dungeon										
 19999			ok		rep										
-21484			ok		aq20										
-21517			ok		aq40										
 22225			ok		dungeon										
 22302			ok		dungeon										
 22407			ok		dungeon										
 22757			ok		rep										
-23032			ok		naxx										
 33128			ok		rep										
-33261			ok		th										
-33343			ok		th										
-51740			ok		wbl										
 55518			ok		crafted										
 58226			ok		rep										
 60385			ok		rare										
 60419			ok		dungeon										
-60489			ok		wbl										
-60490			ok		wbl										
 60540			ok		dungeon										
 60724			ok	A	rep										
 61252			ok		kara10										
@@ -1507,21 +1436,11 @@ OG_DATA.parts.sheet_resto = [[
 83472			ok		dungeon										
 11808			ok		dungeon										
 13986			ok		dungeon										
-21353			ok		aq40										
 22109			ok		dungeon										
 33095			ok		bwl										
-33325			ok		th										
-33380			ok		th										
-33674			ok		th										
 47330			ok		mc										
 47338			ok		mc										
 47346			ok		ony										
-47367			ok		aq40										
-47372			ok		naxx										
-47381			ok		naxx										
-47390			ok		kara40										
-47396			ok		kara40										
-47402			ok		kara40										
 82950			ok		dungeon										
 #R
 #S	Neck	1
@@ -1539,7 +1458,6 @@ OG_DATA.parts.sheet_resto = [[
 22327			ok		dungeon										
 23125			ok		dungeon										
 60412			ok		dungeon										
-83233			ok		wbl										
 56072			ok		crafted										
 19371			ok		bwl										
 81374			ok		rare										
@@ -1561,33 +1479,19 @@ OG_DATA.parts.sheet_resto = [[
 18397			ok		dungeon										
 18678			ok		rep										
 18691			ok		dungeon										
-20622			ok		wbl										
 20685			ok		rep										
-21529			ok		aq40										
-21678			ok		aq40										
-22943			ok		naxx										
-22947			ok		naxx										
 33143			ok		rep										
-33238			ok		th										
-33302			ok		th										
 51045			ok		dungeon										
-55078			ok		kara40										
-55097			ok		kara40										
 58221			ok		rep										
 60420			ok		dungeon										
 60564			ok		dungeon										
 60790			ok		dungeon										
 61029			ok		dungeon										
-61522			ok		es										
 80853			ok		rep										
 19613			ok		dungeon										
-21504			ok		aq20										
 22149			ok		dungeon										
 33216			ok		pvp										
-47395			ok		kara40										
-47401			ok		kara40										
 60497			ok		dungeon										
-61193			ok		es										
 61703			ok		dungeon										
 81016			ok		dungeon										
 83458			ok		dungeon										
@@ -1596,7 +1500,7 @@ OG_DATA.parts.sheet_resto = [[
 18810			ok		mc										
 19928			ok		zg										
 16902			ok		bwl										
-61360			ok		es										
+61360			ok		crafted										
 81167			ok	H	rep										
 19370			ok		bwl										
 84601			ok		rep										
@@ -1635,45 +1539,29 @@ OG_DATA.parts.sheet_resto = [[
 19050			ok		rep										
 19059			ok		rep										
 19689			ok		rep										
-20633			ok		wbl										
-21686			ok		aq40										
 22305			ok		dungeon										
 22758			ok		rep										
-22968			ok		naxx										
-33274			ok		th										
-33310			ok		th										
 33368			ok		crafted										
 50193			ok		dungeon										
 51781			ok		world										
 55519			ok		crafted										
-61356			ok		es										
+61356			ok		crafted										
 81361			ok		rare										
 83448			ok		dungeon										
 83464			ok		dungeon										
-21354			ok		aq40										
 22112			ok		dungeon										
 33233			ok		pvp										
-33381			ok		th										
-33675			ok		th										
 47331			ok		mc										
 47339			ok		mc										
 47347			ok		bwl										
-47363			ok		aq40										
-47368			ok		aq40										
-47373			ok		naxx										
-47391			ok		kara40										
-47397			ok		kara40										
-47403			ok		kara40										
 #R
 #S	Cloak	1
 18510			ok		dungeon										
-51732			ok		wbl										
 19430			ok		bwl										
 18208			ok		world										
 19870			ok		zg										
 19378			ok		bwl										
 60500			ok		dungeon										
-51730			ok		wbl										
 19530			ok		pvp										
 19526			ok		pvp										
 18389			ok		dungeon										
@@ -1704,40 +1592,28 @@ OG_DATA.parts.sheet_resto = [[
 19086			ok	A	pvp										
 20691			ok		rep										
 20697			ok		rare										
-21697			ok		aq40										
 22330			ok		dungeon										
 33129			ok		rep										
-33251			ok		th										
-33270			ok		th										
-33306			ok		th										
 51048			ok		dungeon										
 55056			ok		rep										
-55084			ok		kara40										
-55274			ok		kara40										
 58208			ok		mc										
 58224			ok		rep										
 81373			ok		rare										
 83456			ok		dungeon										
 18382			ok		dungeon										
-20579			ok		wbl										
 33096			ok		bwl										
 33215			ok		pvp										
 33217			ok		pvp										
-51731			ok		wbl										
 58258			ok		rep										
 61261			ok		kara10										
 #R
 #S	Chest	1
-51736			ok		wbl										
-51737			ok		wbl										
 65021			ok		rep										
 61250			ok		kara10										
 13346			ok		dungeon										
-51738			ok		wbl										
 61002			ok		rep										
 16897			ok		bwl										
 18486			ok		dungeon										
-20635			ok		wbl										
 19838			ok		zg										
 19145			ok		mc										
 60794			ok		dungeon										
@@ -1774,15 +1650,11 @@ OG_DATA.parts.sheet_resto = [[
 19682			ok		rep										
 19688			ok		rep										
 20032			ok		zg										
-21527			ok		aq40										
-21696			ok		aq40										
 22301			ok		dungeon										
 22409			ok		dungeon										
 22652			ok		crafted										
 22756			ok		rep										
-23085			ok		soon										
 33077			ok		bwl										
-33313			ok		th										
 55043			ok		rep										
 55052			ok		rep										
 55520			ok		crafted										
@@ -1791,25 +1663,18 @@ OG_DATA.parts.sheet_resto = [[
 61023			ok		dungeon										
 61061			ok		dungeon										
 61269			ok		kara10										
-61524			ok		es										
 61543			ok		rare										
 80512			ok	A	rep										
 80612			ok	H	rep										
+21527			ok		world										
 22113			ok		dungeon										
+23085			ok		dungeon										
 33232			ok		pvp										
-33382			ok		th										
-33676			ok		th										
 41702			ok		rep										
 41703			ok		rep										
 47332			ok		mc										
 47340			ok		mc										
 47348			ok		bwl										
-47364			ok		aq40										
-47369			ok		aq40										
-47374			ok		naxx										
-47392			ok		kara40										
-47398			ok		kara40										
-47404			ok		kara40										
 #R
 #S	Wrists	1
 16904			ok		bwl										
@@ -1825,7 +1690,6 @@ OG_DATA.parts.sheet_resto = [[
 61362			ok		crafted										
 16830			ok		mc										
 56096			ok		dungeon										
-20626			ok		wbl										
 21186			check		rep										
 13208			ok		dungeon										
 61282			ok		kara10										
@@ -1843,32 +1707,23 @@ OG_DATA.parts.sheet_resto = [[
 16703			ok		dungeon										
 16714			ok		dungeon										
 18726			ok		dungeon										
-21708			ok		aq40										
 22313			ok		dungeon										
 22655			ok		crafted										
-23091			ok		soon										
 33124			ok		rep										
-33298			ok		th										
-33333			ok		th										
-33344			ok		th										
 55036			ok	A	rep										
 60423			ok		dungeon										
 61357			ok		crafted										
 83425			ok		pvp										
-83532			ok		wbl										
 22108			ok		dungeon										
-22495			ok		naxx										
-33364			ok		th										
+23091			ok		dungeon										
 47333			ok		mc										
 47341			ok		mc										
 47349			ok		bwl										
-47375			ok		naxx										
 #R
 #S	Gloves	1
 65038			ok		dungeon										
 61186			ok		kara10										
 12554			ok		dungeon										
-20618			ok		wbl										
 18309			ok		dungeon										
 61040			ok		dungeon										
 61298			ok		kara10										
@@ -1904,21 +1759,12 @@ OG_DATA.parts.sheet_resto = [[
 19369			ok		bwl										
 19407			ok		bwl										
 19929			ok		zg										
-21458			ok		aq20										
-21469			ok		aq20										
-21585			ok		aq40										
-21689			ok		aq40										
-21888			ok		aq40										
 22304			ok		dungeon										
 22654			ok		crafted										
-23084			ok		soon										
 23128			ok		dungeon										
 33127			ok		rep										
-33240			ok		th										
-33272			ok		th										
-33303			ok		th										
 33367			ok		crafted										
-42192			ok		th										
+42192			ok		crafted										
 51023			ok		rare										
 55050			ok		rep										
 58229			ok		rep										
@@ -1926,15 +1772,12 @@ OG_DATA.parts.sheet_resto = [[
 81378			ok		rare										
 83421			ok		pvp										
 22110			ok		dungeon										
-33383			ok		th										
-33677			ok		th										
+23084			ok		dungeon										
 47334			ok		mc										
 47350			ok		bwl										
-47376			ok		naxx										
 #R
 #S	Waist	1
 19162			ok		rep										
-83531			ok		wbl										
 61254			ok		kara10										
 16903			ok		bwl										
 19400			ok		bwl										
@@ -1972,13 +1815,9 @@ OG_DATA.parts.sheet_resto = [[
 19090			ok	H	pvp										
 19388			ok		bwl										
 20539			ok		crafted										
-20625			ok		wbl										
 22306			ok		dungeon										
 23126			ok		dungeon										
-33245			ok		th										
-33290			ok		th										
-33315			ok		th										
-42194			ok		th										
+42194			ok		crafted										
 51784			ok		world										
 58218			ok		rep										
 61359			ok		crafted										
@@ -1987,11 +1826,9 @@ OG_DATA.parts.sheet_resto = [[
 83420			ok		pvp										
 18809			ok		mc										
 22106			ok		dungeon										
-22494			ok		naxx										
 47335			ok		mc										
 47343			ok		mc										
 47351			ok		bwl										
-47377			ok		naxx										
 #R
 #S	Legs	1
 19385			ok		bwl										
@@ -2043,8 +1880,6 @@ OG_DATA.parts.sheet_resto = [[
 22271			ok		dungeon										
 22303			ok		dungeon										
 22342			ok		dungeon										
-33255			ok		th										
-33316			ok		th										
 51776			ok		world										
 55521			ok		crafted										
 61033			ok		dungeon										
@@ -2053,24 +1888,14 @@ OG_DATA.parts.sheet_resto = [[
 18298			ok		dungeon										
 22111			ok		dungeon										
 33231			ok		pvp										
-33384			ok		th										
-33678			ok		th										
 47336			ok		mc										
 47344			ok		mc										
 47352			ok		mc										
-47365			ok		aq40										
-47370			ok		aq40										
-47378			ok		naxx										
-47387			ok		naxx										
-47393			ok		kara40										
-47399			ok		kara40										
-47405			ok		kara40										
 #R
 #S	Boots	1
 19437			ok		bwl										
 61297			ok		kara10										
 16898			ok		bwl										
-20634			ok		wbl										
 50190			ok		dungeon										
 19131			ok		world										
 60728			ok	A	rep										
@@ -2112,37 +1937,23 @@ OG_DATA.parts.sheet_resto = [[
 20053			ok	A	rep										
 20167			ok	H	rep										
 20537			ok		crafted										
-20631			ok		wbl										
 22231			ok		dungeon										
 22311			ok		dungeon										
-33252			ok		th										
-33264			ok		th										
-33280			ok		th										
 60411			ok		dungeon										
 60430			ok		dungeon										
 60807			ok		dungeon										
 61056			ok		dungeon										
-61211			ok		es										
 80843			ok		rep										
 81261			ok		mc										
 81370			ok		rare										
 83266			ok		rare										
 83424			ok		pvp										
 83442			ok		dungeon										
-21355			ok		aq40										
 22107			ok		dungeon										
 33234			ok		pvp										
-33385			ok		th										
-33391			ok		th										
-33679			ok		th										
 47337			ok		mc										
 47345			ok		mc										
 47353			ok		bwl										
-47371			ok		aq40										
-47379			ok		naxx										
-47394			ok		kara40										
-47400			ok		kara40										
-47406			ok		kara40										
 #R
 #S	Rings	2
 19382			ok		bwl										
@@ -2151,7 +1962,6 @@ OG_DATA.parts.sheet_resto = [[
 60004			ok		pvp										
 19863			ok		zg										
 22334			ok		dungeon										
-20632			ok		wbl										
 13178			ok		dungeon										
 19147			ok		mc										
 60368			ok		pvp										
@@ -2173,7 +1983,6 @@ OG_DATA.parts.sheet_resto = [[
 61032			ok		dungeon										
 60005			ok		pvp										
 22257			ok		dungeon										
-83240			ok		wbl										
 19522			ok		pvp										
 16058			ok		soon										
 19518			ok		pvp										
@@ -2196,23 +2005,11 @@ OG_DATA.parts.sheet_resto = [[
 19920			ok		zg										
 20682			ok		rep										
 21179			ok		rep										
-21483			ok		aq20										
-21681			ok		aq40										
-21707			ok		aq40										
-21836			ok		aq40										
 22326			ok		dungeon										
 22339			ok		dungeon										
 22433			ok		dungeon										
-23025			ok		naxx										
-23037			ok		naxx										
-23237			ok		naxx										
-33263			ok		th										
-33269			ok		th										
-33275			ok		th										
-33281			ok		th										
 50189			ok		dungeon										
 51782			ok		world										
-55286			ok		kara40										
 55503			ok		world										
 56066			ok		dungeon										
 56093			ok		crafted										
@@ -2228,25 +2025,18 @@ OG_DATA.parts.sheet_resto = [[
 61262			ok		kara10										
 61294			ok		kara10										
 61588			ok		rare										
-83238			ok		wbl										
 83449			ok		dungeon										
 83468			ok		dungeon										
 17045			ok		dungeon										
 18022			ok		dungeon										
 18315			ok		dungeon										
 18760			ok		dungeon										
-21687			ok		aq40										
 33212			ok		pvp										
 33218			ok		pvp										
-33328			ok		th										
-47380			ok		naxx										
 55263			ok		crafted										
-55516			ok		kara40										
-55517			ok		kara40										
 58088			ok		mc										
 58227			ok		rep										
 60334			ok		dungeon										
-84506			ok		es										
 #R
 #S	Trinkets	2
 19395			ok		bwl										
@@ -2278,15 +2068,9 @@ OG_DATA.parts.sheet_resto = [[
 55268			ok		crafted										
 35005			ok		pvp	pT			1,600 honor						
 58247			ok		pvp	pT									
-23027			ok		naxx										
-33244			ok		th										
-33276			ok		th										
-33294			ok		th										
-33296			ok		th										
-42196			ok		th										
+42196			ok		crafted										
 58231			ok		rep										
 58254			ok		rep										
-61527			ok		es										
 61531			ok		rare										
 83563			ok		rep										
 833			ok		rare										
@@ -2301,19 +2085,15 @@ OG_DATA.parts.sheet_resto = [[
 19287			ok		dungeon										
 19290			ok		dungeon										
 19955			ok		zg										
-20636			ok		wbl										
 21326			ok		rep										
-21625			ok		aq40										
 22678			ok		rep										
 33211			ok		pvp										
-33284			ok		th										
 55135			ok		dungeon										
 61059			ok		dungeon										
 61263			ok		kara10										
 #R
 #S	2H Weapon	1
 19356			ok		bwl										
-20581			ok		wbl										
 61185			ok		kara10										
 61454			ok		kara10										
 19355			ok		bwl										
@@ -2350,19 +2130,13 @@ OG_DATA.parts.sheet_resto = [[
 19884			ok		zg										
 20258			ok		zg										
 20654			ok		rep										
-21128			ok		aq40										
-21452			ok		aq20										
-21703			ok		aq40										
-21806			ok		aq20										
 22208			ok		dungeon										
 22333			ok		dungeon										
 22335			ok		dungeon										
-22809			ok		naxx										
 23124			ok		dungeon										
 33075			ok		bwl										
 33148			ok		rep										
 33152			ok		ony										
-33268			ok		th										
 55060			ok		rep										
 55504			ok		world										
 60383			ok		rare										
@@ -2376,7 +2150,6 @@ OG_DATA.parts.sheet_resto = [[
 83262			ok		rare										
 83471			ok		dungeon										
 13249			ok		dungeon										
-33278			ok		th										
 60333			ok		dungeon										
 #R
 #S	1H Weapon	1
@@ -2410,29 +2183,20 @@ OG_DATA.parts.sheet_resto = [[
 18048			ok		dungeon										
 20666			ok		rep										
 20720			ok		rare										
-21466			ok		aq20										
-21802			ok		aq20										
 22266			ok		dungeon										
-22803			ok		naxx										
 33130			ok		rep										
-33283			ok		th										
-55555			ok		aq40										
 60410			ok		dungeon										
 61022			ok		dungeon										
 61566			ok		dungeon										
-84500			ok		es										
 6660			ok		rare										
-21407			ok		aq20										
 61278			ok		kara10										
 65004			ok		pvp										
 #R
 #S	Off-hand	1
-83480			ok		wbl										
 19312			ok		pvp										
 51778			ok		world										
 18523			ok		dungeon										
 19366			ok		bwl										
-20582			ok		wbl										
 80540			ok	A	rep										
 80640			ok	H	rep										
 19315			ok		pvp										
@@ -2460,11 +2224,7 @@ OG_DATA.parts.sheet_resto = [[
 19310			ok	A	rep										
 22253			ok		dungeon										
 22329			ok		dungeon										
-22994			ok		naxx										
 23156			ok		dungeon										
-33260			ok		th										
-33282			ok		th										
-33300			ok		th										
 55038			ok	A	rep										
 55362			ok		rep										
 58213			ok		mc										
@@ -2475,14 +2235,11 @@ OG_DATA.parts.sheet_resto = [[
 80639			ok	H	rep										
 81125			ok		dungeon										
 83453			ok		dungeon										
-83482			ok		wbl										
-84509			ok		es										
 15805			ok		dungeon										
 33142			ok		rep										
-33327			ok		th										
 #R
 #S	Idol	1
-22398			ok		dungeon										
+22398		28.18	ok		dungeon										
 #R
 ]]
 OG_DATA.parts.ench_resto = [[
@@ -2545,7 +2302,6 @@ OG_DATA.parts.ench_resto = [[
 ]]
 OG_DATA.parts.sheet_bal = [[
 #S	Head	1
-83530			ok		wbl										
 19375			ok		bwl										
 60724			ok	A	rep										
 19999			ok		rep										
@@ -2555,12 +2311,10 @@ OG_DATA.parts.sheet_bal = [[
 56064			ok		dungeon										
 56060			ok		mc										
 61252			ok		kara10										
-65102			ok		wbl										
 83428			ok		pvp										
 19886			ok		zg										
 61039			ok		dungeon										
 18727			ok		dungeon										
-60489			ok		wbl										
 60419			ok		dungeon										
 83472			ok		dungeon										
 61701			ok		dungeon										
@@ -2573,23 +2327,15 @@ OG_DATA.parts.sheet_bal = [[
 16834			ok		mc										
 18490			ok		dungeon										
 18526			ok		dungeon										
-20628			ok		wbl										
 22225			ok		dungeon										
 22757			ok		rep										
-33261			ok		th										
-33343			ok		th										
-51740			ok		wbl										
 55518			ok		crafted										
 60408			ok		dungeon										
 80850			ok		rep										
-21353			ok		aq40										
 22109			ok		dungeon										
 33095			ok		bwl										
-33380			ok		th										
 47330			ok		mc										
 47346			ok		ony										
-47372			ok		naxx										
-47396			ok		kara40										
 82950			ok		dungeon										
 #R
 #S	Neck	1
@@ -2606,8 +2352,6 @@ OG_DATA.parts.sheet_bal = [[
 23125			ok		dungeon										
 60412			ok		dungeon										
 18317			ok		dungeon										
-83233			ok		wbl										
-83484			ok		wbl										
 81374			ok		rare										
 61270			ok		kara10										
 61012			ok		rep										
@@ -2619,19 +2363,16 @@ OG_DATA.parts.sheet_bal = [[
 1443			ok		rare										
 13141			ok		dungeon										
 35007			ok		pvp	pT			2,500 honor						
-33238			ok		th										
 58221			ok		rep										
-61522			ok		es										
 80853			ok		rep										
 17782			ok		mc										
 22149			ok		dungeon										
-47401			ok		kara40										
 56063			ok		crafted										
 60564			ok		dungeon										
 61703			ok		dungeon										
 #R
 #S	Shoulders	1
-61360			ok		es										
+61360			ok		crafted										
 51787			ok		world										
 84601			ok		rep										
 19370			ok		bwl										
@@ -2659,23 +2400,16 @@ OG_DATA.parts.sheet_bal = [[
 19059			ok		rep										
 20686			ok		rep										
 22758			ok		rep										
-33274			ok		th										
 55519			ok		crafted										
-21354			ok		aq40										
 22112			ok		dungeon										
-33381			ok		th										
 47331			ok		mc										
 47347			ok		bwl										
-47363			ok		aq40										
-47373			ok		naxx										
-47397			ok		kara40										
 #R
 #S	Cloak	1
 19857			ok		zg										
 60549			ok		dungeon										
 83456			ok		dungeon										
 19378			ok		bwl										
-51730			ok		wbl										
 22330			ok		dungeon										
 22711			ok		zg										
 18496			ok		dungeon										
@@ -2691,13 +2425,10 @@ OG_DATA.parts.sheet_bal = [[
 19086			ok		pvp										
 19085			ok		pvp										
 61010			ok		rep										
-51732			ok		wbl										
 12968			ok		dungeon										
 11623			ok		dungeon										
 18811			ok		mc										
 20697			ok		rare										
-33270			ok		th										
-33306			ok		th										
 55056			ok		rep										
 58208			ok		mc										
 58224			ok		rep										
@@ -2706,12 +2437,10 @@ OG_DATA.parts.sheet_bal = [[
 33217			ok		pvp										
 #R
 #S	Chest	1
-51738			ok		wbl										
 83426			ok		pvp										
 61284			ok		kara10										
 19145			ok		mc										
 65003			ok		world										
-20635			ok		wbl										
 19682			ok		rep										
 80512			ok	A	rep										
 80612			ok	H	rep										
@@ -2738,7 +2467,6 @@ OG_DATA.parts.sheet_bal = [[
 22652			ok		crafted										
 22756			ok		rep										
 33077			ok		bwl										
-33313			ok		th										
 55043			ok		rep										
 55052			ok		rep										
 55520			ok		crafted										
@@ -2746,26 +2474,18 @@ OG_DATA.parts.sheet_bal = [[
 61269			ok		kara10										
 22113			ok		dungeon										
 33232			ok		pvp										
-33241			ok		th										
-33382			ok		th										
 41702			ok		rep										
 47332			ok		mc										
 47348			ok		bwl										
-47364			ok		aq40										
-47374			ok		naxx										
-47392			ok		kara40										
-47398			ok		kara40										
 #R
 #S	Wrists	1
 19374			ok		bwl										
-83532			ok		wbl										
 21186			check		rep										
 60423			ok		dungeon										
 61362			ok		crafted										
 19595			ok		pvp										
 19135			ok		world										
 16904			ok		bwl										
-20626			ok		wbl										
 56096			ok		dungeon										
 18263			ok		mc										
 18497			ok		dungeon										
@@ -2780,19 +2500,16 @@ OG_DATA.parts.sheet_bal = [[
 16714			ok		dungeon										
 19840			ok		zg										
 18709			ok		rep										
-33344			ok		th										
 55036			ok	A	rep										
 22108			ok		dungeon										
 47333			ok		mc										
 47349			ok		bwl										
-47375			ok		naxx										
 #R
 #S	Gloves	1
 61186			ok		kara10										
 14146			ok		crafted										
 19929			ok		zg										
 61283			ok		kara10										
-20618			ok		wbl										
 60907			ok		rep										
 21178			check		rep										
 61363			ok		crafted										
@@ -2809,22 +2526,17 @@ OG_DATA.parts.sheet_bal = [[
 22654			ok		crafted										
 13863			ok		crafted										
 60729			ok	A	rep										
-21318			ok		th										
 12464			ok		dungeon										
 10019			ok		crafted										
 33551			ok		pvp	pT			3,000 honor						
 16899			ok		bwl										
 33127			ok		rep										
-33272			ok		th										
-33303			ok		th										
 33367			ok		crafted										
-42192			ok		th										
+42192			ok		crafted										
 55050			ok		rep										
 22110			ok		dungeon										
-33383			ok		th										
 47334			ok		mc										
 47350			ok		bwl										
-47376			ok		naxx										
 #R
 #S	Waist	1
 19388			ok		bwl										
@@ -2844,7 +2556,6 @@ OG_DATA.parts.sheet_bal = [[
 16903			ok		bwl										
 19094			ok		pvp										
 19090			ok		pvp										
-20625			ok		wbl										
 51784			ok		world										
 16828			ok		mc										
 18475			ok		dungeon										
@@ -2853,13 +2564,11 @@ OG_DATA.parts.sheet_bal = [[
 4329			ok		crafted										
 12589			ok		dungeon										
 12606			ok		dungeon										
-33315			ok		th										
-42194			ok		th										
+42194			ok		crafted										
 83420			ok		pvp										
 22106			ok		dungeon										
 47335			ok		mc										
 47351			ok		bwl										
-47377			ok		naxx										
 #R
 #S	Legs	1
 51776			ok		world										
@@ -2891,21 +2600,15 @@ OG_DATA.parts.sheet_bal = [[
 19385			ok		bwl										
 20674			ok		rep										
 22271			ok		dungeon										
-33255			ok		th										
 33366			ok		crafted										
 55521			ok		crafted										
 22111			ok		dungeon										
 33231			ok		pvp										
-33384			ok		th										
 47336			ok		mc										
 47352			ok		mc										
-47365			ok		aq40										
-47378			ok		naxx										
-47399			ok		kara40										
 #R
 #S	Boots	1
 61281			ok		kara10										
-20634			ok		wbl										
 16898			ok		bwl										
 19131			ok		world										
 19897			ok		zg										
@@ -2931,26 +2634,16 @@ OG_DATA.parts.sheet_bal = [[
 13954			ok		dungeon										
 14631			ok		dungeon										
 19056			ok		rep										
-21489			ok		aq20										
-33252			ok		th										
-33280			ok		th										
 81261			ok		mc										
 83266			ok		rare										
-21355			ok		aq40										
 22107			ok		dungeon										
 33234			ok		pvp										
-33385			ok		th										
-33679			ok		th										
 47337			ok		mc										
 47353			ok		bwl										
-47379			ok		naxx										
-47400			ok		kara40										
 #R
 #S	Rings	2
 19403			ok		bwl										
-20632			ok		wbl										
 61251			ok		kara10										
-83238			ok		wbl										
 22339			ok		dungeon										
 22721			ok		zg										
 18403			ok		ony										
@@ -2986,27 +2679,14 @@ OG_DATA.parts.sheet_bal = [[
 35004			ok		pvp	pT			1,150 honor						
 13392			ok		dungeon										
 20682			ok		rep										
-21206			ok		soon										
-21207			ok		soon										
-21208			ok		soon										
-21209			ok		soon										
-21210			ok		soon										
-21483			ok		aq20										
-23237			ok		naxx										
-33281			ok		th										
 55503			ok		world										
 56093			ok		crafted										
 58222			ok		rep										
 60415			ok		dungeon										
 61034			ok		dungeon										
-61205			ok		es										
 61294			ok		kara10										
 11669			ok		dungeon										
 33212			ok		pvp										
-33328			ok		th										
-47380			ok		naxx										
-55516			ok		kara40										
-55517			ok		kara40										
 58088			ok		mc										
 61051			ok		dungeon										
 #R
@@ -3042,28 +2722,20 @@ OG_DATA.parts.sheet_bal = [[
 51024			ok		rare										
 35005			ok		pvp	pT			1,600 honor						
 58247			ok		pvp	pT									
-21473			ok		aq20										SpellDmg:8.3
-33244			ok		th										
-33276			ok		th										
-33294			ok		th										
-42196			ok		th										
+42196			ok		crafted										
 58254			ok		rep										
 83563			ok		rep										
 13213			ok		dungeon										
 13515			ok		dungeon										
 19289			ok		dungeon										
-21488			ok		aq20										
 33147			ok		rep										
 33211			ok		pvp										
-33248			ok		th										
-33253			ok		th										
 41060			ok		rare										
 55505			ok		bwl										
 58244			ok		mc										
 61059			ok		dungeon										
 61243			ok		kara10										
 83450			ok		dungeon										
-84504			ok		es										
 #R
 #S	2H Weapon	1
 19356			ok		bwl										
@@ -3097,8 +2769,6 @@ OG_DATA.parts.sheet_bal = [[
 19566			ok		pvp										
 19570			ok		pvp										
 20654			ok		rep										
-21703			ok		aq40										
-21806			ok		aq20										
 22208			ok		dungeon										
 22333			ok		dungeon										
 33152			ok		ony										
@@ -3108,7 +2778,6 @@ OG_DATA.parts.sheet_bal = [[
 61264			ok		kara10										
 12969			ok		dungeon										
 33140			ok		rep										
-41076			ok		es										
 60333			ok		dungeon										
 60546			ok		dungeon										
 #R
@@ -3137,28 +2806,22 @@ OG_DATA.parts.sheet_bal = [[
 11922			ok		dungeon										
 20720			ok		rare										
 33130			ok		rep										
-33283			ok		th										
-55555			ok		aq40										
 60543			ok		dungeon										
 12582			ok		dungeon										
 12794			ok		dungeon										
 13183			ok		dungeon										
 19100			ok		rep										
 19908			ok		zg										
-20578			ok		wbl										
-23221			ok		naxx										
 33138			ok		rep										
 55041			ok		rep										
 60422			ok		dungeon										
 #R
 #S	Off-hand	1
-83482			ok		wbl										
 22329			ok		dungeon										
 19891			ok		zg										
 61268			ok		kara10										
 19315			ok		pvp										
 19366			ok		bwl										
-20582			ok		wbl										
 60431			ok		dungeon										
 55361			ok		crafted										
 60387			ok		rare										
@@ -3173,15 +2836,13 @@ OG_DATA.parts.sheet_bal = [[
 11904			ok		soon										
 7685			ok		dungeon										
 33916			ok		pvp	pT			14,000 honor						
-33282			ok		th										
-33300			ok		th										
 58213			ok		mc										
 60417			ok		dungeon										
 #R
 #S	Idol	1
-61293			ok		kara10										
-55497			ok		world										
-23197			ok		rare										
+23197		37.74	ok		rare										
+55497		8.83	ok		world										
+61293		2.07	ok		kara10										
 #R
 ]]
 OG_DATA.parts.ench_bal = [[
@@ -3909,7 +3570,6 @@ OG_DATA.parts.src = [[
 16719	Stratholme	Stratholme
 16720	Scholomance	Scholomance
 16721	UBRS	Upper Blackrock Spire
-16768	Reputation	Reputation
 16828	MC	Molten Core
 16829	MC	Molten Core
 16830	MC	Molten Core
@@ -4305,24 +3965,6 @@ OG_DATA.parts.src = [[
 20537	Crafted	Crafted
 20538	Crafted	Crafted
 20539	Crafted	Crafted
-20578	Emerald Dragons	Emerald Dragons
-20579	Emerald Dragons	Emerald Dragons
-20581	Taerar	World boss
-20582	Taerar	World boss
-20600	Emerald Dragons	Emerald Dragons
-20615	Ysondre	World boss
-20618	Taerar	World boss
-20622	Emeriss	World boss
-20623	Emeriss	World boss
-20625	Lethon	World boss
-20626	Lethon	World boss
-20628	Lethon	World boss
-20631	Taerar	World boss
-20632	Taerar	World boss
-20633	Taerar	World boss
-20634	Taerar	World boss
-20635	Ysondre	World boss
-20636	World boss	World boss
 20654	Abyssal Council	Event
 20657	Abyssal Council	Event
 20660	Abyssal Council	Event
@@ -4340,7 +3982,6 @@ OG_DATA.parts.src = [[
 20697	Rare spawn	World drop
 20720	Rare spawn	World drop
 20721	World drop	World drop
-21128	AQ40	Temple of Ahn'Qiraj
 21178	Cenarion Circle	Reputation
 21179	Cenarion Circle	Reputation
 21180	Cenarion Circle	Reputation
@@ -4352,55 +3993,10 @@ OG_DATA.parts.src = [[
 21187	Cenarion Circle	Reputation
 21188	Cenarion Circle	Reputation
 21189	Cenarion Circle	Reputation
-21196	Reputation	Reputation
-21206	Reputation	Reputation
-21207	Reputation	Reputation
-21208	Reputation	Reputation
-21209	Reputation	Reputation
-21210	Reputation	Reputation
 21278	Crafted	Crafted
-21318	Timbermaw Hold	Timbermaw Hold
 21326	Timbermaw Hold Felwood	Reputation
-21353	AQ40	Temple of Ahn'Qiraj
-21354	AQ40	Temple of Ahn'Qiraj
-21355	AQ40	Temple of Ahn'Qiraj
-21407	AQ20	Ruins of Ahn'Qiraj
-21452	AQ20	Ruins of Ahn'Qiraj
-21458	AQ20	Ruins of Ahn'Qiraj
-21466	AQ20	Ruins of Ahn'Qiraj
-21469	AQ20	Ruins of Ahn'Qiraj
-21473	AQ20	Ruins of Ahn'Qiraj
-21483	AQ20	Ruins of Ahn'Qiraj
-21484	AQ20	Ruins of Ahn'Qiraj
-21488	AQ20	Ruins of Ahn'Qiraj
-21489	AQ20	Ruins of Ahn'Qiraj
-21498	AQ20	Ruins of Ahn'Qiraj
-21504	AQ20	Ruins of Ahn'Qiraj
-21517	AQ40	Temple of Ahn'Qiraj
 21526	Azuregos	Azuregos
-21527	AQ40	Temple of Ahn'Qiraj
-21529	AQ40	Temple of Ahn'Qiraj
-21585	AQ40	Temple of Ahn'Qiraj
-21601	AQ40	Temple of Ahn'Qiraj
-21625	AQ40	Temple of Ahn'Qiraj
-21647	AQ40	Temple of Ahn'Qiraj
-21670	AQ40	Temple of Ahn'Qiraj
-21678	AQ40	Temple of Ahn'Qiraj
-21681	AQ40	Temple of Ahn'Qiraj
-21686	AQ40	Temple of Ahn'Qiraj
-21687	AQ40	Temple of Ahn'Qiraj
-21689	AQ40	Temple of Ahn'Qiraj
-21695	AQ40	Temple of Ahn'Qiraj
-21696	AQ40	Temple of Ahn'Qiraj
-21697	AQ40	Temple of Ahn'Qiraj
-21702	AQ40	Temple of Ahn'Qiraj
-21703	AQ40	Temple of Ahn'Qiraj
-21707	AQ40	Temple of Ahn'Qiraj
-21708	AQ40	Temple of Ahn'Qiraj
-21802	AQ20	Ruins of Ahn'Qiraj
-21806	AQ20	Ruins of Ahn'Qiraj
-21836	AQ40	Temple of Ahn'Qiraj
-21888	AQ40	Temple of Ahn'Qiraj
+21527	Azuregos	Azuregos
 22106	LBRS	Lower Blackrock Spire
 22107	LBRS	Lower Blackrock Spire
 22108	Stratholme	Stratholme
@@ -4457,6 +4053,7 @@ OG_DATA.parts.src = [[
 22342	UBRS	Upper Blackrock Spire
 22384	Crafted	Crafted
 22394	Scholomance	Scholomance
+22397	Blackrock Depths	Blackrock Depths
 22398	LBRS	Lower Blackrock Spire
 22403	Stratholme	Stratholme
 22404	Stratholme	Stratholme
@@ -4467,17 +4064,17 @@ OG_DATA.parts.src = [[
 22412	Stratholme	Stratholme
 22433	Scholomance	Scholomance
 22472	Dire Maul (East)	Dire Maul (East)
-22494	Naxx	Naxxramas
-22495	Naxx	Naxxramas
 22652	Crafted	Crafted
 22654	Crafted	Crafted
 22655	Crafted	Crafted
 22657	Argent Dawn	Reputation
 22658	Crafted	Crafted
+22659	Argent Dawn	Reputation
 22661	Crafted	Crafted
 22662	Crafted	Crafted
 22663	Crafted	Crafted
 22667	Argent Dawn	Reputation
+22668	Argent Dawn	Reputation
 22678	Argent Dawn	Reputation
 22680	Argent Dawn	Reputation
 22681	Argent Dawn	Reputation
@@ -4503,25 +4100,11 @@ OG_DATA.parts.src = [[
 22759	Crafted	Crafted
 22760	Crafted	Crafted
 22761	Crafted	Crafted
-22801	Naxx	Naxxramas
-22803	Naxx	Naxxramas
-22809	Naxx	Naxxramas
-22943	Naxx	Naxxramas
-22947	Naxx	Naxxramas
-22968	Naxx	Naxxramas
-22994	Naxx	Naxxramas
-23001	Naxx	Naxxramas
-23018	Naxx	Naxxramas
-23020	Naxx	Naxxramas
-23025	Naxx	Naxxramas
-23027	Naxx	Naxxramas
-23032	Naxx	Naxxramas
-23037	Naxx	Naxxramas
 23081	Pre 60Sets	Pre 60Sets
-23084	Event	Event
-23085	Event	Event
+23084	Pre 60Sets	Pre 60Sets
+23085	Pre 60Sets	Pre 60Sets
 23089	Pre 60Sets	Pre 60Sets
-23091	Event	Event
+23091	Pre 60Sets	Pre 60Sets
 23093	Pre 60Sets	Pre 60Sets
 23124	Stratholme	Stratholme
 23125	Stratholme	Stratholme
@@ -4531,8 +4114,7 @@ OG_DATA.parts.src = [[
 23129	Dire Maul (West)	Dire Maul (West)
 23156	Scholomance	Scholomance
 23197	Rare spawn	World drop
-23221	Naxx	Naxxramas
-23237	Naxx	Naxxramas
+23198	Stratholme	Stratholme
 24222	Rare spawn	World drop
 33074	BWL	Blackwing Lair
 33075	BWL	Blackwing Lair
@@ -4574,66 +4156,9 @@ OG_DATA.parts.src = [[
 33232	Honor	PvP
 33233	Honor	PvP
 33234	Honor	PvP
-33238	Timbermaw Hold	Timbermaw Hold
-33240	Timbermaw Hold	Timbermaw Hold
-33241	Timbermaw Hold	Timbermaw Hold
-33244	Timbermaw Hold	Timbermaw Hold
-33245	Timbermaw Hold	Timbermaw Hold
-33248	Timbermaw Hold	Timbermaw Hold
-33251	Timbermaw Hold	Timbermaw Hold
-33252	Timbermaw Hold	Timbermaw Hold
-33253	Timbermaw Hold	Timbermaw Hold
-33255	Timbermaw Hold	Timbermaw Hold
-33259	Timbermaw Hold	Timbermaw Hold
-33260	Timbermaw Hold	Timbermaw Hold
-33261	Timbermaw Hold	Timbermaw Hold
-33263	Timbermaw Hold	Timbermaw Hold
-33264	Timbermaw Hold	Timbermaw Hold
-33268	Timbermaw Hold	Timbermaw Hold
-33269	Timbermaw Hold	Timbermaw Hold
-33270	Timbermaw Hold	Timbermaw Hold
-33272	Timbermaw Hold	Timbermaw Hold
-33274	Timbermaw Hold	Timbermaw Hold
-33275	Timbermaw Hold	Timbermaw Hold
-33276	Timbermaw Hold	Timbermaw Hold
-33278	Timbermaw Hold	Timbermaw Hold
-33280	Timbermaw Hold	Timbermaw Hold
-33281	Timbermaw Hold	Timbermaw Hold
-33282	Timbermaw Hold	Timbermaw Hold
-33283	Timbermaw Hold	Timbermaw Hold
-33284	Timbermaw Hold	Timbermaw Hold
-33290	Timbermaw Hold	Timbermaw Hold
-33294	Timbermaw Hold	Timbermaw Hold
-33296	Timbermaw Hold	Timbermaw Hold
-33298	Timbermaw Hold	Timbermaw Hold
-33300	Timbermaw Hold	Timbermaw Hold
-33302	Timbermaw Hold	Timbermaw Hold
-33303	Timbermaw Hold	Timbermaw Hold
-33306	Timbermaw Hold	Timbermaw Hold
-33310	Timbermaw Hold	Timbermaw Hold
-33313	Timbermaw Hold	Timbermaw Hold
-33315	Timbermaw Hold	Timbermaw Hold
-33316	Timbermaw Hold	Timbermaw Hold
-33325	Timbermaw Hold	Timbermaw Hold
-33327	Timbermaw Hold	Timbermaw Hold
-33328	Timbermaw Hold	Timbermaw Hold
-33333	Timbermaw Hold	Timbermaw Hold
-33343	Timbermaw Hold	Timbermaw Hold
-33344	Timbermaw Hold	Timbermaw Hold
-33364	Timbermaw Hold	Timbermaw Hold
 33366	Crafted	Crafted
 33367	Crafted	Crafted
 33368	Crafted	Crafted
-33380	Timbermaw Hold	Timbermaw Hold
-33381	Timbermaw Hold	Timbermaw Hold
-33382	Timbermaw Hold	Timbermaw Hold
-33383	Timbermaw Hold	Timbermaw Hold
-33384	Timbermaw Hold	Timbermaw Hold
-33385	Timbermaw Hold	Timbermaw Hold
-33388	Timbermaw Hold	Timbermaw Hold
-33389	Timbermaw Hold	Timbermaw Hold
-33390	Timbermaw Hold	Timbermaw Hold
-33391	Timbermaw Hold	Timbermaw Hold
 33530	Honor	Hall of Legends
 33531	Honor	Hall of Legends
 33532	Honor	Hall of Legends
@@ -4652,12 +4177,6 @@ OG_DATA.parts.src = [[
 33569	Honor	Hall of Legends
 33570	Honor	Hall of Legends
 33571	Honor	Hall of Legends
-33674	Timbermaw Hold	Timbermaw Hold
-33675	Timbermaw Hold	Timbermaw Hold
-33676	Timbermaw Hold	Timbermaw Hold
-33677	Timbermaw Hold	Timbermaw Hold
-33678	Timbermaw Hold	Timbermaw Hold
-33679	Timbermaw Hold	Timbermaw Hold
 33901	Honor	Hall of Legends
 33902	Honor	Hall of Legends
 33904	Honor	Hall of Legends
@@ -4680,7 +4199,6 @@ OG_DATA.parts.src = [[
 41060	Rare spawn	World drop
 41062	Rare spawn	Rare spawn
 41063	Rare spawn	Rare spawn
-41076	ES	Emerald Sanctum
 41298	Rare spawn	Rare spawn
 41330	Crafted	Crafted
 41702	Lunar Festival	Event
@@ -4722,42 +4240,6 @@ OG_DATA.parts.src = [[
 47359	BWL	Blackwing Lair
 47360	MC	Molten Core
 47361	BWL	Blackwing Lair
-47363	AQ40	Temple of Ahn'Qiraj
-47364	AQ40	Temple of Ahn'Qiraj
-47365	AQ40	Temple of Ahn'Qiraj
-47367	AQ40	Temple of Ahn'Qiraj
-47368	AQ40	Temple of Ahn'Qiraj
-47369	AQ40	Temple of Ahn'Qiraj
-47370	AQ40	Temple of Ahn'Qiraj
-47371	AQ40	Temple of Ahn'Qiraj
-47372	Naxx	Naxxramas
-47373	Naxx	Naxxramas
-47374	Naxx	Naxxramas
-47375	Naxx	Naxxramas
-47376	Naxx	Naxxramas
-47377	Naxx	Naxxramas
-47378	Naxx	Naxxramas
-47379	Naxx	Naxxramas
-47380	Naxx	Naxxramas
-47381	Naxx	Naxxramas
-47387	Naxx	Naxxramas
-47390	K40	Tower of Karazhan
-47391	K40	Tower of Karazhan
-47392	K40	Tower of Karazhan
-47393	K40	Tower of Karazhan
-47394	K40	Tower of Karazhan
-47395	K40	Tower of Karazhan
-47396	K40	Tower of Karazhan
-47397	K40	Tower of Karazhan
-47398	K40	Tower of Karazhan
-47399	K40	Tower of Karazhan
-47400	K40	Tower of Karazhan
-47401	K40	Tower of Karazhan
-47402	K40	Tower of Karazhan
-47403	K40	Tower of Karazhan
-47404	K40	Tower of Karazhan
-47405	K40	Tower of Karazhan
-47406	K40	Tower of Karazhan
 50189	Karazhan Crypt	Karazhan Crypt
 50190	Karazhan Crypt	Karazhan Crypt
 50193	Karazhan Crypt	Karazhan Crypt
@@ -4771,14 +4253,6 @@ OG_DATA.parts.src = [[
 51045	Hateforge Quarry	Hateforge Quarry
 51047	Hateforge Quarry	Hateforge Quarry
 51048	Hateforge Quarry	Hateforge Quarry
-51730	Nerubian Overseer	World boss
-51731	Nerubian Overseer	World boss
-51732	Nerubian Overseer	World boss
-51733	Nerubian Overseer	World boss
-51736	Nerubian Overseer	World boss
-51737	Nerubian Overseer	World boss
-51738	Nerubian Overseer	World boss
-51740	Nerubian Overseer	World boss
 51776	Dark Reaver of Karazhan	World boss
 51777	Dark Reaver of Karazhan	World boss
 51778	Dark Reaver of Karazhan	World boss
@@ -4790,21 +4264,17 @@ OG_DATA.parts.src = [[
 51788	Dark Reaver of Karazhan	Dark Reaver of Karazhan
 51789	Dark Reaver of Karazhan	World boss
 51797	Dark Reaver of Karazhan	Dark Reaver of Karazhan
+51802	Maraudon	Maraudon
 55036	Wildhammer Clan	Reputation
 55037	Wildhammer Clan	Reputation
 55038	Wildhammer Clan	Reputation
+55040	Wildhammer Clan	Reputation
 55041	Wildhammer Clan	Reputation
 55043	Crafted	Crafted
 55050	Crafted	Crafted
 55052	Crafted	Crafted
 55056	Crafted	Crafted
 55060	Crafted	Crafted
-55078	K40	Tower of Karazhan
-55084	K40	Tower of Karazhan
-55097	K40	Tower of Karazhan
-55101	K40	Tower of Karazhan
-55118	K40	Tower of Karazhan
-55123	K40	Tower of Karazhan
 55135	Stormwind Vault	Stormwind Vault
 55228	Crafted	Crafted
 55241	Crafted	Crafted
@@ -4814,8 +4284,6 @@ OG_DATA.parts.src = [[
 55263	Crafted	Crafted
 55268	Crafted	Crafted
 55272	Crafted	Crafted
-55274	K40	Tower of Karazhan
-55286	K40	Tower of Karazhan
 55359	Crafted	Crafted
 55360	Crafted	Crafted
 55361	Crafted	Crafted
@@ -4825,6 +4293,7 @@ OG_DATA.parts.src = [[
 55365	Crafted	Crafted
 55366	Crafted	Crafted
 55368	Crafted	Crafted
+55373	Wailing Caverns	Wailing Caverns
 55494	Cla'ckora	Cla'ckora
 55495	Cla'ckora	Cla'ckora
 55496	Clackora	World boss
@@ -4834,8 +4303,6 @@ OG_DATA.parts.src = [[
 55503	Cla'ckora	World boss
 55504	Cla'ckora	World boss
 55505	BWL	Blackwing Lair
-55516	K40	Tower of Karazhan
-55517	K40	Tower of Karazhan
 55518	Crafted	Crafted
 55519	Crafted	Crafted
 55520	Crafted	Crafted
@@ -4845,8 +4312,6 @@ OG_DATA.parts.src = [[
 55524	Crafted	Crafted
 55525	Crafted	Crafted
 55534	Crafted	Crafted
-55553	AQ40	Temple of Ahn'Qiraj
-55555	AQ40	Temple of Ahn'Qiraj
 56031	K10	Crafted
 56032	MC	Crafted
 56035	Crafted	Crafted
@@ -4927,11 +4392,6 @@ OG_DATA.parts.src = [[
 60431	Stormwind Vault	Stormwind Vault
 60436	Stormwind Vault	Stormwind Vault
 60439	Rare spawn	Rare spawn
-60486	Moo	Moo
-60487	Moo	World boss
-60488	Moo	Moo
-60489	Cow King	World boss
-60490	Moo	World boss
 60497	The Black Morass	The Black Morass
 60498	The Black Morass	The Black Morass
 60499	The Black Morass	The Black Morass
@@ -5012,11 +4472,6 @@ OG_DATA.parts.src = [[
 61186	K10	Crafted
 61187	K10	Crafted
 61188	K10	Crafted
-61193	ES	Emerald Sanctum
-61195	ES	Emerald Sanctum
-61205	ES	Emerald Sanctum
-61208	ES	Emerald Sanctum
-61211	ES	Emerald Sanctum
 61243	K10	Lower Karazhan Halls
 61245	K10	Lower Karazhan Halls
 61249	K10	Lower Karazhan Halls
@@ -5052,11 +4507,11 @@ OG_DATA.parts.src = [[
 61299	K10	Lower Karazhan Halls
 61316	Gilneas City	Gilneas City
 61327	Gilneas City	Gilneas City
-61356	ES	Crafted
+61356	Crafted	Crafted
 61357	Crafted	Crafted
 61358	Crafted	Crafted
 61359	Crafted	Crafted
-61360	ES	Crafted
+61360	Crafted	Crafted
 61361	Crafted	Crafted
 61362	Crafted	Crafted
 61363	Crafted	Crafted
@@ -5068,9 +4523,6 @@ OG_DATA.parts.src = [[
 61499	Gilneas City	Gilneas City
 61511	Rare spawn	Rare spawn
 61518	Rare spawn	Rare Mobs
-61522	ES	Emerald Sanctum
-61524	ES	Emerald Sanctum
-61527	ES	Emerald Sanctum
 61530	Rare spawn	Rare Mobs
 61531	Rare spawn	Rare spawn
 61532	Rare spawn	Rare spawn
@@ -5094,8 +4546,8 @@ OG_DATA.parts.src = [[
 61593	Stormwind Vault	Stormwind Vault
 61595	Stormwind Vault	Stormwind Vault
 61613	Rare spawn	Rare Mobs
-61650	ES	Quest: The Claw of Erennius
 61662	Razorfen Downs	Razorfen Downs
+61699	The Black Morass	The Black Morass
 61700	Black Morass	Black Morass
 61701	The Black Morass	The Black Morass
 61703	Dire Maul (East)	Dire Maul (East)
@@ -5112,8 +4564,6 @@ OG_DATA.parts.src = [[
 65035	Crafted	Crafted
 65037	Blackrock Depths	Blackrock Depths
 65038	Crafted	Crafted
-65102	Lethon	World boss
-65105	Taerar	World boss
 80506	Silvermoon Remnant	Reputation
 80512	Silvermoon Remnant	Reputation
 80513	Silvermoon Remnant	Reputation
@@ -5193,10 +4643,6 @@ OG_DATA.parts.src = [[
 81379	Rare spawn	Rare spawn
 82950	The Black Morass	The Black Morass
 82951	The Black Morass	The Black Morass
-83233	Concavius	World boss
-83234	Concavius	World boss
-83238	Concavius	World boss
-83240	Concavius	World boss
 83241	Rare spawn	World drop (many creatures)
 83242	Rare spawn	World drop (many creatures)
 83244	Rare spawn	World drop (many creatures)
@@ -5248,19 +4694,8 @@ OG_DATA.parts.src = [[
 83468	Karazhan Crypt	Karazhan Crypt
 83471	Karazhan Crypt	Karazhan Crypt
 83472	Karazhan Crypt	Karazhan Crypt
-83480	Ostarius	World boss
-83482	Ostarius	World boss
-83484	Ostarius	World boss
 83491	Bloodsail Buccaneers	Bloodsail Buccaneers
-83530	Ostarius	World boss
-83531	Ostarius	World boss
-83532	Ostarius	World boss
 83563	Abyssal Council	Event
-84500	ES	Emerald Sanctum
-84503	ES	Emerald Sanctum
-84504	ES	Emerald Sanctum
-84506	ES	Emerald Sanctum
-84509	ES	Emerald Sanctum
 84600	Wardens of Time	Reputation
 84601	Wardens of Time	Reputation
 84603	Wardens of Time	Reputation
