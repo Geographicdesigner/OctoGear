@@ -411,7 +411,7 @@ function M.Reset() M.fights, M.cur = {}, nil; M.all = { players = {}, deaths = {
 local lastZone
 local function zoneCheck()
   local ok, inside, kind = pcall(function() if IsInInstance then return IsInInstance() end end)
-  local z = GetRealZoneText and GetRealZoneText() or ""
+  local z = OG_Zone() or ""
   if ok and inside and z ~= "" and z ~= lastZone and lastZone ~= nil then M.Reset(); if M.Redraw then M.Redraw() end end
   if z ~= "" then lastZone = z end
 end

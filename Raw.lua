@@ -430,7 +430,7 @@ ev:SetScript("OnEvent", function()
   if not wasOn then
     -- first event of a new or resumed log: write where we are and who is with us
     wasOn = true
-    put("Z", (GetRealZoneText and GetRealZoneText() or "") .. "|" .. (GetSubZoneText and GetSubZoneText() or ""))
+    put("Z", (OG_Zone() or "") .. "|" .. (GetSubZoneText and GetSubZoneText() or ""))
     -- which game mods and versions recorded this (5.9), and the order of the position numbers once known
     if OG_ClientLine then put("V", OG_ClientLine()) end
     local db = OctoGearDB
@@ -466,7 +466,7 @@ ev:SetScript("OnEvent", function()
     put("T", (UnitName("target") or "") .. "|" .. (UnitLevel("target") or "") .. "|" .. (UnitClassification and UnitClassification("target") or "") .. "|" .. (type(guid) == "string" and guid or ""))
   elseif event == "PARTY_MEMBERS_CHANGED" or event == "RAID_ROSTER_UPDATE" then checkGroup()
   elseif event == "ZONE_CHANGED_NEW_AREA" or event == "PLAYER_ENTERING_WORLD" then
-    put("Z", (GetRealZoneText and GetRealZoneText() or "") .. "|" .. (GetSubZoneText and GetSubZoneText() or ""))
+    put("Z", (OG_Zone() or "") .. "|" .. (GetSubZoneText and GetSubZoneText() or ""))
     checkGroup()
   elseif event == "PLAYER_DEAD" then put("D", "1")
   elseif event == "PLAYER_UNGHOST" then put("D", "0")
@@ -713,7 +713,7 @@ local function scoreLine()
     end
   end
   local run = GetBattlefieldInstanceRunTime and GetBattlefieldInstanceRunTime() or ""
-  return GetBattlefieldWinner() .. "|" .. run .. "|" .. clean(GetRealZoneText and GetRealZoneText() or "") .. "|"
+  return GetBattlefieldWinner() .. "|" .. run .. "|" .. clean(OG_Zone() or "") .. "|"
     .. table.concat(cols, ",") .. "|" .. table.concat(rows, ";"), table.getn(rows)
 end
 local bgf = CreateFrame("Frame")

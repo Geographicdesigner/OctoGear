@@ -92,10 +92,21 @@ function OG_SaveBase(e)
   b.race, b.class, b.lvl, b.t = race, cls, UnitLevel("player"), time()
   e.base = b
 end
+-- 6.2.2 (Geo, 16 Dec): the zone as OctoGear saves it. The game calls Kara 10's zone "Tower of Karazhan"; logs, Fights,
+-- the meter and New loot save its official name "Lower Karazhan Halls" (the site's Atlas name; "Tower of Karazhan" is
+-- Kara 40 there). Kara 40 isn't out yet: when it is, it needs its own test here (the game may give it the same name).
+-- Old logs keep "Tower of Karazhan" and still read as Kara 10 (Fights.lua RAIDS, Raw.lua ZONES).
+local ZONENAME = { ["Tower of Karazhan"] = "Lower Karazhan Halls" }
+function OG_Zone()
+  local z = GetRealZoneText and GetRealZoneText() or ""
+  return ZONENAME[z] or z
+end
+-- a zone name saved before 6.2.2 (a log still running across the update) in today's form
+function OG_ZoneFix(z) return z and (ZONENAME[z] or z) end
 -- 5.14.1: where the character was when its data was saved, so the site never takes gear saved in a
 -- battleground (zone = the zone name, ztype = "pvp" in a battleground, "raid"/"party" in a dungeon, "none" outside)
 function OG_SaveZone(e)
-  e.zone = GetRealZoneText and GetRealZoneText() or nil
+  e.zone = OG_Zone() or nil
   if e.zone == "" then e.zone = nil end
   e.ztype = nil
   if IsInInstance then local inI, kind = IsInInstance(); e.ztype = inI and kind or "none" end

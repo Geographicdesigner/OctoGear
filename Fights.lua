@@ -176,7 +176,7 @@ GF.Begin, GF.End = gfBegin, gfEnd   -- tests
 startFight = function()
   T0 = GF.Start() or GetTime()
   recent = {}
-  F = { at = time() - math.floor(GetTime() - T0 + 0.5), zone = GetRealZoneText and GetRealZoneText() or "", ab = {}, tg = {}, tk = {}, deaths = {}, cons = {}, aura = {}, dur = 0, dmg = 0, taken = 0 }
+  F = { at = time() - math.floor(GetTime() - T0 + 0.5), zone = OG_Zone() or "", ab = {}, tg = {}, tk = {}, deaths = {}, cons = {}, aura = {}, dur = 0, dmg = 0, taken = 0 }
   if UnitAffectingCombat("player") then F.mine = true end
   F.gclock = 1   -- the group fight clock's time (old logs get theirs from the record: UI_Players.lua)
   for _, c in ipairs(pending) do c.t = -1; table.insert(F.cons, c) end
@@ -493,8 +493,8 @@ local function runStopped()
   local text = OG_RunText and OG_RunText()
   return type(text) == "string" and string.find(text, "^stopped") ~= nil
 end
--- 6.1.9 (Geo, 10 Dec): the game calls Kara 10's zone "Tower of Karazhan"; chat and Fights show its Octo name. The log
--- keeps the game's name (the uploader matches on it).
+-- 6.1.9 (Geo, 10 Dec): the game calls Kara 10's zone "Tower of Karazhan"; chat and Fights show its Octo name.
+-- 6.2.2 (Geo, 16 Dec): new logs save "Lower Karazhan Halls" (OG_Zone, OctoGear.lua); this map still names old logs.
 local SHOWN = { ["Tower of Karazhan"] = "Lower Karazhan Halls" }
 local function shown(z) return z and (SHOWN[z] or z) end
 local RAIDS = { ["Molten Core"] = "mc", ["Onyxia's Lair"] = "ony", ["Blackwing Lair"] = "bwl", ["Zul'Gurub"] = "zg",
@@ -514,7 +514,7 @@ local function resumeAfterCrash(c)
   -- a part written after the note (the note is written right after each part, so this is rare)
   if R.file then partsOnDisk(LOG) end
   -- 6.0.1: a log that started by itself in an instance is named after it; it pauses and resumes again
-  if R.zone and R.zone ~= "" and R.label == (RAIDS[R.zone] or R.zone) then LOG.kind = "inst"; LOG.inst = R.zone end
+  if R.zone and R.zone ~= "" and R.label == (RAIDS[R.zone] or R.zone) then LOG.kind = "inst"; LOG.inst = OG_ZoneFix(R.zone) end
   table.insert(c.logs, LOG)
   trimLogs(c)
   if OG_ClientInfo then LOG.client = OG_ClientInfo() end
@@ -560,7 +560,7 @@ end
 -- the instance you're in (its real name), or nil outside. Second value: the zone isn't settled yet (the outdoor
 -- name, or "" when there's no name at all).
 local function instNow()
-  local zone = GetRealZoneText and GetRealZoneText() or ""
+  local zone = OG_Zone() or ""
   if IsInInstance then
     local inI, kind = IsInInstance()
     -- 7.0 test (Geo, 11 Dec): battlegrounds ("pvp": Alterac Valley, Warsong Gulch, Arathi Basin, any Octo one) record too
@@ -688,7 +688,7 @@ wbTick:SetScript("OnUpdate", function()
   local boss = UnitName("target")
   if not isWorldBoss(boss) or (UnitCanAttack and not UnitCanAttack("player", "target")) then return end
   endAuto()
-  startAuto("wb", GetRealZoneText and GetRealZoneText() or "", boss)
+  startAuto("wb", OG_Zone() or "", boss)
 end)
 
 -- how long a log recorded: the time of its last line (6.1.3: time paused doesn't count, so a 48-second log that sat
@@ -869,7 +869,7 @@ function OG_Log(arg)
     LOG.ended = time()
     if OG_AfterStart then OG_AfterStart(LOG) end
     if OG_RunNote then OG_RunNote(nil) end
-    if stop and not internal and OctoGearDB then OctoGearDB.autoOff = { zone = GetRealZoneText and GetRealZoneText() or "", t = time() } end
+    if stop and not internal and OctoGearDB then OctoGearDB.autoOff = { zone = OG_Zone() or "", t = time() } end
     local fights, old = table.getn(LOG.fights), (LOG.label or "log")
     local shown = stopName(LOG)
     -- a log with no fight and almost nothing in it (started by mistake) isn't kept. 6.1.2: nor one with no fight
@@ -890,7 +890,7 @@ function OG_Log(arg)
     if not name then return end
   end
   c.logs = c.logs or {}
-  LOG = { label = name, date = time(), zone = GetRealZoneText and GetRealZoneText() or "", live = 1, fights = {},
+  LOG = { label = name, date = time(), zone = OG_Zone() or "", live = 1, fights = {},
     kind = AUTO and AUTO.kind, inst = AUTO and AUTO.inst, wb = AUTO and AUTO.wb }
   if OctoGearDB then OctoGearDB.autoOff = nil end
   table.insert(c.logs, LOG)

@@ -687,7 +687,7 @@ lf:SetScript("OnEvent", function()
   if q and q < 2 then return end
   local c = U.Char(); if not c then return end
   c.loot = c.loot or {}
-  table.insert(c.loot, 1, { id = tonumber(id), t = time(), z = GetRealZoneText and GetRealZoneText() or "" })
+  table.insert(c.loot, 1, { id = tonumber(id), t = time(), z = OG_Zone() or "" })
   while table.getn(c.loot) > LOOTMAX do table.remove(c.loot) end
   if U.GearChanged then U.GearChanged() end
 end)
