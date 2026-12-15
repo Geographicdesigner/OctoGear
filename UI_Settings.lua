@@ -722,6 +722,7 @@ local NAV = {
   { "haki", "Haki", "Background helper" },
   { "rings", "Rings", "Attack and aggro range" },
 }
+if not OG_RINGS then table.remove(NAV) end   -- no RingData.lua (releases): no Rings page
 local function buildNav(page)
   local nav = CreateFrame("Frame", nil, page); nav:SetPoint("TOPLEFT", page, "TOPLEFT", 0, 0); nav:SetWidth(NAV_W); nav:SetHeight(U.BODY_H)
   local div = U.Rect(nav, "BORDER", U.C.line); div:SetWidth(1); div:SetHeight(U.BODY_H); div:SetPoint("TOPRIGHT", nav, "TOPRIGHT", 0, 0)
@@ -770,9 +771,11 @@ local function build(page)
   local hk = CreateFrame("Frame", nil, page); hk:SetPoint("TOPLEFT", 0, 0); hk:SetWidth(U.BODY_W); hk:SetHeight(U.BODY_H)
   P.pages.haki = hk
   buildHaki(hk)
-  local rg = CreateFrame("Frame", nil, page); rg:SetPoint("TOPLEFT", 0, 0); rg:SetWidth(U.BODY_W); rg:SetHeight(U.BODY_H)
-  P.pages.rings = rg
-  buildRings(rg)
+  if OG_RINGS then
+    local rg = CreateFrame("Frame", nil, page); rg:SetPoint("TOPLEFT", 0, 0); rg:SetWidth(U.BODY_W); rg:SetHeight(U.BODY_H)
+    P.pages.rings = rg
+    buildRings(rg)
+  end
   U.ShowSettingsPage("gen")
 end
 

@@ -292,7 +292,10 @@ end)
 -- own melee check, "meleeAutoAttack": 0 = you can hit).
 local RKEY = { reach = "ringReach", aggro = "ringAggro" }
 local VNAME = { "both", "reach", "aggro", "none" }
-function H.RingOn(which) return db()[RKEY[which]] ~= false end   -- on unless switched off
+-- The whole ring feature (switches, Reach line, /og rings, range log, mob notes) runs only when RingData.lua is
+-- loaded (OG_RINGS). Releases leave RingData.lua out, so it is fully off there (6.2.2: ground rings are a test build).
+function H.RingsBuilt() return OG_RINGS ~= nil end
+function H.RingOn(which) return OG_RINGS ~= nil and db()[RKEY[which]] ~= false end   -- on unless switched off
 function H.RingVariant()   -- 1 both, 2 attack range only, 3 aggro only, 4 none
   if not OG_Switch.On("haki") then return 4 end
   local r, a = H.RingOn("reach"), H.RingOn("aggro")
@@ -301,6 +304,7 @@ function H.RingVariant()   -- 1 both, 2 attack range only, 3 aggro only, 4 none
 end
 local function sayRings(msg) DEFAULT_CHAT_FRAME:AddMessage("|cff9f7aea[OctoGear]|r " .. msg) end
 function H.RingsApply(quiet)   -- store the choice; tell how to apply it when it changed
+  if not OG_RINGS then return nil end
   local v = VNAME[H.RingVariant()]
   local d = db()
   if d.ringsPatch == v then return v end
@@ -372,9 +376,11 @@ function H.NoteMob(u)
     UnitClassification and UnitClassification(u) or "", dataScale(u))
   return d.mobs[name]
 end
-mc:RegisterEvent("PLAYER_TARGET_CHANGED")
-mc:SetScript("OnEvent", function() H.NoteMob("target") end)
-OG_Switch.Add("haki", mc, { "PLAYER_TARGET_CHANGED" })
+if OG_RINGS then
+  mc:RegisterEvent("PLAYER_TARGET_CHANGED")
+  mc:SetScript("OnEvent", function() H.NoteMob("target") end)
+  OG_Switch.Add("haki", mc, { "PLAYER_TARGET_CHANGED" })
+end
 
 -- Range log (Geo 15 Dec): /og rings log starts it. Every 0.2 s while you have a target it stores UnitXP's distance
 -- modes, and between two samples whether a melee swing of yours landed ("h"), the game said "too far" ("f") or your
@@ -457,7 +463,7 @@ if oldSlash then
   SlashCmdList["OCTOGEAR"] = function(msg)
     local _, _, cmd = string.find(string.lower(msg or ""), "^(%S*)")
     if cmd == "haki" then H.Slash()
-    elseif cmd == "rings" then
+    elseif cmd == "rings" and OG_RINGS then
       local _, _, w, arg = string.find(string.lower(msg or ""), "^%S+%s+(%S+)%s*(%S*)")
       if w == "log" then H.RangeLog(); return end
       if RKEY[w or ""] and (arg == "on" or arg == "off") then H.SetRing(w, arg == "on") end

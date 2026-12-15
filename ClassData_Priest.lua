@@ -1,7 +1,7 @@
--- OctoGear class data: Priest. Built by ~/octo-logs/tools/build_classdata.py from the All classes site, version 1797012427-2a7d. Do not edit.
+-- OctoGear class data: Priest. Built by ~/octo-logs/tools/build_classdata.py from the All classes site, version 1797014586-91c6. Do not edit.
 -- Item ids, values and tags only (spec O-2); names, stats and tooltips come from the game. UI_Data.lua keeps the player's class only.
 OG_CLASSDATA = OG_CLASSDATA or {}
-OG_CLASSDATA.PRIEST = { version = "1797012427-2a7d", specs = {
+OG_CLASSDATA.PRIEST = { version = "1797014586-91c6", specs = {
   { key = "c1", name = "Discipline", host = "resto", w = { ["Healing"] = 1, ["SpellPower"] = 1, ["MP5"] = 4.3, ["Intellect"] = 4.0, ["Spirit"] = 0.72, ["SpellCrit"] = 12.4, ["Haste"] = 5.8 }, wsrc = "Same as Holy Priest (Khatini's measured weights, 11 Dec)", sheet = [[
 #S	Head	1
 16921		172.84	ok		ony										
@@ -485,8 +485,8 @@ OG_CLASSDATA.PRIEST = { version = "1797012427-2a7d", specs = {
 19403		69.0	ok		bwl										
 18395		68.76	ok		dungeon										
 20682		68.0	ok		rep										
-22721		66.4	ok		zg										
 56032		66.44	ok		mc										
+22721		66.4	ok		zg										
 19920		65.8	ok		zg										
 18314		65.8	ok		dungeon										
 22334		63.32	ok		dungeon										
@@ -1230,8 +1230,8 @@ OG_CLASSDATA.PRIEST = { version = "1797012427-2a7d", specs = {
 19403		69.0	ok		bwl										
 18395		68.76	ok		dungeon										
 20682		68.0	ok		rep										
-22721		66.4	ok		zg										
 56032		66.44	ok		mc										
+22721		66.4	ok		zg										
 19920		65.8	ok		zg										
 18314		65.8	ok		dungeon										
 22334		63.32	ok		dungeon										
@@ -1566,8 +1566,8 @@ OG_CLASSDATA.PRIEST = { version = "1797012427-2a7d", specs = {
 14558		2.03	ok		rare										
 13141		2.03	ok		dungeon										
 60463		1.74	ok		dungeon										
-19885		1.6	ok		zg										
 60997		1.65	ok		dungeon										
+19885		1.6	ok		zg										
 61015		1.45	ok		dungeon										
 61029		1.45	ok		dungeon										
 18397		1.45	ok		dungeon										
@@ -1604,8 +1604,8 @@ OG_CLASSDATA.PRIEST = { version = "1797012427-2a7d", specs = {
 13013		13.9	ok		rare										
 16816		12.34	ok		mc										
 13185		10.47	ok		dungeon										
-33009		8.56	ok		bwl										
 33001		8.6	ok		mc										
+33009		8.56	ok		bwl										
 83448		8.41	ok		dungeon										
 18720		8.31	ok		dungeon										
 22758		7.0	ok		rep										
@@ -1943,8 +1943,8 @@ OG_CLASSDATA.PRIEST = { version = "1797012427-2a7d", specs = {
 60622		22.96	ok		dungeon										
 81379		21.87	ok		rare										
 22339		21.51	ok		dungeon										
-17110		20.6	ok		mc										
 19397		20.65	ok		bwl										
+17110		20.6	ok		mc										
 83468		20.44	ok		dungeon										
 61004		20.38	ok		rep										
 56059		20.32	ok		crafted										
@@ -2111,8 +2111,8 @@ OG_CLASSDATA.PRIEST = { version = "1797012427-2a7d", specs = {
 19309		34.0	ok		rep										
 19315		33.0	ok		rep										
 19142		30.16	ok		mc										
-19891		25.1	ok		zg										
 61268		25.15	ok		kara10										
+19891		25.1	ok		zg										
 55361		21.6	ok		crafted										
 22329		20.5	ok		dungeon										
 22253		19.02	ok		dungeon										

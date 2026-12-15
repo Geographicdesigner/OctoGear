@@ -1,7 +1,7 @@
--- OctoGear class data: Hunter. Built by ~/octo-logs/tools/build_classdata.py from the All classes site, version 1797012427-2a7d. Do not edit.
+-- OctoGear class data: Hunter. Built by ~/octo-logs/tools/build_classdata.py from the All classes site, version 1797014586-91c6. Do not edit.
 -- Item ids, values and tags only (spec O-2); names, stats and tooltips come from the game. UI_Data.lua keeps the player's class only.
 OG_CLASSDATA = OG_CLASSDATA or {}
-OG_CLASSDATA.HUNTER = { version = "1797012427-2a7d", specs = {
+OG_CLASSDATA.HUNTER = { version = "1797014586-91c6", specs = {
   { key = "c1", name = "Beast Mastery", host = "cat", w = { ["Agility"] = 2.45, ["Crit"] = 32, ["Haste"] = 14, ["Hit"] = 30, ["AP"] = 1, ["RAP"] = 1, ["RDPS"] = 14 }, wsrc = "Clown's MM Hunter sheet (OctoWoW Hub) (Marksmanship weights, no Beast Mastery weights yet); Kings taken out (÷ 1.1, rule 22, estimated, 10 Dec); weapon DPS = 14 attack power (off hand 7; round C, 10 Dec, estimated)", sheet = [[
 #S	Head	1
 22718		113.9	ok		zg										
@@ -596,26 +596,26 @@ OG_CLASSDATA.HUNTER = { version = "1797012427-2a7d", specs = {
 18202		9.8	ok		world										
 #R
 #S	Ranged	1
-17069		606.4	ok		mc										
-61569		501.8	ok		dungeon										
-18323		454.55	ok		dungeon										
-83452		519.4	ok		dungeon										
-20038		551.95	ok		zg										
-18680		463.75	ok		dungeon										
-19993		514.5	ok		zg										
-13023		475.3	ok		rare										
 19350		651.2	ok		bwl										
-80546		488.2	ok		rep										
-80646		488.2	ok		rep										
-12653		444.8	ok		dungeon										
-22318		456.8	ok		dungeon										
-13022		415.8	ok		rare										
-13173		514.15	ok		dungeon										
-20663		444.5	ok		rep										
+17069		606.4	ok		mc										
+20038		551.95	ok		zg										
 58239		543.2	ok		mc										
 19558		526.05	pvp	H	pvp	p									
 19562		526.05	pvp		pvp	p									
+83452		519.4	ok		dungeon										
+19993		514.5	ok		zg										
+13173		514.15	ok		dungeon										
+61569		501.8	ok		dungeon										
+80546		488.2	ok		rep										
+80646		488.2	ok		rep										
+13023		475.3	ok		rare										
+18680		463.75	ok		dungeon										
+22318		456.8	ok		dungeon										
+18323		454.55	ok		dungeon										
 16007		448.2	ok		crafted										
+12653		444.8	ok		dungeon										
+20663		444.5	ok		rep										
+13022		415.8	ok		rare										
 #R
 ]], ench = [[
 #G	Head
@@ -1252,26 +1252,26 @@ OG_CLASSDATA.HUNTER = { version = "1797012427-2a7d", specs = {
 18202		9.8	ok		world										
 #R
 #S	Ranged	1
-17069		606.4	ok		mc										
-61569		501.8	ok		dungeon										
-18323		454.55	ok		dungeon										
-83452		519.4	ok		dungeon										
-20038		551.95	ok		zg										
-18680		463.75	ok		dungeon										
-19993		514.5	ok		zg										
-13023		475.3	ok		rare										
 19350		651.2	ok		bwl										
-80546		488.2	ok		rep										
-80646		488.2	ok		rep										
-12653		444.8	ok		dungeon										
-22318		456.8	ok		dungeon										
-13022		415.8	ok		rare										
-13173		514.15	ok		dungeon										
-20663		444.5	ok		rep										
+17069		606.4	ok		mc										
+20038		551.95	ok		zg										
 58239		543.2	ok		mc										
 19558		526.05	pvp	H	pvp	p									
 19562		526.05	pvp		pvp	p									
+83452		519.4	ok		dungeon										
+19993		514.5	ok		zg										
+13173		514.15	ok		dungeon										
+61569		501.8	ok		dungeon										
+80546		488.2	ok		rep										
+80646		488.2	ok		rep										
+13023		475.3	ok		rare										
+18680		463.75	ok		dungeon										
+22318		456.8	ok		dungeon										
+18323		454.55	ok		dungeon										
 16007		448.2	ok		crafted										
+12653		444.8	ok		dungeon										
+20663		444.5	ok		rep										
+13022		415.8	ok		rare										
 #R
 ]], ench = [[
 #G	Head
@@ -1908,26 +1908,26 @@ OG_CLASSDATA.HUNTER = { version = "1797012427-2a7d", specs = {
 18202		9.8	ok		world										
 #R
 #S	Ranged	1
-17069		606.4	ok		mc										
-61569		501.8	ok		dungeon										
-18323		454.55	ok		dungeon										
-83452		519.4	ok		dungeon										
-20038		551.95	ok		zg										
-18680		463.75	ok		dungeon										
-19993		514.5	ok		zg										
-13023		475.3	ok		rare										
 19350		651.2	ok		bwl										
-80546		488.2	ok		rep										
-80646		488.2	ok		rep										
-12653		444.8	ok		dungeon										
-22318		456.8	ok		dungeon										
-13022		415.8	ok		rare										
-13173		514.15	ok		dungeon										
-20663		444.5	ok		rep										
+17069		606.4	ok		mc										
+20038		551.95	ok		zg										
 58239		543.2	ok		mc										
 19558		526.05	pvp	H	pvp	p									
 19562		526.05	pvp		pvp	p									
+83452		519.4	ok		dungeon										
+19993		514.5	ok		zg										
+13173		514.15	ok		dungeon										
+61569		501.8	ok		dungeon										
+80546		488.2	ok		rep										
+80646		488.2	ok		rep										
+13023		475.3	ok		rare										
+18680		463.75	ok		dungeon										
+22318		456.8	ok		dungeon										
+18323		454.55	ok		dungeon										
 16007		448.2	ok		crafted										
+12653		444.8	ok		dungeon										
+20663		444.5	ok		rep										
+13022		415.8	ok		rare										
 #R
 ]], ench = [[
 #G	Head
