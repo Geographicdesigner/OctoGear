@@ -1,5 +1,33 @@
 # OctoGear patch notes
 
+## 6.2.2 (15 Dec 2026)
+
+**English**
+
+- Fights tab has a new layout: the left list picks what you see (All, Bosses, Trash, then each boss with its wipes), with Players and Pulls views. Click a header to sort.
+- Fights: your damage in the left list, the title and Pulls is the same number as your Players row.
+- Fights: a "Show dummy tests" switch at the bottom of the log list. Off by default.
+- Dots: debuffs with no target, like Demoralizing Roar, Thunder Clap and Frost Nova, now show as yours on every enemy they hit.
+- Gear: the New loot card shows only the newest loot your class can wear, that you still own and that beats what you wear. Grey and white items no longer fill the loot memory.
+- Utility: Mount speed gear and Gathering gear each have their own card with On/Off.
+- The Snowball world boss (Winter Veil Vale) starts a world boss log, like Kazzak.
+- Fixed an error with TurtleMail. Distance checks are safer and no longer cause errors on loading screens.
+- Settings opens and works in combat. The In combat tag uses the same red as the window outline.
+- Class lists use the newest All classes data (same scores as before).
+
+**Français**
+
+- Nouvelle mise en page de l'onglet Combats : la liste de gauche choisit ce que vous voyez (Tout, Boss, Trash, puis chaque boss avec ses wipes), avec les vues Joueurs et Combats. Cliquez sur un en-tête pour trier.
+- Combats : vos dégâts dans la liste de gauche, le titre et Combats sont le même nombre que votre ligne dans Joueurs.
+- Combats : un bouton « Voir les tests sur mannequin » en bas de la liste des journaux. Désactivé par défaut.
+- Dots : les affaiblissements sans cible, comme Cri démoralisant, Coup de tonnerre et Nova de givre, s'affichent maintenant comme les vôtres sur chaque ennemi touché.
+- Équipement : la carte Nouveau butin montre seulement le butin le plus récent que votre classe peut porter, que vous avez encore et qui est meilleur que ce que vous portez. Les objets gris et blancs ne remplissent plus la mémoire du butin.
+- Utilitaire : Équipement de vitesse de monture et Équipement de récolte ont chacun leur carte avec Oui/Non.
+- Le boss mondial Snowball (Winter Veil Vale) lance un journal de boss mondial, comme Kazzak.
+- Erreur avec TurtleMail corrigée. Les mesures de distance sont plus sûres et ne font plus d'erreurs pendant les écrans de chargement.
+- Les Options s'ouvrent et marchent en combat. L'étiquette En combat utilise le même rouge que le contour de la fenêtre.
+- Les listes de classe utilisent les dernières données All classes (mêmes scores qu'avant).
+
 ## 6.2.1 (12 Dec 2026)
 
 **English**

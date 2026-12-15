@@ -2,7 +2,7 @@
 ## Title: OctoGear
 ## Notes: Gear coach for Octo WoW: gear score, swaps, upgrades and fights. Records your raids. Open with /og.
 ## Author: Geomaster
-## Version: 6.2.1
+## Version: 6.2.2
 ## SavedVariables: OctoGearDB, OctoGearChatDB
 
 Locale.lua
@@ -14,7 +14,6 @@ Fights.lua
 Meter.lua
 Threat.lua
 Dot.lua
-RingData.lua
 Haki.lua
 Raw.lua
 Gear.lua
