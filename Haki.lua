@@ -282,6 +282,91 @@ OG_Switch.OnSwitch("haki", function(on)
   if on then tname = enemyTarget(); ttname = tname and UnitName("targettarget") or nil end
 end)
 
+-- Ground rings (test build, Geo 15 Dec, option 1). patch-R.mpq (tools/patch/build_rings.py) gives the creatures in
+-- OG_RINGS (RingData.lua) 4 copies of their model: the aggro ring at 4 red steps (0 outline, 1 = 30 %, 2 = 60 %,
+-- 3 = full) and the attack reach ring. Every 0.1 s Haki looks at your target and mouse-over (and keeps the mobs it
+-- saw by GUID with SuperWoW); for a mob with rings it picks the step from your distance (GeoXP distanceBetween) and
+-- swaps its model with VanillaHelpers' SetUnitDisplayID, only when the step changes:
+--   farther than aggro + start: 0 · within aggro + start: 1 · within aggro + start / 2: 2 · inside aggro: 3.
+-- On by default in this test build; /og rings on | off | <yd>. start = 10 yd by default (db().ringStart). Off: every mob goes back to the model the server gave.
+-- Without patch-R nothing shows (the new display ids don't exist); without VanillaHelpers nothing is swapped.
+local RINGS = OG_RINGS or {}
+local REV = {}   -- step display id -> the mob's own display id
+for did, r in pairs(RINGS) do for _, id in ipairs(r.ids) do REV[id] = did end end
+local seen = {}  -- guid (or unit) -> { did = own display, step = step applied }
+H.ringSeen = seen   -- tests
+local function ringsOn() return db().rings ~= false end   -- on unless switched off (test build)
+function H.RingsOn() return ringsOn() end
+local function displayOf(u)
+  if not UnitDisplayInfo then return nil end
+  local ok, a = pcall(UnitDisplayInfo, u)
+  if not ok then return nil end
+  if type(a) == "table" then a = a.displayID or a.displayId or a[1] end
+  return tonumber(a)
+end
+local function setDisplay(u, id)
+  if SetUnitDisplayID then pcall(SetUnitDisplayID, u, id) end
+end
+function H.RingStep(d, aggro, start)
+  if not d then return 0 end
+  start = start or 10
+  if d <= aggro then return 3 elseif d <= aggro + start / 2 then return 2 elseif d <= aggro + start then return 1 end
+  return 0
+end
+local RUNITS = { "target", "mouseover" }
+local function ringUnit(u, key)
+  if not UnitExists(u) or (UnitIsDeadOrGhost and UnitIsDeadOrGhost(u)) then return false end
+  local s = seen[key]
+  local did = s and s.did
+  if not did then
+    local cur = displayOf(u)
+    did = cur and (REV[cur] or cur)
+    if not did or not RINGS[did] then return false end
+    s = { did = did, step = -1 }; seen[key] = s
+  end
+  local r = RINGS[did]
+  local d = GeoXP and GeoXP("distanceBetween", "player", u)
+  local step = H.RingStep(d, r.aggro, db().ringStart or 10)
+  if step ~= s.step then s.step = step; setDisplay(u, r.ids[step + 1]) end
+  return true
+end
+local function ringsTick()
+  local done = {}
+  for _, u in ipairs(RUNITS) do
+    local _, g = UnitExists(u)
+    local key = (type(g) == "string" and g ~= "") and g or u
+    if not done[key] and ringUnit(u, key) then done[key] = true end
+  end
+  -- mobs seen before, by GUID (SuperWoW lets a GUID stand for a unit); gone or dead ones are dropped
+  for key in pairs(seen) do
+    if not done[key] and key ~= "target" and key ~= "mouseover" then
+      if not ringUnit(key, key) then seen[key] = nil end
+    end
+  end
+end
+local function ringsReset()
+  for key in pairs(seen) do
+    if UnitExists(key) then setDisplay(key, nil) end
+    seen[key] = nil
+  end
+end
+H.RingsReset = ringsReset
+function H.SetRings(on)
+  if on then db().rings = nil else db().rings = false end
+  if not on then ringsReset() end
+end
+local rf = CreateFrame("Frame")
+H.ringFrame = rf
+local racc = 0
+rf:SetScript("OnUpdate", function()
+  racc = racc + (arg1 or 0)
+  if racc < 0.1 then return end
+  racc = 0
+  if ringsOn() then ringsTick() end
+end)
+OG_Switch.Add("haki", rf, {})
+OG_Switch.OnSwitch("haki", function(on) if not on then ringsReset() end end)
+
 -- /og haki: what Haki knows now, and the time it takes
 local function say(msg) DEFAULT_CHAT_FRAME:AddMessage("|cff9f7aea[OctoGear]|r " .. msg) end
 function H.Slash()
@@ -309,6 +394,15 @@ local oldSlash = SlashCmdList["OCTOGEAR"]
 if oldSlash then
   SlashCmdList["OCTOGEAR"] = function(msg)
     local _, _, cmd = string.find(string.lower(msg or ""), "^(%S*)")
-    if cmd == "haki" then H.Slash() else oldSlash(msg) end
+    if cmd == "haki" then H.Slash()
+    elseif cmd == "rings" then
+      local _, _, arg = string.find(string.lower(msg or ""), "^%S+%s+(%S+)")
+      if arg == "on" then H.SetRings(true) elseif arg == "off" then H.SetRings(false)
+      elseif tonumber(arg or "") then db().ringStart = math.max(0, math.min(40, tonumber(arg))) end
+      local cnt = 0
+      for _ in pairs(seen) do cnt = cnt + 1 end
+      say(OG_L("Haki rings: %s, red starts %d yd outside, %d mob(s) with rings now.", ringsOn() and OG_L("on") or OG_L("off"),
+        db().ringStart or 10, cnt) .. ((SetUnitDisplayID and UnitDisplayInfo) and "" or (" " .. OG_L("Needs VanillaHelpers."))))
+    else oldSlash(msg) end
   end
 end
