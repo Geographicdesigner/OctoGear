@@ -282,15 +282,16 @@ OG_Switch.OnSwitch("haki", function(on)
   if on then tname = enemyTarget(); ttname = tname and UnitName("targettarget") or nil end
 end)
 
--- Ground rings (Geo 15 Dec, v2). patch-R.mpq (tools/patch/build_rings.py) draws two thin lines under the creatures in
--- OG_RINGS (RingData.lua): red = aggro range, orange = attack range. Each creature has 4 displays in the patch: both
--- lines, attack range only, aggro only, none; its own display shows both. Settings › Rings picks one with
--- VanillaHelpers' RemapDisplayID (all creatures with that look; it shows when they come into view again). Haki off: none.
+-- Ground rings (Geo 15 Dec, v3). patch-R.mpq (tools/patch/build_rings.py) draws two lines under the creatures in
+-- OG_RINGS (RingData.lua): orange = attack range, red = aggro range. The game can't change a creature's look while it
+-- runs, so there is one patch per choice (both, attack range only, aggro only, none). Settings › Rings stores the choice
+-- as OctoGearDB.haki.ringsPatch; "Switch rings.command" (Claude outputs/rings-patch) reads it after the game is closed
+-- and puts that patch in Data. Haki off: none.
 -- The true attack range is worked out live from the server's numbers (nampower GetUnitField "combatReach"):
 -- centre to centre max(5, your reach + its reach + 4/3). /og rings prints it, and how far you are from it (UnitXP's
 -- own melee check, "meleeAutoAttack": 0 = you can hit).
-local RINGS = OG_RINGS or {}
 local RKEY = { reach = "ringReach", aggro = "ringAggro" }
+local VNAME = { "both", "reach", "aggro", "none" }
 function H.RingOn(which) return db()[RKEY[which]] ~= false end   -- on unless switched off
 function H.RingVariant()   -- 1 both, 2 attack range only, 3 aggro only, 4 none
   if not OG_Switch.On("haki") then return 4 end
@@ -298,16 +299,14 @@ function H.RingVariant()   -- 1 both, 2 attack range only, 3 aggro only, 4 none
   if r and a then return 1 elseif r then return 2 elseif a then return 3 end
   return 4
 end
-local applied
-function H.RingsApply(force)
-  if not RemapDisplayID then return false end
-  local v = H.RingVariant()
-  if v == applied and not force then return true end
-  for did, r in pairs(RINGS) do
-    if v == 1 then pcall(RemapDisplayID, did) else pcall(RemapDisplayID, did, r.ids[v]) end
-  end
-  applied = v
-  return true
+local function sayRings(msg) DEFAULT_CHAT_FRAME:AddMessage("|cff9f7aea[OctoGear]|r " .. msg) end
+function H.RingsApply(quiet)   -- store the choice; tell how to apply it when it changed
+  local v = VNAME[H.RingVariant()]
+  local d = db()
+  if d.ringsPatch == v then return v end
+  d.ringsPatch = v
+  if not quiet then sayRings(OG_L("Rings: quit the game, run Switch rings.command, then start the game again.")) end
+  return v
 end
 function H.SetRing(which, on)
   if on then db()[RKEY[which]] = nil else db()[RKEY[which]] = false end
@@ -315,7 +314,6 @@ function H.SetRing(which, on)
 end
 local rf = CreateFrame("Frame")
 H.ringFrame = rf
--- once, when the saved choice is known and before the world's creatures are made; the game keeps it until it closes
 rf:RegisterEvent("VARIABLES_LOADED")
 rf:SetScript("OnEvent", function() rf:UnregisterAllEvents(); H.RingsApply(true) end)
 OG_Switch.OnSwitch("haki", function() H.RingsApply() end)
@@ -372,7 +370,7 @@ if oldSlash then
       local _, _, w, arg = string.find(string.lower(msg or ""), "^%S+%s+(%S+)%s*(%S*)")
       if RKEY[w or ""] and (arg == "on" or arg == "off") then H.SetRing(w, arg == "on") end
       say(OG_L("Rings: attack range %s, aggro %s.", H.RingOn("reach") and OG_L("on") or OG_L("off"),
-        H.RingOn("aggro") and OG_L("on") or OG_L("off")) .. (RemapDisplayID and "" or (" " .. OG_L("Needs VanillaHelpers."))))
+        H.RingOn("aggro") and OG_L("on") or OG_L("off")))
       if UnitExists("target") then
         local R, a, b = H.Reach("target")
         local short = H.MeleeShort("target")

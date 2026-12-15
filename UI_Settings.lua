@@ -683,8 +683,8 @@ local function buildHaki(page)
   P.pageBottom.haki = y
 end
 
--- Rings (Geo 15 Dec): the two ground lines patch-R.mpq draws under the creatures in OG_RINGS. One switch each; they
--- change what the game shows when those creatures come into view again (Haki.lua RingsApply). Haki off: no lines.
+-- Rings (Geo 15 Dec): the two ground lines patch-R.mpq draws under the creatures in OG_RINGS. One switch each; the
+-- choice applies after a restart with "Switch rings.command" (Haki.lua RingsApply). Haki off: no lines.
 local function buildRings(page)
   local H = OG_Haki
   local f = CreateFrame("Frame", nil, page); f:SetPoint("TOPLEFT", PAGE_X, 0); f:SetWidth(GEN_W); f:SetHeight(U.BODY_H)
@@ -707,7 +707,7 @@ local function buildRings(page)
   y = howTo(f, y, {
     { "Attack range", "Orange line. Your centre inside it: you can hit." },
     { "Aggro range", "Red line. For a level 60. Bosses: 23 yd." },
-    { "When it changes", "When the mob comes into view again." },
+    { "To apply", "Quit the game, run Switch rings.command, start again." },
     { "True numbers", "/og rings with a target: its range and how far you are." },
   })
   P.pageBottom.rings = y
