@@ -25,7 +25,7 @@ local xpLoading, xpAt, xpVer = true, 0, nil
 local function xpReady()
   return type(UnitXP) == "function" and not xpLoading and GetTime and GetTime() >= xpAt
 end
-function GeoXP(cmd, a, b)
+function GeoXP(cmd, a, b, mode)
   if type(cmd) ~= "string" or not xpReady() then return nil end
   if cmd ~= "version" then
     if type(a) ~= "string" or type(b) ~= "string" then return nil end
@@ -33,7 +33,8 @@ function GeoXP(cmd, a, b)
     if UnitIsDead and (UnitIsDead(a) or UnitIsDead(b)) then return nil end
   end
   local ok, r
-  if b ~= nil then ok, r = pcall(UnitXP, cmd, a, b)
+  if mode ~= nil then ok, r = pcall(UnitXP, cmd, a, b, mode)
+  elseif b ~= nil then ok, r = pcall(UnitXP, cmd, a, b)
   elseif a ~= nil then ok, r = pcall(UnitXP, cmd, a)
   else ok, r = pcall(UnitXP, cmd) end
   if ok then return r end

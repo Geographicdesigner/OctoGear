@@ -1,4 +1,4 @@
--- made by tools/patch/build_rings.py; the displays patch-R.mpq gives rings (step ids 0 outline .. 3 full red)
+-- made by tools/patch/build_rings.py; ids = the displays patch-R.mpq adds: both rings, attack range only, aggro only, none
 OG_RINGS = {
   [3019] = { aggro = 20, reach = 5, ids = { 98000, 98001, 98002, 98003 } }, -- Training dummy (WoodenDummy)
   [16074] = { aggro = 20, reach = 5, ids = { 98004, 98005, 98006, 98007 } }, -- Training dummy x1.5 (WoodenDummy)

@@ -282,90 +282,63 @@ OG_Switch.OnSwitch("haki", function(on)
   if on then tname = enemyTarget(); ttname = tname and UnitName("targettarget") or nil end
 end)
 
--- Ground rings (test build, Geo 15 Dec, option 1). patch-R.mpq (tools/patch/build_rings.py) gives the creatures in
--- OG_RINGS (RingData.lua) 4 copies of their model: the aggro ring at 4 red steps (0 outline, 1 = 30 %, 2 = 60 %,
--- 3 = full) and the attack reach ring. Every 0.1 s Haki looks at your target and mouse-over (and keeps the mobs it
--- saw by GUID with SuperWoW); for a mob with rings it picks the step from your distance (GeoXP distanceBetween) and
--- swaps its model with VanillaHelpers' SetUnitDisplayID, only when the step changes:
---   farther than aggro + start: 0 · within aggro + start: 1 · within aggro + start / 2: 2 · inside aggro: 3.
--- On by default in this test build; /og rings on | off | <yd>. start = 10 yd by default (db().ringStart). Off: every mob goes back to the model the server gave.
--- Without patch-R nothing shows (the new display ids don't exist); without VanillaHelpers nothing is swapped.
+-- Ground rings (Geo 15 Dec, v2). patch-R.mpq (tools/patch/build_rings.py) draws two thin lines under the creatures in
+-- OG_RINGS (RingData.lua): red = aggro range, orange = attack range. Each creature has 4 displays in the patch: both
+-- lines, attack range only, aggro only, none; its own display shows both. Settings › Rings picks one with
+-- VanillaHelpers' RemapDisplayID (all creatures with that look; it shows when they come into view again). Haki off: none.
+-- The true attack range is worked out live from the server's numbers (nampower GetUnitField "combatReach"):
+-- centre to centre max(5, your reach + its reach + 4/3). /og rings prints it, and how far you are from it (UnitXP's
+-- own melee check, "meleeAutoAttack": 0 = you can hit).
 local RINGS = OG_RINGS or {}
-local REV = {}   -- step display id -> the mob's own display id
-for did, r in pairs(RINGS) do for _, id in ipairs(r.ids) do REV[id] = did end end
-local seen = {}  -- guid (or unit) -> { did = own display, step = step applied }
-H.ringSeen = seen   -- tests
-local function ringsOn() return db().rings ~= false end   -- on unless switched off (test build)
-function H.RingsOn() return ringsOn() end
-local function displayOf(u)
-  if not UnitDisplayInfo then return nil end
-  local ok, a = pcall(UnitDisplayInfo, u)
-  if not ok then return nil end
-  if type(a) == "table" then a = a.displayID or a.displayId or a[1] end
-  return tonumber(a)
+local RKEY = { reach = "ringReach", aggro = "ringAggro" }
+function H.RingOn(which) return db()[RKEY[which]] ~= false end   -- on unless switched off
+function H.RingVariant()   -- 1 both, 2 attack range only, 3 aggro only, 4 none
+  if not OG_Switch.On("haki") then return 4 end
+  local r, a = H.RingOn("reach"), H.RingOn("aggro")
+  if r and a then return 1 elseif r then return 2 elseif a then return 3 end
+  return 4
 end
-local function setDisplay(u, id)
-  if SetUnitDisplayID then pcall(SetUnitDisplayID, u, id) end
-end
-function H.RingStep(d, aggro, start)
-  if not d then return 0 end
-  start = start or 10
-  if d <= aggro then return 3 elseif d <= aggro + start / 2 then return 2 elseif d <= aggro + start then return 1 end
-  return 0
-end
-local RUNITS = { "target", "mouseover" }
-local function ringUnit(u, key)
-  if not UnitExists(u) or (UnitIsDeadOrGhost and UnitIsDeadOrGhost(u)) then return false end
-  local s = seen[key]
-  local did = s and s.did
-  if not did then
-    local cur = displayOf(u)
-    did = cur and (REV[cur] or cur)
-    if not did or not RINGS[did] then return false end
-    s = { did = did, step = -1 }; seen[key] = s
+local applied
+function H.RingsApply(force)
+  if not RemapDisplayID then return false end
+  local v = H.RingVariant()
+  if v == applied and not force then return true end
+  for did, r in pairs(RINGS) do
+    if v == 1 then pcall(RemapDisplayID, did) else pcall(RemapDisplayID, did, r.ids[v]) end
   end
-  local r = RINGS[did]
-  local d = GeoXP and GeoXP("distanceBetween", "player", u)
-  local step = H.RingStep(d, r.aggro, db().ringStart or 10)
-  if step ~= s.step then s.step = step; setDisplay(u, r.ids[step + 1]) end
+  applied = v
   return true
 end
-local function ringsTick()
-  local done = {}
-  for _, u in ipairs(RUNITS) do
-    local _, g = UnitExists(u)
-    local key = (type(g) == "string" and g ~= "") and g or u
-    if not done[key] and ringUnit(u, key) then done[key] = true end
-  end
-  -- mobs seen before, by GUID (SuperWoW lets a GUID stand for a unit); gone or dead ones are dropped
-  for key in pairs(seen) do
-    if not done[key] and key ~= "target" and key ~= "mouseover" then
-      if not ringUnit(key, key) then seen[key] = nil end
-    end
-  end
-end
-local function ringsReset()
-  for key in pairs(seen) do
-    if UnitExists(key) then setDisplay(key, nil) end
-    seen[key] = nil
-  end
-end
-H.RingsReset = ringsReset
-function H.SetRings(on)
-  if on then db().rings = nil else db().rings = false end
-  if not on then ringsReset() end
+function H.SetRing(which, on)
+  if on then db()[RKEY[which]] = nil else db()[RKEY[which]] = false end
+  H.RingsApply()
 end
 local rf = CreateFrame("Frame")
 H.ringFrame = rf
-local racc = 0
-rf:SetScript("OnUpdate", function()
-  racc = racc + (arg1 or 0)
-  if racc < 0.1 then return end
-  racc = 0
-  if ringsOn() then ringsTick() end
-end)
-OG_Switch.Add("haki", rf, {})
-OG_Switch.OnSwitch("haki", function(on) if not on then ringsReset() end end)
+-- once, when the saved choice is known and before the world's creatures are made; the game keeps it until it closes
+rf:RegisterEvent("VARIABLES_LOADED")
+rf:SetScript("OnEvent", function() rf:UnregisterAllEvents(); H.RingsApply(true) end)
+OG_Switch.OnSwitch("haki", function() H.RingsApply() end)
+
+local function field(u, f)
+  if not GetUnitField then return nil end
+  local ok, v = pcall(GetUnitField, u, f)
+  if ok then return tonumber(v) end
+end
+function H.Reach(u)   -- yd, centre to centre, you can hit u from; your combat reach; its combat reach
+  local a, b = field("player", "combatReach"), field(u, "combatReach")
+  if not a or not b then return nil end
+  return math.max(5, a + b + 4 / 3), a, b
+end
+function H.AggroRange(u)   -- about: 20 yd at the same level, 1 yd per level between you, 5 to 45
+  local pl, tl = UnitLevel("player"), UnitLevel(u)
+  if not pl or not tl then return nil end
+  if tl < 0 then tl = pl + 3 end   -- "??" = a boss, 3 levels above
+  return math.max(5, math.min(45, 20 + tl - pl)), tl, pl
+end
+function H.MeleeShort(u)   -- yd you are too far for a melee hit (0 = you can hit)
+  return GeoXP and GeoXP("distanceBetween", "player", u, "meleeAutoAttack")
+end
 
 -- /og haki: what Haki knows now, and the time it takes
 local function say(msg) DEFAULT_CHAT_FRAME:AddMessage("|cff9f7aea[OctoGear]|r " .. msg) end
@@ -396,13 +369,21 @@ if oldSlash then
     local _, _, cmd = string.find(string.lower(msg or ""), "^(%S*)")
     if cmd == "haki" then H.Slash()
     elseif cmd == "rings" then
-      local _, _, arg = string.find(string.lower(msg or ""), "^%S+%s+(%S+)")
-      if arg == "on" then H.SetRings(true) elseif arg == "off" then H.SetRings(false)
-      elseif tonumber(arg or "") then db().ringStart = math.max(0, math.min(40, tonumber(arg))) end
-      local cnt = 0
-      for _ in pairs(seen) do cnt = cnt + 1 end
-      say(OG_L("Haki rings: %s, red starts %d yd outside, %d mob(s) with rings now.", ringsOn() and OG_L("on") or OG_L("off"),
-        db().ringStart or 10, cnt) .. ((SetUnitDisplayID and UnitDisplayInfo) and "" or (" " .. OG_L("Needs VanillaHelpers."))))
+      local _, _, w, arg = string.find(string.lower(msg or ""), "^%S+%s+(%S+)%s*(%S*)")
+      if RKEY[w or ""] and (arg == "on" or arg == "off") then H.SetRing(w, arg == "on") end
+      say(OG_L("Rings: attack range %s, aggro %s.", H.RingOn("reach") and OG_L("on") or OG_L("off"),
+        H.RingOn("aggro") and OG_L("on") or OG_L("off")) .. (RemapDisplayID and "" or (" " .. OG_L("Needs VanillaHelpers."))))
+      if UnitExists("target") then
+        local R, a, b = H.Reach("target")
+        local short = H.MeleeShort("target")
+        local now = short and (short <= 0 and OG_L("You can hit it now.") or OG_L("You are %.1f yd too far.", short)) or ""
+        if R then
+          say(OG_L("%s: you can hit it from %.1f yd, centre to centre (your reach %.2f + its %.2f + 1.33, at least 5).",
+            UnitName("target") or "?", R, a, b) .. " " .. now)
+        else say(OG_L("True attack range needs nampower.") .. " " .. now) end
+        local ag, tl, pl = H.AggroRange("target")
+        if ag then say(OG_L("Aggro: about %d yd (it is level %d, you %d).", ag, tl, pl)) end
+      end
     else oldSlash(msg) end
   end
 end
