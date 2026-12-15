@@ -938,6 +938,30 @@ local function totals(X, plan, ench)
 end
 S.totals = function(X, plan) return totals(X, plan, enchTotals(X)) end
 
+-- 6.2.2 (All classes site 30c7, hitW / dwX): hit above the cap still counts for up to 19% more hit when auto attacks can
+-- miss more: Rogues (every spec) at 0.41 x the Hit weight; Warriors other than Protection at 0.34 x when a one-hand
+-- weapon is worn in the off-hand. Estimated on the site (9 raid logs). Nil for every other class and spec.
+local DWTYPE = { Sword = 1, Axe = 1, Mace = 1, Dagger = 1, ["Fist Weapon"] = 1 }
+local function dwWorn(X)
+  for _, it in ipairs(X.equipped or {}) do
+    if has(it.slotKeys, "SecondaryHandSlot") then
+      for _, l in ipairs(lines(it.tooltip or "")) do
+        local _, _, sl, ty = string.find(l, "^(%a[%a%- ]-)[ \t]+(%a[%a ]-)[ \t]*$")
+        if (sl == "One-Hand" or sl == "Off Hand") and ty and DWTYPE[ty] then return true end
+      end
+    end
+  end
+  return false
+end
+function S.hitX(X)
+  if X._hitx ~= nil then return X._hitx or nil end
+  local c, r = X.D and X.D.cls, false
+  if c == "ROGUE" then r = { f = 0.41, r = 19 }
+  elseif c == "WARRIOR" and X.D.specName ~= "Protection" and dwWorn(X) then r = { f = 0.34, r = 19 } end
+  X._hitx = r
+  return r or nil
+end
+
 function S.score(X, plan)
   local wh, hk = WH(X), X.HK
   local v, h = 0, 0
@@ -968,7 +992,9 @@ function S.score(X, plan)
       v = v + K.w * n
     end
   end
-  return v + wh * math.min(h, gearCap(X, plan))
+  local gc = gearCap(X, plan)
+  local hx = S.hitX(X)
+  return v + wh * (math.min(h, gc) + (hx and hx.f * math.max(0, math.min(h - gc, hx.r)) or 0))
 end
 local score = S.score
 

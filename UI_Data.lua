@@ -188,6 +188,7 @@ function U.DataFor(key)
   -- All classes abc1 (Lead/Data, 11 Dec): the melee Survival hunter set: hit cap and haste follow the main hand, not the bow
   D2.melee = (me == "HUNTER" and s.name == U.MELEE_SV) or nil
   D2.cls, D2.key, D2.host, D2.version = me, key, h, OG_CLASSDATA[me].version
+  D2.specName = s.name   -- 6.2.2: the dual-wield hit rule (UI_Score.lua hitX) skips Protection warriors
   CDKEY[key] = D2
   return D2
 end
