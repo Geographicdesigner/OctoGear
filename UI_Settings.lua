@@ -34,7 +34,7 @@ end
 U.Stack = stack
 
 -- window names are names, the same in every language (Geo 11 Dec): "Threat" stays Threat in French, not Menace
-local NAMES = { Meter = true, Threat = true, Dots = true, Haki = true, Rings = true }
+local NAMES = { Meter = true, Threat = true, Dots = true, Haki = true }
 local function cardTitle(parent, text) local t = U.Text(parent, "sc", 17, U.C.fg); t:SetText(NAMES[text] and text or OG_L(text)); return t end
 local function note(parent, text) local t = U.Text(parent, "sans", 12.5, U.C.muted); t:SetText(text and text ~= "" and OG_L(text) or ""); return t end
 local function label(parent, text, w)
@@ -667,36 +667,6 @@ local function buildHaki(page)
   P.pageBottom.haki = y
 end
 
--- Rings (Geo 15 Dec): the two ground lines patch-R.mpq draws under the creatures in OG_RINGS. One switch each; the
--- choice applies after a restart with "Switch rings.command" (Haki.lua RingsApply). Haki off: no lines.
-local function buildRings(page)
-  local H = OG_Haki
-  local f = CreateFrame("Frame", nil, page); f:SetPoint("TOPLEFT", PAGE_X, 0); f:SetWidth(GEN_W); f:SetHeight(U.BODY_H)
-  P.rings = {}
-  local ROWS = { { "Attack range", "reach" }, { "Aggro range", "aggro" } }
-  local y = card(f, 0, "Rings", "Lines on the ground under training dummies and BWL bosses. Needs patch-R.", function(inner, put)
-    for _, rw in ipairs(ROWS) do
-      local which = rw[2]
-      cardRow(inner, put, rw[1], nil, false, function(r)
-        local t = toggle(r, function(on)
-          if H and H.SetRing then H.SetRing(which, on) end
-          U.RefreshSettings()
-        end)
-        t:SetPoint("RIGHT", r, "RIGHT", 0, 0)
-        P.rings[which] = t
-      end)
-    end
-  end)
-  P.cardBottom.rings = y
-  y = howTo(f, y, {
-    { "Attack range", "Orange line. Your nose past it: you can hit." },
-    { "Aggro range", "Red line. For a level 60. Bosses: 23 yd." },
-    { "To apply", "Quit the game, run Switch rings.command, start again." },
-    { "True numbers", "/og rings with a target: its range and how far you are." },
-  })
-  P.pageBottom.rings = y
-end
-
 -- the list on the left: four rows, the open one highlighted (fill picked, border epic)
 local NAV = {
   { "gen", "General", "Scan, recording, language, report" },
@@ -704,9 +674,7 @@ local NAV = {
   { "threat", "Threat", "Aggro warning" },
   { "dot", "Dots", "Your debuffs on enemies" },
   { "haki", "Haki", "Background helper" },
-  { "rings", "Rings", "Attack and aggro range" },
 }
-if not OG_RINGS then table.remove(NAV) end   -- no RingData.lua (releases): no Rings page
 local function buildNav(page)
   local nav = CreateFrame("Frame", nil, page); nav:SetPoint("TOPLEFT", page, "TOPLEFT", 0, 0); nav:SetWidth(NAV_W); nav:SetHeight(U.BODY_H)
   local div = U.Rect(nav, "BORDER", U.C.line); div:SetWidth(1); div:SetHeight(U.BODY_H); div:SetPoint("TOPRIGHT", nav, "TOPRIGHT", 0, 0)
@@ -755,11 +723,6 @@ local function build(page)
   local hk = CreateFrame("Frame", nil, page); hk:SetPoint("TOPLEFT", 0, 0); hk:SetWidth(U.BODY_W); hk:SetHeight(U.BODY_H)
   P.pages.haki = hk
   buildHaki(hk)
-  if OG_RINGS then
-    local rg = CreateFrame("Frame", nil, page); rg:SetPoint("TOPLEFT", 0, 0); rg:SetWidth(U.BODY_W); rg:SetHeight(U.BODY_H)
-    P.pages.rings = rg
-    buildRings(rg)
-  end
   U.ShowSettingsPage("gen")
 end
 
@@ -851,9 +814,6 @@ function U.RefreshSettings()
     for key, t in pairs(P.haki) do t:SetPicked(OG_Haki.On(key)) end
     if P.hakiShow then P.hakiShow:SetPicked(OG_Haki.DB().show == true) end
     if P.hakiBg and not P.hakiBg.drag then P.hakiBg:SetValue(OG_Haki.DB().bg or 0) end
-  end
-  if P.rings and OG_Haki and OG_Haki.RingOn then
-    for which, t in pairs(P.rings) do t:SetPicked(OG_Haki.RingOn(which)) end
   end
   if P.hakiDist and OG_Dot and OG_Dot.BarDistance then
     local e, v = P.hakiDist, OG_Dot.BarDistance()

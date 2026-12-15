@@ -293,7 +293,8 @@ end)
 local RKEY = { reach = "ringReach", aggro = "ringAggro" }
 local VNAME = { "both", "reach", "aggro", "none" }
 -- The whole ring feature (switches, Reach line, /og rings, range log, mob notes) runs only when RingData.lua is
--- loaded (OG_RINGS). Releases leave RingData.lua out, so it is fully off there (6.2.2: ground rings are a test build).
+-- loaded (OG_RINGS). 15 Dec: RingData.lua is no longer part of OctoGear (rings moved to the separate add-on
+-- OctoGear - Rings), so all of this stays off.
 function H.RingsBuilt() return OG_RINGS ~= nil end
 function H.RingOn(which) return OG_RINGS ~= nil and db()[RKEY[which]] ~= false end   -- on unless switched off
 function H.RingVariant()   -- 1 both, 2 attack range only, 3 aggro only, 4 none
