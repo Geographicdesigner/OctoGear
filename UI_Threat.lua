@@ -9,6 +9,10 @@ local U = OG_UI
 local T = OG_Threat
 if not (U and U.Box and T) then return end
 local W, MAXROWS, MOBS, RH, PAD = 280, 8, 5, 20, 6
+-- 6.2.2 (Geo 15 Dec): the width can be dragged from the sides and corners (220-520 px, saved per character). The
+-- height still fits what the window lists (Rows shown in Settings), so dragging changes the width only.
+local MINW, MAXW = 220, 520
+local function WW(f) return (f and f.ogW) or W end
 -- Settings (Geo 11 Dec: wired, so the preview and the window always agree): Rows shown 5/8, Warn at 70/80/90 %
 -- (your line at the bottom turns to the bar colour from that %)
 function T.Rows() return (T.DB and T.DB().rows) or 8 end
@@ -82,7 +86,7 @@ end
 
 local function newRow(parent)
   local r = CreateFrame("Button", nil, parent)
-  r:SetWidth(W - 2 * PAD); r:SetHeight(RH)
+  r:SetWidth(WW(parent) - 2 * PAD); r:SetHeight(RH)
   local bg = U.Rect(r, "BACKGROUND", U.C.bg); bg:SetAllPoints(r)
   r.bar = U.Rect(r, "BORDER", U.C.fg); r.bar:SetPoint("TOPLEFT", 0, 0); r.bar:SetPoint("BOTTOMLEFT", 0, 0)
   -- the left shade: black 30% fading to nothing over 75 px (only over the bar)
@@ -104,14 +108,15 @@ end
 local function fill(r, left, lc, bold, right, mid, mc, pc, tank, cls)
   r.v:SetText(right or ""); r.m:SetText(mid or ""); r.m:SetTextColor(U.hex(mc or U.C.fg))
   -- the name gets what the number (and the player, in the tank list) leave, cut with "…"
-  local avail = W - 2 * PAD - 12 - (right and right ~= "" and U.LabelW(r.v, right) + 8 or 0) - (mid and U.LabelW(r.m, mid) + 8 or 0)
+  local rw = WW(r:GetParent()) - 2 * PAD
+  local avail = rw - 12 - (right and right ~= "" and U.LabelW(r.v, right) + 8 or 0) - (mid and U.LabelW(r.m, mid) + 8 or 0)
   local fs = bold and r.lb or r.l
   r.l:SetText(""); r.lb:SetText("")
   U.FitText(fs, left, avail)
   r.l:SetTextColor(U.hex(lc)); r.lb:SetTextColor(U.hex(lc))
   if pc and pc > 0 then
     local c = (cls and T.ClassColours() and U.CLASS[cls]) or (tank and T.TANK) or T.Heat(pc)
-    local bw = math.max(2, math.min(100, pc) / 100 * (W - 2 * PAD))
+    local bw = math.max(2, math.min(100, pc) / 100 * rw)
     r.bar:SetVertexColor(U.hex(c)); r.bar:SetWidth(bw); r.bar:Show()
     r.shade:SetWidth(math.min(75, bw)); r.shade:Show()
   else r.bar:Hide(); r.shade:Hide() end
@@ -144,7 +149,15 @@ local function make(w)
   w.hr = U.Rect(w, "ARTWORK", U.C.line); w.hr:SetHeight(1)
   w.hr:SetPoint("BOTTOMLEFT", w, "BOTTOMLEFT", PAD, PAD + 22 + 5); w.hr:SetPoint("BOTTOMRIGHT", w, "BOTTOMRIGHT", -PAD, PAD + 22 + 5)
   w.foot = U.Text(w, "sans", 11.5, U.C.muted); w.foot:SetPoint("LEFT", w, "BOTTOMLEFT", PAD + 2, PAD + 11)
-  w.foot:SetWidth(W - 2 * PAD - 4); w.foot:SetJustifyH("LEFT")
+  w.foot:SetWidth(WW(w) - 2 * PAD - 4); w.foot:SetJustifyH("LEFT")
+end
+-- 6.2.2: the window's width (resizing): rows, mob rows and the foot follow; fill() and paint() read w.ogW
+local function setW(w, x)
+  x = math.floor(math.max(MINW, math.min(MAXW, x or W)) + 0.5)
+  w.ogW = x; w:SetWidth(x)
+  for _, r in ipairs(w.rows) do r:SetWidth(x - 2 * PAD) end
+  for _, r in ipairs(w.mobRows) do r:SetWidth(x - 2 * PAD) end
+  w.foot:SetWidth(x - 2 * PAD - 4)
 end
 
 local function build()
@@ -152,6 +165,7 @@ local function build()
   win:SetWidth(W); win:SetHeight(100)
   win:SetFrameStrata("MEDIUM")
   make(win)
+  setW(win, T.DB().w or W)
   for i, r in ipairs(win.rows) do rows[i] = r end
   for i, r in ipairs(win.mobRows) do mobRows[i] = r end
   local pos = T.DB().pos
@@ -166,6 +180,20 @@ local function build()
     local p, _, _, x, y = this:GetPoint(1)
     T.DB().pos = { p or "CENTER", x or 0, y or 0 }
   end)
+  -- 6.2.2: resize from the sides and corners; the corners change the width too (the height fits the list)
+  if U.Resizer then
+    U.Resizer(win, {
+      sides = { { "LEFT", "LEFT" }, { "RIGHT", "RIGHT" }, { "TOPLEFT", "LEFT" }, { "TOPRIGHT", "RIGHT" },
+        { "BOTTOMLEFT", "LEFT" }, { "BOTTOMRIGHT", "RIGHT" } },
+      minW = MINW, maxW = MAXW, minH = 40, maxH = 2000,
+      onSize = function(wd) T.SizeTo(wd) end,
+      onStop = function()
+        local p, _, _, x, y = win:GetPoint(1)
+        T.DB().pos = { p or "CENTER", x or 0, y or 0 }
+        T.Redraw()
+      end,
+    })
+  end
   win:Hide()
 end
 
@@ -174,7 +202,7 @@ end
 local function paint(w, d)
   local tank = d.tank
   w.tank:Set(OG_L("Tank"), tank)
-  U.FitText(w.mob, d.target or "", W - 2 * PAD - 8 - U.LabelW(w.title, "Threat") - 6 - w.tank:GetWidth() - 4 - 24 - 6)
+  U.FitText(w.mob, d.target or "", WW(w) - 2 * PAD - 8 - U.LabelW(w.title, "Threat") - 6 - w.tank:GetWidth() - 4 - 24 - 6)
   local y = PAD + 24 + 8
   for _, r in ipairs(w.mobRows) do r:Hide(); r.who = nil end
   for _, r in ipairs(w.rows) do r:Hide(); r.tipT = nil end
@@ -234,6 +262,15 @@ local function paint(w, d)
     w.foot:SetText(""); w.foot:SetTextColor(U.hex(U.C.muted))
   end
 end
+
+-- the window width from a drag (saved per character)
+function T.SizeTo(wd)
+  if not win then return end
+  setW(win, wd)
+  T.DB().w = (win.ogW ~= W) and win.ogW or nil
+  T.Redraw()
+end
+T.Win = function() return win end   -- for the tests
 
 function T.Redraw()
   if not win or not win:IsShown() then return end

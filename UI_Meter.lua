@@ -8,6 +8,58 @@ local U = OG_UI
 local M = OG_Meter
 if not (U and U.Box and M) then return end
 local W, PAD, MAXROWS = 280, 6, 14
+-- 6.2.2 (Geo 15 Dec): the window can be resized by dragging its edges and corners. Width 260-520 px (the bars and
+-- names stretch); height picks the rows shown (3-14, the same number as Rows shown in Settings). Saved per character.
+local MINW, MAXW = 260, 520
+M.MINW, M.MAXW = MINW, MAXW
+
+-- 6.2.2: drag-to-resize for the meter and threat windows. Invisible 5 px bands on the edges and 9 px corners call
+-- the game's own StartSizing; a small dot grip shows the bottom-right corner. o.sides: the edges and corners to use,
+-- each { point, sizing point } (the threat window turns its corners into width-only sizing). o.onSize(w, h) while
+-- dragging, o.onStop() after.
+local EDGE, CORNER = 5, 9
+local SIDES = {
+  TOP = { "TOPLEFT", CORNER, 0, "TOPRIGHT", -CORNER, 0, nil, EDGE }, BOTTOM = { "BOTTOMLEFT", CORNER, 0, "BOTTOMRIGHT", -CORNER, 0, nil, EDGE },
+  LEFT = { "TOPLEFT", 0, -CORNER, "BOTTOMLEFT", 0, CORNER, EDGE, nil }, RIGHT = { "TOPRIGHT", 0, -CORNER, "BOTTOMRIGHT", 0, CORNER, EDGE, nil },
+  TOPLEFT = { "TOPLEFT", 0, 0, nil, 0, 0, CORNER, CORNER }, TOPRIGHT = { "TOPRIGHT", 0, 0, nil, 0, 0, CORNER, CORNER },
+  BOTTOMLEFT = { "BOTTOMLEFT", 0, 0, nil, 0, 0, CORNER, CORNER }, BOTTOMRIGHT = { "BOTTOMRIGHT", 0, 0, nil, 0, 0, CORNER, CORNER },
+}
+function U.Resizer(win, o)
+  if not (win.SetResizable and win.StartSizing) then return end
+  win:SetResizable(true)
+  if win.SetMinResize then win:SetMinResize(o.minW, o.minH or 40) end
+  if win.SetMaxResize then win:SetMaxResize(o.maxW, o.maxH or 2000) end
+  win.edges = {}
+  for _, s in ipairs(o.sides) do
+    local d, how = SIDES[s[1]], s[2]
+    local e = CreateFrame("Frame", nil, win)
+    e:SetFrameLevel(win:GetFrameLevel() + 30)
+    e:SetPoint(d[1], win, d[1], d[2], d[3])
+    if d[4] then e:SetPoint(d[4], win, d[4], d[5], d[6]) end
+    if d[7] then e:SetWidth(d[7]) end
+    if d[8] then e:SetHeight(d[8]) end
+    e:EnableMouse(true)
+    e:SetScript("OnMouseDown", function()
+      if arg1 ~= "LeftButton" then return end
+      win.sizing = true; win:StartSizing(how)
+    end)
+    e:SetScript("OnMouseUp", function()
+      if not win.sizing then return end
+      win:StopMovingOrSizing(); win.sizing = false
+      if o.onStop then o.onStop() end
+    end)
+    win.edges[s[1]] = e
+  end
+  -- the grip: three small dots in the bottom-right corner (muted)
+  local g = win.edges.BOTTOMRIGHT
+  if g then
+    for _, xy in ipairs({ { -2, 2 }, { -5, 2 }, { -2, 5 } }) do
+      local d = U.Rect(g, "OVERLAY", U.C.muted); d:SetWidth(2); d:SetHeight(2)
+      d:SetPoint("BOTTOMRIGHT", g, "BOTTOMRIGHT", xy[1], xy[2])
+    end
+  end
+  win:SetScript("OnSizeChanged", function() if win.sizing and o.onSize then o.onSize(win:GetWidth(), win:GetHeight()) end end)
+end
 local MODES = { "dmg", "heal" }
 -- Settings (Geo 11 Dec: wired, so the preview and the window always agree): Rows shown 5/8/10 or your own 3-14
 -- (10 by default), Bar height 16-24 px
@@ -188,7 +240,7 @@ local function make(w)
   w.rows = {}
   for i = 1, MAXROWS do
     local r = CreateFrame("Button", nil, w)
-    r:SetWidth(W - 2 * PAD)
+    r:SetWidth((w.ogW or W) - 2 * PAD)
     local bg = U.Rect(r, "BACKGROUND", U.C.bg); bg:SetAllPoints(r)
     r.bar = U.Rect(r, "BORDER", U.C.fg, 0.45); r.bar:SetPoint("TOPLEFT", 0, 0); r.bar:SetPoint("BOTTOMLEFT", 0, 0)
     r.sel = U.Box(r, { r = 3, line = U.C.epic })
@@ -211,8 +263,17 @@ local function make(w)
   w.clear:SetScript("OnEnter", function() U.TipRows(this, { OG_L("Clear"), OG_L("Empties Current and Overall.") }) end)
   w.clear:SetScript("OnLeave", function() GameTooltip:Hide() end)
   w.time = U.Text(w, "mono", 11, U.C.muted); w.time:SetPoint("RIGHT", w.clear, "LEFT", -8, 0)
-  w.foot = U.Text(w, "sans", 11.5, U.C.muted); w.foot:SetPoint("LEFT", w, "BOTTOMLEFT", PAD + 2, PAD + 11); w.foot:SetWidth(W - 120); w.foot:SetJustifyH("LEFT")
+  w.foot = U.Text(w, "sans", 11.5, U.C.muted); w.foot:SetPoint("LEFT", w, "BOTTOMLEFT", PAD + 2, PAD + 11); w.foot:SetWidth((w.ogW or W) - 120); w.foot:SetJustifyH("LEFT")
 end
+-- 6.2.2: the window's width (resizing): the rows, their bars (row() reads w.ogW) and the foot follow
+local function setW(w, x)
+  x = math.floor(math.max(MINW, math.min(MAXW, x or W)) + 0.5)
+  w.ogW = x; w:SetWidth(x)
+  for _, r in ipairs(w.rows) do r:SetWidth(x - 2 * PAD) end
+  w.foot:SetWidth(x - 120)
+end
+-- the space around the rows (head, gaps, foot)
+local CHROME = PAD + 26 + 4 + 6 + 1 + 5 + 22 + PAD
 -- rows shown and bar height from Settings: places the rows and sets the window's height
 local function relayout(w)
   local n, rh = M.Rows(), M.BarH()
@@ -220,7 +281,8 @@ local function relayout(w)
     r:ClearAllPoints(); r:SetPoint("TOPLEFT", PAD, -(PAD + 26 + 4) - (i - 1) * (rh + 2)); r:SetHeight(rh)
     if i > n then r:Hide() end
   end
-  w:SetHeight(M.Height())
+  -- while you drag an edge the window keeps the height you drag to; it snaps to whole rows when you let go
+  if not w.sizing then w:SetHeight(M.Height()) end
 end
 
 local function build()
@@ -228,6 +290,7 @@ local function build()
   win:SetWidth(W); win:SetHeight(M.Height())
   win:SetFrameStrata("MEDIUM")
   make(win)
+  setW(win, M.DB().w or W)
   rows = win.rows
   local pos = M.DB().pos
   if pos then win:SetPoint(pos[1], UIParent, pos[1], pos[2], pos[3]) else win:SetPoint("BOTTOMRIGHT", UIParent, "BOTTOMRIGHT", -24, 220) end
@@ -241,13 +304,40 @@ local function build()
   end)
   win:EnableMouseWheel(true)
   win:SetScript("OnMouseWheel", function() off = math.max(0, off - arg1); M.Redraw() end)
+  -- 6.2.2: resize from every edge and corner. The height picks the rows (the same setting as Rows shown).
+  U.Resizer(win, {
+    sides = { { "TOP", "TOP" }, { "BOTTOM", "BOTTOM" }, { "LEFT", "LEFT" }, { "RIGHT", "RIGHT" },
+      { "TOPLEFT", "TOPLEFT" }, { "TOPRIGHT", "TOPRIGHT" }, { "BOTTOMLEFT", "BOTTOMLEFT" }, { "BOTTOMRIGHT", "BOTTOMRIGHT" } },
+    minW = MINW, maxW = MAXW,
+    minH = CHROME + M.ROWS_MIN * (16 + 2), maxH = CHROME + M.ROWS_MAX * (24 + 2),
+    onSize = function(wd, h) M.SizeTo(wd, h) end,
+    onStop = function()
+      relayout(win)
+      local p, _, _, x, y = win:GetPoint(1)
+      M.DB().pos = { p or "CENTER", x or 0, y or 0 }
+      if U.RefreshSettings then pcall(U.RefreshSettings) end
+    end,
+  })
   relayout(win)
   win:Hide()
 end
 
+-- the window size from a drag: the width as dragged, the rows that fit the height (saved like Rows shown)
+function M.SizeTo(wd, h)
+  if not win then return end
+  setW(win, wd)
+  M.DB().w = (win.ogW ~= W) and win.ogW or nil
+  local n = math.floor((h - CHROME) / (M.BarH() + 2) + 0.5)
+  n = math.max(M.ROWS_MIN, math.min(M.ROWS_MAX, n))
+  if n ~= M.Rows() then M.DB().rows = (n ~= 10) and n or nil end
+  M.Redraw()
+end
+M.Win = function() return win end   -- for the tests
+
 local function row(r, left, right, col, frac, mine)
   r.l:SetText(left); r.v:SetText(right or "")
-  if frac and frac > 0 then r.bar:SetVertexColor(U.hex(col or U.C.fg)); r.bar:SetWidth(math.max(1, frac * (W - 2 * PAD))); r.bar:Show() else r.bar:Hide() end
+  local rw = (r:GetParent().ogW or W) - 2 * PAD
+  if frac and frac > 0 then r.bar:SetVertexColor(U.hex(col or U.C.fg)); r.bar:SetWidth(math.max(1, frac * rw)); r.bar:Show() else r.bar:Hide() end
   if r.sel.edgeFrame then if mine then r.sel.edgeFrame:Show() else r.sel.edgeFrame:Hide() end end
   r:Show()
 end
