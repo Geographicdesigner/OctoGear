@@ -18,7 +18,7 @@
 **Français**
 
 - Nouvelle mise en page de l'onglet Combats : la liste de gauche choisit ce que vous voyez (Tout, Boss, Trash, puis chaque boss avec ses wipes), avec les vues Joueurs et Combats. Cliquez sur un en-tête pour trier.
-- Combats : vos dégâts dans la liste de gauche, le titre et Combats sont le même nombre que votre ligne dans Joueurs.
+- Combats : vos dégâts dans la liste de gauche, dans le titre et dans la vue des combats sont le même nombre que votre ligne dans Joueurs.
 - Combats : un bouton « Voir les tests sur mannequin » en bas de la liste des journaux. Désactivé par défaut.
 - Dots : les affaiblissements sans cible, comme Cri démoralisant, Coup de tonnerre et Nova de givre, s'affichent maintenant comme les vôtres sur chaque ennemi touché.
 - Équipement : la carte Nouveau butin montre seulement le butin le plus récent que votre classe peut porter, que vous avez encore et qui est meilleur que ce que vous portez. Les objets gris et blancs ne remplissent plus la mémoire du butin.
