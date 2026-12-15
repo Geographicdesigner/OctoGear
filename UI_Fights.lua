@@ -849,9 +849,10 @@ end
 -- they show as their own rows in Pulls. Right: Players · Pulls (+ Timeline on a boss with a full record).
 local function groups(L)
   local ps = pulls(L)
-  local G = { raid = {}, all = ps, bosses = {}, trash = {}, byName = {}, wipes = 0 }
+  local G = { raid = {}, all = ps, bosses = {}, trash = {}, byName = {}, wipes = 0, kills = {} }
   for i, p in ipairs(ps) do
     if not p.wipe then table.insert(G.raid, p.f) end
+    if p.f.boss and not p.wipe then table.insert(G.kills, p.f) end
     if p.f.boss then
       local b = G.byName[p.f.name]
       if not b then b = { name = p.f.name, pulls = {}, wipes = 0 }; G.byName[p.f.name] = b end
@@ -868,6 +869,7 @@ U.FightGroups = groups
 local function counted(G, grp)
   if grp == "raid" then return G.raid end
   if grp == "trash" then return G.trash end
+  if grp == "@bosses" then return G.kills end
   local b = G.byName[grp or ""]
   return b and { b.kill } or {}
 end
@@ -877,6 +879,7 @@ local function pullRows(G, grp)
   if grp == "trash" then for _, f in ipairs(G.trash) do table.insert(out, { f = f }) end return out end
   local b = grp ~= "raid" and G.byName[grp or ""]
   local src = b and b.pulls or G.all
+  if grp == "@bosses" then src = {}; for _, p in ipairs(G.all) do if p.f.boss then table.insert(src, p) end end end
   local wn = {}
   for _, p in ipairs(src) do
     local r = { f = p.f, wipe = p.wipe }
@@ -903,7 +906,7 @@ local function logNote(L, G)
 end
 
 -- ---------- build ----------
-local LBL_H = 8 + 16 + 6   -- a section label: 8 above, the 16 px line, 6 under
+local LBL_H = 8 + 16 + 4   -- a section label: 8 above, the 16 px line, 4 under (9 bosses fit under the 3 top rows)
 local function leftRow(left, barW)
   local r = CreateFrame("Button", nil, left)
   r:SetWidth(LEFT_W); r:SetHeight(ROW_H)
@@ -929,7 +932,7 @@ local function leftRow(left, barW)
     -- 15 Dec (Geo: "I cannot go back into the whole raid"): a left row always goes back to its list, even when picked
     if U.PlayersBackToList then U.PlayersBackToList() end
     S.grp = this.grp; S.pull = nil; S.ppage = 0
-    if S.view == "tl" and (S.grp == "raid" or S.grp == "trash") then S.view = "players" end
+    if S.view == "tl" and (S.grp == "raid" or S.grp == "trash" or S.grp == "@bosses") then S.view = "players" end
     U.RefreshFights()
   end)
   return r
@@ -1039,6 +1042,7 @@ local function build(page)
   P.rowsBottom = U.BODY_H - 10 - 20 - 8
   local barW = LEFT_W - 16 - 128 - 34 - 40 - 3 * 8
   P.raidRow = leftRow(left, barW)
+  P.bossAllRow = leftRow(left, barW)   -- 15 Dec (Geo): Bosses and trash · Bosses · Trash at the top
   P.trashRow = leftRow(left, barW)
   P.bossLbl, P.trashLbl = label(left), label(left)
   P.maxRows = math.floor((P.rowsBottom - P.rowsTop) / ROW_H)
@@ -1086,7 +1090,7 @@ local function fillLeft(r, grp, name, color, list, maxD, picked, tag)
   U.FitName(r.name, name, w, r)
   r.name:SetTextColor(U.hex(color))
   if tag then r.tag:SetPoint("LEFT", r.name, "LEFT", math.min(w, U.TextFits(r.name, r.name:GetText() or "")) + 6, 0); r.tag:Show() else r.tag:Hide() end
-  if t.deaths > 0 then r.dead:Show() else r.dead:Hide() end
+  r.dead:Hide()   -- 15 Dec (Geo: "why the pink line?"): no death mark on these rows; deaths are in the title and Pulls
   U.Num(r.time, U.Clock(t.dur))
   local d = rate(t)
   r.bar:SetWidth(math.max(1, maxD > 0 and math.floor(r.barW * d / maxD + 0.5) or 1))
@@ -1153,13 +1157,13 @@ function U.RefreshFights()
   if not found then L = all[1]; S.log = L; S.grp = "raid"; S.pull = nil end
   if P.dummySw then P.dummySw:SetPicked(dummyOn()) end
   local G = L and groups(L)
-  if G and S.grp ~= "raid" and S.grp ~= "trash" and not G.byName[S.grp or ""] then S.grp = "raid" end
+  if G and S.grp ~= "raid" and S.grp ~= "trash" and S.grp ~= "@bosses" and not G.byName[S.grp or ""] then S.grp = "raid" end
   local isBoss = G and G.byName[S.grp or ""] and true or false
   local kill = isBoss and G.byName[S.grp].kill or nil
   local canTL = kill and hasRecord(L) and true or false
   if S.view == "tl" and not canTL then S.view = "players" end
   for _, r in ipairs(P.rows) do r:Hide() end
-  P.raidRow:Hide(); P.trashRow:Hide(); P.bossLbl:Hide(); P.bossLbl.n:Hide(); P.trashLbl:Hide(); P.trashLbl.n:Hide(); P.more:Hide()
+  P.raidRow:Hide(); P.bossAllRow:Hide(); P.trashRow:Hide(); P.bossLbl:Hide(); P.bossLbl.n:Hide(); P.trashLbl:Hide(); P.trashLbl.n:Hide(); P.more:Hide()
   P.back:Hide()
   if not L then
     P.logBtn:SetLabel(OG_L("No log")); P.logBtn:SetWidth(LEFT_W); P.logNote:SetText("")
@@ -1171,18 +1175,25 @@ function U.RefreshFights()
     if P.logBtn.arrow then P.logBtn.arrow:ClearAllPoints(); P.logBtn.arrow:SetPoint("RIGHT", P.logBtn, "RIGHT", -13, -1) end
     P.logNote:SetText(logNote(L, G))
     -- the bars share one scale: the best DPS of the rows shown
-    local maxD = math.max(rate(sumOf(G.raid)), rate(sumOf(G.trash)))
+    local maxD = math.max(rate(sumOf(G.raid)), rate(sumOf(G.trash)), rate(sumOf(G.kills)))
     for _, b in ipairs(G.bosses) do if b.kill then maxD = math.max(maxD, dps(b.kill)) end end
     local y = P.rowsTop
     P.raidRow:ClearAllPoints(); P.raidRow:SetPoint("TOPLEFT", 0, -y)
     fillLeft(P.raidRow, "raid", OG_L("Bosses and trash"), U.C.fg, G.raid, maxD, S.grp == "raid")
     y = y + ROW_H
     local nb, nt = table.getn(G.bosses), table.getn(G.trash)
-    -- room left for boss rows (the trash label and row stay at the bottom when there is trash)
-    -- 15 Dec (Geo: "All trash is repetitive"): no TRASH section; trash pulls are in Pulls under Bosses and trash
-    local SHOW_TRASH = false
-    if not SHOW_TRASH then nt = 0 end
-    local tail = nt > 0 and (LBL_H + ROW_H) or 0
+    -- 15 Dec (Geo: "an option to select bosses or trash, and both"): Bosses and trash · Bosses · Trash at the top,
+    -- the two parts only when the log has both (else they'd repeat the first row); the boss list under them
+    if nb > 0 and nt > 0 then
+      P.bossAllRow:ClearAllPoints(); P.bossAllRow:SetPoint("TOPLEFT", 0, -y)
+      fillLeft(P.bossAllRow, "@bosses", OG_L("Bosses"), U.C.boss, G.kills, maxD, S.grp == "@bosses")
+      y = y + ROW_H
+      P.trashRow:ClearAllPoints(); P.trashRow:SetPoint("TOPLEFT", 0, -y)
+      fillLeft(P.trashRow, "trash", OG_L("Trash"), U.C.fg, G.trash, maxD, S.grp == "trash")
+      y = y + ROW_H
+    end
+    nt = 0   -- no TRASH section at the bottom any more
+    local tail = 0
     local room = math.floor((P.rowsBottom - y - (nb > 0 and LBL_H or 0) - tail) / ROW_H)
     if nb > 0 then
       local kt = 0
@@ -1237,8 +1248,8 @@ function U.RefreshFights()
       P.card:Fill(o); P.card:Show()
     else
       local t = sumOf(list)
-      local name = S.grp == "raid" and U.LogName(L) or (S.grp == "trash" and OG_L("All trash") or S.grp)
-      P.title:SetText(name); P.title:SetTextColor(U.hex(isBoss and U.C.boss or U.C.fg)); P.titleFull = name
+      local name = S.grp == "raid" and U.LogName(L) or (S.grp == "trash" and OG_L("Trash")) or (S.grp == "@bosses" and OG_L("Bosses")) or S.grp
+      P.title:SetText(name); P.title:SetTextColor(U.hex((isBoss or S.grp == "@bosses") and U.C.boss or U.C.fg)); P.titleFull = name
       local _, myCls = UnitClass("player")
       local rateTxt = U.IsHealer(UnitName("player"), myCls, t.dmg, t.heal) and (U.Comma(t.dur > 0 and t.heal / t.dur or 0) .. " HPS")
         or (U.Comma(rate(t)) .. " DPS")
