@@ -1,5 +1,9 @@
 -- OctoGear 7.0 test (Geo 11 Dec, mock haki-onscreen-r1): Haki on screen, for testing. Off by default.
--- Up to four short lines: the boss's next hit, your target's cast, time to kill, who runs out of mana first.
+-- Up to five short lines: melee reach (Geo 15 Dec), the boss's next hit, your target's cast, time to kill, who runs
+-- out of mana first.
+-- Reach: for any enemy target, from the server's own numbers (UnitXP's melee check, the same rule the server uses, so it
+-- is right for every mob, size and form): "Reach  in  you can hit" (white) or "Reach  2.3  yd too far" (red number).
+-- Shown while the target is under 15 yd too far and Settings › Rings › Attack range is on.
 -- A line shows only while Haki has an answer. Text like the Dots window (white, 1 px black shadow); an optional
 -- plain panel behind it, 0-100 % (Settings › Haki › Background, default 0: none). Moved with Settings › Dots › Move.
 -- Its own file so it can go without touching Haki.lua. Updates 10 times a second; nothing is made while it runs.
@@ -18,7 +22,7 @@ local function shadow(fs) if fs.SetShadowOffset then fs:SetShadowOffset(1, -1) e
 
 local function build()
   win = CreateFrame("Frame", "OctoGear_Haki", UIParent)
-  win:SetWidth(220); win:SetHeight(4 * LINE_H + 2 * PAD); win:SetFrameStrata("MEDIUM")
+  win:SetWidth(220); win:SetHeight(5 * LINE_H + 2 * PAD); win:SetFrameStrata("MEDIUM")
   local pos = H.DB().pos
   if pos then win:SetPoint(pos[1], UIParent, pos[1], pos[2], pos[3]) else win:SetPoint("TOPLEFT", UIParent, "CENTER", -560, 40) end
   win:EnableMouse(false)
@@ -45,7 +49,7 @@ local function build()
   local top = CreateFrame("Frame", nil, win); top:SetAllPoints(win)
   if top.SetFrameLevel and win.mv.GetFrameLevel then top:SetFrameLevel((win.mv:GetFrameLevel() or 1) + 4) end
   lines = {}
-  for i = 1, 4 do
+  for i = 1, 5 do
     local l = {}
     l.w = U.Text(top, "sans", 12, U.C.white); l.w:SetWidth(WORD_W)
     l.n = U.Text(top, "sansB", 17, U.C.white); l.n:SetWidth(NUM_W); l.n:SetJustifyH("RIGHT")
@@ -67,7 +71,7 @@ local function put(i, word, num, rest, red)
   l.x:ClearAllPoints(); l.x:SetPoint("LEFT", l.n, "RIGHT", 6, 0)
   l.w:Show(); l.n:Show(); l.x:Show()
 end
-local function hideFrom(i) for k = i, 4 do local l = lines[k]; l.w:Hide(); l.n:Hide(); l.x:Hide() end end
+local function hideFrom(i) for k = i, 5 do local l = lines[k]; l.w:Hide(); l.n:Hide(); l.x:Hide() end end
 
 local function num(s) if s < 10 then return string.format("%.1f", s) end return tostring(math.floor(s + 0.5)) end
 local function short(name) if name and string.len(name) > 14 then return string.sub(name, 1, 13) .. "…" end return name end
@@ -76,9 +80,19 @@ local function short(name) if name and string.len(name) > 14 then return string.
 function H.Lines(sample)
   local n = 0
   if sample then
-    put(1, "Hit in", "0.4", OG_L("on %s", "Pivita"), true); put(2, "Cast", "1.2", "Thunderclap")
-    put(3, "Dies in", "34", ""); put(4, "Mana", "29", OG_L("%s first", "Kloe"))
-    return 4
+    put(1, "Reach", "2.3", OG_L("yd too far"), true)
+    put(2, "Hit in", "0.4", OG_L("on %s", "Pivita"), true); put(3, "Cast", "1.2", "Thunderclap")
+    put(4, "Dies in", "34", ""); put(5, "Mana", "29", OG_L("%s first", "Kloe"))
+    return 5
+  end
+  if H.RingOn and H.RingOn("reach") and UnitExists("target") and UnitCanAttack and UnitCanAttack("player", "target")
+    and not UnitIsDeadOrGhost("target") then
+    local short = H.MeleeShort and H.MeleeShort("target")
+    if short and short < 15 then
+      n = n + 1
+      if short <= 0 then put(n, "Reach", OG_L("in"), OG_L("you can hit"))
+      else put(n, "Reach", num(short), OG_L("yd too far"), true) end
+    end
   end
   local s = H.Swing()
   if s then n = n + 1; local who = H.SwingTarget(); put(n, "Hit in", num(s), who and OG_L("on %s", short(who)) or "", s < 0.5) end
