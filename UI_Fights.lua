@@ -1113,7 +1113,7 @@ local function fillPulls(L, G)
       U.Num(c.start, st or "")
       local tag
       if p.wipe then tag = { "muted", OG_L("wipe %d", p.n or 1) } elseif f.boss then tag = { "ok", OG_L("kill") } end
-      local w = c.pull:GetWidth()
+      local w = PCOLS[2][2]   -- the column's own width (the cell shrinks to its text, so never read it back)
       if tag then r.tag:Set(tag[1], tag[2]); w = w - 6 - r.tag:GetWidth() end
       U.FitName(c.pull, f.name or OG_L("Fight"), w, r)
       c.pull:SetTextColor(U.hex(f.boss and U.C.boss or U.C.fg))
