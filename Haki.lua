@@ -379,6 +379,12 @@ if oldSlash then
           say(OG_L("%s: you can hit it from %.1f yd, centre to centre (your reach %.2f + its %.2f + 1.33, at least 5).",
             UnitName("target") or "?", R, a, b) .. " " .. now)
         else say(OG_L("True attack range needs nampower.") .. " " .. now) end
+        -- raw numbers to pin the true edge (Geo 15 Dec): bounding radii and UnitXP's distance modes
+        local function xd(m) local v = GeoXP and GeoXP("distanceBetween", "player", "target", m); return v and string.format("%.2f", v) or "?" end
+        local function fv(u, k) local v = field(u, k); return v and string.format("%.2f", v) or "?" end
+        say("measure: br " .. fv("player", "boundingRadius") .. " / " .. fv("target", "boundingRadius") .. ", cr " .. fv("player", "combatReach")
+          .. " / " .. fv("target", "combatReach") .. ", ranged " .. xd("ranged") .. ", AoE " .. xd("AoE") .. ", chains " .. xd("chains")
+          .. ", melee " .. xd("meleeAutoAttack"))
         local ag, tl, pl = H.AggroRange("target")
         if ag then say(OG_L("Aggro: about %d yd (it is level %d, you %d).", ag, tl, pl)) end
       end
