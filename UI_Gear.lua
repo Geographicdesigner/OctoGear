@@ -175,7 +175,7 @@ end
 -- 6.1.8 (O39 round 2): the finished result of each spec is kept in the saved file (only what the Gear tab shows,
 -- about 8 to 15 KB a spec), with the gear key, the spec and the add-on version it was built from. After a /reload
 -- it shows at once; it's built again only when one of those changed, and the old result stays on screen meanwhile.
-local SHOWN = { "curScore", "ownScore", "allScore", "pct", "noW", "unscanned", "swaps", "ups", "ench", "loot", "hit", "cur", "own" }
+local SHOWN = { "curScore", "ownScore", "allScore", "pct", "noW", "unscanned", "swaps", "ups", "ench", "loot", "hit", "cur", "own", "all" }   -- 6.2.2: all = the Optimizer set (Suggested)
 local function copy(v, seen)
   if type(v) ~= "table" then
     if type(v) == "function" or type(v) == "userdata" then return nil end
@@ -267,7 +267,7 @@ runner:SetScript("OnUpdate", function()
   if c then c.gearSteps = c.gearSteps or {}; c.gearSteps[mode] = sess.k or 0 end
   model[mode] = res
   keep(c, mode, res)
-  if U.win and U.win:IsShown() then U.RefreshHeader(); if U.cur == "gear" then U.RefreshGear() end end
+  if U.win and U.win:IsShown() then U.RefreshHeader(); if U.cur == "gear" then U.RefreshGear() end; if U.SetupShown and U.SetupShown() then U.RefreshSetup() end end
 end)
 
 local function start(mode)
@@ -285,7 +285,8 @@ local function start(mode)
   local sv = c.gearSaved and c.gearSaved[mode]
   if not model[mode] and type(sv) == "table" and type(sv.m) == "table" then
     model[mode] = sv.m
-    if sv.key == fullKey(c, mode) then wantKey[mode] = k; return end
+    -- 6.2.2: a result saved before it kept the Optimizer set (all) is built once more
+    if sv.key == fullKey(c, mode) and (sv.m.all or sv.m.noW) then wantKey[mode] = k; return end
   end
   wantKey[mode] = k
   jobMode = mode
@@ -307,7 +308,7 @@ function U.GearRunNow()
     if not ok then fail(mode, c, res); return end
     model[mode] = res
     keep(c, mode, res)
-    if U.win and U.win:IsShown() then U.RefreshHeader(); if U.cur == "gear" then U.RefreshGear() end end
+    if U.win and U.win:IsShown() then U.RefreshHeader(); if U.cur == "gear" then U.RefreshGear() end; if U.SetupShown and U.SetupShown() then U.RefreshSetup() end end
   end
 end
 function U.GearModelFor(mode) return model[mode] end

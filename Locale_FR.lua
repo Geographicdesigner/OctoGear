@@ -720,5 +720,6 @@ OG_FR = {
   ["Small windows for fights. They start off: turn on the ones you want."] = "Petites fenêtres pour les combats. Elles sont désactivées : active celles que tu veux.",
   ["Sizes and options are in Settings."] = "Tailles et options dans Options.",
   ["Off (switch)"] = "Désactivé",
+  ["Working out the best set…"] = "Calcul du meilleur ensemble…",
 }
 

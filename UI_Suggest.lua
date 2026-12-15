@@ -1,19 +1,20 @@
--- OctoGear 6.2.2: "Suggested gear" (Geo's mock-up, 15 Dec). The #1 item per slot for a spec, from the add-on's own
--- gear lists, with the filters the Upgrades list uses: no "check" or other-faction rows, no PvP rank above the open
--- one, nothing from the hidden PvP list, no "only against" items, released places only (the data's open sources) and
--- a known place. Rings and Trinkets: the top 2. A slot with no scored item shows a yellow WIP pill; a spec with no list
--- at all, one yellow WIP box. Nothing is hard-coded per class: new data fills the slots with no code change.
+-- OctoGear 6.2.2: "Suggested gear" (Geo's mock-up, 15 Dec). Lead 15 Dec 23:30 (point 0, Geo): it shows the site's
+-- Optimizer set, the "best possible" plan the Gear tab already works out (UI_Score.lua optimiseBest, ported from the
+-- site): the whole set scored together, gear hit only up to the cap minus your talent hit, weapon skill lowering the
+-- cap, set bonuses, weapons as a set (one-hand + off-hand, or a two-hand). Nothing is picked slot by slot any more,
+-- except the Idol / Relic row, which the Optimizer doesn't hold (its best scored item, or WIP).
+-- A slot the set leaves empty shows a yellow WIP pill; a spec with no list at all, one yellow WIP box.
 -- Shown on the Gear tab (the "Suggested" button, U.GearSuggest) and on the setup page's step 1 (read-only there:
 -- the same rows; Atlas and Shift + Click work the same).
 
 local U = OG_UI
 local M = U.GearModel
 
--- the game's character window order: left column, right column, then the weapons row (only the slots the list has)
+-- the 14 armor and jewelry slots, 7 + 7 (task point 2), as the Optimizer's plan names them; then the weapons block
 local LEFT = { { "Head", "Head" }, { "Neck", "Neck" }, { "Shoulders", "Shoulders" }, { "Cloak", "Back" }, { "Chest", "Chest" },
-  { "Wrists", "Wrists" } }
-local RIGHT = { { "Gloves", "Hands" }, { "Waist", "Waist" }, { "Legs", "Legs" }, { "Boots", "Feet" }, { "Rings", "Ring", 1 },
-  { "Rings", "Ring", 2 }, { "Trinkets", "Trinket", 1 }, { "Trinkets", "Trinket", 2 } }
+  { "Wrists", "Wrists" }, { "Gloves", "Hands" } }
+local RIGHT = { { "Waist", "Waist" }, { "Legs", "Legs" }, { "Boots", "Feet" }, { "Ring1", "Ring" }, { "Ring2", "Ring" },
+  { "Trinket1", "Trinket" }, { "Trinket2", "Trinket" } }
 local WEAP = { { "2H Weapon", "Two-hand" }, { "1H Weapon", "One-hand" }, { "Off-hand", "Off-hand" }, { "Ranged", "Ranged" },
   { "Idol", "Idol" }, { "Relic", "Relic" } }
 U.SUG_SLOTS = { L = LEFT, R = RIGHT, W = WEAP }   -- tests
@@ -64,37 +65,53 @@ U.SuggestRanked = ranked   -- tests
 
 -- { none = true } (no list), or { est = true|nil, L = {...}, R = {...}, W = {...} }; each row { slot = list slot,
 -- label = English slot word, item = { id, name, cat, value } or nil (WIP) }
+-- a row of the Optimizer's plan as the view shows it
+local function planItem(r)
+  if not r or not r.id or r.id == "" then return nil end
+  return { id = r.id, name = r.name, cat = r.cat, value = r.value }
+end
+-- { busy = true } (the Optimizer is still working this spec out), { none = true } (no list), or
+-- { est = true|nil, L = {...}, R = {...}, W = {...} }; each row { slot, label = English slot word, item = {...} or nil }
 function U.SuggestFor(spec)
   local D, sh = listFor(spec)
   if not D then return nil end   -- Druid data isn't read in combat; the view keeps what it showed
   if not sh or not sh.slots or table.getn(sh.slots) == 0 then return { none = true } end
+  local m = U.GearModelFor and U.GearModelFor(spec)
+  if not (m and (m.all or m.noW)) then
+    if U.GearStart and not (U.InCombat and U.InCombat()) then U.GearStart(spec) end
+    return { busy = true }
+  end
+  if m.noW or not m.all then return { none = true } end
+  local plan = m.all
   local bySlot = {}
   for _, sl in ipairs(sh.slots) do bySlot[sl.slot] = sl end
-  local cache = {}
-  local function pick(slot, n)
-    local sl = bySlot[slot]
-    if not sl then return nil end
-    if not cache[slot] then
-      local r, seen, uniq = ranked(D, sl), {}, {}
-      for _, e in ipairs(r) do if not seen[e.x.id] then seen[e.x.id] = true; table.insert(uniq, e) end end
-      cache[slot] = uniq
-    end
-    local e = cache[slot][n or 1]
-    return e and { id = e.x.id, name = e.x.name, cat = e.x.cat, value = e.v } or nil
-  end
   local o = { L = {}, R = {}, W = {} }
   local any = false
-  for _, part in ipairs({ { LEFT, o.L }, { RIGHT, o.R }, { WEAP, o.W } }) do
-    for _, s in ipairs(part[1]) do
-      if part[1] ~= WEAP or bySlot[s[1]] then
-        local it = pick(s[1], s[3])
-        if it then any = true end
-        table.insert(part[2], { slot = s[1], label = s[2], item = it })
-      end
+  local function add(part, slot, label, it)
+    if it then any = true end
+    table.insert(part, { slot = slot, label = label, item = it })
+  end
+  for _, s in ipairs(LEFT) do add(o.L, s[1], s[2], planItem(plan[s[1]])) end
+  for _, s in ipairs(RIGHT) do add(o.R, s[1], s[2], planItem(plan[s[1]])) end
+  -- weapons as the Optimizer holds them: a two-hand alone, or a one-hand with its off-hand
+  local wpn = plan.Weapon
+  if wpn and wpn.twoH then add(o.W, "2H Weapon", "Two-hand", planItem(wpn))
+  else
+    add(o.W, "1H Weapon", "One-hand", planItem(wpn))
+    if bySlot["Off-hand"] then add(o.W, "Off-hand", "Off-hand", planItem(plan["Off-hand"])) end
+  end
+  if plan.Ranged or bySlot.Ranged then add(o.W, "Ranged", "Ranged", planItem(plan.Ranged)) end
+  -- Idol / Relic: not part of the Optimizer's plan; its best scored item, or WIP
+  for _, s in ipairs({ { "Idol", "Idol" }, { "Relic", "Relic" } }) do
+    local sl = bySlot[s[1]]
+    if sl then
+      local r = ranked(D, sl)[1]
+      add(o.W, s[1], s[2], r and { id = r.x.id, name = r.x.name, cat = r.x.cat, value = r.v } or nil)
     end
   end
   if not any then return { none = true } end
   o.est = (myClass() ~= "DRUID" and U.SpecEst and U.SpecEst(spec)) and true or nil
+  o.score = m.allScore
   return o
 end
 
@@ -186,6 +203,14 @@ function U.SuggestView(parent, w, opt)
     if not S then self.wip:Hide(); self.box:Hide(); return end
     local hover = { OG_LIn(lang, "WIP"), OG_LIn(lang, "Values for this spec are still estimated.") }
     if S.est then self.wip:Set("wipsoft", "WIP"); self.wip.tipT = hover; self.wip:Show() else self.wip:Hide() end
+    -- the Optimizer is still working this spec out (the Gear tab's "Updating gear" build): one line, filled when done
+    if S.busy then
+      self.wip:Hide()
+      self.box.t:SetText(OG_LIn(lang, "Working out the best set…")); self.box.p:Hide(); self.box:Show()
+      self:SetHeight(self.top + 46)
+      return
+    end
+    self.box.p:Show()
     if S.none then
       self.box.t:SetText(OG_LIn(lang, "Suggested gear")); self.box.p:Set("wipsoft", "WIP"); self.box:Show()
       self.wip:Hide()
