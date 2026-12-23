@@ -165,6 +165,7 @@ end
 OG_BlockName = blockName   -- tests
 -- the log's CustomData files, in order
 function OG_LogFiles(L)
+  if OG_LogFinish then OG_LogFinish() end   -- 6.2.3: a block still being written is finished before anyone reads the files
   if not L then return {} end
   if L.blocks then return L.blocks end
   if L.file then return { L.file } end
@@ -189,7 +190,28 @@ function OG_CustomFind(L)
   return name, n
 end
 
+-- 6.2.3 (Geo 17 Dec, freezes; the way Chronicle saves): a block is no longer written in one frame as one big text
+-- (the header, the 15,000 lines and two more copies of it all at once). The "#octo" line is written at once, the lines
+-- are handed to a writer that adds STEP lines per frame. Anything that needs the whole file first (a forced save:
+-- log stop, leaving the instance; a loading screen, /reload or log out; reading the log's files) finishes it at once,
+-- so the file is the same as before, in the same order.
+local STEP = 1000
+local pending = nil   -- { lines, n, pos, name }
+local function drain(max)
+  local p = pending
+  if not p then return end
+  local last = p.pos + max - 1
+  if last >= p.n then last = p.n; p.lines[last + 1] = ""; last = last + 1 end
+  -- an empty last element gives the line end after the last line without another copy
+  writeCustom(p.name, table.concat(p.lines, "\n", p.pos, last) .. (last > p.n and "" or "\n"), "a")
+  p.pos = last + 1
+  if p.pos > p.n then pending = nil end
+end
+local function finishPending() while pending do drain(1000000) end end
+OG_LogPending = function() return pending end   -- tests
+OG_LogFinish = finishPending
 local function flush(force)
+  finishPending()
   if not LOG or exportBroken then return end
   -- a log that started in the imports folder carries on there
   local custom = customOK() and not LOG.files
@@ -199,14 +221,13 @@ local function flush(force)
   if n == 0 or (not force and n < CHUNK) then return end
   local part = (LOG.parts or 0) + 1
   local head = "#octo\t" .. (UnitName("player") or "?") .. "\t" .. (GetRealmName and GetRealmName() or "") .. "\t" .. (LOG.t0 or 0) .. "\t" .. part .. "\t" .. (LOG.label or "")
-  local text = head .. "\n" .. table.concat(ev, "\n") .. "\n"
   local name
   local first
   if custom then
     first = fileFor(LOG)
     name = first and (SPLIT and blockName(first, part) or first)
     local ok = name ~= nil
-    ok = ok and writeCustom(name, text, "a")
+    ok = ok and writeCustom(name, head .. "\n", "a")
     -- 6.1.8 (freeze fix C): the first write of a session is checked with the small run note (written, then read
     -- back), not by reading the whole log file back twice (about 0.2 s for an 18 MB log, and it could land in a
     -- fight). The run note is written again with the log's details right after this.
@@ -220,12 +241,16 @@ local function flush(force)
       DEFAULT_CHAT_FRAME:AddMessage("|cff9f7aea[OctoGear]|r " .. OG_L("Can't write the log to CustomData. It stays in the saved file."))
       return
     end
+    -- the lines: in steps over the next frames, or now for a forced save
+    pending = { lines = ev, n = n, pos = 1, name = name }
+    if force then finishPending() end
     LOG.file = first
     if name ~= first then
       LOG.blocks = LOG.blocks or { first }
       table.insert(LOG.blocks, name)
     end
   else
+    local text = head .. "\n" .. table.concat(ev, "\n") .. "\n"
     name = string.format("octo_%d_%03d.txt", math.floor(LOG.t0 or 0), part)
     local ok = pcall(ExportFile, name, text)
     local okr, got = pcall(ImportFile, name)
@@ -526,7 +551,9 @@ local function samplePos()
       else
         local ok, a, b = pcall(UnitPosition, u)
         if ok and type(a) == "number" and type(b) == "number" then
-          local k = table.getn(posNow) + 1; posNow[k] = put2(POSPOOL[k], u, a, b); POSPOOL[k] = posNow[k]
+          -- 6.2.3: table.insert, not posNow[k] = ...: after table.setn(posNow, 0) a plain assignment leaves the size
+          -- at 0, so only one person was kept and boss positions (3 or more needed) were never found
+          local k = table.getn(posNow) + 1; POSPOOL[k] = put2(POSPOOL[k], u, a, b); table.insert(posNow, POSPOOL[k])
           if swapXY then a, b = b, a end
           x, y = math.floor(a * 10 + 0.5) / 10, math.floor(b * 10 + 0.5) / 10
         end
@@ -550,19 +577,19 @@ local function pct(v, m) if not v or not m or m <= 0 then return 0 end return ma
 local bossLast, bossFull = {}, 0
 -- SuperWoW only gives positions of friendly units, so a boss is found from how far raid members are from it
 -- (UnitXP distanceBetween), like a GPS: least squares over up to 8 members. Rough by a yard or two.
+local BP = {}   -- the up to 8 people used, filled again in place (no new tables per sample)
 local function bossPos(t)
   -- 15 Dec: "UnitPosition and pcall(...)" kept only pcall's first value, so a and b were always nil
   local ok, a, b = false, nil, nil
   if UnitPosition then ok, a, b = pcall(UnitPosition, t) end
   if ok and type(a) == "number" and type(b) == "number" and (a ~= 0 or b ~= 0) then return a, b end
   if type(UnitXP) ~= "function" or not GeoXP then return nil end
-  local P = {}
+  local P, n = BP, 0
   for _, m in ipairs(posNow) do
     local d = GeoXP("distanceBetween", m[1], t)   -- 15 Dec: safe call (no loading screen, units exist, pcall)
-    if type(d) == "number" and d >= 0 and d < 100 then table.insert(P, { m[2], m[3], d }) end
-    if table.getn(P) >= 8 then break end
+    if type(d) == "number" and d >= 0 and d < 100 then n = n + 1; P[n] = put2(P[n], m[2], m[3], d) end
+    if n >= 8 then break end
   end
-  local n = table.getn(P)
   if n < 3 then return nil end
   local x0, y0, d0 = P[1][1], P[1][2], P[1][3]
   local a11, a12, a22, b1, b2 = 0, 0, 0, 0, 0
@@ -734,13 +761,21 @@ bgf:SetScript("OnUpdate", function()
 end)
 OG_BGScoreLine = scoreLine   -- tests
 local pf = CreateFrame("Frame")
+-- 6.2.3: a block still being written is finished before a loading screen, /reload or log out (nothing is lost)
+pf:RegisterEvent("PLAYER_LEAVING_WORLD")
+pf:RegisterEvent("PLAYER_LOGOUT")
+pf:SetScript("OnEvent", function() finishPending() end)
 pf:SetScript("OnUpdate", function()
+  if pending then drain(STEP) end
   if not attach() then return end
   local now = GetTime()
   if arg1 then if arg1 > worst then worst = arg1 end if arg1 > 0.1 then slow = slow + 1 end end
   local inFight = UnitAffectingCombat("player")
   sampleRate(now)
-  calmClean(now, inFight)
+  -- 6.2.3 (Geo 17 Dec): the forced clean-up between fights is off. A clean-up costs about the same however early it
+  -- comes (0.4 s with 190 MB of add-on memory), so forcing it at half due only added freezes (17 -> 25 an hour in
+  -- Geo's logs). The game cleans up by itself, as Chronicle leaves it. calmClean stays for the tests; the R line's
+  -- last number stays 0.
   local every = inFight and 1 or 5
   if now - posT < every then return end
   posT = now

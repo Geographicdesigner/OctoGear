@@ -1,7 +1,7 @@
--- OctoGear class data: Hunter. Built by ~/octo-logs/tools/build_classdata.py from the All classes site, version 1797359433-8036. Do not edit.
+-- OctoGear class data: Hunter. Built by ~/octo-logs/tools/build_classdata.py from the All classes site, version 1797551662-7a97. Do not edit.
 -- Item ids, values and tags only (spec O-2); names, stats and tooltips come from the game. UI_Data.lua keeps the player's class only.
 OG_CLASSDATA = OG_CLASSDATA or {}
-OG_CLASSDATA.HUNTER = { version = "1797359433-8036", specs = {
+OG_CLASSDATA.HUNTER = { version = "1797551662-7a97", specs = {
   { key = "c1", name = "Beast Mastery", host = "cat", w = { ["Agility"] = 2.45, ["Crit"] = 32, ["Haste"] = 14, ["Hit"] = 30, ["AP"] = 1, ["RAP"] = 1, ["RDPS"] = 14, ["WSkill"] = 6.0 }, wsrc = "Clown's MM Hunter sheet (OctoWoW Hub) (Marksmanship weights, no Beast Mastery weights yet); Kings taken out (÷ 1.1, rule 22, estimated, 10 Dec); weapon DPS = 14 attack power (off hand 7; round C, 10 Dec, estimated)", sheet = [[
 #S	Head	1
 22718		113.9	ok		zg										
@@ -55,6 +55,7 @@ OG_CLASSDATA.HUNTER = { version = "1797359433-8036", specs = {
 19534		39.2	pvp		pvp	p									
 19538		39.2	pvp	A	pvp	p									
 18381		36.75	ok		dungeon										
+19620		36.75	ok		dungeon										
 19383		34.3	ok		bwl										
 18205		32.0	ok		ony										
 11933		32.0	ok		dungeon										
@@ -163,6 +164,7 @@ OG_CLASSDATA.HUNTER = { version = "1797359433-8036", specs = {
 18530		81.0	ok		dungeon										
 14637		79.6	ok		dungeon										
 15056		78.0	ok		crafted										
+12757		78.0	ok		dungeon										
 60421		76.0	ok		dungeon										
 33126		72.3	ok		rep										
 55524		66.1	ok		crafted										
@@ -202,6 +204,7 @@ OG_CLASSDATA.HUNTER = { version = "1797359433-8036", specs = {
 60388		47.15	ok		rare										
 13211		47.15	ok		dungeon										
 19587		46.55	pvp		pvp	p									
+61647		44.3	ok		dungeon										
 22011		44.1	ok		dungeon										
 19589		41.65	pvp		pvp	p									
 18508		41.0	ok		dungeon										
@@ -592,6 +595,7 @@ OG_CLASSDATA.HUNTER = { version = "1797359433-8036", specs = {
 55133		62.0	ok		dungeon										
 19866		40.0	ok		zg										
 58207		39.2	ok		mc										
+61755		36.05	ok		dungeon										
 61571		14.7	ok		dungeon										
 18202		9.8	ok		world										
 #R
@@ -817,6 +821,7 @@ OG_CLASSDATA.HUNTER = { version = "1797359433-8036", specs = {
 80622		98.1	ok		rep										
 19904		97.0	ok		zg										
 15056		92.0	ok		crafted										
+12757		92.0	ok		dungeon										
 18530		88.0	ok		dungeon										
 60421		83.0	ok		dungeon										
 14637		79.6	ok		dungeon										
@@ -858,6 +863,7 @@ OG_CLASSDATA.HUNTER = { version = "1797359433-8036", specs = {
 60388		47.15	ok		rare										
 13211		47.15	ok		dungeon										
 19587		46.55	pvp		pvp	p									
+61647		44.3	ok		dungeon										
 22011		44.1	ok		dungeon										
 19589		41.65	pvp		pvp	p									
 18508		41.0	ok		dungeon										
@@ -1248,6 +1254,7 @@ OG_CLASSDATA.HUNTER = { version = "1797359433-8036", specs = {
 55133		69.0	ok		dungeon										
 19866		40.0	ok		zg										
 58207		39.2	ok		mc										
+61755		36.05	ok		dungeon										
 61571		14.7	ok		dungeon										
 18202		9.8	ok		world										
 #R
@@ -1367,6 +1374,7 @@ OG_CLASSDATA.HUNTER = { version = "1797359433-8036", specs = {
 19534		39.2	pvp		pvp	p									
 19538		39.2	pvp	A	pvp	p									
 18381		36.75	ok		dungeon										
+19620		36.75	ok		dungeon										
 19383		34.3	ok		bwl										
 18205		32.0	ok		ony										
 11933		32.0	ok		dungeon										
@@ -1475,6 +1483,7 @@ OG_CLASSDATA.HUNTER = { version = "1797359433-8036", specs = {
 18530		81.0	ok		dungeon										
 14637		79.6	ok		dungeon										
 15056		78.0	ok		crafted										
+12757		78.0	ok		dungeon										
 60421		76.0	ok		dungeon										
 33126		72.3	ok		rep										
 55524		66.1	ok		crafted										
@@ -1514,6 +1523,7 @@ OG_CLASSDATA.HUNTER = { version = "1797359433-8036", specs = {
 60388		47.15	ok		rare										
 13211		47.15	ok		dungeon										
 19587		46.55	pvp		pvp	p									
+61647		44.3	ok		dungeon										
 22011		44.1	ok		dungeon										
 19589		41.65	pvp		pvp	p									
 18508		41.0	ok		dungeon										
@@ -1904,6 +1914,7 @@ OG_CLASSDATA.HUNTER = { version = "1797359433-8036", specs = {
 55133		62.0	ok		dungeon										
 19866		40.0	ok		zg										
 58207		39.2	ok		mc										
+61755		36.05	ok		dungeon										
 61571		14.7	ok		dungeon										
 18202		9.8	ok		world										
 #R
@@ -2162,6 +2173,7 @@ OG_CLASSDATA.HUNTER = { version = "1797359433-8036", specs = {
 60574		35.68	ok		dungeon										
 19688		35.52	ok		rep										
 60008		35.08	ok		kara10										
+12757		35.0	ok		dungeon										
 16721		31.2	ok		dungeon										
 65024		30.96	ok		crafted										
 12793		30.48	ok		dungeon										
@@ -2298,6 +2310,7 @@ OG_CLASSDATA.HUNTER = { version = "1797359433-8036", specs = {
 61273		47.6	ok		kara10										
 20043		45.6	ok	A	pvp										
 20150		45.6	ok	H	pvp										
+61758		45.36	ok		dungeon										
 20216		44.64	ok		zg										
 12634		44.0	ok		dungeon										
 60550		42.68	ok		dungeon										
@@ -2646,6 +2659,7 @@ OG_CLASSDATA.HUNTER = { version = "1797359433-8036", specs = {
 55133		477.12	ok		dungeon										
 19866		360.93	ok		zg										
 58207		340.8	ok		mc										
+61755		335.34	ok		dungeon										
 18202		326.4	ok		world										
 61571		288.6	ok		dungeon										
 #R
@@ -2846,6 +2860,7 @@ OG_CLASSDATA.HUNTER = { version = "1797359433-8036", specs = {
 12634	LBRS	Lower Blackrock Spire
 12636	Crafted	Crafted
 12653	LBRS	Lower Blackrock Spire
+12757	Quest	Quest
 12774	Crafted	Crafted
 12782	Crafted	Crafted
 12783	Crafted	Crafted
@@ -3104,6 +3119,7 @@ OG_CLASSDATA.HUNTER = { version = "1797359433-8036", specs = {
 19583	Honor	PvP
 19587	Honor	PvP
 19589	Honor	PvP
+19620	Quest	Quest
 19685	Crafted	Crafted
 19686	Crafted	Crafted
 19687	Crafted	Crafted
@@ -3394,6 +3410,9 @@ OG_CLASSDATA.HUNTER = { version = "1797359433-8036", specs = {
 61571	The Black Morass	The Black Morass
 61592	Stormwind Vault	Stormwind Vault
 61595	Stormwind Vault	Stormwind Vault
+61647	Quest	Quest
+61755	Quest	Quest
+61758	Quest	Quest
 65024	Crafted	Crafted
 65025	Crafted	Crafted
 65026	Crafted	Crafted
@@ -3495,6 +3514,7 @@ OG_CONS.HUNTER = { specs = { c1 = "c1", c2 = "c2", c3 = "c3", c4 = "c4" }, lists
           { n = "Elixir of the Mongoose", id = 13452, ic = "INV_Potion_32", tag = { c1 = "b" }, fx = { Agility = 25, Crit = 2 } },
           { n = "Elixir of Giants", id = 9206, ic = "INV_Potion_61", tag = { c1 = "n" }, fx = { Strength = 25 } },
           { n = "Winterfall Firewater", id = 12820, ic = "INV_Potion_92", tag = { c1 = "n" }, fx = { AP = 35 } },
+          { n = "Blackroot Brew", id = 42014, ic = "inv_drink_33", tag = { c1 = "a" }, fx = { AP = 35 } },
           { n = "Juju Power", id = 12451, ic = "INV_Misc_MonsterScales_11", tag = { c1 = "n" }, fx = { Strength = 30 } },
           { n = "Juju Might", id = 12460, ic = "INV_Misc_MonsterScales_07", tag = { c1 = "b" }, fx = { AP = 40 } },
           { n = "Elixir of Superior Defense", id = 13445, ic = "INV_Potion_66", tag = { c1 = "n", ["@c1"] = "n" }, fx = { Armor = 450 } },
@@ -3514,6 +3534,7 @@ OG_CONS.HUNTER = { specs = { c1 = "c1", c2 = "c2", c3 = "c3", c4 = "c4" }, lists
           { n = "Dirge's Kickin' Chimaerok Chops", id = 21023, ic = "INV_Misc_Food_65", tag = {  }, fx = { Dodge = 2, Stamina = 30 } },
           { n = "Le Fishe Au Chocolat", id = 84040, ic = "INV_Misc_Fishe_Au_Chocolate", tag = { ["@c1"] = "n" }, fx = { Defense = 4, Dodge = 1 } },
           { n = "Gurubashi Gumbo", id = 53015, ic = "inv_misc_food_101", tag = {  } },
+          { n = "Hot Smoked Bass", id = 13929, ic = "INV_Misc_Fish_03", tag = { c1 = "n" }, fx = { Spirit = 30 } },
           { n = "Squid Eel Skewer", id = 42163, ic = "INV_Misc_Food_68", tag = {  }, fx = { Agility = 20 } },
           { n = "Danonzo's Tel'Abim Delight", id = 60977, ic = "INV_Drink_21", tag = { ["@c1"] = "n" }, fx = { SpellDmg = 22 } },
           { n = "Empowering Herbal Salad", id = 83309, ic = "INV_Misc_Food_Salad", tag = { ["@c1"] = "n" }, fx = { Healing = 24 } },
@@ -3599,6 +3620,7 @@ OG_CONS.HUNTER = { specs = { c1 = "c1", c2 = "c2", c3 = "c3", c4 = "c4" }, lists
           { n = "Elixir of the Mongoose", id = 13452, ic = "INV_Potion_32", tag = { c2 = "b" }, fx = { Agility = 25, Crit = 2 } },
           { n = "Elixir of Giants", id = 9206, ic = "INV_Potion_61", tag = { c2 = "n" }, fx = { Strength = 25 } },
           { n = "Winterfall Firewater", id = 12820, ic = "INV_Potion_92", tag = { c2 = "n" }, fx = { AP = 35 } },
+          { n = "Blackroot Brew", id = 42014, ic = "inv_drink_33", tag = { c2 = "a" }, fx = { AP = 35 } },
           { n = "Juju Power", id = 12451, ic = "INV_Misc_MonsterScales_11", tag = { c2 = "n" }, fx = { Strength = 30 } },
           { n = "Juju Might", id = 12460, ic = "INV_Misc_MonsterScales_07", tag = { c2 = "b" }, fx = { AP = 40 } },
           { n = "Elixir of Superior Defense", id = 13445, ic = "INV_Potion_66", tag = { c2 = "n", ["@c2"] = "n" }, fx = { Armor = 450 } },
@@ -3618,6 +3640,7 @@ OG_CONS.HUNTER = { specs = { c1 = "c1", c2 = "c2", c3 = "c3", c4 = "c4" }, lists
           { n = "Dirge's Kickin' Chimaerok Chops", id = 21023, ic = "INV_Misc_Food_65", tag = {  }, fx = { Dodge = 2, Stamina = 30 } },
           { n = "Le Fishe Au Chocolat", id = 84040, ic = "INV_Misc_Fishe_Au_Chocolate", tag = { ["@c2"] = "n" }, fx = { Defense = 4, Dodge = 1 } },
           { n = "Gurubashi Gumbo", id = 53015, ic = "inv_misc_food_101", tag = {  } },
+          { n = "Hot Smoked Bass", id = 13929, ic = "INV_Misc_Fish_03", tag = { c2 = "n" }, fx = { Spirit = 30 } },
           { n = "Squid Eel Skewer", id = 42163, ic = "INV_Misc_Food_68", tag = {  }, fx = { Agility = 20 } },
           { n = "Danonzo's Tel'Abim Delight", id = 60977, ic = "INV_Drink_21", tag = { ["@c2"] = "n" }, fx = { SpellDmg = 22 } },
           { n = "Empowering Herbal Salad", id = 83309, ic = "INV_Misc_Food_Salad", tag = { ["@c2"] = "n" }, fx = { Healing = 24 } },
@@ -3703,6 +3726,7 @@ OG_CONS.HUNTER = { specs = { c1 = "c1", c2 = "c2", c3 = "c3", c4 = "c4" }, lists
           { n = "Elixir of the Mongoose", id = 13452, ic = "INV_Potion_32", tag = { c3 = "b" }, fx = { Agility = 25, Crit = 2 } },
           { n = "Elixir of Giants", id = 9206, ic = "INV_Potion_61", tag = { c3 = "n" }, fx = { Strength = 25 } },
           { n = "Winterfall Firewater", id = 12820, ic = "INV_Potion_92", tag = { c3 = "a" }, fx = { AP = 35 } },
+          { n = "Blackroot Brew", id = 42014, ic = "inv_drink_33", tag = { c3 = "a" }, fx = { AP = 35 } },
           { n = "Juju Power", id = 12451, ic = "INV_Misc_MonsterScales_11", tag = { c3 = "a" }, fx = { Strength = 30 } },
           { n = "Juju Might", id = 12460, ic = "INV_Misc_MonsterScales_07", tag = { c3 = "a" }, fx = { AP = 40 } },
           { n = "Elixir of Superior Defense", id = 13445, ic = "INV_Potion_66", tag = { c3 = "n", ["@c3"] = "n" }, fx = { Armor = 450 } },
@@ -3722,6 +3746,7 @@ OG_CONS.HUNTER = { specs = { c1 = "c1", c2 = "c2", c3 = "c3", c4 = "c4" }, lists
           { n = "Dirge's Kickin' Chimaerok Chops", id = 21023, ic = "INV_Misc_Food_65", tag = {  }, fx = { Dodge = 2, Stamina = 30 } },
           { n = "Le Fishe Au Chocolat", id = 84040, ic = "INV_Misc_Fishe_Au_Chocolate", tag = { ["@c3"] = "n" }, fx = { Defense = 4, Dodge = 1 } },
           { n = "Gurubashi Gumbo", id = 53015, ic = "inv_misc_food_101", tag = {  } },
+          { n = "Hot Smoked Bass", id = 13929, ic = "INV_Misc_Fish_03", tag = { c3 = "n" }, fx = { Spirit = 30 } },
           { n = "Squid Eel Skewer", id = 42163, ic = "INV_Misc_Food_68", tag = {  }, fx = { Agility = 20 } },
           { n = "Danonzo's Tel'Abim Delight", id = 60977, ic = "INV_Drink_21", tag = { ["@c3"] = "n" }, fx = { SpellDmg = 22 } },
           { n = "Empowering Herbal Salad", id = 83309, ic = "INV_Misc_Food_Salad", tag = { ["@c3"] = "n" }, fx = { Healing = 24 } },
@@ -3807,6 +3832,7 @@ OG_CONS.HUNTER = { specs = { c1 = "c1", c2 = "c2", c3 = "c3", c4 = "c4" }, lists
           { n = "Elixir of the Mongoose", id = 13452, ic = "INV_Potion_32", tag = { c4 = "b" }, fx = { Agility = 25, Crit = 2 } },
           { n = "Elixir of Giants", id = 9206, ic = "INV_Potion_61", tag = { c4 = "a" }, fx = { Strength = 25 } },
           { n = "Winterfall Firewater", id = 12820, ic = "INV_Potion_92", tag = { c4 = "a" }, fx = { AP = 35 } },
+          { n = "Blackroot Brew", id = 42014, ic = "inv_drink_33", tag = { c4 = "a" }, fx = { AP = 35 } },
           { n = "Juju Power", id = 12451, ic = "INV_Misc_MonsterScales_11", tag = { c4 = "a" }, fx = { Strength = 30 } },
           { n = "Juju Might", id = 12460, ic = "INV_Misc_MonsterScales_07", tag = { c4 = "a" }, fx = { AP = 40 } },
           { n = "Elixir of Superior Defense", id = 13445, ic = "INV_Potion_66", tag = { c4 = "n", ["@c4"] = "n" }, fx = { Armor = 450 } },
@@ -3826,6 +3852,7 @@ OG_CONS.HUNTER = { specs = { c1 = "c1", c2 = "c2", c3 = "c3", c4 = "c4" }, lists
           { n = "Dirge's Kickin' Chimaerok Chops", id = 21023, ic = "INV_Misc_Food_65", tag = {  }, fx = { Dodge = 2, Stamina = 30 } },
           { n = "Le Fishe Au Chocolat", id = 84040, ic = "INV_Misc_Fishe_Au_Chocolate", tag = { ["@c4"] = "n" }, fx = { Defense = 4, Dodge = 1 } },
           { n = "Gurubashi Gumbo", id = 53015, ic = "inv_misc_food_101", tag = {  } },
+          { n = "Hot Smoked Bass", id = 13929, ic = "INV_Misc_Fish_03", tag = { c4 = "n" }, fx = { Spirit = 30 } },
           { n = "Squid Eel Skewer", id = 42163, ic = "INV_Misc_Food_68", tag = {  }, fx = { Agility = 20 } },
           { n = "Danonzo's Tel'Abim Delight", id = 60977, ic = "INV_Drink_21", tag = { ["@c4"] = "n" }, fx = { SpellDmg = 22 } },
           { n = "Empowering Herbal Salad", id = 83309, ic = "INV_Misc_Food_Salad", tag = { ["@c4"] = "n" }, fx = { Healing = 24 } },

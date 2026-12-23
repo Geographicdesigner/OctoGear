@@ -553,7 +553,7 @@ local lastTip
 local function tipFor(h)
   local o = P.T and P.T.D[h.who]
   if not o then return end
-  GameTooltip:SetOwner(P.TR, "ANCHOR_CURSOR")
+  U.TipAtMouse(P.TR)
   local function row(k, v) GameTooltip:AddLine("|cff97a0b5" .. OG_L(k) .. "|r " .. v, 0.89, 0.91, 0.95) end
   if h.kind == "buff" then
     GameTooltip:SetText(h.b, 1, 1, 1)
@@ -588,6 +588,7 @@ local function tipFor(h)
     end
   end
   GameTooltip:Show()
+  U.TipShown()
 end
 U.TimelineTip = tipFor
 function U.TimelineHover()

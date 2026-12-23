@@ -28,6 +28,8 @@ local function T(k)
 end
 local function myClass() local _, c = UnitClass("player"); return c end
 local function tex(name) return name and name ~= "" and ("Interface\\Icons\\" .. name) or nil end
+-- GetItemInfo's 9th value: the item's icon (Lua 5.0 has no select)
+local function select9(a, b, c, d, e, f, g, h, i) return i end
 local function isPassive(k) for _, x in ipairs(OG_MACPASSIVE or {}) do if x == k then return true end end end
 local function join(a, b)
   if a and a ~= "" and b and b ~= "" then return a .. "\n" .. b end
@@ -115,11 +117,35 @@ end
 
 -- the Buffs card (6.1.9, B3): Buffs · START AFTER [10] s · On/Off, then one icon per buff; the icon is its own switch
 local BUFFS = { { "e", "Molten Emberstone", "Emberstone", "inv_misc_gem_ruby_01" }, { "m", "Mighty Rage Potion", "Mighty Rage", "inv_potion_41" },
-  { "j", "Juju Flurry", "Juju Flurry", "inv_misc_monsterscales_17" }, { "q", "Potion of Quickness", "Quickness", "inv_potion_08" } }
+  { "z", "Zandalarian Hero Charm", "Hero Charm", nil, 19950 }, { "j", "Juju Flurry", "Juju Flurry", "inv_misc_monsterscales_17" }, { "q", "Potion of Quickness", "Quickness", "inv_potion_08" },
+  { "t", "Tea with Sugar", "Tea with Sugar", nil, 15723 }, { "p", "Major Mana Potion", "Mana potion", nil, 13444 } }
 U.MAC_BUFFS = BUFFS
 -- what each site buff does (the hover's grey line)
 local BUFFDO = { e = "Used before the first Rip.", m = "Mighty Rage or Quickness: one potion per fight.",
   j = "Used at the start of the fight.", q = "Mighty Rage or Quickness: one potion per fight." }
+-- Balance Buffs (Data, 18 Dec): Juju when its buff isn't on you, Quickness once per fight
+-- 19 Dec (Geo): Balance gets "+" too, like the cat card: its own items, used by the Moonkin button
+-- 19 Dec 21:10 (Data): Zandalarian Hero Charm (z), Balance only: once at the boss pull from trinket slot 13 or 14
+local BALDO = { z = "Used once at the boss pull, if it's worn and ready.", j = "Used when its buff isn't on you.", q = "Used once per fight.",
+  t = "Under 30% mana, when Innervate is not up or ready.", p = "Under 30% mana, after Tea: Major, then Superior Mana Potion." }
+local function isBuffs(k) return MAC.BUFFCARDS[k] and true or false end
+-- the buffs one Buffs card shows: the cat card all four, the Balance card the ones its macro tracks
+local function buffsFor(k)
+  if k == "mCatBuffs" then
+    local out = {}
+    for _, b in ipairs(BUFFS) do if b[1] ~= "z" and b[1] ~= "t" and b[1] ~= "p" then table.insert(out, b) end end   -- Hero Charm, Tea, mana potion: Balance only
+    return out
+  end
+  local want, out = {}, {}
+  for _, t in ipairs((OG_MACTRK and OG_MACTRK[k]) or {}) do want[t[1]] = true end
+  for _, b in ipairs(BUFFS) do if want[b[1]] then table.insert(out, b) end end
+  return out
+end
+U.BuffsFor = buffsFor
+-- how many icons a Buffs card shows (its buffs, your own items and "+")
+local function buffsCount(k)
+  return table.getn(buffsFor(k)) + table.getn(MAC.Extras(k)) + 1
+end
 local function newToggle(f)
   local t = CreateFrame("Button", nil, f); t:SetWidth(BI); t:SetHeight(BI)
   t.frameBox = U.Box(t, { r = 6, fill = U.C.panel, line = U.C.epic })
@@ -143,7 +169,8 @@ end
 local function buffsCard(page)
   local f = CreateFrame("Frame", nil, page); f:SetWidth(CW); f:SetHeight(U.MAC_LAYOUT.BUFFS_H)
   U.Box(f, { r = 8, fill = U.C.panel, line = U.C.line })
-  f.sw = onOff(f, function() return MAC.IsOn("mCatBuffs") end, function(v) MAC.Set("mCatBuffs", v) end)
+  f.key = "mCatBuffs"
+  f.sw = onOff(f, function() return MAC.IsOn(f.key) end, function(v) MAC.Set(f.key, v) end)
   f.sw.off:SetPoint("TOPRIGHT", -BPAD, -BPAD)
   f.title = U.Text(f, "sc", 17, U.C.fg); f.title:SetPoint("LEFT", f, "TOPLEFT", BPAD, -(BPAD + 14))
   local hov = CreateFrame("Frame", nil, f); hov:SetPoint("TOPLEFT", f.title, "TOPLEFT", 0, 4); hov:SetPoint("BOTTOMRIGHT", f.title, "BOTTOMRIGHT", 0, -4)
@@ -158,10 +185,14 @@ local function buffsCard(page)
   e:SetAutoFocus(false); e:SetNumeric(true); e:SetMaxLetters(2); e:SetJustifyH("CENTER")
   U.SetFont(e, "monoM", 13); e:SetTextColor(U.hex(U.C.fg))
   -- EditBox:HasFocus is newer than 1.12: kept here
-  e:SetScript("OnEditFocusGained", function() this.focus = true; this:HighlightText() end)
+  -- 22 Dec (Geo: the cat card followed the Balance card's "Start after"): the cat and Balance pages share this one card
+  -- frame. The box now saves to the card it was opened on (e.k), even if the page changed before Enter or a click away.
+  e:SetScript("OnEditFocusGained", function() this.focus = true; this.k = f.key; this:HighlightText() end)
   e:SetScript("OnEditFocusLost", function()
+    if this.skip then return end
     this.focus = nil
-    if not U.InCombat() then MAC.SetDelay(this:GetText()) end
+    local k = this.k or f.key; this.k = nil
+    if not U.InCombat() then MAC.SetDelay(this:GetText(), k) end
     U.RefreshMacros()
   end)
   e:SetScript("OnEnterPressed", function() this:ClearFocus() end)
@@ -170,10 +201,11 @@ local function buffsCard(page)
   f.icons = {}
   local function iconAt(i) local t = f.icons[i]; if not t then t = newToggle(f); f.icons[i] = t end; return t end
   -- the "+" menu: the usable items in your bags, with how many you carry
-  local function addMenu(anchor)
+  local function addMenu(anchor, k)
     if U.InCombat() then return end
     -- 6.1.9 (Geo, 10 Dec): only damage buffs for your spec that you carry (no teleports, healing potions or food)
-    local dmg = U.ConsDamage and U.ConsDamage() or {}
+    -- 19 Dec: the card's own spec (Balance card: Balance items), whatever spec the page shows
+    local dmg = U.ConsDamage and U.ConsDamage(k == "mBalBuffs" and "bal" or "cat") or {}
     local items = {}
     for _, x in ipairs(MAC.BagUsable()) do
       local d = dmg[x.n]
@@ -181,10 +213,12 @@ local function buffsCard(page)
     end
     table.sort(items, function(a, b) return a.v > b.v end)
     if not items[1] then items = { { OG_L("No damage buffs in your bags"), nil, true } } end
-    U.Menu(anchor, items, function(x) if x then MAC.AddExtra(x.n, x.tex); MAC.Rerun(); U.RefreshMacros() end end, { w = 250 })
+    U.Menu(anchor, items, function(x) if x then MAC.AddExtra(x.n, x.tex, k); MAC.Rerun(); U.RefreshMacros() end end, { w = 250 })
   end
   function f:Fill(c)
-    local title = T("mCatBuffs") or OG_L("Buffs")
+    self.key = (c and c.k) or "mCatBuffs"
+    local cat = self.key == "mCatBuffs"
+    local title = T(self.key) or OG_L("Buffs")
     self.title:SetText(OG_L("Buffs"))
     -- 6.1.9 (Help chat text #8): buffs fire only on dungeon and raid bosses
     self.hov.tipT = { title, join(OG_L("Buffs fire on dungeon and raid bosses only."), T("mTrkP")) }
@@ -192,17 +226,18 @@ local function buffsCard(page)
     local m = MAC.DB() or { b = {} }
     local combat = U.InCombat()
     local list = {}
-    for _, b in ipairs(BUFFS) do
+    local key = self.key
+    for _, b in ipairs(buffsFor(self.key)) do
       local x = b[1]
-      table.insert(list, { name = b[2], short = b[3], tex = (U.ItemIcon and U.ItemIcon(b[2])) or tex(b[4]), on = m.b[x] and true or false,
-        does = OG_L(BUFFDO[x]), set = function(v) MAC.SetBuff(x, v) end })
+      table.insert(list, { name = b[2], short = b[3], tex = (U.ItemIcon and U.ItemIcon(b[2])) or tex(b[4]) or (b[5] and GetItemInfo and select9(GetItemInfo(b[5]))) or tex("INV_Misc_QuestionMark"), on = MAC.BOf(self.key)[x] and true or false,
+        does = OG_L((cat and BUFFDO or BALDO)[x]), set = function(v) MAC.SetBuff(x, v, key) end })
     end
-    local d = math.floor(tonumber(m.vd) or 10)
-    for _, x in ipairs(MAC.Extras()) do
+    local d = math.floor(MAC.VdOf(self.key))
+    for _, x in ipairs(MAC.Extras(key)) do
       local n = x.n
       table.insert(list, { name = n, extra = true, tex = (U.ItemIcon and U.ItemIcon(n)) or (x.tex ~= "" and x.tex) or tex("INV_Misc_QuestionMark"),
         on = x.on, does = OG_L("Your own item: used on a dungeon or raid boss after %d s, only when its buff isn't on you.", d),
-        set = function(v) MAC.SetExtra(n, v); MAC.Rerun() end })
+        set = function(v) MAC.SetExtra(n, v, key); MAC.Rerun() end })
     end
     for i, it in ipairs(list) do
       local t = iconAt(i)
@@ -218,20 +253,24 @@ local function buffsCard(page)
       t.click = function(btn)
         if U.InCombat() then return end
         if btn == "RightButton" then
-          if item.extra then MAC.RemoveExtra(item.name); MAC.Rerun(); U.RefreshMacros() end
+          if item.extra then MAC.RemoveExtra(item.name, key); MAC.Rerun(); U.RefreshMacros() end
           return
         end
         item.set(not item.on); U.RefreshMacros()
       end
       t:Show()
     end
-    -- "+": add your own
+    -- "+": add your own (cat card: the cat buttons use them; Balance card, 19 Dec: the Moonkin button)
     local n = table.getn(list) + 1
-    local p = iconAt(n)
-    p.tex:Hide(); p.cnt:SetText(""); p.plus:Show(); p.frameBox:SetLine(U.C.line)
-    p.tipT = { OG_L("Add an item"), OG_L("Pick a damage buff from your bags. Your cat buttons use it once on a boss."), combat and { { OG_L("Not in combat") } } or nil }
-    p.click = function(btn) if btn ~= "RightButton" then addMenu(p) end end
-    p:Show()
+    do
+      local p = iconAt(n)
+      p.tex:Hide(); p.cnt:SetText(""); p.plus:Show(); p.frameBox:SetLine(U.C.line)
+      local why = cat and "Pick a damage buff from your bags. Your cat buttons use it once on a boss."
+        or "Pick a damage buff from your bags. Your Moonkin button uses it once on a boss."
+      p.tipT = { OG_L("Add an item"), OG_L(why), combat and { { OG_L("Not in combat") } } or nil }
+      p.click = function(btn) if btn ~= "RightButton" then addMenu(p, key) end end
+      p:Show()
+    end
     for i = 1, n do
       local t = self.icons[i]
       t:ClearAllPoints()
@@ -239,7 +278,15 @@ local function buffsCard(page)
     end
     self:SetHeight(U.BuffsH(n))
     self.startLbl:SetText(OG_Upper(OG_L("Start after")))
-    if not self.delay.focus then self.delay:SetText(tostring(m.vd or 10)) end
+    -- the box was open on the other card's page: save it there now, then show this card's own value
+    local e = self.delay
+    if e.focus and e.k and e.k ~= self.key then
+      local k = e.k
+      e.focus, e.k, e.skip = nil, nil, true
+      if not U.InCombat() then MAC.SetDelay(e:GetText(), k) end
+      e:ClearFocus(); e.skip = nil   -- no second redraw from OnEditFocusLost while this one runs
+    end
+    if not self.delay.focus then self.delay:SetText(tostring(MAC.VdOf(self.key))) end
     self.sec:SetText("s")
     self.sw:Paint()
     self:Show()
@@ -300,7 +347,7 @@ function U.MacroSubs()
   local list, passive = U.MacroCards()
   local has = {}
   for _, c in ipairs(list) do if c.boss then has.boss = true else has.mac = true end end
-  for _, c in ipairs(passive) do if c.k == "mCatBuffs" then has.mac = true else has.util = true end end
+  for _, c in ipairs(passive) do if isBuffs(c.k) then has.mac = true else has.util = true end end
   local out = {}
   for _, k in ipairs({ "mac", "boss", "util" }) do if has[k] then table.insert(out, k) end end
   return out
@@ -323,7 +370,7 @@ function U.MacroLayout(sub)
     if (sub == "boss") == (c.boss and true or false) and sub ~= "util" then table.insert(list, c) end
   end
   for _, c in ipairs(allP) do
-    if (sub == "mac" and c.k == "mCatBuffs") or (sub == "util" and c.k ~= "mCatBuffs") then table.insert(passive, c) end
+    if (sub == "mac" and isBuffs(c.k)) or (sub == "util" and not isBuffs(c.k)) then table.insert(passive, c) end
   end
   local L, out = U.MAC_LAYOUT, {}
   local top = U.MAC_TOP
@@ -336,8 +383,8 @@ function U.MacroLayout(sub)
   table.insert(out, { k = "sec", x = 0, y = y, h = L.SEC })
   y = y + L.SEC
   for _, c in ipairs(passive) do
-    if c.k == "mCatBuffs" then
-      local h = U.BuffsH(table.getn(BUFFS) + table.getn(MAC.Extras()) + 1)
+    if isBuffs(c.k) then
+      local h = U.BuffsH(buffsCount(c.k))
       table.insert(out, { k = c.k, c = c, x = 0, y = y, w = CW, h = h }); y = y + h + VG
     else table.insert(out, { k = c.k, c = c, x = 0, y = y, w = CW, h = L.MOUNT_H, passive = true }); y = y + L.MOUNT_H + VG end
   end
@@ -367,7 +414,7 @@ function U.RefreshMacros()
       P.secLbl:ClearAllPoints(); P.secLbl:SetPoint("TOPLEFT", P.page, "TOPLEFT", 0, -(p.y + 2))
       P.secLbl:SetText(OG_Upper(OG_L("Set up once")))
       P.secNote:SetText(OG_L("Works by itself, never press it."))
-    elseif p.k == "mCatBuffs" then f = P.buffs; f:Fill(p.c)
+    elseif isBuffs(p.k) then f = P.buffs; f:Fill(p.c)
     elseif p.passive then np = np + 1; f = passiveAt(np); f:Fill(p.c, true)
     else n = n + 1; f = cardAt(n); f:Fill(p.c) end
     if f then f:ClearAllPoints(); f:SetPoint("TOPLEFT", P.page, "TOPLEFT", p.x, -p.y) end

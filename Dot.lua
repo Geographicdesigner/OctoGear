@@ -107,7 +107,7 @@ function D.Cast(spellId, target)
   local name, icon = info(spellId)
   if not name then return end
   local m = mob(target)
-  m.mine[name] = { id = spellId, name = name, icon = icon, start = GetTime(), dur = dur, check = true }
+  m.mine[name] = { id = spellId, name = name, icon = icon, start = GetTime(), dur = dur, check = true, src = "cast" }
   D.pending = true
   changed()
 end
@@ -135,7 +135,7 @@ function D.Added(guid, spellId)
   -- your no-target spell landing on this mob (see AREA_SECS above)
   if area and area.name == name and GetTime() - area.t <= AREA_SECS and hostile(guid) then
     m = m or mob(guid)
-    m.mine[name] = { id = area.id, name = name, icon = area.icon or icon, start = area.t, dur = area.dur, check = true, ok = true }
+    m.mine[name] = { id = area.id, name = name, icon = area.icon or icon, start = area.t, dur = area.dur, check = true, ok = true, src = "area" }
     m.other[name] = nil
     D.pending = true
     changed()
@@ -258,7 +258,25 @@ function D.List()
     if table.getn(mine) == 0 then drop(g)
     else
       local ok, dead = pcall(UnitIsDead, g)
-      if ok and dead then drop(g) end
+      if ok and dead then drop(g)
+      -- 18 Dec: a mob the game no longer has (another zone, far out of sight) goes too. Only with SuperWoW, where
+      -- UnitExists takes a GUID; without it UnitExists(guid) is always false and would empty the list.
+      elseif SUPERWOW_VERSION and UnitExists then
+        local ok2, here = pcall(UnitExists, g)
+        if ok2 and not here then drop(g)
+        else
+          -- 20 Dec (Geo, Blasted Lands: fighting one boar, the list still showed a hyena and a Black Slayer):
+          -- a mob at 0 health is dead, and a mob that was in combat and no longer is (left behind, reset, killed)
+          -- goes too, even with time left on your debuff. "Was in combat" first, so a mob you just hit stays.
+          local ok3, h = pcall(UnitHealth, g)
+          local ok4, c = pcall(UnitAffectingCombat, g)
+          local m = D.mobs[g]
+          if ok3 and h == 0 then drop(g)
+          elseif ok4 and m then
+            if c then m.fought = true elseif m.fought then drop(g) end
+          end
+        end
+      end
     end
   end
   for _, g in ipairs(D.order) do table.insert(out, g) end
@@ -283,11 +301,16 @@ f:SetScript("OnUpdate", function()
   D.Check()
 end)
 local MAYBE = { "SPELL_GO_SELF", "SPELL_MISS_SELF", "DEBUFF_ADDED_OTHER", "DEBUFF_REMOVED_OTHER", "UNIT_DIED",
-  "PLAYER_REGEN_ENABLED", "PLAYER_REGEN_DISABLED" }
+  "PLAYER_REGEN_ENABLED", "PLAYER_REGEN_DISABLED", "PLAYER_DEAD", "PLAYER_ALIVE", "PLAYER_UNGHOST",
+  "ZONE_CHANGED_NEW_AREA", "PLAYER_ENTERING_WORLD" }
+-- 18 Dec (Geo, bug of 17 Dec: after dying in the Blasted Lands, its mobs came back in the list in Winterspring):
+-- dying, coming back, a new zone or a loading screen start the list empty, whatever combat says
+local RESET = { PLAYER_DEAD = 1, PLAYER_ALIVE = 1, PLAYER_UNGHOST = 1, ZONE_CHANGED_NEW_AREA = 1, PLAYER_ENTERING_WORLD = 1 }
 for _, ev in ipairs(MAYBE) do
   pcall(function() f:RegisterEvent(ev) end)
 end
 f:SetScript("OnEvent", function()
+  if RESET[event] then D.Clear(); D.pending = nil; changed(); return end
   if event == "PLAYER_REGEN_ENABLED" then D.Clear(); changed(); if D.OnCombat then D.OnCombat(false) end return end
   if event == "PLAYER_REGEN_DISABLED" then if D.OnCombat then D.OnCombat(true) end return end
   if not D.Ready() or db().off then return end
@@ -311,6 +334,21 @@ function D.Slash(a)
     say(w1 == "on" and OG_L("Dots is on.") or OG_L("Dots is off."))
     if D.OnChange then D.OnChange() end
     if OG_UI and OG_UI.RefreshSettings then pcall(OG_UI.RefreshSettings) end
+    return
+  end
+  if w1 == "why" then   -- 20 Dec (Geo: rows of mobs you don't fight): one chat line per listed mob, what the game says about it
+    if not next(D.mobs) then say("Dots: no mobs listed.") return end
+    for _, g in ipairs(D.order) do
+      local m = D.mobs[g]
+      local function q(fn) local ok, v = pcall(fn, g); if not ok then return "err" end return tostring(v) end
+      local parts = {}
+      for n, e in pairs(m.mine) do
+        table.insert(parts, n .. " " .. string.format("%.0f", e.dur - (GetTime() - e.start)) .. "s " .. (e.src or "?") .. (e.ok and " ok" or ""))
+      end
+      say((m.name or "?") .. " " .. g .. ": exists " .. q(UnitExists) .. ", combat " .. q(UnitAffectingCombat) ..
+        ", hp " .. q(UnitHealth) .. ", dead " .. q(UnitIsDead) .. ", fought " .. tostring(m.fought) ..
+        ", sw " .. tostring(SUPERWOW_VERSION) .. " | " .. table.concat(parts, ", "))
+    end
     return
   end
   if not OG_Switch.Check("dot") then return end

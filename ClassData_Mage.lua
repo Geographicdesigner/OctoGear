@@ -1,7 +1,7 @@
--- OctoGear class data: Mage. Built by ~/octo-logs/tools/build_classdata.py from the All classes site, version 1797359433-8036. Do not edit.
+-- OctoGear class data: Mage. Built by ~/octo-logs/tools/build_classdata.py from the All classes site, version 1797551662-7a97. Do not edit.
 -- Item ids, values and tags only (spec O-2); names, stats and tooltips come from the game. UI_Data.lua keeps the player's class only.
 OG_CLASSDATA = OG_CLASSDATA or {}
-OG_CLASSDATA.MAGE = { version = "1797359433-8036", specs = {
+OG_CLASSDATA.MAGE = { version = "1797551662-7a97", specs = {
   { key = "c1", name = "Arcane", host = "bal", w = { ["SpellPower"] = 1, ["SpellDmg"] = 1, ["Arcane"] = 1, ["Intellect"] = 1.79, ["SpellHit"] = 13.49, ["SpellCrit"] = 14.38, ["Haste"] = 6.94, ["MP5"] = 2.49, ["Spirit"] = 1.25 }, wsrc = "wowsims-turtle mage sim (alpha), solo: no other players' buffs or debuffs, no world buffs, real mana, own consumables, preset BiS gear, lvl 63 boss 2 min, 20,000 runs, 10 Dec 2026 (rule 22) — Arcane ST preset; hit from the Fire solo run (Arcane BiS gear is at the hit cap); Intellect, Spirit, MP5 and haste vary a lot between runs (estimated, pinned for review)", sheet = [[
 #S	Head	1
 19375		117.97	ok		bwl										
@@ -10,6 +10,7 @@ OG_CLASSDATA.MAGE = { version = "1797359433-8036", specs = {
 56064		97.88	ok		dungeon										
 60724		95.06	ok		rep										
 16795		94.24	ok		mc										
+12752		92.37	ok		dungeon										
 83428		84.92	pvp		pvp	p									
 22065		84.56	ok		dungeon										
 47078		75.84	ok		mc										
@@ -55,6 +56,7 @@ OG_CLASSDATA.MAGE = { version = "1797359433-8036", specs = {
 1443		43.22	ok		rare										
 55496		42.88	ok		world										
 14558		42.54	ok		rare										
+19600		42.27	ok		dungeon										
 22657		39.69	ok		rep										
 12103		39.6	ok		dungeon										
 58221		39.44	ok		rep										
@@ -129,6 +131,7 @@ OG_CLASSDATA.MAGE = { version = "1797359433-8036", specs = {
 #R
 #S	Cloak	1
 19378		59.06	ok		bwl										
+61753		58.22	ok		dungeon										
 19857		54.39	ok		zg										
 18811		51.05	ok		mc										
 17078		50.43	ok		ony										
@@ -703,6 +706,7 @@ OG_CLASSDATA.MAGE = { version = "1797359433-8036", specs = {
   { key = "c2", name = "Fire", host = "bal", w = { ["SpellPower"] = 1, ["SpellDmg"] = 1, ["Fire"] = 1, ["Intellect"] = 1.06, ["SpellHit"] = 13.49, ["SpellCrit"] = 26.32, ["Haste"] = 17.51, ["MP5"] = 0.43, ["Spirit"] = 0.13 }, wsrc = "wowsims-turtle mage sim (alpha), solo: no other players' buffs or debuffs, no world buffs, real mana, own consumables, preset BiS gear, lvl 63 boss 2 min, 20,000 runs, 10 Dec 2026 (rule 22) — Fire ST preset", sheet = [[
 #S	Head	1
 19375		114.25	ok		bwl										
+12752		95.81	ok		dungeon										
 16914		87.31	ok		ony										
 60724		85.1	ok		rep										
 61252		82.54	ok		kara10										
@@ -832,6 +836,7 @@ OG_CLASSDATA.MAGE = { version = "1797359433-8036", specs = {
 58208		42.32	ok		mc										
 58224		41.04	ok		rep										
 18509		39.81	ok		dungeon										
+61753		39.38	ok		dungeon										
 17078		38.02	ok		ony										
 83456		36.92	ok		dungeon										
 18496		36.92	ok		dungeon										
@@ -1412,6 +1417,7 @@ OG_CLASSDATA.MAGE = { version = "1797359433-8036", specs = {
 60724		64.0	ok		rep										
 61187		62.9	ok		kara10										
 83428		60.56	pvp		pvp	p									
+12752		59.28	ok		dungeon										
 22267		58.68	ok		dungeon										
 56060		57.66	ok		mc										
 22065		54.45	ok		dungeon										
@@ -1457,6 +1463,7 @@ OG_CLASSDATA.MAGE = { version = "1797359433-8036", specs = {
 22403		29.08	ok		dungeon										
 61703		24.48	ok		dungeon										
 58221		23.84	ok		rep										
+19600		23.82	ok		dungeon										
 19923		23.29	ok		zg										
 19426		23.04	ok		rep										
 19371		22.95	ok		bwl										
@@ -1534,6 +1541,7 @@ OG_CLASSDATA.MAGE = { version = "1797359433-8036", specs = {
 19857		45.2	ok		zg										
 18811		39.58	ok		mc										
 17078		38.02	ok		ony										
+61753		37.49	ok		dungeon										
 22711		29.36	ok		zg										
 50430		27.51	ok		dungeon										
 58208		25.0	ok		mc										
@@ -2039,6 +2047,7 @@ OG_CLASSDATA.MAGE = { version = "1797359433-8036", specs = {
 19130		27.42	ok		world										
 17077		21.6	ok		mc										
 19861		18.0	ok		zg										
+19108		16.0	ok		dungeon										
 13938		15.24	ok		dungeon										
 80544		15.24	ok		rep										
 80644		15.24	ok		rep										
@@ -2261,6 +2270,7 @@ OG_CLASSDATA.MAGE = { version = "1797359433-8036", specs = {
 12604	UBRS	Upper Blackrock Spire
 12605	UBRS	Upper Blackrock Spire
 12626	LBRS	Lower Blackrock Spire
+12752	Quest	Quest
 12926	UBRS	Upper Blackrock Spire
 12930	UBRS	Upper Blackrock Spire
 12965	UBRS	Upper Blackrock Spire
@@ -2453,6 +2463,7 @@ OG_CLASSDATA.MAGE = { version = "1797359433-8036", specs = {
 19098	Stormpike Guard	Reputation
 19101	Stormpike Guard	Reputation
 19102	Stormpike Guard	Reputation
+19108	Quest	Quest
 19130	Azuregos	World boss
 19131	Azuregos	World boss
 19132	Azuregos	World boss
@@ -2502,6 +2513,7 @@ OG_CLASSDATA.MAGE = { version = "1797359433-8036", specs = {
 19570	Honor	PvP
 19595	Honor	PvP
 19596	Honor	PvP
+19600	Quest	Quest
 19682	Crafted	Crafted
 19683	Crafted	Crafted
 19684	Crafted	Crafted
@@ -2809,6 +2821,7 @@ OG_CLASSDATA.MAGE = { version = "1797359433-8036", specs = {
 61700	The Black Morass	The Black Morass
 61701	The Black Morass	The Black Morass
 61703	Quest	Quest
+61753	Quest	Quest
 65003	Crafted	Crafted
 65035	Crafted	Crafted
 80506	Silvermoon Remnant	Reputation
@@ -2918,6 +2931,7 @@ OG_CONS.MAGE = { specs = { c1 = "c1", c2 = "c2", c3 = "c3" }, lists = {
           { n = "Runn Tum Tuber Surprise", id = 18254, ic = "INV_Misc_Food_63", tag = { c1 = "a" }, fx = { Intellect = 10 } },
           { n = "Juicy Striped Melon", ic = "inv_misc_food_22", tag = { c1 = "a" }, fx = { Intellect = 10 } },
           { n = "Nightfin Soup", id = 13931, ic = "INV_Drink_22", tag = {  }, fx = { MP5 = 8 } },
+          { n = "Hot Smoked Bass", id = 13929, ic = "INV_Misc_Fish_03", tag = { c1 = "o" }, fx = { Spirit = 30 } },
         } },
         { id = "alc", rule = "cOne", items = {
           { n = "Medivh's Merlot Blue", id = 61175, tag = { c1 = "o" }, fx = { Intellect = 15 } },
@@ -2990,6 +3004,7 @@ OG_CONS.MAGE = { specs = { c1 = "c1", c2 = "c2", c3 = "c3" }, lists = {
           { n = "Runn Tum Tuber Surprise", id = 18254, ic = "INV_Misc_Food_63", tag = { c2 = "a" }, fx = { Intellect = 10 } },
           { n = "Juicy Striped Melon", ic = "inv_misc_food_22", tag = { c2 = "a" }, fx = { Intellect = 10 } },
           { n = "Nightfin Soup", id = 13931, ic = "INV_Drink_22", tag = {  }, fx = { MP5 = 8 } },
+          { n = "Hot Smoked Bass", id = 13929, ic = "INV_Misc_Fish_03", tag = { c2 = "o" }, fx = { Spirit = 30 } },
         } },
         { id = "alc", rule = "cOne", items = {
           { n = "Medivh's Merlot Blue", id = 61175, tag = { c2 = "o" }, fx = { Intellect = 15 } },
@@ -3062,6 +3077,7 @@ OG_CONS.MAGE = { specs = { c1 = "c1", c2 = "c2", c3 = "c3" }, lists = {
           { n = "Runn Tum Tuber Surprise", id = 18254, ic = "INV_Misc_Food_63", tag = { c3 = "a" }, fx = { Intellect = 10 } },
           { n = "Juicy Striped Melon", ic = "inv_misc_food_22", tag = { c3 = "a" }, fx = { Intellect = 10 } },
           { n = "Nightfin Soup", id = 13931, ic = "INV_Drink_22", tag = {  }, fx = { MP5 = 8 } },
+          { n = "Hot Smoked Bass", id = 13929, ic = "INV_Misc_Fish_03", tag = { c3 = "o" }, fx = { Spirit = 30 } },
         } },
         { id = "alc", rule = "cOne", items = {
           { n = "Medivh's Merlot Blue", id = 61175, tag = { c3 = "o" }, fx = { Intellect = 15 } },

@@ -114,10 +114,10 @@ end
 local DMG = { Strength = 1, Agility = 1, AP = 1, Crit = 1, Hit = 1, Haste = 1, ArP = 1, SpellDmg = 1, SpellCrit = 1,
   SpellPower = 1, SpellHit = 1, Nature = 1, Fire = 1, Frost = 1, Shadow = 1, Arcane = 1, Holy = 1 }
 local NOFIGHT = { food = true, alc = true, weap = true, ammo = true }
-function U.ConsDamage()
+function U.ConsDamage(forSpec)
   local _, cls = UnitClass("player")
   local C = type(OG_CONS) == "table" and OG_CONS[cls or ""]
-  local spec = U.Spec and U.Spec() or nil
+  local spec = forSpec or (U.Spec and U.Spec()) or nil   -- 19 Dec: each Buffs card asks for its own spec
   local lname = C and C.specs and spec and C.specs[spec]
   local cards = lname and C.lists and C.lists[lname]
   local out = {}

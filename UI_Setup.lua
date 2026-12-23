@@ -21,6 +21,8 @@ local CARDS = { "Suggested items for each slot.", "The best ones for your spec."
 -- the four windows: names stay the same in every language; the sub line is Settings' own nav line
 local WINS = { { "meter", "Meter", "Live damage and healing" }, { "threat", "Threat", "Aggro warning" },
   { "dot", "Dots", "Your debuffs on enemies" }, { "haki", "Haki", "Background helper" } }
+-- Geo 18 Dec: Haki is left out of the release (OctoGear.toc); its row shows only when Haki is loaded
+if not OG_Haki then table.remove(WINS, 4) end
 local UTIL = { "mUtilHerb", "mUtilMount" }   -- the mock-up's order: Gathering gear, then Mount speed gear
 U.SETUP_WINS, U.SETUP_UTIL = WINS, UTIL
 
@@ -212,7 +214,7 @@ local function build()
     r.feat = feat
     wn.rows[i] = r
   end
-  wn.later = txt(wn, "sans", 12.5, U.C.muted); wn.later:SetPoint("TOPLEFT", 0, -(58 + 4 * 56 + 12))
+  wn.later = txt(wn, "sans", 12.5, U.C.muted); wn.later:SetPoint("TOPLEFT", 0, -(58 + table.getn(WINS) * 56 + 12))
 end
 
 -- ---------- filling ----------
@@ -297,6 +299,8 @@ end
 local function fillMacros()
   local mc = P.mac
   local T = OG_MACTEXT and (OG_MACTEXT[state.lang] or OG_MACTEXT.en) or {}
+  local E = OG_MACTEXT and OG_MACTEXT.en or {}   -- a card with no text in this language (Haki: English only) shows English
+  T = setmetatable({}, { __index = function(_, k) local v = OG_MACTEXT and (OG_MACTEXT[state.lang] or E)[k]; if v == nil then v = E[k] end return v end })
   mc.lh.t:SetText(L("Class macros"))
   mc.rh.t:SetText(L("Utility")); mc.rh.n:SetText(L("They swap your gear by themselves. Turn on the ones you want."))
   local cards = U.SetupMacros(state.spec)

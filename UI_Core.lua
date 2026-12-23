@@ -768,16 +768,56 @@ function U.Day(t)                                                               
 end
 function U.DayTime(t) return U.Day(t) .. ", " .. date("%H:%M", t) end                          -- 3 Dec, 01:56
 
+-- 6.2.3 (Lead 16 Dec 04:15, Bagshui.Tooltips.lua:316 "arithmetic on a nil value"): OctoGear's tooltips sat "at the
+-- mouse" with ANCHOR_CURSOR, which gives the tooltip no points, so its GetTop / GetBottom are nil and add-ons that
+-- place things next to the tooltip (Bagshui's Alt / Ctrl / Shift info tooltip) failed. Now the tooltip is placed
+-- with a real point at the mouse and follows it while shown: the same look, and GetTop / GetBottom always work.
+local tipOwner
+local function tipPlace()
+  if not GetCursorPosition then return end
+  local s = UIParent:GetEffectiveScale()
+  if not s or s == 0 then s = 1 end
+  local x, y = GetCursorPosition()
+  x, y = (x or 0) / s, (y or 0) / s
+  local W, H = UIParent:GetWidth() or 0, UIParent:GetHeight() or 0
+  local w, h = GameTooltip:GetWidth() or 0, GameTooltip:GetHeight() or 0
+  -- like the game's cursor tooltip: above and to the right of the mouse, turned over at the screen's edges
+  local right = W > 0 and x + w > W
+  local down = H > 0 and y + 4 + h > H
+  local pt = (down and "TOP" or "BOTTOM") .. (right and "RIGHT" or "LEFT")
+  GameTooltip:ClearAllPoints()
+  GameTooltip:SetPoint(pt, UIParent, "BOTTOMLEFT", x, down and (y - 4) or (y + 4))
+end
+local tipFollow = CreateFrame("Frame")
+tipFollow:Hide()
+tipFollow:SetScript("OnUpdate", function()
+  local owned = tipOwner and GameTooltip:IsShown()
+  if owned and GameTooltip.IsOwned then owned = GameTooltip:IsOwned(tipOwner) end
+  if not owned then tipOwner = nil; tipFollow:Hide() return end
+  tipPlace()
+end)
+-- use in place of GameTooltip:SetOwner(owner, "ANCHOR_CURSOR"); call U.TipShown() after GameTooltip:Show()
+function U.TipAtMouse(owner)
+  GameTooltip:SetOwner(owner, "ANCHOR_NONE")
+  tipOwner = owner
+  tipPlace()
+  tipFollow:Show()
+end
+-- after Show: the size is known now, so place it again (turned over at the screen's edges)
+function U.TipShown() if tipOwner then tipPlace() end end
+U.TipPlace = tipPlace   -- tests
+
 -- tooltips: items by link, abilities by spell name from the saved spellbook
 function U.ItemHover(f, getLink)
   f:SetScript("OnEnter", function()
     local link = getLink()
     if not link then return end
     -- 16 Dec (Geo): at the mouse, so the icon and the name show it in the same place
-    GameTooltip:SetOwner(this, "ANCHOR_CURSOR")
+    U.TipAtMouse(this)
     local _, _, item = string.find(link, "(item:[%d:]+)")
     GameTooltip:SetHyperlink(item or link)
     GameTooltip:Show()
+    U.TipShown()
   end)
   f:SetScript("OnLeave", function() GameTooltip:Hide() end)
 end

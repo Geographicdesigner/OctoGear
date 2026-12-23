@@ -16,6 +16,14 @@ local PREFIX = "|cff9f7aea[OctoGear]|r "
 local G = getfenv(0)
 local MAC = {}
 OG_Mac = MAC
+-- Geo 18 Dec: Haki is left out of the release (OctoGear.toc). Its Resto card "Tree: Haki heal" calls OG_HakiHeal(),
+-- so the card is there only when Haki is loaded.
+if not OG_HakiHeal then
+  for _, list in pairs(OG_MACTABS or {}) do
+    for i = table.getn(list), 1, -1 do if list[i].k == "mTreeHaki" then table.remove(list, i) end end
+  end
+  if OG_MACCODE then OG_MACCODE.mTreeHaki = nil end
+end
 
 local TRK = { e = "Molten Emberstone", m = "Mighty Rage Potion", j = "Juju Flurry", q = "Potion of Quickness" }
 local SHORT = { ["Molten Emberstone"] = "Emberstone", ["Mighty Rage Potion"] = "Mighty Rage", ["Juju Flurry"] = "Juju Flurry",
@@ -47,9 +55,25 @@ function MAC.DB()
     m.oldDef = true
   end
   if type(m.b) ~= "table" then m.b = { e = true, m = true, j = true, q = true } end
+  if m.b.z == nil then m.b.z = true end   -- 19 Dec 21:10: Zandalarian Hero Charm, on like the site's default
   if type(m.vd) ~= "number" then m.vd = 10 end
+  -- 20 Dec (Geo): each Buffs card keeps its own switches and "Start after" (Balance 1 s no longer moves the cat card).
+  -- First run: both cards start from the old shared values; m.b and m.vd stay for older builds.
+  if type(m.bk) ~= "table" then m.bk = {} end
+  if type(m.vdk) ~= "table" then m.vdk = {} end
+  for _, k in ipairs({ "mCatBuffs", "mBalBuffs" }) do
+    if type(m.bk[k]) ~= "table" then local t = {}; for x, v in pairs(m.b) do t[x] = v end; m.bk[k] = t end
+    if type(m.vdk[k]) ~= "number" then m.vdk[k] = m.vd end
+  end
+  -- 20 Dec 15:50 (Data): Tea with Sugar (t) and mana potion (p), Balance card only, on like the site's default
+  if m.bk.mBalBuffs.t == nil then m.bk.mBalBuffs.t = true end
+  if m.bk.mBalBuffs.p == nil then m.bk.mBalBuffs.p = true end
   return m
 end
+-- the card whose switches a macro uses: the Vael button uses the cat card's
+local function cardOf(k) if k == "mBalBuffs" then return "mBalBuffs" end return "mCatBuffs" end
+function MAC.BOf(k) local m = MAC.DB(); if not m then return {} end return m.bk[cardOf(k)] end
+function MAC.VdOf(k) local m = MAC.DB(); if not m then return 10 end return tonumber(m.vdk[cardOf(k)]) or 10 end
 local function myClass() local _, c = UnitClass("player"); return c end
 -- the macros this class has: Druid: every tab; everyone: Utility
 function MAC.ForClass(k)
@@ -111,18 +135,29 @@ function MAC.OffStub(k)
 end
 
 -- ---------- 6.1.9 (item 6): your own extra items on the Buffs card ----------
-function MAC.Extras() local m = MAC.DB(); if not m then return {} end; if type(m.x) ~= "table" then m.x = {} end; return m.x end
-function MAC.AddExtra(name, tex)
-  if not name then return end
-  for _, x in ipairs(MAC.Extras()) do if x.n == name then return end end
-  table.insert(MAC.Extras(), { n = name, on = true, tex = tex })
+-- 19 Dec (Geo): the Balance Buffs card has its own list too (m.xb); the cat card keeps m.x. k = the Buffs card's key.
+local function xkey(k) return k == "mBalBuffs" and "xb" or "x" end
+function MAC.Extras(k)
+  local m = MAC.DB(); if not m then return {} end
+  local f = xkey(k)
+  if type(m[f]) ~= "table" then m[f] = {} end
+  return m[f]
 end
-function MAC.RemoveExtra(name)
-  local list = MAC.Extras()
+function MAC.AddExtra(name, tex, k)
+  if not name then return end
+  for _, x in ipairs(MAC.Extras(k)) do if x.n == name then return end end
+  table.insert(MAC.Extras(k), { n = name, on = true, tex = tex })
+end
+function MAC.RemoveExtra(name, k)
+  local list = MAC.Extras(k)
   for i, x in ipairs(list) do if x.n == name then table.remove(list, i); return end end
 end
-function MAC.SetExtra(name, on) for _, x in ipairs(MAC.Extras()) do if x.n == name then x.on = on and true or false end end end
-local function isExtra(name) for _, x in ipairs(MAC.Extras()) do if x.n == name then return x end end end
+function MAC.SetExtra(name, on, k) for _, x in ipairs(MAC.Extras(k)) do if x.n == name then x.on = on and true or false end end end
+local function isExtra(name)
+  for _, k in ipairs({ "mCatBuffs", "mBalBuffs" }) do
+    for _, x in ipairs(MAC.Extras(k)) do if x.n == name then return x end end
+  end
+end
 -- items in the bags with a "Use:" line (one entry per name, with the count and icon), not the 4 site buffs
 local useTip
 function MAC.BagUsable()
@@ -162,7 +197,8 @@ end
 -- every name 5 letters or fewer, all different. Shred Opener gets the Ravage icon.
 MAC.MACNAME = { mCatBleed = "Bleed", mCatOpen = "Open", mCatNoBleed = "Shred", mCatNBOpen = "Ravag", mCharge = "Charg",
   mCatVael = "Vael", mNefHoly = "Holy", mBearST = "Maul", mBearAoE = "Swipe", mBirdStar = "Moon", mTreeAoE = "Group",
-  mTreeOne = "One", mRestoHT = "Touch" }
+  mTreeOne = "One", mRestoHT = "Touch", mTreeHaki = "Haki", mBirdHurricane = "Hurri",
+  mRestoDispel = "Disp" }
 -- the names the 10 Dec 00:37 test build used: a macro of that name with the card's line is renamed, not made again
 MAC.OLDNAME = { mCatBleed = "OG Bleeds", mCatOpen = "OG Bleeds Open", mCatNoBleed = "OG Shred", mCatNBOpen = "OG Shred Open",
   mCharge = "OG Charge", mCatVael = "OG Vael", mNefHoly = "OG Nef Water", mBearST = "OG Bear", mBearAoE = "OG Bear Pack",
@@ -324,19 +360,26 @@ local function ensureBuffed() if type(G.buffed) ~= "function" then G.buffed = OG
 
 -- ---------- code ----------
 local function voLine(k)
-  local m = MAC.DB() or { b = {}, vd = 10 }
+  local b = MAC.BOf(k)
   local parts = {}
-  for _, x in ipairs({ "e", "t", "j", "q", "m" }) do
-    if x == "t" then
+  for _, x in ipairs({ "e", "t", "z", "j", "q", "m", "p" }) do
+    if x == "p" then
+      if k == "mBalBuffs" then table.insert(parts, "p = " .. (b.p and "true" or "false")) end   -- Balance only
+    elseif x == "z" then
+      if k == "mBalBuffs" then table.insert(parts, "z = " .. (b.z and "true" or "false")) end   -- Balance only
+    elseif x == "t" then
       if k == "mCatVael" then table.insert(parts, "t = true") end   -- Tiger's Fury: always on (Geo, 9 Dec)
-    else table.insert(parts, x .. " = " .. (m.b[x] and "true" or "false")) end
+      if k == "mBalBuffs" then table.insert(parts, "t = " .. (b.t and "true" or "false")) end   -- Balance: Tea with Sugar
+    else table.insert(parts, x .. " = " .. (b[x] and "true" or "false")) end
   end
-  return "local VO = {" .. table.concat(parts, ", ") .. "}", "local VD = " .. math.floor(tonumber(m.vd) or 10)
+  return "local VO = {" .. table.concat(parts, ", ") .. "}", "local VD = " .. math.floor(MAC.VdOf(k))
 end
+-- the Buffs cards (passive, no button) and the function each defines: cat (6.1.9) and Balance (Data, 18 Dec)
+MAC.BUFFCARDS = { mCatBuffs = "GeoBuffs", mBalBuffs = "GeoBalBuffs" }
 function MAC.Code(k)
   local code = OG_MACCODE and OG_MACCODE[k]
   if not code then return nil end
-  if k == "mCatBuffs" or k == "mCatVael" then
+  if MAC.BUFFCARDS[k] or k == "mCatVael" then
     local vo, vd = voLine(k)
     code = string.gsub(code, "\nlocal VO = {[^\n]*}\n", "\n" .. vo .. "\n", 1)
     code = string.gsub(code, "^local VO = {[^\n]*}\n", vo .. "\n", 1)
@@ -377,28 +420,32 @@ function MAC.Run(k)
   if DEFAULT_CHAT_FRAME then DEFAULT_CHAT_FRAME:AddMessage(PREFIX .. OG_L("A macro couldn't load: %s", MAC.Title(k))) end
   return false
 end
--- the cat buttons that use the Buffs card: each press first uses one extra item when it's time (item 6)
-MAC.EXTRA_CARDS = { mCatBleed = true, mCatOpen = true, mCatNoBleed = true, mCatNBOpen = true }
+-- the buttons that use a Buffs card: each press first uses one extra item when it's time (item 6)
+-- 19 Dec (Geo): the Balance Moonkin button (mBirdStar, the one that runs GeoBalBuffs) uses the Balance card's own items
+MAC.EXTRA_CARDS = { mCatBleed = "mCatBuffs", mCatOpen = "mCatBuffs", mCatNoBleed = "mCatBuffs", mCatNBOpen = "mCatBuffs",
+  mBirdStar = "mBalBuffs" }
 local wrapped = {}
 function MAC.WrapExtras(k)
   if not MAC.EXTRA_CARDS[k] then return end
   local fn = MAC.FnName(MAC.Card(k)); if not fn then return end
   local orig = G[fn]
   if type(orig) ~= "function" or orig == wrapped[fn] then return end
-  local w = function(a1, a2, a3) MAC.UseExtra(); return orig(a1, a2, a3) end
+  local bk = MAC.EXTRA_CARDS[k]
+  local w = function(a1, a2, a3) MAC.UseExtra(bk); return orig(a1, a2, a3) end
   wrapped[fn] = w
   G[fn] = w
 end
 -- 6.1.9 (Geo, 10 Dec): buffs only in dungeons and raids, never in the open world. The site's GeoBuffs is wrapped (its
 -- code stays byte for byte): outside an instance it does nothing.
 function MAC.InDungeon() return OG_InstNow and OG_InstNow() ~= nil or false end
-local wrappedBuffs
+local wrappedBuffs = {}
 function MAC.WrapBuffs(k)
-  if k ~= "mCatBuffs" then return end
-  local orig = G.GeoBuffs
-  if type(orig) ~= "function" or orig == wrappedBuffs then return end
-  wrappedBuffs = function(a1, a2, a3) if not MAC.InDungeon() then return end; return orig(a1, a2, a3) end
-  G.GeoBuffs = wrappedBuffs
+  local fn = MAC.BUFFCARDS[k]; if not fn then return end
+  local orig = G[fn]
+  if type(orig) ~= "function" or orig == wrappedBuffs[fn] then return end
+  local w = function(a1, a2, a3) if not MAC.InDungeon() then return end; return orig(a1, a2, a3) end
+  wrappedBuffs[fn] = w
+  G[fn] = w
 end
 function MAC.Title(k)
   local T = OG_MACTEXT and (OG_MACTEXT[OG_Lang and OG_Lang() or "en"] or OG_MACTEXT.en) or {}
@@ -427,10 +474,16 @@ function MAC.Set(k, on)
   if on then MAC.Queue(k) else MAC.Stop(k); MAC.ran[k] = nil; MAC.OffStub(k) end
 end
 -- Buffs card: a switch or the start time changed: the macros that read them run again
-function MAC.SetBuff(x, on) local m = MAC.DB(); if m then m.b[x] = on and true or false; MAC.Rerun() end end
-function MAC.SetDelay(s) local m = MAC.DB(); if m then m.vd = math.max(0, math.min(60, math.floor(tonumber(s) or 10))); MAC.Rerun() end end
+function MAC.SetBuff(x, on, k) local m = MAC.DB(); if m then MAC.BOf(k)[x] = on and true or false; MAC.Rerun() end end
+function MAC.SetDelay(s, k) local m = MAC.DB(); if m then m.vdk[cardOf(k)] = math.max(0, math.min(60, math.floor(tonumber(s) or 10))); MAC.Rerun() end end
 function MAC.Rerun()
-  for _, k in ipairs({ "mCatBuffs", "mCatVael" }) do if MAC.IsOn(k) then MAC.Queue(k) end end
+  for _, k in ipairs({ "mCatBuffs", "mBalBuffs", "mCatVael" }) do if MAC.IsOn(k) then MAC.Queue(k) end end
+end
+-- true when this queued key's button function isn't there yet ("off:k": the Off stub's function)
+function MAC.Missing(q)
+  local k = string.sub(q, 1, 4) == "off:" and string.sub(q, 5) or q
+  local fn = MAC.FnName(MAC.Card(k)) or MAC.BUFFCARDS[k]
+  return fn ~= nil and type(G[fn]) ~= "function"
 end
 local wait = 0
 runner:Hide()
@@ -440,8 +493,17 @@ runner:SetScript("OnUpdate", function()
     if wait > 0 then return end
     ready = true
   end
-  if UnitAffectingCombat and UnitAffectingCombat("player") then return end
-  local k = table.remove(queue, 1)
+  local k
+  if UnitAffectingCombat and UnitAffectingCombat("player") then
+    -- 19 Dec (Geo): logged in mid-fight, the buttons said "attempt to call global 'GeoCat6' (a nil value)" until the
+    -- fight ended. In combat, a macro whose button function doesn't exist yet still loads (one per frame); the rest wait.
+    for i, q in ipairs(queue) do
+      if MAC.Missing(q) then k = table.remove(queue, i); break end
+    end
+    if not k then return end
+  else
+    k = table.remove(queue, 1)
+  end
   if k and string.sub(k, 1, 4) == "off:" then MAC.OffStub(string.sub(k, 5))
   elseif k then MAC.Run(k) end
   if not queue[1] then this:Hide() end
@@ -486,18 +548,20 @@ function MAC.Blocked(item)
   for _, r in ipairs((U and U.ConsRivals and U.ConsRivals(item)) or {}) do if MAC.BuffOn(r) then return true end end
   return false
 end
-function MAC.UseExtra()
-  local m = MAC.DB(); if not m or not T0 or not MAC.IsOn("mCatBuffs") then return end
+local onAtPull = {}   -- extras whose buff was on at the pull (20 Dec)
+function MAC.UseExtra(k)
+  k = k or "mCatBuffs"
+  local m = MAC.DB(); if not m or not T0 or not MAC.IsOn(k) then return end
   if not (UnitExists and UnitExists("target")) or UnitClassification("target") ~= "worldboss" then return end
   if OG_IsDummy and OG_IsDummy(UnitName("target")) then return end
   if not MAC.InDungeon() then return end   -- dungeons and raids only (Geo, 10 Dec)
-  if GetTime() - T0 < (m.vd or 10) then return end
-  for _, x in ipairs(MAC.Extras()) do
-    if x.on and not used[x.n] and not MAC.Blocked(x.n) then
+  if GetTime() - T0 < MAC.VdOf(k) then return end
+  for _, x in ipairs(MAC.Extras(k)) do
+    if x.on and (not used[x.n] or onAtPull[x.n]) and not MAC.Blocked(x.n) then
       local b, s = findBag(x.n)
       if b then
         local start = GetContainerItemCooldown and GetContainerItemCooldown(b, s)
-        if not start or start == 0 then UseContainerItem(b, s); return x.n end
+        if not start or start == 0 then if onAtPull[x.n] then onAtPull[x.n] = nil; used[x.n] = nil end; UseContainerItem(b, s); return x.n end
       end
     end
   end
@@ -517,22 +581,23 @@ function MAC.BuffList(boss)
   if myClass() ~= "DRUID" then return nil end
   if not (MAC.IsOn("mCatBuffs") or (boss == VAEL and MAC.IsOn("mCatVael"))) then return nil end
   local out = {}
+  local cb = MAC.BOf("mCatBuffs")
   local function add(x)
     local name = TRK[x]
     if used[name] then table.insert(out, { n = SHORT[name], t = used[name] }); return true end
   end
   local function miss(x)
     local name = TRK[x]
-    if m.b[x] and owned(name) then table.insert(out, { n = SHORT[name], miss = 1 }) end
+    if cb[x] and owned(name) then table.insert(out, { n = SHORT[name], miss = 1 }) end
   end
-  if m.b.e and not add("e") then miss("e") end
+  if cb.e and not add("e") then miss("e") end
   -- one potion per fight: Mighty Rage first, Quickness if Mighty Rage is missing
   local pm = add("m")
   local pq = add("q")
   if not pm and not pq then
-    if m.b.m and owned(TRK.m) then miss("m") elseif m.b.q then miss("q") end
+    if cb.m and owned(TRK.m) then miss("m") elseif cb.q then miss("q") end
   end
-  if m.b.j and not add("j") then miss("j") end
+  if cb.j and not add("j") then miss("j") end
   for _, x in ipairs(MAC.Extras()) do
     if used[x.n] then table.insert(out, { n = x.n, t = used[x.n] })
     elseif x.on and owned(x.n) then table.insert(out, { n = x.n, miss = 1 }) end
@@ -574,14 +639,17 @@ ev:SetScript("OnEvent", function()
     MAC.QueueAll()
     MAC.RetuneAll()   -- 6.1.9: macros made before get the #showtooltip line and the Off spell's icon
   elseif event == "PLAYER_REGEN_DISABLED" then
-    T0, used, dead = GetTime(), {}, {}   -- only a boss that dies in this pull counts
+    T0, used, dead, onAtPull = GetTime(), {}, {}, {}   -- only a boss that dies in this pull counts
     for name, at in pairs(pre) do if GetTime() - at <= 120 then used[name] = -1 end end
     pre = {}
     local B = G.buffed
     if type(B) == "function" then
       for name, buff in pairs(BUFFNAME) do if not used[name] and B(buff) then used[name] = -1 end end
-      -- an extra whose buff is already on at the pull counts as used before the pull (and is never used again this fight)
-      for _, x in ipairs(MAC.Extras()) do if not used[x.n] and MAC.BuffOn(x.n) then used[x.n] = -1 end end
+      -- an extra whose buff is already on at the pull counts as used before the pull (the fight's list shows it so).
+      -- 20 Dec (K10 log): it may still be used once if the buff fades during the fight (Firewater faded 45 s into a boss)
+      for _, k in ipairs({ "mCatBuffs", "mBalBuffs" }) do
+        for _, x in ipairs(MAC.Extras(k)) do if not used[x.n] and MAC.BuffOn(x.n) then used[x.n] = -1; onAtPull[x.n] = true end end
+      end
     end
   elseif event == "PLAYER_REGEN_ENABLED" then
     -- Fights.lua ends the fight on this same event; keep the uses a moment so OG_FightDone still sees them

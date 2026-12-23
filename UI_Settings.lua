@@ -675,6 +675,8 @@ local NAV = {
   { "dot", "Dots", "Your debuffs on enemies" },
   { "haki", "Haki", "Background helper" },
 }
+-- Geo 18 Dec: Haki is left out of the release (OctoGear.toc); its page shows only when Haki is loaded
+if not OG_Haki then table.remove(NAV, 5) end
 local function buildNav(page)
   local nav = CreateFrame("Frame", nil, page); nav:SetPoint("TOPLEFT", page, "TOPLEFT", 0, 0); nav:SetWidth(NAV_W); nav:SetHeight(U.BODY_H)
   local div = U.Rect(nav, "BORDER", U.C.line); div:SetWidth(1); div:SetHeight(U.BODY_H); div:SetPoint("TOPRIGHT", nav, "TOPRIGHT", 0, 0)
@@ -720,9 +722,11 @@ local function build(page)
   local d = CreateFrame("Frame", nil, page); d:SetPoint("TOPLEFT", 0, 0); d:SetWidth(U.BODY_W); d:SetHeight(U.BODY_H)
   P.pages.dot = d
   buildDot(d)
-  local hk = CreateFrame("Frame", nil, page); hk:SetPoint("TOPLEFT", 0, 0); hk:SetWidth(U.BODY_W); hk:SetHeight(U.BODY_H)
-  P.pages.haki = hk
-  buildHaki(hk)
+  if OG_Haki then
+    local hk = CreateFrame("Frame", nil, page); hk:SetPoint("TOPLEFT", 0, 0); hk:SetWidth(U.BODY_W); hk:SetHeight(U.BODY_H)
+    P.pages.haki = hk
+    buildHaki(hk)
+  end
   U.ShowSettingsPage("gen")
 end
 

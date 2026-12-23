@@ -749,7 +749,9 @@ local function compute(X)
     if wsW > 0 and not string.find(slot, "Weapon", 1, true) and slot ~= "Main Hand" then
       for _, x in ipairs(items) do
         if x.value then
-          local st, n = x.tt or x.full or {}, 0
+          -- 20 Dec (Lead's data check): the site's own item stats first, as the page does (a scanned tooltip only when the
+          -- site has none): Flawless Arcanite Rifle's +4 Guns no longer adds 43.2 on a Warrior list (site: 0)
+          local st, n = x.full or x.tt or {}, 0
           if wsT then n = st["WS:" .. wsT] or 0
           else for k, q in pairs(st) do if string.sub(k, 1, 3) == "WS:" and q > n then n = q end end end
           if n > 0 then x.wsAdd = r2(wsW * n); x.value = r2(x.value + x.wsAdd) end

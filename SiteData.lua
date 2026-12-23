@@ -1,7 +1,7 @@
--- OctoGear site data. Built by ~/octo-logs/tools/build_sitedata.py from the live site, version 1797357573-e994. Do not edit.
+-- OctoGear site data. Built by ~/octo-logs/tools/build_sitedata.py from the live site, version 1797551673-d22d. Do not edit.
 -- Records are one per line, tab-separated, inside long strings; UI_Data.lua reads them when the window first needs them.
-OG_DATA_VERSION = "1797357573-e994"
-OG_DATA_DATE = 1797357573   -- 15 Dec 2026
+OG_DATA_VERSION = "1797551673-d22d"
+OG_DATA_DATE = 1797551673   -- 18 Dec 2026
 OG_DATA = {}
 OG_DATA.W = {["cat"] = {["AP"] = 1, ["Strength"] = 2.4, ["Agility"] = 2.3, ["Hit"] = 49, ["Crit"] = 25, ["Haste"] = 22, ["Armor Pen"] = 0.5, ["Stamina"] = 0, ["Armor"] = 0}, ["bear"] = {["Armor"] = 0.33, ["Stamina"] = 2.2, ["Defense"] = 0.46, ["AP"] = 1, ["Strength"] = 2.2, ["Agility"] = 1.57, ["Hit"] = 36.1, ["Crit +"] = 25.8, ["Haste"] = 26.6, ["Dodge"] = 0, ["Armor Pen"] = 0.5}, ["bal"] = {["SpellPower"] = 1, ["SpellDmg"] = 1, ["Nature"] = 0.47, ["Arcane"] = 0.53, ["SpellHit"] = 22.49, ["SpellCrit"] = 17, ["Haste"] = 12.85, ["SpellPen"] = 1.6, ["Intellect"] = 0.3, ["Spirit"] = 0.1, ["MP5"] = 0.2, ["Stamina"] = 0}, ["resto"] = {["SpellPower"] = 1, ["Healing"] = 1, ["MP5"] = 1, ["Intellect"] = 0.5, ["Spirit"] = 0.4, ["SpellCrit"] = 8, ["Haste"] = 8, ["Stamina"] = 0}}
 OG_DATA.hc = {["cat"] = {8, 3}, ["bear"] = {8, 3}, ["bal"] = {16, 3}}
@@ -207,6 +207,7 @@ OG_DATA.parts.sheet_cat = [[
 22661		41.4	ok		crafted										
 80758		39.8	ok		dungeon										
 23089		0	ok		dungeon										
+12757		108	ok		dungeon										
 #R
 #S	Wrists	1
 19587		74.9	pvp		pvp	p	Outrider's / Warsong equivalent		Warsong Outriders reputation (WSG)						
@@ -879,6 +880,7 @@ OG_DATA.parts.sheet_bear = [[
 15085		106.1	ok		dungeon										
 61613		69.9	ok		rare										
 22661		162.68	ok		crafted										
+12757		231.21	ok		dungeon										
 #R
 #S	Wrists	1
 51783		143.5	ok		world										
@@ -1891,6 +1893,7 @@ OG_DATA.parts.sheet_resto = [[
 47336			ok		mc										
 47344			ok		mc										
 47352			ok		mc										
+12756			ok		dungeon										
 #R
 #S	Boots	1
 19437			ok		bwl										
@@ -2337,6 +2340,7 @@ OG_DATA.parts.sheet_bal = [[
 47330			ok		mc										
 47346			ok		ony										
 82950			ok		dungeon										
+12752			ok		dungeon										
 #R
 #S	Neck	1
 18814			ok		mc										
@@ -2407,6 +2411,7 @@ OG_DATA.parts.sheet_bal = [[
 #R
 #S	Cloak	1
 19857			ok		zg										
+61753			ok		dungeon										
 60549			ok		dungeon										
 83456			ok		dungeon										
 19378			ok		bwl										
@@ -2606,6 +2611,7 @@ OG_DATA.parts.sheet_bal = [[
 33231			ok		pvp										
 47336			ok		mc										
 47352			ok		mc										
+12756			ok		dungeon										
 #R
 #S	Boots	1
 61281			ok		kara10										
@@ -3375,6 +3381,9 @@ OG_DATA.parts.src = [[
 12608	LBRS	Lower Blackrock Spire
 12626	LBRS	Lower Blackrock Spire
 12709	UBRS	Upper Blackrock Spire
+12752	Quest	Quest
+12756	Quest	Quest
+12757	Quest	Quest
 12776	Crafted	Crafted
 12783	Stratholme	Stratholme
 12793	Blackrock Depths	Blackrock Depths
@@ -4551,6 +4560,7 @@ OG_DATA.parts.src = [[
 61700	Black Morass	Black Morass
 61701	The Black Morass	The Black Morass
 61703	Dire Maul (East)	Dire Maul (East)
+61753	Quest	Quest
 61816	K10	Lower Karazhan Halls
 65003	Kazzak	World boss
 65004	Honor	PvP

@@ -53,7 +53,7 @@ do
     if v and v > D.DIST_MAX then v = D.DIST_MAX; db.dist = v end
     if v and D.BarDistance() then pcall(SetCVar, "NP_NameplateDistance", tostring(v)) end
   end)
-  OG_Switch.Add({ "dot", "haki" }, ev, { "PLAYER_ENTERING_WORLD" })   -- the range is shared by Dots and Haki
+  OG_Switch.Add(OG_Haki and { "dot", "haki" } or "dot", ev, { "PLAYER_ENTERING_WORLD" })   -- the range is shared by Dots and Haki (when Haki is loaded)
 end
 
 -- one icon: the spell texture, a 1 px border (light = yours, red = under 3 s or gone, grey = someone else's) and the
@@ -250,6 +250,10 @@ function D.Redraw()
     it.guid, it.name, it.frac, it.mark, it.mine, it.other = g, m and m.name, frac, ok and mk or nil, mine, other
     list[i] = it
   end
+  -- 22 Dec (Geo: the window blinked all raid, and showed mobs you no longer fight): in Lua 5.0 table.setn(list, 0)
+  -- fixes getn at 0, so the loop above never emptied the list and old mobs' entries (frozen timers) stayed after the
+  -- new ones; the layout drew them whenever the list was shorter than before. The size is now set to what was filled.
+  if list == REDRAW then table.setn(list, table.getn(mobs)) end
   layout(win, rows, list)
 end
 
@@ -296,11 +300,17 @@ function D.Preview(parent)
   return p
 end
 
+-- 22 Dec: shown only when a mob has something of yours (a mob with only other players' debuffs is known but not
+-- listed; it used to show the window for one pass each time someone else's debuff landed)
+local function anyMine()
+  for _, g in ipairs(D.order) do local m = D.mobs[g]; if m and next(m.mine) then return true end end
+  return false
+end
 local function wanted()
   if D.moving then return true end
   if manual ~= nil then return manual end
   if not D.WinOn() or D.DB().off then return false end
-  return table.getn(D.order) > 0
+  return anyMine()
 end
 function D.Show() if not OG_Switch.On("dot") then return end; if not win then build() end; win:Show(); D.Redraw() end
 function D.Toggle()

@@ -1,10 +1,11 @@
--- OctoGear class data: Paladin. Built by ~/octo-logs/tools/build_classdata.py from the All classes site, version 1797359433-8036. Do not edit.
+-- OctoGear class data: Paladin. Built by ~/octo-logs/tools/build_classdata.py from the All classes site, version 1797551662-7a97. Do not edit.
 -- Item ids, values and tags only (spec O-2); names, stats and tooltips come from the game. UI_Data.lua keeps the player's class only.
 OG_CLASSDATA = OG_CLASSDATA or {}
-OG_CLASSDATA.PALADIN = { version = "1797359433-8036", specs = {
+OG_CLASSDATA.PALADIN = { version = "1797551662-7a97", specs = {
   { key = "c1", name = "Holy", host = "resto", w = { ["Healing"] = 1, ["SpellPower"] = 1, ["MP5"] = 0, ["Intellect"] = 0, ["Spirit"] = 0, ["SpellCrit"] = 21, ["Haste"] = 0 }, wsrc = "Measured from Dhorian's MC and Onyxia logs (6 and 9 Dec, 32 boss fights), solo, his talents 38/0/13; model A (Geo's pick, 16 Dec): his real pace, he never ran out of mana, so mana stats and haste add nothing; crit includes Daybreak and Illumination (estimated)", sheet = [[
 #S	Head	1
 16955		51.0	ok		ony										
+61757		40.0	ok		dungeon										
 70057		37.0	ok		dungeon										
 22091		35.0	ok		dungeon										
 12633		35.0	ok		crafted										
@@ -80,6 +81,7 @@ OG_CLASSDATA.PALADIN = { version = "1797359433-8036", specs = {
 12625		44.0	ok		crafted										
 16953		31.0	ok		bwl										
 16856		31.0	ok		mc										
+61708		19.0	ok		dungeon										
 47025		16.0	ok		bwl										
 22093		12.0	ok		dungeon										
 61038		12.0	ok		dungeon										
@@ -164,6 +166,7 @@ OG_CLASSDATA.PALADIN = { version = "1797359433-8036", specs = {
 19827		13.0	ok		zg										
 61257		11.0	ok		kara10										
 22088		8.0	ok		dungeon										
+61440		5.0	ok		dungeon										
 47019		0.0	ok		bwl										
 47027		0.0	ok		bwl										
 47003		0.0	ok		mc										
@@ -176,6 +179,7 @@ OG_CLASSDATA.PALADIN = { version = "1797359433-8036", specs = {
 16956		37.0	ok		bwl										
 60799		33.0	ok		dungeon										
 16860		29.0	ok		mc										
+18367		21.0	ok		dungeon										
 61253		19.0	ok		kara10										
 47028		18.0	ok		bwl										
 47020		16.0	ok		bwl										
@@ -217,6 +221,7 @@ OG_CLASSDATA.PALADIN = { version = "1797359433-8036", specs = {
 16855		42.0	ok		mc										
 20266		37.0	ok		zg										
 22753		27.0	pvp	A	pvp	p									
+12945		22.0	ok		dungeon										
 61244		21.0	ok		kara10										
 47030		18.0	ok		bwl										
 47014		18.0	ok		mc										
@@ -237,6 +242,7 @@ OG_CLASSDATA.PALADIN = { version = "1797359433-8036", specs = {
 18806		18.0	ok		mc										
 16957		15.0	ok		bwl										
 47023		15.0	ok		bwl										
+20711		15.0	ok		dungeon										
 61289		14.0	ok		kara10										
 47031		13.0	ok		bwl										
 22087		12.0	ok		dungeon										
@@ -1453,6 +1459,7 @@ OG_CLASSDATA.PALADIN = { version = "1797359433-8036", specs = {
 22093		72.98	ok		dungeon										
 60364		70.4	pvp		pvp	p									
 60567		62.1	ok		dungeon										
+61756		62.1	ok		dungeon										
 60292		60.3	ok		dungeon										
 19878		58.74	ok		zg										
 61038		48.84	ok		dungeon										
@@ -1479,6 +1486,7 @@ OG_CLASSDATA.PALADIN = { version = "1797359433-8036", specs = {
 18541		60.0	ok		world										
 61010		59.4	ok		rep										
 17102		57.0	ok		mc										
+61709		51.6	ok		dungeon										
 19398		50.0	ok		bwl										
 58258		48.0	ok		rep										
 20068		47.5	ok	H	pvp										
@@ -1587,6 +1595,7 @@ OG_CLASSDATA.PALADIN = { version = "1797359433-8036", specs = {
 21998		82.8	ok		dungeon										
 47012		81.36	ok		mc										
 60791		74.32	ok		dungeon										
+60625		72.74	ok		dungeon										
 60359		71.76	pvp		pvp	p									
 22090		65.44	ok		dungeon										
 58210		64.74	ok		mc										
@@ -1613,6 +1622,7 @@ OG_CLASSDATA.PALADIN = { version = "1797359433-8036", specs = {
 #R
 #S	Waist	1
 19137		131.84	ok		mc										
+61758		102.24	ok		dungeon										
 19392		94.8	ok		bwl										
 47013		90.66	ok		mc										
 47029		85.04	ok		bwl										
@@ -1621,6 +1631,8 @@ OG_CLASSDATA.PALADIN = { version = "1797359433-8036", specs = {
 21994		77.6	ok		dungeon										
 20041		74.88	ok	A	pvp										
 20042		72.24	ok	A	pvp										
+20213		71.22	ok		dungeon										
+13959		69.6	ok		dungeon										
 22086		65.04	ok		dungeon										
 60358		62.4	pvp		pvp	p									
 19826		62.04	ok		zg										
@@ -1995,6 +2007,7 @@ OG_CLASSDATA.PALADIN = { version = "1797359433-8036", specs = {
 19315		13.2	ok		rep										
 19142		11.6	ok		mc										
 55361		8.0	ok		crafted										
+61645		8.0	ok		dungeon										
 19891		7.2	ok		zg										
 61268		7.2	ok		kara10										
 22253		7.2	ok		dungeon										
@@ -2291,6 +2304,7 @@ OG_CLASSDATA.PALADIN = { version = "1797359433-8036", specs = {
 12935	UBRS	Upper Blackrock Spire
 12936	UBRS	Upper Blackrock Spire
 12940	UBRS	Upper Blackrock Spire
+12945	Quest	Quest
 12952	UBRS	Upper Blackrock Spire
 12967	UBRS	Upper Blackrock Spire
 12968	UBRS	Upper Blackrock Spire
@@ -2350,6 +2364,7 @@ OG_CLASSDATA.PALADIN = { version = "1797359433-8036", specs = {
 13529	Stratholme	Stratholme
 13951	Scholomance	Scholomance
 13955	Scholomance	Scholomance
+13959	Quest	Quest
 13960	Scholomance	Scholomance
 13965	Quest	Quest
 13966	Quest	Quest
@@ -2456,6 +2471,7 @@ OG_CLASSDATA.PALADIN = { version = "1797359433-8036", specs = {
 18328	Dire Maul (East)	Dire Maul (East)
 18340	Dire Maul (West)	Dire Maul (West)
 18348	Ony	Quest
+18367	Quest	Quest
 18370	Dire Maul (West)	Dire Maul (West)
 18371	Dire Maul (West)	Dire Maul (West)
 18376	Dire Maul (West)	Dire Maul (West)
@@ -2679,6 +2695,7 @@ OG_CLASSDATA.PALADIN = { version = "1797359433-8036", specs = {
 20071	Honor	PvP
 20072	Honor	PvP
 20073	Honor	PvP
+20213	Quest	Quest
 20218	Quest	Quest
 20219	Quest	Quest
 20263	ZG	Zul'Gurub
@@ -2703,6 +2720,7 @@ OG_CLASSDATA.PALADIN = { version = "1797359433-8036", specs = {
 20696	Rare spawn	World drop
 20697	Rare spawn	World drop
 20698	Rare spawn	World drop
+20711	Quest	Quest
 20721	Rare spawn	World drop
 21179	Cenarion Circle	Reputation
 21182	Cenarion Circle	Reputation
@@ -2972,6 +2990,7 @@ OG_CLASSDATA.PALADIN = { version = "1797359433-8036", specs = {
 60569	Hateforge Quarry	Hateforge Quarry
 60570	Hateforge Quarry	Hateforge Quarry
 60622	Quest	Quest
+60625	Quest	Quest
 60665	Quest	Quest
 60695	Quest	Quest
 60696	Quest	Quest
@@ -3042,6 +3061,7 @@ OG_CLASSDATA.PALADIN = { version = "1797359433-8036", specs = {
 61365	Crafted	Crafted
 61366	Crafted	Crafted
 61367	Crafted	Crafted
+61440	Quest	Quest
 61443	K10	Lower Karazhan Halls
 61450	K10	Lower Karazhan Halls
 61451	K10	Lower Karazhan Halls
@@ -3060,10 +3080,16 @@ OG_CLASSDATA.PALADIN = { version = "1797359433-8036", specs = {
 61591	Stormwind Vault	Stormwind Vault
 61593	Stormwind Vault	Stormwind Vault
 61595	Stormwind Vault	Stormwind Vault
+61645	Quest	Quest
 61648	Crafted	Crafted
 61649	Crafted	Crafted
 61700	The Black Morass	The Black Morass
 61703	Quest	Quest
+61708	Quest	Quest
+61709	Quest	Quest
+61756	Quest	Quest
+61757	Quest	Quest
+61758	Quest	Quest
 61816	K10	Lower Karazhan Halls
 70057	Karazhan Crypt	Karazhan Crypt
 80506	Silvermoon Remnant	Reputation
@@ -3175,6 +3201,7 @@ OG_CONS.PALADIN = { specs = { c1 = "c1", c2 = "c2", c3 = "c3" }, lists = {
           { n = "Juicy Striped Melon", ic = "inv_misc_food_22", tag = {  }, fx = { Intellect = 10 } },
           { n = "Danonzo's Tel'Abim Medley", id = 60978, ic = "INV_Misc_Food_73", tag = {  }, fx = { Haste = 2 } },
           { n = "Sweet Watermelon", id = 51718, ic = "inv_misc_food_111", tag = { c1 = "a" }, fx = { Intellect = 10 } },
+          { n = "Hot Smoked Bass", id = 13929, ic = "INV_Misc_Fish_03", tag = { c1 = "o" }, fx = { Spirit = 30 } },
         } },
         { id = "alc", rule = "cOne", items = {
           { n = "Medivh's Merlot Blue", id = 61175, tag = { c1 = "b" }, fx = { Intellect = 15 } },
@@ -3225,6 +3252,7 @@ OG_CONS.PALADIN = { specs = { c1 = "c1", c2 = "c2", c3 = "c3" }, lists = {
           { n = "Elixir of the Mongoose", id = 13452, ic = "INV_Potion_32", tag = { c2 = "b" }, fx = { Agility = 25, Crit = 2 } },
           { n = "Elixir of Giants", id = 9206, ic = "INV_Potion_61", tag = { c2 = "a" }, fx = { Strength = 25 } },
           { n = "Winterfall Firewater", id = 12820, ic = "INV_Potion_92", tag = { c2 = "a" }, fx = { AP = 35 } },
+          { n = "Blackroot Brew", id = 42014, ic = "inv_drink_33", tag = { c2 = "a" }, fx = { AP = 35 } },
           { n = "Juju Power", id = 12451, ic = "INV_Misc_MonsterScales_11", tag = { c2 = "b" }, fx = { Strength = 30 } },
           { n = "Juju Might", id = 12460, ic = "INV_Misc_MonsterScales_07", tag = { c2 = "a" }, fx = { AP = 40 } },
           { n = "Elixir of Superior Defense", id = 13445, ic = "INV_Potion_66", tag = { c2 = "b" }, fx = { Armor = 450 } },
@@ -3247,6 +3275,7 @@ OG_CONS.PALADIN = { specs = { c1 = "c1", c2 = "c2", c3 = "c3" }, lists = {
           { n = "Dirge's Kickin' Chimaerok Chops", id = 21023, ic = "INV_Misc_Food_65", tag = {  }, fx = { Dodge = 2, Stamina = 30 } },
           { n = "Le Fishe Au Chocolat", id = 84040, ic = "INV_Misc_Fishe_Au_Chocolate", tag = {  }, fx = { Defense = 4, Dodge = 1 } },
           { n = "Gurubashi Gumbo", id = 53015, ic = "inv_misc_food_101", tag = {  } },
+          { n = "Hot Smoked Bass", id = 13929, ic = "INV_Misc_Fish_03", tag = { c2 = "n" }, fx = { Spirit = 30 } },
           { n = "Squid Eel Skewer", id = 42163, ic = "INV_Misc_Food_68", tag = {  }, fx = { Agility = 20 } },
           { n = "Danonzo's Tel'Abim Delight", id = 60977, ic = "INV_Drink_21", tag = { c2 = "a" }, fx = { SpellDmg = 22 } },
           { n = "Empowering Herbal Salad", id = 83309, ic = "INV_Misc_Food_Salad", tag = { ["@c2"] = "n" }, fx = { Healing = 24 } },
@@ -3322,6 +3351,7 @@ OG_CONS.PALADIN = { specs = { c1 = "c1", c2 = "c2", c3 = "c3" }, lists = {
           { n = "Elixir of the Mongoose", id = 13452, ic = "INV_Potion_32", tag = { c3 = "b" }, fx = { Agility = 25, Crit = 2 } },
           { n = "Elixir of Giants", id = 9206, ic = "INV_Potion_61", tag = { c3 = "a" }, fx = { Strength = 25 } },
           { n = "Winterfall Firewater", id = 12820, ic = "INV_Potion_92", tag = { c3 = "a" }, fx = { AP = 35 } },
+          { n = "Blackroot Brew", id = 42014, ic = "inv_drink_33", tag = { c3 = "a" }, fx = { AP = 35 } },
           { n = "Juju Power", id = 12451, ic = "INV_Misc_MonsterScales_11", tag = { c3 = "b" }, fx = { Strength = 30 } },
           { n = "Juju Might", id = 12460, ic = "INV_Misc_MonsterScales_07", tag = { c3 = "b" }, fx = { AP = 40 } },
           { n = "Elixir of Superior Defense", id = 13445, ic = "INV_Potion_66", tag = { c3 = "n" }, fx = { Armor = 450 } },
@@ -3341,6 +3371,7 @@ OG_CONS.PALADIN = { specs = { c1 = "c1", c2 = "c2", c3 = "c3" }, lists = {
           { n = "Dirge's Kickin' Chimaerok Chops", id = 21023, ic = "INV_Misc_Food_65", tag = {  }, fx = { Dodge = 2, Stamina = 30 } },
           { n = "Le Fishe Au Chocolat", id = 84040, ic = "INV_Misc_Fishe_Au_Chocolate", tag = { ["@c3"] = "n" }, fx = { Defense = 4, Dodge = 1 } },
           { n = "Gurubashi Gumbo", id = 53015, ic = "inv_misc_food_101", tag = {  } },
+          { n = "Hot Smoked Bass", id = 13929, ic = "INV_Misc_Fish_03", tag = { c3 = "n" }, fx = { Spirit = 30 } },
           { n = "Squid Eel Skewer", id = 42163, ic = "INV_Misc_Food_68", tag = {  }, fx = { Agility = 20 } },
           { n = "Danonzo's Tel'Abim Delight", id = 60977, ic = "INV_Drink_21", tag = { c3 = "a" }, fx = { SpellDmg = 22 } },
           { n = "Empowering Herbal Salad", id = 83309, ic = "INV_Misc_Food_Salad", tag = { ["@c3"] = "n" }, fx = { Healing = 24 } },

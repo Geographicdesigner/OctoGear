@@ -1,7 +1,7 @@
--- OctoGear class data: Warlock. Built by ~/octo-logs/tools/build_classdata.py from the All classes site, version 1797359433-8036. Do not edit.
+-- OctoGear class data: Warlock. Built by ~/octo-logs/tools/build_classdata.py from the All classes site, version 1797551662-7a97. Do not edit.
 -- Item ids, values and tags only (spec O-2); names, stats and tooltips come from the game. UI_Data.lua keeps the player's class only.
 OG_CLASSDATA = OG_CLASSDATA or {}
-OG_CLASSDATA.WARLOCK = { version = "1797359433-8036", specs = {
+OG_CLASSDATA.WARLOCK = { version = "1797551662-7a97", specs = {
   { key = "c1", name = "Affliction", host = "bal", w = { ["SpellPower"] = 1, ["SpellDmg"] = 1, ["Shadow"] = 1, ["SpellHit"] = 15.425, ["Haste"] = 13.18, ["SpellCrit"] = 0.464, ["Intellect"] = 0.008 }, wsrc = "Clown's Warlock OctoWoW sheet, Affliction sim", sheet = [[
 #S	Head	1
 61187		51.48	ok		kara10										
@@ -25,6 +25,7 @@ OG_CLASSDATA.WARLOCK = { version = "1797359433-8036", specs = {
 55518		20.11	ok		crafted										
 22225		18.12	ok		dungeon										
 22757		18.0	ok		rep										
+12752		16.58	ok		dungeon										
 60540		15.59	ok		dungeon										
 61252		15.05	ok		kara10										
 13390		14.2	ok		dungeon										
@@ -133,6 +134,7 @@ OG_CLASSDATA.WARLOCK = { version = "1797359433-8036", specs = {
 19857		38.5	ok		zg										
 19378		34.11	ok		bwl										
 18811		31.25	ok		mc										
+61753		27.52	ok		dungeon										
 55056		26.43	ok		rep										
 22711		23.05	ok		zg										
 60409		23.0	ok		dungeon										
@@ -718,6 +720,7 @@ OG_CLASSDATA.WARLOCK = { version = "1797359433-8036", specs = {
 60724		38.07	ok		rep										
 83428		34.91	pvp		pvp	p									
 19999		34.26	ok		rep										
+12752		32.1	ok		dungeon										
 61252		31.13	ok		kara10										
 18727		31.02	ok		dungeon										
 61701		30.0	ok		dungeon										
@@ -833,6 +836,7 @@ OG_CLASSDATA.WARLOCK = { version = "1797359433-8036", specs = {
 19857		37.6	ok		zg										
 19378		35.78	ok		bwl										
 18811		31.02	ok		mc										
+61753		26.85	ok		dungeon										
 55056		24.33	ok		rep										
 22711		23.76	ok		zg										
 58208		23.61	ok		mc										
@@ -1418,6 +1422,7 @@ OG_CLASSDATA.WARLOCK = { version = "1797359433-8036", specs = {
 60724		38.07	ok		rep										
 83428		34.91	pvp		pvp	p									
 19999		34.26	ok		rep										
+12752		32.1	ok		dungeon										
 61252		31.13	ok		kara10										
 18727		31.02	ok		dungeon										
 61701		30.0	ok		dungeon										
@@ -1533,6 +1538,7 @@ OG_CLASSDATA.WARLOCK = { version = "1797359433-8036", specs = {
 19857		37.6	ok		zg										
 19378		35.78	ok		bwl										
 18811		31.02	ok		mc										
+61753		26.85	ok		dungeon										
 55056		24.33	ok		rep										
 22711		23.76	ok		zg										
 58208		23.61	ok		mc										
@@ -2118,6 +2124,7 @@ OG_CLASSDATA.WARLOCK = { version = "1797359433-8036", specs = {
 60724		42.87	ok		rep										
 83428		38.87	pvp		pvp	p									
 19999		37.68	ok		rep										
+12752		39.24	ok		dungeon										
 61252		37.33	ok		kara10										
 18727		31.38	ok		dungeon										
 61701		30.0	ok		dungeon										
@@ -2233,6 +2240,7 @@ OG_CLASSDATA.WARLOCK = { version = "1797359433-8036", specs = {
 19857		38.39	ok		zg										
 19378		36.42	ok		bwl										
 18811		20.02	ok		mc										
+61753		27.73	ok		dungeon										
 55056		24.66	ok		rep										
 22711		24.04	ok		zg										
 58208		26.37	ok		mc										
@@ -2818,6 +2826,7 @@ OG_CLASSDATA.WARLOCK = { version = "1797359433-8036", specs = {
 60724		42.87	ok		rep										
 83428		38.87	pvp		pvp	p									
 19999		37.68	ok		rep										
+12752		39.24	ok		dungeon										
 61252		37.33	ok		kara10										
 18727		31.38	ok		dungeon										
 61701		30.0	ok		dungeon										
@@ -2933,6 +2942,7 @@ OG_CLASSDATA.WARLOCK = { version = "1797359433-8036", specs = {
 19857		38.39	ok		zg										
 19378		36.42	ok		bwl										
 18811		20.02	ok		mc										
+61753		27.73	ok		dungeon										
 55056		24.66	ok		rep										
 22711		24.04	ok		zg										
 58208		26.37	ok		mc										
@@ -3659,6 +3669,7 @@ OG_CLASSDATA.WARLOCK = { version = "1797359433-8036", specs = {
 12604	UBRS	Upper Blackrock Spire
 12605	UBRS	Upper Blackrock Spire
 12626	LBRS	Lower Blackrock Spire
+12752	Quest	Quest
 12930	UBRS	Upper Blackrock Spire
 12965	UBRS	Upper Blackrock Spire
 12968	UBRS	Upper Blackrock Spire
@@ -4203,6 +4214,7 @@ OG_CLASSDATA.WARLOCK = { version = "1797359433-8036", specs = {
 61700	The Black Morass	The Black Morass
 61701	The Black Morass	The Black Morass
 61703	Quest	Quest
+61753	Quest	Quest
 65003	Crafted	Crafted
 65035	Crafted	Crafted
 80506	Silvermoon Remnant	Reputation
@@ -4310,6 +4322,7 @@ OG_CONS.WARLOCK = { specs = { c1 = "c1", c2 = "c2", c3 = "c3", c4 = "c4", c5 = "
           { n = "Runn Tum Tuber Surprise", id = 18254, ic = "INV_Misc_Food_63", tag = {  }, fx = { Intellect = 10 } },
           { n = "Juicy Striped Melon", ic = "inv_misc_food_22", tag = {  }, fx = { Intellect = 10 } },
           { n = "Nightfin Soup", id = 13931, ic = "INV_Drink_22", tag = { ["@c1"] = "n" }, fx = { MP5 = 8 } },
+          { n = "Hot Smoked Bass", id = 13929, ic = "INV_Misc_Fish_03", tag = { c1 = "o", ["@c1"] = "n" }, fx = { Spirit = 30 } },
         } },
         { id = "alc", rule = "cOne", items = {
           { n = "Medivh's Merlot Blue", id = 61175, tag = { c1 = "o" }, fx = { Intellect = 15 } },
@@ -4379,6 +4392,7 @@ OG_CONS.WARLOCK = { specs = { c1 = "c1", c2 = "c2", c3 = "c3", c4 = "c4", c5 = "
           { n = "Runn Tum Tuber Surprise", id = 18254, ic = "INV_Misc_Food_63", tag = {  }, fx = { Intellect = 10 } },
           { n = "Juicy Striped Melon", ic = "inv_misc_food_22", tag = {  }, fx = { Intellect = 10 } },
           { n = "Nightfin Soup", id = 13931, ic = "INV_Drink_22", tag = { ["@c2"] = "n" }, fx = { MP5 = 8 } },
+          { n = "Hot Smoked Bass", id = 13929, ic = "INV_Misc_Fish_03", tag = { c2 = "o", ["@c2"] = "n" }, fx = { Spirit = 30 } },
         } },
         { id = "alc", rule = "cOne", items = {
           { n = "Medivh's Merlot Blue", id = 61175, tag = { c2 = "o" }, fx = { Intellect = 15 } },
@@ -4448,6 +4462,7 @@ OG_CONS.WARLOCK = { specs = { c1 = "c1", c2 = "c2", c3 = "c3", c4 = "c4", c5 = "
           { n = "Runn Tum Tuber Surprise", id = 18254, ic = "INV_Misc_Food_63", tag = {  }, fx = { Intellect = 10 } },
           { n = "Juicy Striped Melon", ic = "inv_misc_food_22", tag = {  }, fx = { Intellect = 10 } },
           { n = "Nightfin Soup", id = 13931, ic = "INV_Drink_22", tag = { ["@c3"] = "n" }, fx = { MP5 = 8 } },
+          { n = "Hot Smoked Bass", id = 13929, ic = "INV_Misc_Fish_03", tag = { c3 = "o", ["@c3"] = "n" }, fx = { Spirit = 30 } },
         } },
         { id = "alc", rule = "cOne", items = {
           { n = "Medivh's Merlot Blue", id = 61175, tag = { c3 = "o" }, fx = { Intellect = 15 } },
@@ -4517,6 +4532,7 @@ OG_CONS.WARLOCK = { specs = { c1 = "c1", c2 = "c2", c3 = "c3", c4 = "c4", c5 = "
           { n = "Runn Tum Tuber Surprise", id = 18254, ic = "INV_Misc_Food_63", tag = {  }, fx = { Intellect = 10 } },
           { n = "Juicy Striped Melon", ic = "inv_misc_food_22", tag = {  }, fx = { Intellect = 10 } },
           { n = "Nightfin Soup", id = 13931, ic = "INV_Drink_22", tag = { ["@c4"] = "n" }, fx = { MP5 = 8 } },
+          { n = "Hot Smoked Bass", id = 13929, ic = "INV_Misc_Fish_03", tag = { c4 = "o", ["@c4"] = "n" }, fx = { Spirit = 30 } },
         } },
         { id = "alc", rule = "cOne", items = {
           { n = "Medivh's Merlot Blue", id = 61175, tag = { c4 = "o" }, fx = { Intellect = 15 } },
@@ -4586,6 +4602,7 @@ OG_CONS.WARLOCK = { specs = { c1 = "c1", c2 = "c2", c3 = "c3", c4 = "c4", c5 = "
           { n = "Runn Tum Tuber Surprise", id = 18254, ic = "INV_Misc_Food_63", tag = {  }, fx = { Intellect = 10 } },
           { n = "Juicy Striped Melon", ic = "inv_misc_food_22", tag = {  }, fx = { Intellect = 10 } },
           { n = "Nightfin Soup", id = 13931, ic = "INV_Drink_22", tag = { ["@c5"] = "n" }, fx = { MP5 = 8 } },
+          { n = "Hot Smoked Bass", id = 13929, ic = "INV_Misc_Fish_03", tag = { c5 = "o", ["@c5"] = "n" }, fx = { Spirit = 30 } },
         } },
         { id = "alc", rule = "cOne", items = {
           { n = "Medivh's Merlot Blue", id = 61175, tag = { c5 = "o" }, fx = { Intellect = 15 } },

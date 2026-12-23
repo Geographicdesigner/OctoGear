@@ -1,7 +1,7 @@
--- OctoGear class data: Priest. Built by ~/octo-logs/tools/build_classdata.py from the All classes site, version 1797359433-8036. Do not edit.
+-- OctoGear class data: Priest. Built by ~/octo-logs/tools/build_classdata.py from the All classes site, version 1797551662-7a97. Do not edit.
 -- Item ids, values and tags only (spec O-2); names, stats and tooltips come from the game. UI_Data.lua keeps the player's class only.
 OG_CLASSDATA = OG_CLASSDATA or {}
-OG_CLASSDATA.PRIEST = { version = "1797359433-8036", specs = {
+OG_CLASSDATA.PRIEST = { version = "1797551662-7a97", specs = {
   { key = "c1", name = "Discipline", host = "resto", w = { ["Healing"] = 1, ["SpellPower"] = 1, ["MP5"] = 0, ["Intellect"] = 0.21, ["Spirit"] = 0.27, ["SpellCrit"] = 12.4, ["Haste"] = 0 }, wsrc = "Measured from Khatini's raid logs (MC, Onyxia, ZG, Kara 40; 5-10 Dec, 31 boss fights), solo, his talents 21/30/0; model A (Geo's pick, 16 Dec): his real pace, he never ran out of mana, so mana stats and haste add nothing; Spirit = healing from Spiritual Guidance; crit from Intellect counted (estimated)", sheet = [[
 #S	Head	1
 19132		98.45	ok		world										
@@ -9,6 +9,7 @@ OG_CLASSDATA.PRIEST = { version = "1797359433-8036", specs = {
 22720		61.93	ok		zg										
 16921		60.61	ok		ony										
 60408		57.41	ok		dungeon										
+61757		50.47	ok		dungeon										
 83451		45.82	ok		dungeon										
 19886		43.1	ok		zg										
 61252		41.95	ok		kara10										
@@ -21,6 +22,7 @@ OG_CLASSDATA.PRIEST = { version = "1797359433-8036", specs = {
 18727		33.84	ok		dungeon										
 22267		31.78	ok		dungeon										
 60419		30.94	ok		dungeon										
+12752		30.68	ok		dungeon										
 61701		30.0	ok		dungeon										
 56064		29.04	ok		dungeon										
 61187		28.15	ok		kara10										
@@ -59,6 +61,7 @@ OG_CLASSDATA.PRIEST = { version = "1797359433-8036", specs = {
 83274		25.57	ok		rare										
 20685		25.26	ok		rep										
 19426		24.16	ok		rep										
+19593		23.19	ok		dungeon										
 61012		22.84	ok		rep										
 22657		22.31	ok		rep										
 55496		22.1	ok		world										
@@ -788,6 +791,7 @@ OG_CLASSDATA.PRIEST = { version = "1797359433-8036", specs = {
 22720		61.93	ok		zg										
 16921		60.61	ok		ony										
 60408		57.41	ok		dungeon										
+61757		50.47	ok		dungeon										
 83451		45.82	ok		dungeon										
 19886		43.1	ok		zg										
 61252		41.95	ok		kara10										
@@ -800,6 +804,7 @@ OG_CLASSDATA.PRIEST = { version = "1797359433-8036", specs = {
 18727		33.84	ok		dungeon										
 22267		31.78	ok		dungeon										
 60419		30.94	ok		dungeon										
+12752		30.68	ok		dungeon										
 61701		30.0	ok		dungeon										
 56064		29.04	ok		dungeon										
 61187		28.15	ok		kara10										
@@ -838,6 +843,7 @@ OG_CLASSDATA.PRIEST = { version = "1797359433-8036", specs = {
 83274		25.57	ok		rare										
 20685		25.26	ok		rep										
 19426		24.16	ok		rep										
+19593		23.19	ok		dungeon										
 61012		22.84	ok		rep										
 22657		22.31	ok		rep										
 55496		22.1	ok		world										
@@ -1579,6 +1585,7 @@ OG_CLASSDATA.PRIEST = { version = "1797359433-8036", specs = {
 61252		28.16	ok		kara10										
 22080		26.46	ok		dungeon										
 55518		22.03	ok		crafted										
+12752		21.55	ok		dungeon										
 60724		21.36	ok		rep										
 22225		20.18	ok		dungeon										
 22757		18.0	ok		rep										
@@ -1701,6 +1708,7 @@ OG_CLASSDATA.PRIEST = { version = "1797359433-8036", specs = {
 18811		20.96	ok		mc										
 20697		20.58	ok		rare										
 51048		19.58	ok		dungeon										
+61753		19.25	ok		dungeon										
 58224		18.99	ok		rep										
 50430		17.45	ok		dungeon										
 55056		16.51	ok		rep										
@@ -2182,6 +2190,7 @@ OG_CLASSDATA.PRIEST = { version = "1797359433-8036", specs = {
 61268		25.15	ok		kara10										
 19891		25.1	ok		zg										
 55361		21.6	ok		crafted										
+61645		21.16	ok		dungeon										
 22329		20.5	ok		dungeon										
 22253		19.02	ok		dungeon										
 80539		16.45	ok		rep										
@@ -2480,6 +2489,7 @@ OG_CLASSDATA.PRIEST = { version = "1797359433-8036", specs = {
 12605	UBRS	Upper Blackrock Spire
 12608	LBRS	Lower Blackrock Spire
 12626	LBRS	Lower Blackrock Spire
+12752	Quest	Quest
 12929	UBRS	Upper Blackrock Spire
 12930	UBRS	Upper Blackrock Spire
 12965	UBRS	Upper Blackrock Spire
@@ -2740,6 +2750,7 @@ OG_CLASSDATA.PRIEST = { version = "1797359433-8036", specs = {
 19530	Honor	PvP
 19566	Honor	PvP
 19570	Honor	PvP
+19593	Quest	Quest
 19595	Honor	PvP
 19596	Honor	PvP
 19682	Crafted	Crafted
@@ -3084,9 +3095,12 @@ OG_CLASSDATA.PRIEST = { version = "1797359433-8036", specs = {
 61568	The Black Morass	The Black Morass
 61588	Rare spawn	Rare spawn
 61593	Stormwind Vault	Stormwind Vault
+61645	Quest	Quest
 61700	The Black Morass	The Black Morass
 61701	The Black Morass	The Black Morass
 61703	Quest	Quest
+61753	Quest	Quest
+61757	Quest	Quest
 65003	Crafted	Crafted
 65035	Crafted	Crafted
 80506	Silvermoon Remnant	Reputation
@@ -3190,6 +3204,7 @@ OG_CONS.PRIEST = { specs = { c1 = "c1", c2 = "c2", c3 = "c3" }, lists = {
           { n = "Juicy Striped Melon", ic = "inv_misc_food_22", tag = {  }, fx = { Intellect = 10 } },
           { n = "Danonzo's Tel'Abim Medley", id = 60978, ic = "INV_Misc_Food_73", tag = {  }, fx = { Haste = 2 } },
           { n = "Sweet Watermelon", id = 51718, ic = "inv_misc_food_111", tag = { c1 = "a" }, fx = { Intellect = 10 } },
+          { n = "Hot Smoked Bass", id = 13929, ic = "INV_Misc_Fish_03", tag = { c1 = "o" }, fx = { Spirit = 30 } },
         } },
         { id = "alc", rule = "cOne", items = {
           { n = "Medivh's Merlot Blue", id = 61175, tag = { c1 = "b" }, fx = { Intellect = 15 } },
@@ -3253,6 +3268,7 @@ OG_CONS.PRIEST = { specs = { c1 = "c1", c2 = "c2", c3 = "c3" }, lists = {
           { n = "Juicy Striped Melon", ic = "inv_misc_food_22", tag = {  }, fx = { Intellect = 10 } },
           { n = "Danonzo's Tel'Abim Medley", id = 60978, ic = "INV_Misc_Food_73", tag = {  }, fx = { Haste = 2 } },
           { n = "Sweet Watermelon", id = 51718, ic = "inv_misc_food_111", tag = { c2 = "a" }, fx = { Intellect = 10 } },
+          { n = "Hot Smoked Bass", id = 13929, ic = "INV_Misc_Fish_03", tag = { c2 = "o" }, fx = { Spirit = 30 } },
         } },
         { id = "alc", rule = "cOne", items = {
           { n = "Medivh's Merlot Blue", id = 61175, tag = { c2 = "b" }, fx = { Intellect = 15 } },
@@ -3324,6 +3340,7 @@ OG_CONS.PRIEST = { specs = { c1 = "c1", c2 = "c2", c3 = "c3" }, lists = {
           { n = "Runn Tum Tuber Surprise", id = 18254, ic = "INV_Misc_Food_63", tag = {  }, fx = { Intellect = 10 } },
           { n = "Juicy Striped Melon", ic = "inv_misc_food_22", tag = {  }, fx = { Intellect = 10 } },
           { n = "Nightfin Soup", id = 13931, ic = "INV_Drink_22", tag = { ["@c3"] = "n" }, fx = { MP5 = 8 } },
+          { n = "Hot Smoked Bass", id = 13929, ic = "INV_Misc_Fish_03", tag = { c3 = "o", ["@c3"] = "n" }, fx = { Spirit = 30 } },
         } },
         { id = "alc", rule = "cOne", items = {
           { n = "Medivh's Merlot Blue", id = 61175, tag = { c3 = "o" }, fx = { Intellect = 15 } },

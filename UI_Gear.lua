@@ -389,7 +389,7 @@ local function itemRow(parent, w, h, withAtlas)
   r.subHover:SetScript("OnEnter", function()
     local p = this:GetParent()
     if not p.subFull or not p.subCut then return end
-    GameTooltip:SetOwner(this, "ANCHOR_CURSOR"); GameTooltip:SetText(p.subFull, 1, 1, 1, 1, true); GameTooltip:Show()
+    U.TipAtMouse(this); GameTooltip:SetText(p.subFull, 1, 1, 1, 1, true); GameTooltip:Show(); U.TipShown()
   end)
   r.subHover:SetScript("OnLeave", function() GameTooltip:Hide() end)
   -- place the gain and give the texts the rest (called after the gain's text is set)

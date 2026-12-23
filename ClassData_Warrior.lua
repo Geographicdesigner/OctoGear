@@ -1,7 +1,7 @@
--- OctoGear class data: Warrior. Built by ~/octo-logs/tools/build_classdata.py from the All classes site, version 1797359433-8036. Do not edit.
+-- OctoGear class data: Warrior. Built by ~/octo-logs/tools/build_classdata.py from the All classes site, version 1797551662-7a97. Do not edit.
 -- Item ids, values and tags only (spec O-2); names, stats and tooltips come from the game. UI_Data.lua keeps the player's class only.
 OG_CLASSDATA = OG_CLASSDATA or {}
-OG_CLASSDATA.WARRIOR = { version = "1797359433-8036", specs = {
+OG_CLASSDATA.WARRIOR = { version = "1797551662-7a97", specs = {
   { key = "c1", name = "Arms", host = "cat", w = { ["AP"] = 1, ["Strength"] = 2.0, ["Agility"] = 1.8, ["Crit"] = 37, ["Hit"] = 19.5, ["Haste"] = 20.7, ["Armor Pen"] = 0.42, ["WSkill"] = 10.8, ["WDPS"] = 14, ["OHDPS"] = 7 }, wsrc = "Fury sim values (WarriorSim-TurtleWoW) with crit from Khoni's guide (Arms: 1% crit = 37 AP) (estimated, pinned for review); Strength 2.0 and Agility 1.8 solo (rule 22: WarriorSim without other players' buffs, 10 Dec); weapon DPS = 14 attack power (off hand 7; round C, 10 Dec, estimated)", sheet = [[
 #S	Head	1
 19372		124.1	ok		bwl										
@@ -194,6 +194,7 @@ OG_CLASSDATA.WARRIOR = { version = "1797359433-8036", specs = {
 21998		77.0	ok		dungeon										
 60791		73.5	ok		dungeon										
 60359		73.0	pvp		pvp	p									
+60625		64.1	ok		dungeon										
 16863		63.5	ok		mc										
 58210		59.0	ok		mc										
 22090		59.0	ok		dungeon										
@@ -218,6 +219,7 @@ OG_CLASSDATA.WARRIOR = { version = "1797359433-8036", specs = {
 #R
 #S	Waist	1
 19137		118.5	ok		mc										
+61758		102.2	ok		dungeon										
 19392		89.5	ok		bwl										
 47253		89.0	ok		bwl										
 19823		87.0	ok		zg										
@@ -555,6 +557,7 @@ OG_CLASSDATA.WARRIOR = { version = "1797359433-8036", specs = {
 #R
 #S	Off-hand	1
 55133		526.2	ok		dungeon										
+61755		380.3	ok		dungeon										
 19866		375.3	ok		zg										
 58207		364.8	ok		mc										
 18392		285.6	ok		dungeon										
@@ -826,6 +829,7 @@ OG_CLASSDATA.WARRIOR = { version = "1797359433-8036", specs = {
 21998		74.0	ok		dungeon										
 60791		70.5	ok		dungeon										
 60359		70.0	pvp		pvp	p									
+60625		64.1	ok		dungeon										
 16863		63.5	ok		mc										
 58210		59.0	ok		mc										
 22090		56.0	ok		dungeon										
@@ -850,6 +854,7 @@ OG_CLASSDATA.WARRIOR = { version = "1797359433-8036", specs = {
 #R
 #S	Waist	1
 19137		115.5	ok		mc										
+61758		102.2	ok		dungeon										
 19392		89.5	ok		bwl										
 47253		86.0	ok		bwl										
 19823		84.0	ok		zg										
@@ -1187,6 +1192,7 @@ OG_CLASSDATA.WARRIOR = { version = "1797359433-8036", specs = {
 #R
 #S	Off-hand	1
 55133		523.2	ok		dungeon										
+61755		380.3	ok		dungeon										
 19866		375.3	ok		zg										
 58207		364.8	ok		mc										
 18392		285.6	ok		dungeon										
@@ -1309,6 +1315,7 @@ OG_CLASSDATA.WARRIOR = { version = "1797359433-8036", specs = {
 19377		73.5	ok		bwl										
 17065		69.6	ok		mc										
 19856		65.8	ok		zg										
+19576		64.0	ok		dungeon										
 83458		60.0	ok		dungeon										
 61012		56.0	ok		rep										
 19534		55.2	pvp		pvp	p									
@@ -1526,6 +1533,7 @@ OG_CLASSDATA.WARRIOR = { version = "1797359433-8036", specs = {
 19392		175.7	ok		bwl										
 16960		163.2	ok		bwl										
 47253		156.8	ok		bwl										
+61758		153.9	ok		dungeon										
 21994		143.0	ok		dungeon										
 80509		138.4	ok		rep										
 80609		138.4	ok		rep										
@@ -2445,6 +2453,7 @@ OG_CLASSDATA.WARRIOR = { version = "1797359433-8036", specs = {
 19554	Honor	PvP
 19558	Honor	PvP
 19562	Honor	PvP
+19576	Quest	Quest
 19578	Honor	PvP
 19580	Honor	PvP
 19693	Crafted	Crafted
@@ -2692,6 +2701,7 @@ OG_CLASSDATA.WARRIOR = { version = "1797359433-8036", specs = {
 60567	Hateforge Quarry	Hateforge Quarry
 60569	Hateforge Quarry	Hateforge Quarry
 60570	Hateforge Quarry	Hateforge Quarry
+60625	Quest	Quest
 60695	Quest	Quest
 60730	Dalaran	Reputation
 60739	Quest	Quest
@@ -2751,6 +2761,8 @@ OG_CLASSDATA.WARRIOR = { version = "1797359433-8036", specs = {
 61595	Stormwind Vault	Stormwind Vault
 61648	Crafted	Crafted
 61649	Crafted	Crafted
+61755	Quest	Quest
+61758	Quest	Quest
 61816	K10	Lower Karazhan Halls
 80506	Silvermoon Remnant	Reputation
 80507	Silvermoon Remnant	Reputation
@@ -2839,6 +2851,7 @@ OG_CONS.WARRIOR = { specs = { c1 = "c1", c2 = "c2", c3 = "c3" }, lists = {
           { n = "Elixir of the Mongoose", id = 13452, ic = "INV_Potion_32", tag = { c1 = "b" }, fx = { Agility = 25, Crit = 2 } },
           { n = "Elixir of Giants", id = 9206, ic = "INV_Potion_61", tag = { c1 = "a" }, fx = { Strength = 25 } },
           { n = "Winterfall Firewater", id = 12820, ic = "INV_Potion_92", tag = { c1 = "a" }, fx = { AP = 35 } },
+          { n = "Blackroot Brew", id = 42014, ic = "inv_drink_33", tag = { c1 = "a" }, fx = { AP = 35 } },
           { n = "Juju Power", id = 12451, ic = "INV_Misc_MonsterScales_11", tag = { c1 = "b" }, fx = { Strength = 30 } },
           { n = "Juju Might", id = 12460, ic = "INV_Misc_MonsterScales_07", tag = { c1 = "b" }, fx = { AP = 40 } },
           { n = "Elixir of Superior Defense", id = 13445, ic = "INV_Potion_66", tag = { c1 = "n" }, fx = { Armor = 450 } },
@@ -2857,6 +2870,7 @@ OG_CONS.WARRIOR = { specs = { c1 = "c1", c2 = "c2", c3 = "c3" }, lists = {
           { n = "Dirge's Kickin' Chimaerok Chops", id = 21023, ic = "INV_Misc_Food_65", tag = {  }, fx = { Dodge = 2, Stamina = 30 } },
           { n = "Le Fishe Au Chocolat", id = 84040, ic = "INV_Misc_Fishe_Au_Chocolate", tag = { ["@c1"] = "n" }, fx = { Defense = 4, Dodge = 1 } },
           { n = "Gurubashi Gumbo", id = 53015, ic = "inv_misc_food_101", tag = {  } },
+          { n = "Hot Smoked Bass", id = 13929, ic = "INV_Misc_Fish_03", tag = { c1 = "n" }, fx = { Spirit = 30 } },
           { n = "Squid Eel Skewer", id = 42163, ic = "INV_Misc_Food_68", tag = {  }, fx = { Agility = 20 } },
           { n = "Danonzo's Tel'Abim Delight", id = 60977, ic = "INV_Drink_21", tag = { c1 = "n", ["@c1"] = "n" }, fx = { SpellDmg = 22 } },
           { n = "Empowering Herbal Salad", id = 83309, ic = "INV_Misc_Food_Salad", tag = { c1 = "n", ["@c1"] = "n" }, fx = { Healing = 24 } },
@@ -2931,6 +2945,7 @@ OG_CONS.WARRIOR = { specs = { c1 = "c1", c2 = "c2", c3 = "c3" }, lists = {
           { n = "Elixir of the Mongoose", id = 13452, ic = "INV_Potion_32", tag = { c2 = "b" }, fx = { Agility = 25, Crit = 2 } },
           { n = "Elixir of Giants", id = 9206, ic = "INV_Potion_61", tag = { c2 = "a" }, fx = { Strength = 25 } },
           { n = "Winterfall Firewater", id = 12820, ic = "INV_Potion_92", tag = { c2 = "a" }, fx = { AP = 35 } },
+          { n = "Blackroot Brew", id = 42014, ic = "inv_drink_33", tag = { c2 = "a" }, fx = { AP = 35 } },
           { n = "Juju Power", id = 12451, ic = "INV_Misc_MonsterScales_11", tag = { c2 = "b" }, fx = { Strength = 30 } },
           { n = "Juju Might", id = 12460, ic = "INV_Misc_MonsterScales_07", tag = { c2 = "b" }, fx = { AP = 40 } },
           { n = "Elixir of Superior Defense", id = 13445, ic = "INV_Potion_66", tag = { c2 = "n" }, fx = { Armor = 450 } },
@@ -2949,6 +2964,7 @@ OG_CONS.WARRIOR = { specs = { c1 = "c1", c2 = "c2", c3 = "c3" }, lists = {
           { n = "Dirge's Kickin' Chimaerok Chops", id = 21023, ic = "INV_Misc_Food_65", tag = {  }, fx = { Dodge = 2, Stamina = 30 } },
           { n = "Le Fishe Au Chocolat", id = 84040, ic = "INV_Misc_Fishe_Au_Chocolate", tag = { ["@c2"] = "n" }, fx = { Defense = 4, Dodge = 1 } },
           { n = "Gurubashi Gumbo", id = 53015, ic = "inv_misc_food_101", tag = {  } },
+          { n = "Hot Smoked Bass", id = 13929, ic = "INV_Misc_Fish_03", tag = { c2 = "n" }, fx = { Spirit = 30 } },
           { n = "Squid Eel Skewer", id = 42163, ic = "INV_Misc_Food_68", tag = {  }, fx = { Agility = 20 } },
           { n = "Danonzo's Tel'Abim Delight", id = 60977, ic = "INV_Drink_21", tag = { c2 = "n", ["@c2"] = "n" }, fx = { SpellDmg = 22 } },
           { n = "Empowering Herbal Salad", id = 83309, ic = "INV_Misc_Food_Salad", tag = { c2 = "n", ["@c2"] = "n" }, fx = { Healing = 24 } },
@@ -3023,6 +3039,7 @@ OG_CONS.WARRIOR = { specs = { c1 = "c1", c2 = "c2", c3 = "c3" }, lists = {
           { n = "Elixir of the Mongoose", id = 13452, ic = "INV_Potion_32", tag = { c3 = "b" }, fx = { Agility = 25, Crit = 2 } },
           { n = "Elixir of Giants", id = 9206, ic = "INV_Potion_61", tag = { c3 = "a" }, fx = { Strength = 25 } },
           { n = "Winterfall Firewater", id = 12820, ic = "INV_Potion_92", tag = { c3 = "a" }, fx = { AP = 35 } },
+          { n = "Blackroot Brew", id = 42014, ic = "inv_drink_33", tag = { c3 = "a" }, fx = { AP = 35 } },
           { n = "Juju Power", id = 12451, ic = "INV_Misc_MonsterScales_11", tag = { c3 = "b" }, fx = { Strength = 30 } },
           { n = "Juju Might", id = 12460, ic = "INV_Misc_MonsterScales_07", tag = { c3 = "a" }, fx = { AP = 40 } },
           { n = "Elixir of Superior Defense", id = 13445, ic = "INV_Potion_66", tag = { c3 = "b" }, fx = { Armor = 450 } },
@@ -3041,6 +3058,7 @@ OG_CONS.WARRIOR = { specs = { c1 = "c1", c2 = "c2", c3 = "c3" }, lists = {
           { n = "Dirge's Kickin' Chimaerok Chops", id = 21023, ic = "INV_Misc_Food_65", tag = {  }, fx = { Dodge = 2, Stamina = 30 } },
           { n = "Le Fishe Au Chocolat", id = 84040, ic = "INV_Misc_Fishe_Au_Chocolate", tag = {  }, fx = { Defense = 4, Dodge = 1 } },
           { n = "Gurubashi Gumbo", id = 53015, ic = "inv_misc_food_101", tag = {  } },
+          { n = "Hot Smoked Bass", id = 13929, ic = "INV_Misc_Fish_03", tag = { c3 = "n" }, fx = { Spirit = 30 } },
           { n = "Squid Eel Skewer", id = 42163, ic = "INV_Misc_Food_68", tag = {  }, fx = { Agility = 20 } },
           { n = "Danonzo's Tel'Abim Delight", id = 60977, ic = "INV_Drink_21", tag = { c3 = "n", ["@c3"] = "n" }, fx = { SpellDmg = 22 } },
           { n = "Empowering Herbal Salad", id = 83309, ic = "INV_Misc_Food_Salad", tag = { c3 = "n", ["@c3"] = "n" }, fx = { Healing = 24 } },

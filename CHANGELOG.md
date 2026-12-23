@@ -1,5 +1,47 @@
 # OctoGear patch notes
 
+## 6.2.3 (23 Dec 2026)
+
+**English**
+
+- Fewer freezes: OctoGear no longer forces a full memory clean-up after each fight, and it saves the log in small steps over several frames instead of all at once.
+- Item tooltips open at the mouse without an error from Bagshui.
+- Druid cat macros: after "You must be behind your target", the cat buttons use Claw for 2 seconds instead of pressing Shred again.
+- Druid cat buttons: Claw and Rake go off at their real energy cost (Ferocity talent and Idol of Ferocity counted), Claw fills in while Rake is about to run out, Tiger's Fury waits for 30 energy, and on bosses Molten Emberstone and Rip go on the same press. The cat buttons no longer cast Faerie Fire.
+- Pristine Hide of the Beast quest rewards are in the gear lists: Breastplate of Bloodthirst, Cap of the Scarlet Savant and Leggings of Arcana, from the quest in Everlook.
+- Class lists use the newest All classes data, with Blackroot Brew and Hot Smoked Bass in the consumables.
+- Druid Balance: new Moonkin button. It keeps Moonfire and Insect Swarm up and never overwrites them (only early in an Eclipse that ends first), recasts a dot under 1.6 seconds left, and casts a cheaper spell when mana is low.
+- Druid Balance: new Hurricane button, aimed at the biggest group of enemies in range. Hurricane and the Nefarian Holy Water button place their circle by themselves (ClassicAPI).
+- Druid Balance: new Buffs card for the Moonkin button: Zandalarian Hero Charm, Juju Flurry, Potion of Quickness, and under 30% mana Tea with Sugar, then a mana potion. Bosses only. "+" adds your own items.
+- Buffs cards: the cat and Balance cards keep their own switches and "Start after" time. An item of your own is used again once if its buff fades during the fight.
+- Buffs cards: a "Start after" time typed on one card no longer goes to the other card when you switch between Cat and Balance before pressing Enter.
+- Druid Restoration: the heal buttons use a lower rank under 30% mana outside boss fights. New Dispel button: curses and poisons, you first, then tanks, then the group, within 30 yards.
+- Druid buttons work when you log in during a fight (no more "attempt to call global" errors).
+- Dots: the list empties on death, coming back, a new zone or a loading screen. A mob that dies or leaves combat (left behind, reset) leaves the list at once, even with time left on your debuff.
+- Dots: the window no longer blinks in raids, and no longer shows rows of mobs from earlier fights with frozen timers. It opens only when a mob has a debuff of yours.
+- Logs: boss positions are recorded again. They were missing from logs since the 6.2.0 re-release of 12 Dec.
+- Gear lists use the newest data from both sites, with Drape of Nordrassil for Balance. Weapon skill on items now uses the site's own stats, so Flawless Arcanite Rifle no longer scores too high for Warriors.
+
+**Français**
+
+- Moins de gels : OctoGear ne force plus un nettoyage complet de la mémoire après chaque combat, et enregistre le journal par petites étapes sur plusieurs images au lieu de tout d'un coup.
+- Les infobulles d'objets s'ouvrent à la souris sans erreur de Bagshui.
+- Macros félin du druide : après « Vous devez être derrière votre cible », les boutons félin utilisent Griffe pendant 2 secondes au lieu de réappuyer sur Lambeau.
+- Boutons félin du druide : Griffe et Griffure partent à leur vrai coût en énergie (talent Férocité et Idole de férocité comptés), Griffe est lancée pendant que Griffure va se terminer, Fureur du tigre attend 30 d'énergie, et sur les boss Molten Emberstone et Déchirure partent au même appui. Les boutons félin ne lancent plus Lucioles.
+- Les récompenses de la quête Pristine Hide of the Beast sont dans les listes d'équipement : Breastplate of Bloodthirst, Cap of the Scarlet Savant et Leggings of Arcana, de la quête à Long-Guet (Everlook).
+- Les listes de classe utilisent les dernières données du site toutes classes, avec Blackroot Brew et Hot Smoked Bass dans les consommables.
+- Druide Équilibre : nouveau bouton Sélénien. Il garde Éclat lunaire et Essaim d'insectes sans jamais les écraser (sauf tôt dans une Éclipse qui finit avant), relance un DoT sous 1,6 seconde, et lance un sort moins cher quand le mana est bas.
+- Druide Équilibre : nouveau bouton Ouragan, visé sur le plus grand groupe d'ennemis à portée. Ouragan et le bouton Eau bénite de Nefarian placent leur cercle eux-mêmes (ClassicAPI).
+- Druide Équilibre : nouvelle carte Buffs pour le bouton Sélénien : Zandalarian Hero Charm, Juju Flurry, Potion of Quickness, et sous 30 % de mana Tea with Sugar, puis une potion de mana. Boss seulement. « + » ajoute vos propres objets.
+- Cartes Buffs : les cartes félin et Équilibre gardent leurs propres choix et leur délai « Commencer après ». Un objet à vous est réutilisé une fois si son buff s'efface pendant le combat.
+- Cartes Buffs : un délai « Commencer après » tapé sur une carte ne passe plus à l'autre carte quand vous changez entre Félin et Équilibre avant d'appuyer sur Entrée.
+- Druide Restauration : les boutons de soin prennent un rang plus bas sous 30 % de mana hors combats de boss. Nouveau bouton Dissipation : malédictions et poisons, vous d'abord, puis les tanks, puis le groupe, à 30 mètres.
+- Les boutons du druide marchent quand vous vous connectez pendant un combat (plus d'erreurs « attempt to call global »).
+- Dots : la liste se vide à la mort, au retour, dans une nouvelle zone ou après un écran de chargement. Un monstre mort ou sorti du combat (laissé derrière, réinitialisé) quitte la liste tout de suite, même s'il reste du temps sur votre débuff.
+- Dots : la fenêtre ne clignote plus en raid et n'affiche plus de lignes de monstres d'anciens combats avec des minuteurs figés. Elle s'ouvre seulement quand un monstre porte un de vos débuffs.
+- Journaux : la position des boss est de nouveau enregistrée. Elle manquait depuis la 6.2.0 republiée le 12 décembre.
+- Les listes d'équipement utilisent les dernières données des deux sites, avec Drape of Nordrassil pour Équilibre. La compétence d'arme des objets suit maintenant les stats du site, donc Flawless Arcanite Rifle n'a plus un score trop haut pour les guerriers.
+
 ## 6.2.2 (16 Dec 2026)
 
 **English**
