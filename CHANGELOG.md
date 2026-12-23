@@ -21,6 +21,7 @@
 - Dots: the window no longer blinks in raids, and no longer shows rows of mobs from earlier fights with frozen timers. It opens only when a mob has a debuff of yours.
 - Logs: boss positions are recorded again. They were missing from logs since the 6.2.0 re-release of 12 Dec.
 - Gear lists use the newest data from both sites, with Drape of Nordrassil for Balance. Weapon skill on items now uses the site's own stats, so Flawless Arcanite Rifle no longer scores too high for Warriors.
+- Haki is out for now while it's being reworked.
 
 **Français**
 
@@ -41,6 +42,7 @@
 - Dots : la fenêtre ne clignote plus en raid et n'affiche plus de lignes de monstres d'anciens combats avec des minuteurs figés. Elle s'ouvre seulement quand un monstre porte un de vos débuffs.
 - Journaux : la position des boss est de nouveau enregistrée. Elle manquait depuis la 6.2.0 republiée le 12 décembre.
 - Les listes d'équipement utilisent les dernières données des deux sites, avec Drape of Nordrassil pour Équilibre. La compétence d'arme des objets suit maintenant les stats du site, donc Flawless Arcanite Rifle n'a plus un score trop haut pour les guerriers.
+- Haki est retiré pour l'instant, le temps d'être retravaillé.
 
 ## 6.2.2 (16 Dec 2026)
 
